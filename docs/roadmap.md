@@ -14,6 +14,19 @@ Esta fundación no cierra ninguna etapa. El estado de abajo es el del backend.
 
 Backlog por etapa, en forma de lista para issues: [etapa 1](backlog/etapa-1.md), [etapa 2](backlog/etapa-2.md), [etapa 3](backlog/etapa-3.md), [etapa 4](backlog/etapa-4.md), [etapa 5](backlog/etapa-5.md).
 
+## Specs verificables
+
+La carpeta [specs](specs/README.md) detalla cómo se implementa y cómo se prueba cada etapa. Incluye la etapa 0 de fundación, que no pertenece a la propuesta pero es prerequisito técnico.
+
+| Etapa | Spec                                                                           |
+| ----- | ------------------------------------------------------------------------------ |
+| 0     | [Fundación y arquitectura](specs/etapa-0-fundacion-arquitectura.md)            |
+| 1     | [Legajos digitales y credencial con QR](specs/etapa-1-legajos-y-credencial.md) |
+| 2     | [Agenda de turnos](specs/etapa-2-agenda-de-turnos.md)                          |
+| 3     | [Portal público, cursos y eventos](specs/etapa-3-portal-publico.md)            |
+| 4     | [Historia clínica digital](specs/etapa-4-historia-clinica.md)                  |
+| 5     | [Gestión económica](specs/etapa-5-gestion-economica.md)                        |
+
 Después de las cinco etapas, la reunión mencionó videoconsultas y otras funciones que hoy tiene Geblix. No están en este roadmap.
 
 El detalle de turnos, que cruza la propuesta con la referencia en video, está en [modulos/turnos.md](modulos/turnos.md).

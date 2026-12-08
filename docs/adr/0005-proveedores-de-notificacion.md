@@ -1,6 +1,6 @@
 # ADR 0005 — Proveedores de notificación intercambiables
 
-- Estado: aceptada
+- Estado: aceptada. El disparo con pg_cron fue reemplazado por [ADR 0008](0008-neon-como-base-postgres.md)
 - Fecha: 2026-12-08
 
 ## Contexto

@@ -16,20 +16,23 @@ API multi-tenant, en NestJS, para colegios profesionales y prestadores de salud.
 | 4   | Historia clínica        | No iniciada |
 | 5   | Gestión económica       | No iniciada |
 
-La fundación (esqueleto, schema, docs) es esta entrega. No cuenta como etapa cerrada. Specs en [roadmap](roadmap.md).
+La fundación (esqueleto, schema, docs) no cuenta como etapa cerrada. Specs verificables por etapa, incluida la etapa 0 de fundación técnica (prerequisito de la 1), en [specs/README.md](specs/README.md). Están especificadas, sin implementar.
 
 ## Decisiones
 
 En [docs/adr](adr/README.md). Registro:
 
-| Fecha      | Decisión                                                                                                                      |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-08 | NestJS 11, no Fastify suelto ni la lógica en el Next.js del frontend. [ADR 0001](adr/0001-nestjs-como-framework.md)           |
-| 2026-12-08 | Schema compartido, `tenant_id`, RLS, rol `app_user`. [ADR 0002](adr/0002-multitenant-y-rls.md)                                |
-| 2026-12-08 | Supabase Auth. No autorizar con `user_metadata`. [ADR 0003](adr/0003-supabase-auth-y-jwt.md)                                  |
-| 2026-12-08 | Contrato en `/v1`. [ADR 0004](adr/0004-api-versionada-en-v1.md)                                                               |
-| 2026-12-08 | WhatsApp (Twilio o Meta) y email (Resend o Brevo) detrás de una interfaz. [ADR 0005](adr/0005-proveedores-de-notificacion.md) |
-| 2026-12-08 | Sin superposición de turnos: exclusión `gist` en `ocupaciones_agenda`. [ADR 0006](adr/0006-turnos-sin-superposicion.md)       |
+| Fecha      | Decisión                                                                                                                                                                                           |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 | NestJS 11, no Fastify suelto ni la lógica en el Next.js del frontend. [ADR 0001](adr/0001-nestjs-como-framework.md)                                                                                |
+| 2026-12-08 | Schema compartido, `tenant_id`, RLS, rol `app_user`. [ADR 0002](adr/0002-multitenant-y-rls.md)                                                                                                     |
+| 2026-12-08 | Supabase Auth. No autorizar con `user_metadata`. [ADR 0003](adr/0003-supabase-auth-y-jwt.md)                                                                                                       |
+| 2026-12-08 | Contrato en `/v1`. [ADR 0004](adr/0004-api-versionada-en-v1.md)                                                                                                                                    |
+| 2026-12-08 | WhatsApp (Twilio o Meta) y email (Resend o Brevo) detrás de una interfaz. [ADR 0005](adr/0005-proveedores-de-notificacion.md)                                                                      |
+| 2026-12-08 | Sin superposición de turnos: exclusión `gist` en `ocupaciones_agenda`. [ADR 0006](adr/0006-turnos-sin-superposicion.md)                                                                            |
+| 2026-12-08 | MVC en capas por módulo, verificado por lint y test de arquitectura. [ADR 0007](adr/0007-arquitectura-mvc-en-capas.md)                                                                             |
+| 2026-12-08 | Base de negocio en Neon (pooled para la app, directa para migraciones, `pg` + Kysely). Supabase solo para Auth. Worker propio en vez de `pg_cron`. [ADR 0008](adr/0008-neon-como-base-postgres.md) |
+| 2026-12-08 | Swagger en `/docs` y Scalar en `/reference`; test de CI contra `openapi/v1.yaml`, que sigue siendo la fuente. [ADR 0009](adr/0009-swagger-y-scalar-sincronizados.md)                               |
 
 ## Convenciones
 
@@ -44,7 +47,7 @@ Todo query de negocio lleva el tenant del contexto. Migración nueva, no se edit
 
 ## Próximo paso
 
-Implementar la etapa 1 cuando se pida: guard de JWT, transacción con `app.current_tenant_id`, legajos y verificación del QR. Antes, no hay datos reales. Las preguntas que traban el alcance de la primera entrega y el plazo están en el archivo de preguntas.
+Implementar la etapa 0 de [specs](specs/etapa-0-fundacion-arquitectura.md) y después la etapa 1, cuando se pida. Los cambios al contrato que listan las specs se aplican al YAML en el mismo PR que cada endpoint. Antes, no hay datos reales. Las preguntas que traban el alcance de la primera entrega y el plazo están en el archivo de preguntas.
 
 ## Bitácora de sesiones
 
@@ -55,3 +58,7 @@ Se armó el esqueleto NestJS, la migración multi-tenant y la documentación de 
 ### 2026-12-08 — Postgres local sin clave en el repo
 
 El compose y el CI usan autenticación `trust`. No queda ninguna clave de base en los archivos. Eso es solo para desarrollo local.
+
+### 2026-12-08 — Specs por etapa
+
+Se escribieron `docs/specs/` (etapas 0 a 5 con historias, reglas, modelo, endpoints, seguridad, tests y tareas) y los ADR 0007, 0008 y 0009. Se sumaron preguntas PA-0.x a PA-5.x. No se tocó código, migraciones ni el YAML. En la revisión 1 se sumaron la credencial imprimible (`CredencialDetalle`, sin DNI, vencimiento ni estado), la lectura propia del profesional en etapa 1 (solo lectura; edición y presentación en PA-1.2) y el contrato consolidado en `specs/README.md`, fuente única para el frontend. Queda pendiente: aplicar los cambios de contrato al implementar, alinear con el frontend las inconsistencias listadas en `specs/README.md` y cerrar PA-0.3 (región y transferencia internacional) antes de producción.
