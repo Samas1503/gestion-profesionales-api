@@ -62,3 +62,7 @@ El compose y el CI usan autenticación `trust`. No queda ninguna clave de base e
 ### 2026-12-08 — Specs por etapa
 
 Se escribieron `docs/specs/` (etapas 0 a 5 con historias, reglas, modelo, endpoints, seguridad, tests y tareas) y los ADR 0007, 0008 y 0009. Se sumaron preguntas PA-0.x a PA-5.x. No se tocó código, migraciones ni el YAML. En la revisión 1 se sumaron la credencial imprimible (`CredencialDetalle`, sin DNI, vencimiento ni estado), la lectura propia del profesional en etapa 1 (solo lectura; edición y presentación en PA-1.2) y el contrato consolidado en `specs/README.md`, fuente única para el frontend. Queda pendiente: aplicar los cambios de contrato al implementar, alinear con el frontend las inconsistencias listadas en `specs/README.md` y cerrar PA-0.3 (región y transferencia internacional) antes de producción.
+
+### 2026-12-08 — Anexo mapa corporal y afecciones
+
+Se agregó `docs/specs/etapa-4-anexo-mapa-corporal-y-afecciones.md` (catálogo CIE-10 podológico verificado contra el ClaML de la OMS, catálogo de zonas, registro append-only de afecciones, SSE) y los ADR 0010 (CIE-10 sobre CIE-11 y SNOMED CT, con licencias) y 0011 (SSE). Preguntas PA-4A.1 a PA-4A.8. Sin código ni datos de pacientes.

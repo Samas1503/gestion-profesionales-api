@@ -3,6 +3,7 @@
 Estado: especificada, sin implementar.  
 Fecha: 2026-12-08.
 
+Anexo: [mapa corporal y afecciones codificadas con CIE-10](etapa-4-anexo-mapa-corporal-y-afecciones.md).  
 Referencias: [roadmap de la etapa](../roadmap/etapa-4-historia-clinica.md), [backlog](../backlog/etapa-4.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [etapa 2](etapa-2-agenda-de-turnos.md), [roles y permisos](../roles-y-permisos.md).
 
 ## 1. Objetivo y alcance
@@ -21,7 +22,7 @@ Criterios de la propuesta:
 | ----------------------------------------- | -------------------------------------------- | ---------------------------- |
 | Búsqueda exacta de paciente por documento | Listado completo del directorio de pacientes | No pedido; minimización      |
 | Alta y edición básica de nombre/teléfono  | Foto del paciente                            | PA-4.4 y almacén de archivos |
-| Historias propias, entradas y fichas      | Catálogo de zonas del pie                    | Pregunta existente           |
+| Historias propias, entradas y fichas      | Catálogo de zonas y afecciones codificadas   | Anexo A: [mapa corporal y afecciones](etapa-4-anexo-mapa-corporal-y-afecciones.md) |
 | Corrección por nueva entrada referenciada | Edición o borrado de asientos                | Prohibido por RN-4.3         |
 | Auditoría de lecturas y escrituras        | Acceso de auditoría de terceros              | Pregunta existente de roles  |
 | Endurecimiento append-only                | Exportación/copia para paciente              | PA-4.1                       |

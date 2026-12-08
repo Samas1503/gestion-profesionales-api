@@ -13,5 +13,7 @@ Registro de decisiones que ya están tomadas para este backend. Lo que sigue abi
 | [0007](0007-arquitectura-mvc-en-capas.md)      | MVC en capas por módulo                                 |
 | [0008](0008-neon-como-base-postgres.md)        | Neon como base Postgres de negocio                      |
 | [0009](0009-swagger-y-scalar-sincronizados.md) | Swagger y Scalar sincronizados con el contrato          |
+| [0010](0010-codificacion-cie10-para-afecciones.md) | CIE-10 como codificación de las afecciones podológicas |
+| [0011](0011-tiempo-real-con-sse.md)            | Tiempo real con SSE y sondeo del servidor               |
 
 Formato: contexto, decisión, consecuencias. Una decisión nueva se agrega como el siguiente número. No se reescribe una ADR aceptada: si cambia, se marca como reemplazada y se escribe otra.

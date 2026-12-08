@@ -83,6 +83,14 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-4.3** Si un profesional `no_habilitado` puede seguir leyendo y escribiendo historias. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
 - **PA-4.4** Foto del paciente: depende del almacén y del momento de carga. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
 - **PA-4.5** Unicidad de la historia (Ley 26.529 art. 17): si cada consultorio es un establecimiento distinto y sostiene la historia por profesional. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
+- **PA-4A.1** Qué codificación usa hoy la podóloga (CIE-10, nomenclador propio u otra) y si el Colegio quiere interoperar más adelante con SNOMED CT o CIE-11. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.2** Si necesita manos u otras zonas además del pie y las uñas, y con qué nivel de detalle. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.3** Validar la lista de códigos CIE-10 del catálogo inicial: cuáles sobran y cuáles faltan. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.4** Escala de severidad: propia o una escala clínica reconocida. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.5** Si una zona inusual para un código debe bloquear o solo advertir. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.6** Qué datos de las afecciones salen en un informe al paciente. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.7** Si las afecciones se registran en la consulta con tablet (tiempo real) o después. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.8** Política de auditoría de lecturas del mapa. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
 
 ## Economía
 

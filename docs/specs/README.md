@@ -16,6 +16,7 @@ Las tareas `T-x.y` expanden el [backlog](../backlog/). El backlog sigue siendo l
 3. [Etapa 2 — Agenda de turnos](etapa-2-agenda-de-turnos.md): disponibilidad, reserva, agenda, recordatorios y webhook.
 4. [Etapa 3 — Portal público](etapa-3-portal-publico.md): padrón, autoridades, legislación, cursos y eventos.
 5. [Etapa 4 — Historia clínica](etapa-4-historia-clinica.md): pacientes, historias, entradas, fichas e inalterabilidad.
+   - [Anexo A — Mapa corporal y afecciones (CIE-10)](etapa-4-anexo-mapa-corporal-y-afecciones.md): catálogo versionado de códigos y zonas, registro append-only de afecciones y tiempo real por SSE.
 6. [Etapa 5 — Gestión económica](etapa-5-gestion-economica.md): movimientos, resumen de fondos, cuotas e importación.
 
 ## Cómo se lee una spec
