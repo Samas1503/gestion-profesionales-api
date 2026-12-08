@@ -355,7 +355,7 @@ Rutas autenticadas con throttler `global` salvo indicación. Listados usan `Pagi
 - `GET /v1/profesionales/{profesionalId}/credencial`: operationId `getCredencial`; 200 `CredencialDetalle`, 404 si no hay vigente y `422 CONFIGURACION_INCOMPLETA` si la base de verificación no sirve; `Cache-Control: no-store`.
 - `POST /v1/profesionales/{profesionalId}/credencial`: operationId `issueCredencial`; `Idempotency-Key` opcional; 201 `CredencialDetalle`; `422 CONFIGURACION_INCOMPLETA` si la base de verificación no sirve.
 - `POST /v1/profesionales/{profesionalId}/credencial/revocar`: 204; 404 si no hay vigente.
-- `GET /v1/verificacion/{token}`: `@Publico`, throttler `verificacion`, `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. 200 o 404 uniforme; 429.
+- `GET /v1/verificacion/{token}`: `@Publico`, throttler `verificacion`, `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. 200 o 404 uniforme; 429. Se llama directo desde el navegador (RN-0.37). Límite por IP con `req.ip` según `TRUST_PROXY`; `X-Forwarded-For` falsificado no evade el límite (HU-0.14).
 
 ### Cambios al contrato `docs/openapi/v1.yaml`
 
@@ -441,7 +441,7 @@ Inconsistencias con el frontend:
 - Campos de verificación: PA-1.3.
 - Frontend espera `/v1/legajos` y `/v1/documentacion/pendiente`; backend usa `/v1/profesionales` y `/v1/documentos/faltantes`.
 - Frontend menciona `/v1/auth/sesion`; backend define `/v1/auth/me`.
-- Frontend usa el nombre `matriculado`; el código de rol es `profesional`.
+- El frontend adopta el código `profesional`; su borrador de código se corrige en la T-0.01 del frontend.
 - `X-Tenant-Slug` es selector autenticado, no identificador público.
 
 ## 13. Riesgos y mitigaciones

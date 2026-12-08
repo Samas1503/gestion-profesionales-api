@@ -9,6 +9,8 @@ El [roadmap](../roadmap.md) y los archivos de `docs/roadmap/` dicen **qué** pro
 
 Las tareas `T-x.y` expanden el [backlog](../backlog/). El backlog sigue siendo la lista corta para issues.
 
+Los diagramas de análisis y diseño están en [analisis-y-diseno](../analisis-y-diseno/README.md).
+
 ## Índice
 
 1. [Etapa 0 — Fundación y arquitectura](etapa-0-fundacion-arquitectura.md): plataforma transversal, Neon, auth, errores, pruebas y contrato.
@@ -82,7 +84,7 @@ Etapa 3 puede avanzar en paralelo con etapa 2 una vez cerrada etapa 1.
 | RT-0.3    | HU-0.1, HU-0.6                           | todas                                                                  | `test/unit/problem-details.filter.spec.ts`                                       |
 | RT-0.4    | HU-0.7, HU-0.8                           | `/docs`, `/reference`, `/docs/openapi.json`                            | `test/contract/openapi.contract.spec.ts`                                         |
 | RT-0.5    | HU-0.10                                  | operaciones sensibles                                                  | `test/integration/auditoria.spec.ts`                                             |
-| RT-0.6    | HU-0.11                                  | rutas públicas                                                         | `test/e2e/throttler.e2e-spec.ts`                                                 |
+| RT-0.6    | HU-0.11, HU-0.14                         | rutas públicas                                                         | `test/e2e/throttler.e2e-spec.ts`, `test/e2e/ip-cliente.e2e-spec.ts`              |
 | RT-0.7    | HU-0.5, HU-0.12                          | `GET /health/ready`                                                    | `test/unit/config.spec.ts`, `test/e2e/health.e2e-spec.ts`                        |
 | RT-0.8    | HU-0.4, HU-0.9                           | conexión de base                                                       | `test/rls/roles.spec.ts`                                                         |
 | RT-0.9    | HU-0.13                                  | n/a                                                                    | `test/architecture/capas.spec.ts`                                                |
@@ -197,32 +199,32 @@ Los endpoints de Google Calendar `POST /v1/agenda/calendario/conexion` y `DELETE
 
 ## Inconsistencias con el frontend
 
-| Tema                     | Frontend dice                             | Backend especifica                                 | Propuesta/PA                                                 |
-| ------------------------ | ----------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
-| Tenant                   | `X-Tenant-Slug`                           | selector autenticado; slug en rutas públicas       | ajustar cliente                                              |
-| Sesión                   | `/v1/auth/sesion`                         | `/v1/auth/me`                                      | ajustar cliente                                              |
-| Padrón                   | `/v1/padron`                              | `/v1/publico/{tenantSlug}/padron`                  | ajustar cliente                                              |
-| Verificación             | por matrícula en `/verificar/[matricula]` | QR por token opaco recibido en `urlVerificacion`   | el frontend acepta token; manual con `?matricula=` en padrón |
-| Legajo propio            | `/profesional/mi-legajo`                  | `GET /v1/profesionales/yo`                         | ajustar cliente                                              |
-| Credencial propia        | `/profesional/mi-credencial`              | `GET /v1/profesionales/yo/credencial`              | ajustar cliente                                              |
-| Campos de verificación   | matrícula y habilitación                  | nombre, matrícula, habilitación, Colegio           | PA-1.3                                                       |
-| Legajos                  | `/v1/legajos`                             | `/v1/profesionales`                                | ajustar cliente                                              |
-| Documentación pendiente  | `/v1/documentacion/pendiente`             | `/v1/documentos/faltantes`                         | ajustar cliente                                              |
-| Disponibilidad           | `/v1/disponibilidad` por prestación       | `/v1/publico/{slug}/turnos/disponibilidad`         | PA-2.1                                                       |
-| Cursos/eventos           | `/v1/cursos`, `/v1/eventos`               | `/v1/contenidos?tipo=`                             | ajustar cliente                                              |
-| Finanzas                 | `/v1/movimientos`, `/v1/cuotas`           | `/v1/finanzas/movimientos`, `/v1/finanzas/cuotas`  | ajustar cliente                                              |
-| Rol                      | `matriculado`                             | código `profesional`                               | ajustar cliente                                              |
-| Tiempo real              | Supabase Realtime                         | no aplica con Neon; refresco y 409                 | PA-2.4                                                       |
-| Agenda del panel         | `/panel/agenda` para roles del panel      | backend solo profesional propio                    | PA-2.8                                                       |
-| Teléfono en reserva      | la UX no lo pide en el formulario         | es necesario para el recordatorio, opcional en DTO | pregunta existente de teléfono y foto                        |
-| Próximo turno por DNI    | se podía mostrar                          | rechazado por privacidad                           | no implementar                                               |
-| Título en padrón         | esperado                                  | no existe en legajo                                | PA-3.3                                                       |
-| Fuente de legislación    | esperada                                  | no hay columna                                     | PA-3.2                                                       |
-| Foto del paciente        | identificación esperada                   | depende de almacén                                 | PA-4.4                                                       |
-| Cancelación del paciente | referencia UX                             | no implementada                                    | PA-2.5                                                       |
-| Errores                  | cliente usa status                        | problem+json                                       | compatible                                                   |
-| Listados                 | no definidos                              | `Pagina<T>`                                        | ajustar cliente                                              |
-| Origen de sesión         | pregunta abierta                          | Supabase Auth emite; API valida                    | ADR 0003 y ADR 0008                                          |
+| Tema                     | Frontend dice                             | Backend especifica                                 | Propuesta/PA                                                   |
+| ------------------------ | ----------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------- |
+| Tenant                   | `X-Tenant-Slug`                           | selector autenticado; slug en rutas públicas       | ajustar cliente                                                |
+| Sesión                   | `/v1/auth/sesion`                         | `/v1/auth/me`                                      | ajustar cliente                                                |
+| Padrón                   | `/v1/padron`                              | `/v1/publico/{tenantSlug}/padron`                  | ajustar cliente                                                |
+| Verificación             | por matrícula en `/verificar/[matricula]` | QR por token opaco recibido en `urlVerificacion`   | el frontend acepta token; manual con `?matricula=` en padrón   |
+| Legajo propio            | `/profesional/mi-legajo`                  | `GET /v1/profesionales/yo`                         | ajustar cliente                                                |
+| Credencial propia        | `/profesional/mi-credencial`              | `GET /v1/profesionales/yo/credencial`              | ajustar cliente                                                |
+| Campos de verificación   | matrícula y habilitación                  | nombre, matrícula, habilitación, Colegio           | PA-1.3                                                         |
+| Legajos                  | `/v1/legajos`                             | `/v1/profesionales`                                | ajustar cliente                                                |
+| Documentación pendiente  | `/v1/documentacion/pendiente`             | `/v1/documentos/faltantes`                         | ajustar cliente                                                |
+| Disponibilidad           | `/v1/disponibilidad` por prestación       | `/v1/publico/{slug}/turnos/disponibilidad`         | PA-2.1                                                         |
+| Cursos/eventos           | `/v1/cursos`, `/v1/eventos`               | `/v1/contenidos?tipo=`                             | ajustar cliente                                                |
+| Finanzas                 | `/v1/movimientos`, `/v1/cuotas`           | `/v1/finanzas/movimientos`, `/v1/finanzas/cuotas`  | ajustar cliente                                                |
+| Rol                      | `matriculado`                             | código `profesional`                               | docs y specs del frontend alineados; su código queda en T-0.01 |
+| Tiempo real              | Supabase Realtime                         | no aplica con Neon; refresco y 409                 | PA-2.4                                                         |
+| Agenda del panel         | `/panel/agenda` para roles del panel      | backend solo profesional propio                    | PA-2.8                                                         |
+| Teléfono en reserva      | la UX no lo pide en el formulario         | es necesario para el recordatorio, opcional en DTO | pregunta existente de teléfono y foto                          |
+| Próximo turno por DNI    | se podía mostrar                          | rechazado por privacidad                           | no implementar                                                 |
+| Título en padrón         | esperado                                  | no existe en legajo                                | PA-3.3                                                         |
+| Fuente de legislación    | esperada                                  | no hay columna                                     | PA-3.2                                                         |
+| Foto del paciente        | identificación esperada                   | depende de almacén                                 | PA-4.4                                                         |
+| Cancelación del paciente | referencia UX                             | no implementada                                    | PA-2.5                                                         |
+| Errores                  | cliente usa status                        | problem+json                                       | compatible                                                     |
+| Listados                 | no definidos                              | `Pagina<T>`                                        | ajustar cliente                                                |
+| Origen de sesión         | pregunta abierta                          | Supabase Auth emite; API valida                    | ADR 0003 y ADR 0008                                            |
 
 ## Fuera de las cinco etapas
 

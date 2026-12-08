@@ -24,29 +24,29 @@ Criterios de aceptación (propios del anexo; trazan a CA-4.2 de la propuesta):
 
 ## 2. Dentro / fuera de alcance
 
-| Dentro                                                                          | Fuera                                                           | Lo cubre                       |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------ |
-| Catálogo CIE-10 podológico (subconjunto) con versión                            | Catálogo completo de CIE-10 (≈ 14.000 códigos)                  | Fuera: no es necesario ahora   |
-| Catálogo de zonas: pie, mano, uñas por dedo                                     | Zonas de otros segmentos (rodilla, columna, etc.)               | PA-4A.2                        |
-| Registro append-only de afecciones y eventos                                    | Diagnóstico automático o sugerencias clínicas                   | Fuera del proyecto             |
-| Lateralidad, severidad y nota breve                                             | Fotos de la lesión                                              | PA-4.4 y almacén de archivos   |
-| Endpoints REST, resumen y SSE con reanudación                                   | WebSocket bidireccional                                         | ADR 0011 (descartado)          |
-| Columnas nulas reservadas para `cie11_codigo` y `snomed_ct_id` sin valores      | Mapeos CIE-10 ↔ CIE-11 ↔ SNOMED CT                              | PA-4A.1; licencias (ADR 0010)  |
-| Seed solo desde el catálogo público de la OMS                                   | Cualquier dato de pacientes en seeds, fixtures o migraciones    | Prohibido                      |
-| Auditoría sin contenido clínico                                                 | Exportación de afecciones al paciente                           | PA-4.1                         |
-| Compatibilidad código ↔ zona como advertencia                                   | Bloquear por incompatibilidad código ↔ zona                     | PA-4A.5                        |
+| Dentro                                                                     | Fuera                                                        | Lo cubre                      |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
+| Catálogo CIE-10 podológico (subconjunto) con versión                       | Catálogo completo de CIE-10 (≈ 14.000 códigos)               | Fuera: no es necesario ahora  |
+| Catálogo de zonas: pie, mano, uñas por dedo                                | Zonas de otros segmentos (rodilla, columna, etc.)            | PA-4A.2                       |
+| Registro append-only de afecciones y eventos                               | Diagnóstico automático o sugerencias clínicas                | Fuera del proyecto            |
+| Lateralidad, severidad y nota breve                                        | Fotos de la lesión                                           | PA-4.4 y almacén de archivos  |
+| Endpoints REST, resumen y SSE con reanudación                              | WebSocket bidireccional                                      | ADR 0011 (descartado)         |
+| Columnas nulas reservadas para `cie11_codigo` y `snomed_ct_id` sin valores | Mapeos CIE-10 ↔ CIE-11 ↔ SNOMED CT                         | PA-4A.1; licencias (ADR 0010) |
+| Seed solo desde el catálogo público de la OMS                              | Cualquier dato de pacientes en seeds, fixtures o migraciones | Prohibido                     |
+| Auditoría sin contenido clínico                                            | Exportación de afecciones al paciente                        | PA-4.1                        |
+| Compatibilidad código ↔ zona como advertencia                             | Bloquear por incompatibilidad código ↔ zona                 | PA-4A.5                       |
 
 ## 3. Roles
 
-| Rol         | Qué hace en este anexo                                              | Fuente                                  |
-| ----------- | ------------------------------------------------------------------- | --------------------------------------- |
+| Rol         | Qué hace en este anexo                                                                                 | Fuente                             |
+| ----------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------- |
 | profesional | Propio: lee catálogos; registra, corrige, resuelve y anula afecciones de sus historias; abre el stream | Igual que historia y ficha: Propio |
-| presidencia | Sin acceso                                                          | Igual que etapa 4                       |
-| secretaria  | Sin acceso                                                          | Igual que etapa 4                       |
-| tesoreria   | Sin acceso                                                          | Igual que etapa 4                       |
-| comision    | Sin acceso                                                          | Igual que etapa 4                       |
-| paciente    | Sin acceso a la API de historia                                     | Igual que etapa 4                       |
-| público     | Sin acceso                                                          | Igual que etapa 4                       |
+| presidencia | Sin acceso                                                                                             | Igual que etapa 4                  |
+| secretaria  | Sin acceso                                                                                             | Igual que etapa 4                  |
+| tesoreria   | Sin acceso                                                                                             | Igual que etapa 4                  |
+| comision    | Sin acceso                                                                                             | Igual que etapa 4                  |
+| paciente    | Sin acceso a la API de historia                                                                        | Igual que etapa 4                  |
+| público     | Sin acceso                                                                                             | Igual que etapa 4                  |
 
 Los catálogos (`/v1/catalogos/*`) los lee solo `profesional`: no son datos personales, pero no hay razón para exponerlos a otros roles. Si en el futuro el padrón público necesita mostrar especialidades, será otra decisión.
 
@@ -230,14 +230,14 @@ CREATE TABLE public.catalogo_codigo_zonas_usuales (   -- advertencia RN-4A.8
 
 Catálogo de zonas inicial (pie, mismo para izquierdo y derecho):
 
-| Tipo     | Códigos                                                                 | Vista        |
-| -------- | ----------------------------------------------------------------------- | ------------ |
-| una      | `PIE-UNA-1` … `PIE-UNA-5`                                               | dorsal       |
-| dedo     | `PIE-DEDO-1` … `PIE-DEDO-5`                                             | ambas        |
-| espacio  | `PIE-ESPACIO-1` … `PIE-ESPACIO-4`                                       | ambas        |
-| antepie  | `PIE-CABEZA-MT-1` … `PIE-CABEZA-MT-5`, `PIE-ANTEPIE-DORSAL`             | plantar, dorsal |
+| Tipo     | Códigos                                                                    | Vista           |
+| -------- | -------------------------------------------------------------------------- | --------------- |
+| una      | `PIE-UNA-1` … `PIE-UNA-5`                                                  | dorsal          |
+| dedo     | `PIE-DEDO-1` … `PIE-DEDO-5`                                                | ambas           |
+| espacio  | `PIE-ESPACIO-1` … `PIE-ESPACIO-4`                                          | ambas           |
+| antepie  | `PIE-CABEZA-MT-1` … `PIE-CABEZA-MT-5`, `PIE-ANTEPIE-DORSAL`                | plantar, dorsal |
 | mediopie | `PIE-ARCO`, `PIE-BORDE-MEDIAL`, `PIE-BORDE-LATERAL`, `PIE-MEDIOPIE-DORSAL` | plantar, dorsal |
-| retropie | `PIE-TALON`, `PIE-RETROPIE-DORSAL`                                      | plantar, dorsal |
+| retropie | `PIE-TALON`, `PIE-RETROPIE-DORSAL`                                         | plantar, dorsal |
 
 Mano (opcional hasta cerrar PA-4A.2): `MANO-UNA-1…5`, `MANO-DEDO-1…5`, `MANO-ESPACIO-1…4`, `MANO-PALMA`, `MANO-DORSO`, `MANO-MUNECA`. El dedo 1 es el primero (hallux o pulgar) y el 5 el último.
 
@@ -282,69 +282,69 @@ Notas:
 
 ## 7. Catálogo inicial de códigos podológicos (CIE-10)
 
-Todos los códigos y títulos en inglés se **verificaron contra el archivo oficial de la OMS** `icd102019en.xml` (CIE-10 2019, `icdcdn.who.int/icd10/claml/icd102019en.zip`, publicado en la plataforma de clasificaciones de la OMS). Los títulos en español de la edición OPS/DEIS están pendientes de verificación (RN-4A.14); la columna “Nota” indica los términos de inclusión que publica la OMS. Dos precisiones sobre el pedido original: `M72.2` se titula oficialmente *Plantar fascial fibromatosis* y la OMS lista *Plantar fasciitis* como término incluido; y `L97` es una categoría de tres caracteres sin subdivisión en esta edición.
+Todos los códigos y títulos en inglés se **verificaron contra el archivo oficial de la OMS** `icd102019en.xml` (CIE-10 2019, `icdcdn.who.int/icd10/claml/icd102019en.zip`, publicado en la plataforma de clasificaciones de la OMS). Los títulos en español de la edición OPS/DEIS están pendientes de verificación (RN-4A.14); la columna “Nota” indica los términos de inclusión que publica la OMS. Dos precisiones sobre el pedido original: `M72.2` se titula oficialmente _Plantar fascial fibromatosis_ y la OMS lista _Plantar fasciitis_ como término incluido; y `L97` es una categoría de tres caracteres sin subdivisión en esta edición.
 
-| Grupo (`grupo`)         | Código  | Título oficial (OMS, inglés)                                  | Nota (OMS)                                                            |
-| ----------------------- | ------- | ------------------------------------------------------------- | --------------------------------------------------------------------- |
-| micotica                | B35.1   | Tinea unguium                                                 | Onicomicosis por dermatofito                                          |
-| micotica                | B35.3   | Tinea pedis                                                   |                                                                       |
-| micotica                | B35.9   | Dermatophytosis, unspecified                                  |                                                                       |
-| micotica                | B37.2   | Candidiasis of skin and nail                                  | Incluye onychia y paronychia por Candida                              |
-| viral                   | B07     | Viral warts                                                   | Incluye verruga simple y vulgar (verruga plantar)                     |
-| infeccion_local         | L03.0   | Cellulitis of finger and toe                                  | Incluye infección de la uña, onychia, paronychia, perionychia         |
-| infeccion_local         | L02.4   | Cutaneous abscess, furuncle and carbuncle of limb             |                                                                       |
-| infeccion_local         | L08.9   | Local infection of skin and subcutaneous tissue, unspecified  |                                                                       |
-| ungueal                 | L60.0   | Ingrowing nail                                                | Uña encarnada                                                         |
-| ungueal                 | L60.1   | Onycholysis                                                   |                                                                       |
-| ungueal                 | L60.2   | Onychogryphosis                                               |                                                                       |
-| ungueal                 | L60.3   | Nail dystrophy                                                |                                                                       |
-| ungueal                 | L60.8   | Other nail disorders                                          |                                                                       |
-| ungueal                 | L60.9   | Nail disorder, unspecified                                    |                                                                       |
-| hiperqueratosis         | L84     | Corns and callosities                                         | Incluye callus y clavus (callo, callosidad)                           |
-| hiperqueratosis         | L85.1   | Acquired keratosis [keratoderma] palmaris et plantaris        |                                                                       |
-| deformidad              | M20.1   | Hallux valgus (acquired)                                      | Incluye bunion (juanete)                                              |
-| deformidad              | M20.2   | Hallux rigidus                                                |                                                                       |
-| deformidad              | M20.4   | Other hammer toe(s) (acquired)                                | Dedo en martillo                                                      |
-| deformidad              | M20.5   | Other deformities of toe(s) (acquired)                        |                                                                       |
-| deformidad              | M21.4   | Flat foot [pes planus] (acquired)                             | Excluye pie plano congénito (Q66.5)                                   |
-| deformidad              | M21.6   | Other acquired deformities of ankle and foot                  |                                                                       |
-| deformidad              | Q66.7   | Pes cavus                                                     | Pie cavo                                                              |
-| dolor_osteoarticular    | M72.2   | Plantar fascial fibromatosis                                  | Incluye plantar fasciitis (fascitis plantar)                          |
-| dolor_osteoarticular    | M77.3   | Calcaneal spur                                                | Espolón calcáneo                                                      |
-| dolor_osteoarticular    | M77.4   | Metatarsalgia                                                 | Excluye metatarsalgia de Morton (G57.6)                               |
-| dolor_osteoarticular    | M25.5   | Pain in joint                                                 |                                                                       |
-| dolor_osteoarticular    | M79.6   | Pain in limb                                                  |                                                                       |
-| dolor_osteoarticular    | M10.9   | Gout, unspecified                                             |                                                                       |
-| neuropatica_diabetica   | E11.4   | Type 2 diabetes mellitus, with neurological complications     | Pie diabético neuropático. Cuarto carácter `.4` del modificador de E10–E14 |
-| neuropatica_diabetica   | E11.5   | Type 2 diabetes mellitus, with peripheral circulatory complications | Incluye úlcera y gangrena diabéticas. Cuarto carácter `.5`       |
-| neuropatica_diabetica   | E11.6   | Type 2 diabetes mellitus, with other specified complications  | Incluye artropatía neuropática diabética (M14.6). Cuarto carácter `.6` |
-| neuropatica_diabetica   | E10.4, E10.5, E10.6 | Type 1 diabetes mellitus con los mismos cuartos caracteres | Mismo modificador                                        |
-| neuropatica_diabetica   | G57.6   | Lesion of plantar nerve                                       | Incluye metatarsalgia de Morton                                       |
-| neuropatica_diabetica   | M14.6   | Neuropathic arthropathy                                       | Incluye Charcot no sifilítico y artropatía neuropática diabética      |
-| ulcera                  | L97     | Ulcer of lower limb, not elsewhere classified                 | Excluye úlcera por presión (L89) y varicosa (I83.0, I83.2)            |
-| ulcera                  | L98.4   | Chronic ulcer of skin, not elsewhere classified               |                                                                       |
-| ulcera                  | L89.0, L89.1, L89.2, L89.3, L89.9 | Stage I decubitus ulcer and pressure area; Stage II, III, IV decubitus ulcer; Decubitus ulcer and pressure area, unspecified | Por estadio. La categoría `L89` no es asignable |
-| vascular                | I83.0   | Varicose veins of lower extremities with ulcer                |                                                                       |
-| vascular                | I87.2   | Venous insufficiency (chronic)(peripheral)                    |                                                                       |
-| vascular                | I70.2   | Atherosclerosis of arteries of extremities                    |                                                                       |
-| vascular                | I73.9   | Peripheral vascular disease, unspecified                      |                                                                       |
-| vascular                | I89.0   | Lymphoedema, not elsewhere classified                         |                                                                       |
-| vascular                | R60.0   | Localized oedema                                              |                                                                       |
-| dermatologica           | L30.9   | Dermatitis, unspecified                                       |                                                                       |
-| dermatologica           | L24.9   | Irritant contact dermatitis, unspecified cause                |                                                                       |
-| dermatologica           | L40.9   | Psoriasis, unspecified                                        |                                                                       |
-| dermatologica           | L85.3   | Xerosis cutis                                                 |                                                                       |
-| dermatologica           | R61.0   | Localized hyperhidrosis                                       |                                                                       |
-| dermatologica           | L75.0   | Bromhidrosis                                                  |                                                                       |
-| traumatica              | S90.1   | Contusion of toe(s) without damage to nail                    |                                                                       |
-| traumatica              | S90.2   | Contusion of toe(s) with damage to nail                       |                                                                       |
-| traumatica              | S91.1   | Open wound of toe(s) without damage to nail                   |                                                                       |
-| traumatica              | S91.3   | Open wound of other parts of foot                             |                                                                       |
-| lesion_pigmentada       | D22.7   | Melanocytic naevi of lower limb, including hip                |                                                                       |
-| lesion_pigmentada       | D23.7   | Other benign neoplasm: Skin of lower limb, including hip      |                                                                       |
-| lesion_pigmentada       | C43.7   | Malignant melanoma of lower limb, including hip               |                                                                       |
-| lesion_pigmentada       | C44.7   | Other malignant neoplasm of skin: Skin of lower limb, including hip |                                                                  |
-| lesion_pigmentada       | D48.5   | Neoplasm of uncertain or unknown behaviour: Skin              |                                                                       |
+| Grupo (`grupo`)       | Código                            | Título oficial (OMS, inglés)                                                                                                 | Nota (OMS)                                                                 |
+| --------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| micotica              | B35.1                             | Tinea unguium                                                                                                                | Onicomicosis por dermatofito                                               |
+| micotica              | B35.3                             | Tinea pedis                                                                                                                  |                                                                            |
+| micotica              | B35.9                             | Dermatophytosis, unspecified                                                                                                 |                                                                            |
+| micotica              | B37.2                             | Candidiasis of skin and nail                                                                                                 | Incluye onychia y paronychia por Candida                                   |
+| viral                 | B07                               | Viral warts                                                                                                                  | Incluye verruga simple y vulgar (verruga plantar)                          |
+| infeccion_local       | L03.0                             | Cellulitis of finger and toe                                                                                                 | Incluye infección de la uña, onychia, paronychia, perionychia              |
+| infeccion_local       | L02.4                             | Cutaneous abscess, furuncle and carbuncle of limb                                                                            |                                                                            |
+| infeccion_local       | L08.9                             | Local infection of skin and subcutaneous tissue, unspecified                                                                 |                                                                            |
+| ungueal               | L60.0                             | Ingrowing nail                                                                                                               | Uña encarnada                                                              |
+| ungueal               | L60.1                             | Onycholysis                                                                                                                  |                                                                            |
+| ungueal               | L60.2                             | Onychogryphosis                                                                                                              |                                                                            |
+| ungueal               | L60.3                             | Nail dystrophy                                                                                                               |                                                                            |
+| ungueal               | L60.8                             | Other nail disorders                                                                                                         |                                                                            |
+| ungueal               | L60.9                             | Nail disorder, unspecified                                                                                                   |                                                                            |
+| hiperqueratosis       | L84                               | Corns and callosities                                                                                                        | Incluye callus y clavus (callo, callosidad)                                |
+| hiperqueratosis       | L85.1                             | Acquired keratosis [keratoderma] palmaris et plantaris                                                                       |                                                                            |
+| deformidad            | M20.1                             | Hallux valgus (acquired)                                                                                                     | Incluye bunion (juanete)                                                   |
+| deformidad            | M20.2                             | Hallux rigidus                                                                                                               |                                                                            |
+| deformidad            | M20.4                             | Other hammer toe(s) (acquired)                                                                                               | Dedo en martillo                                                           |
+| deformidad            | M20.5                             | Other deformities of toe(s) (acquired)                                                                                       |                                                                            |
+| deformidad            | M21.4                             | Flat foot [pes planus] (acquired)                                                                                            | Excluye pie plano congénito (Q66.5)                                        |
+| deformidad            | M21.6                             | Other acquired deformities of ankle and foot                                                                                 |                                                                            |
+| deformidad            | Q66.7                             | Pes cavus                                                                                                                    | Pie cavo                                                                   |
+| dolor_osteoarticular  | M72.2                             | Plantar fascial fibromatosis                                                                                                 | Incluye plantar fasciitis (fascitis plantar)                               |
+| dolor_osteoarticular  | M77.3                             | Calcaneal spur                                                                                                               | Espolón calcáneo                                                           |
+| dolor_osteoarticular  | M77.4                             | Metatarsalgia                                                                                                                | Excluye metatarsalgia de Morton (G57.6)                                    |
+| dolor_osteoarticular  | M25.5                             | Pain in joint                                                                                                                |                                                                            |
+| dolor_osteoarticular  | M79.6                             | Pain in limb                                                                                                                 |                                                                            |
+| dolor_osteoarticular  | M10.9                             | Gout, unspecified                                                                                                            |                                                                            |
+| neuropatica_diabetica | E11.4                             | Type 2 diabetes mellitus, with neurological complications                                                                    | Pie diabético neuropático. Cuarto carácter `.4` del modificador de E10–E14 |
+| neuropatica_diabetica | E11.5                             | Type 2 diabetes mellitus, with peripheral circulatory complications                                                          | Incluye úlcera y gangrena diabéticas. Cuarto carácter `.5`                 |
+| neuropatica_diabetica | E11.6                             | Type 2 diabetes mellitus, with other specified complications                                                                 | Incluye artropatía neuropática diabética (M14.6). Cuarto carácter `.6`     |
+| neuropatica_diabetica | E10.4, E10.5, E10.6               | Type 1 diabetes mellitus con los mismos cuartos caracteres                                                                   | Mismo modificador                                                          |
+| neuropatica_diabetica | G57.6                             | Lesion of plantar nerve                                                                                                      | Incluye metatarsalgia de Morton                                            |
+| neuropatica_diabetica | M14.6                             | Neuropathic arthropathy                                                                                                      | Incluye Charcot no sifilítico y artropatía neuropática diabética           |
+| ulcera                | L97                               | Ulcer of lower limb, not elsewhere classified                                                                                | Excluye úlcera por presión (L89) y varicosa (I83.0, I83.2)                 |
+| ulcera                | L98.4                             | Chronic ulcer of skin, not elsewhere classified                                                                              |                                                                            |
+| ulcera                | L89.0, L89.1, L89.2, L89.3, L89.9 | Stage I decubitus ulcer and pressure area; Stage II, III, IV decubitus ulcer; Decubitus ulcer and pressure area, unspecified | Por estadio. La categoría `L89` no es asignable                            |
+| vascular              | I83.0                             | Varicose veins of lower extremities with ulcer                                                                               |                                                                            |
+| vascular              | I87.2                             | Venous insufficiency (chronic)(peripheral)                                                                                   |                                                                            |
+| vascular              | I70.2                             | Atherosclerosis of arteries of extremities                                                                                   |                                                                            |
+| vascular              | I73.9                             | Peripheral vascular disease, unspecified                                                                                     |                                                                            |
+| vascular              | I89.0                             | Lymphoedema, not elsewhere classified                                                                                        |                                                                            |
+| vascular              | R60.0                             | Localized oedema                                                                                                             |                                                                            |
+| dermatologica         | L30.9                             | Dermatitis, unspecified                                                                                                      |                                                                            |
+| dermatologica         | L24.9                             | Irritant contact dermatitis, unspecified cause                                                                               |                                                                            |
+| dermatologica         | L40.9                             | Psoriasis, unspecified                                                                                                       |                                                                            |
+| dermatologica         | L85.3                             | Xerosis cutis                                                                                                                |                                                                            |
+| dermatologica         | R61.0                             | Localized hyperhidrosis                                                                                                      |                                                                            |
+| dermatologica         | L75.0                             | Bromhidrosis                                                                                                                 |                                                                            |
+| traumatica            | S90.1                             | Contusion of toe(s) without damage to nail                                                                                   |                                                                            |
+| traumatica            | S90.2                             | Contusion of toe(s) with damage to nail                                                                                      |                                                                            |
+| traumatica            | S91.1                             | Open wound of toe(s) without damage to nail                                                                                  |                                                                            |
+| traumatica            | S91.3                             | Open wound of other parts of foot                                                                                            |                                                                            |
+| lesion_pigmentada     | D22.7                             | Melanocytic naevi of lower limb, including hip                                                                               |                                                                            |
+| lesion_pigmentada     | D23.7                             | Other benign neoplasm: Skin of lower limb, including hip                                                                     |                                                                            |
+| lesion_pigmentada     | C43.7                             | Malignant melanoma of lower limb, including hip                                                                              |                                                                            |
+| lesion_pigmentada     | C44.7                             | Other malignant neoplasm of skin: Skin of lower limb, including hip                                                          |                                                                            |
+| lesion_pigmentada     | D48.5                             | Neoplasm of uncertain or unknown behaviour: Skin                                                                             |                                                                            |
 
 Notas del catálogo:
 
@@ -358,17 +358,17 @@ Notas del catálogo:
 
 Todos requieren rol `profesional`, `Cache-Control: no-store`, `Content-Type: application/json` salvo el stream. Throttler `global`, salvo el stream (`afecciones_stream`: 6 aperturas por minuto por usuario).
 
-| Método | Ruta                                                              | Descripción                                    | `operationId`        |
-| ------ | ----------------------------------------------------------------- | ---------------------------------------------- | -------------------- |
-| GET    | `/v1/catalogos/versiones`                                         | Versiones y atribución de catálogos            | `listCatalogoVersiones` |
-| GET    | `/v1/catalogos/codigos`                                           | Códigos filtrables por `grupo`, `q`, `sistema` | `listCatalogoCodigos` |
-| GET    | `/v1/catalogos/zonas`                                             | Zonas por `region`                             | `listCatalogoZonas`  |
-| GET    | `/v1/historias-clinicas/{historiaId}/afecciones`                  | Lista con filtros y `desde`                    | `listAfecciones`     |
-| POST   | `/v1/historias-clinicas/{historiaId}/afecciones`                  | Registra una afección                          | `createAfeccion`     |
-| GET    | `/v1/historias-clinicas/{historiaId}/afecciones/resumen`          | Conteos por grupo, código y lado               | `getAfeccionesResumen` |
-| GET    | `/v1/historias-clinicas/{historiaId}/afecciones/stream`           | SSE de cambios                                 | `streamAfecciones`   |
-| GET    | `/v1/historias-clinicas/{historiaId}/afecciones/{afeccionId}`     | Afección con su historial de eventos           | `getAfeccion`        |
-| POST   | `/v1/historias-clinicas/{historiaId}/afecciones/{afeccionId}/eventos` | Actualiza, resuelve o anula                | `createAfeccionEvento` |
+| Método | Ruta                                                                  | Descripción                                    | `operationId`           |
+| ------ | --------------------------------------------------------------------- | ---------------------------------------------- | ----------------------- |
+| GET    | `/v1/catalogos/versiones`                                             | Versiones y atribución de catálogos            | `listCatalogoVersiones` |
+| GET    | `/v1/catalogos/codigos`                                               | Códigos filtrables por `grupo`, `q`, `sistema` | `listCatalogoCodigos`   |
+| GET    | `/v1/catalogos/zonas`                                                 | Zonas por `region`                             | `listCatalogoZonas`     |
+| GET    | `/v1/historias-clinicas/{historiaId}/afecciones`                      | Lista con filtros y `desde`                    | `listAfecciones`        |
+| POST   | `/v1/historias-clinicas/{historiaId}/afecciones`                      | Registra una afección                          | `createAfeccion`        |
+| GET    | `/v1/historias-clinicas/{historiaId}/afecciones/resumen`              | Conteos por grupo, código y lado               | `getAfeccionesResumen`  |
+| GET    | `/v1/historias-clinicas/{historiaId}/afecciones/stream`               | SSE de cambios                                 | `streamAfecciones`      |
+| GET    | `/v1/historias-clinicas/{historiaId}/afecciones/{afeccionId}`         | Afección con su historial de eventos           | `getAfeccion`           |
+| POST   | `/v1/historias-clinicas/{historiaId}/afecciones/{afeccionId}/eventos` | Actualiza, resuelve o anula                    | `createAfeccionEvento`  |
 
 DTOs principales:
 
@@ -402,17 +402,17 @@ Agregar las operaciones de la tabla. Sin tocar `createFicha`: ya se retira por l
 
 ## 10. Validaciones y errores
 
-| Campo / caso                  | Regla                                                                     | Error                              |
-| ----------------------------- | ------------------------------------------------------------------------- | ---------------------------------- |
-| `codigo`                      | Patrón de código CIE-10, existe en la versión activa y es asignable       | 400 / 422 `CODIGO_NO_CATALOGADO` / `CODIGO_NO_ASIGNABLE` |
-| `zona`                        | Existe y está activa                                                      | 422 `ZONA_NO_CATALOGADA`           |
-| `lateralidad`                 | `izquierda` o `derecha`                                                   | 400 con `errores[]`                |
-| `severidad`                   | Valores de RN-4A.6                                                        | 400                                |
-| `nota`                        | Hasta 1.000 caracteres, sin caracteres de control                         | 400                                |
-| `motivo`                      | Obligatorio en `actualizar` y `anular`, 1 a 300                           | 400                                |
-| Evento sobre afección cerrada | Solo se actualiza o resuelve una afección `vigente`                       | 409 `AFECCION_NO_VIGENTE`          |
-| `desde`                       | Entero positivo                                                           | 400                                |
-| Historia ajena o inexistente  | Uniforme                                                                  | 404 `NO_ENCONTRADO`                |
+| Campo / caso                  | Regla                                                               | Error                                                    |
+| ----------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------- |
+| `codigo`                      | Patrón de código CIE-10, existe en la versión activa y es asignable | 400 / 422 `CODIGO_NO_CATALOGADO` / `CODIGO_NO_ASIGNABLE` |
+| `zona`                        | Existe y está activa                                                | 422 `ZONA_NO_CATALOGADA`                                 |
+| `lateralidad`                 | `izquierda` o `derecha`                                             | 400 con `errores[]`                                      |
+| `severidad`                   | Valores de RN-4A.6                                                  | 400                                                      |
+| `nota`                        | Hasta 1.000 caracteres, sin caracteres de control                   | 400                                                      |
+| `motivo`                      | Obligatorio en `actualizar` y `anular`, 1 a 300                     | 400                                                      |
+| Evento sobre afección cerrada | Solo se actualiza o resuelve una afección `vigente`                 | 409 `AFECCION_NO_VIGENTE`                                |
+| `desde`                       | Entero positivo                                                     | 400                                                      |
+| Historia ajena o inexistente  | Uniforme                                                            | 404 `NO_ENCONTRADO`                                      |
 
 Los errores nunca devuelven el valor enviado ni el contenido de otras afecciones (RN-0.18).
 
@@ -437,14 +437,14 @@ Marco legal: Ley 25.326 arts. 2, 7, 8, 9 y 10 (datos sensibles de salud; confide
 
 ## 13. Requisitos no funcionales
 
-| Atributo           | Requisito                                                                        |
-| ------------------ | -------------------------------------------------------------------------------- |
-| Latencia           | `GET afecciones` p95 < 200 ms con 500 eventos; catálogos p95 < 100 ms (cacheables en proceso por versión) |
-| Tiempo real        | Evento visible en otro cliente < 5 s (CA-4A.3); sondeo de 2 s por stream         |
-| Capacidad          | 3 streams por usuario; heartbeat 25 s; vida máxima 15 min                        |
-| Integridad         | 100 % de eventos con FK a código y zona; sin huérfanos                           |
-| Contrato           | `openapi:diff` sin diferencias implementadas (ADR 0009)                          |
-| Accesibilidad      | Los textos del catálogo son legibles por lector de pantalla (los usa el front)   |
+| Atributo      | Requisito                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| Latencia      | `GET afecciones` p95 < 200 ms con 500 eventos; catálogos p95 < 100 ms (cacheables en proceso por versión) |
+| Tiempo real   | Evento visible en otro cliente < 5 s (CA-4A.3); sondeo de 2 s por stream                                  |
+| Capacidad     | 3 streams por usuario; heartbeat 25 s; vida máxima 15 min                                                 |
+| Integridad    | 100 % de eventos con FK a código y zona; sin huérfanos                                                    |
+| Contrato      | `openapi:diff` sin diferencias implementadas (ADR 0009)                                                   |
+| Accesibilidad | Los textos del catálogo son legibles por lector de pantalla (los usa el front)                            |
 
 ## 14. Estrategia de tests
 
@@ -465,16 +465,16 @@ Marco legal: Ley 25.326 arts. 2, 7, 8, 9 y 10 (datos sensibles de salud; confide
 
 ## 16. Riesgos y mitigaciones
 
-| Riesgo                                                            | Mitigación                                                                  |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Subconjunto de códigos insuficiente para la práctica real         | Validar la lista con la podóloga (PA-4A.3); versión nueva del catálogo      |
-| Códigos mal cargados a mano                                       | El seed lee el ClaML oficial y falla si un código no existe                 |
-| Título en español no oficial                                      | `titulo_es_verificado`; respaldo con el título oficial de la OMS            |
-| Licencias de CIE-11 o SNOMED CT incumplidas                       | No se incluyen ni se mapean; columnas nulas; ADR 0010                       |
-| Costo del sondeo del stream                                       | Índice y límite de streams; reevaluar con bus propio si crece               |
-| Filtración de datos de salud por logs, auditoría o stream         | RN-4A.10, RN-0.20 y tests de seguridad                                      |
-| Dos dispositivos registran lo mismo a la vez                      | Idempotencia por request y estado derivado por eventos; el duplicado se anula |
-| Confusión entre severidad del registro y estándar                 | RN-4A.6 y leyenda en la UI                                                  |
+| Riesgo                                                    | Mitigación                                                                    |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Subconjunto de códigos insuficiente para la práctica real | Validar la lista con la podóloga (PA-4A.3); versión nueva del catálogo        |
+| Códigos mal cargados a mano                               | El seed lee el ClaML oficial y falla si un código no existe                   |
+| Título en español no oficial                              | `titulo_es_verificado`; respaldo con el título oficial de la OMS              |
+| Licencias de CIE-11 o SNOMED CT incumplidas               | No se incluyen ni se mapean; columnas nulas; ADR 0010                         |
+| Costo del sondeo del stream                               | Índice y límite de streams; reevaluar con bus propio si crece                 |
+| Filtración de datos de salud por logs, auditoría o stream | RN-4A.10, RN-0.20 y tests de seguridad                                        |
+| Dos dispositivos registran lo mismo a la vez              | Idempotencia por request y estado derivado por eventos; el duplicado se anula |
+| Confusión entre severidad del registro y estándar         | RN-4A.6 y leyenda en la UI                                                    |
 
 ## 17. Preguntas abiertas
 
@@ -495,16 +495,16 @@ Las tres preguntas generales del proyecto siguen abiertas (correo del Colegio, L
 
 ## 18. Desglose de tareas
 
-| Tarea    | Descripción                                                                      | Criterio de cierre                                       |
-| -------- | -------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| T-4A.1   | Migración: catálogos, `afecciones_eventos`, vista, RLS y grants                  | Tests de RLS y de ausencia de UPDATE/DELETE              |
-| T-4A.2   | Script de seed desde el ClaML con lista blanca, hash y cálculo de `asignable`    | HU-4A.11 pasa                                            |
-| T-4A.3   | Módulo `catalogos` en capas (controller, service, repository)                    | HU-4A.1 y HU-4A.2 pasan                                  |
-| T-4A.4   | Módulo `afecciones`: alta, validación, idempotencia y eventos                    | HU-4A.3, HU-4A.4 y HU-4A.6 pasan                         |
-| T-4A.5   | Lista, filtros, delta por `seq` y resumen                                        | HU-4A.5 pasa                                             |
-| T-4A.6   | Stream SSE con sondeo, heartbeat, límites y reanudación                          | HU-4A.8 pasa                                             |
-| T-4A.7   | Auditoría y logs sin contenido clínico                                           | HU-4A.9 pasa                                             |
-| T-4A.8   | Contrato YAML, Swagger y Scalar                                                  | `openapi:diff` sin diferencias implementadas             |
-| T-4A.9   | Versionado de catálogo y reemplazo                                               | HU-4A.10 pasa                                            |
-| T-4A.10  | Títulos en español verificados de la DEIS                                        | Bloqueada por la validación de la edición en español     |
-| T-4A.11  | Zonas de mano y otras                                                            | Bloqueada por PA-4A.2                                    |
+| Tarea   | Descripción                                                                   | Criterio de cierre                                   |
+| ------- | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| T-4A.1  | Migración: catálogos, `afecciones_eventos`, vista, RLS y grants               | Tests de RLS y de ausencia de UPDATE/DELETE          |
+| T-4A.2  | Script de seed desde el ClaML con lista blanca, hash y cálculo de `asignable` | HU-4A.11 pasa                                        |
+| T-4A.3  | Módulo `catalogos` en capas (controller, service, repository)                 | HU-4A.1 y HU-4A.2 pasan                              |
+| T-4A.4  | Módulo `afecciones`: alta, validación, idempotencia y eventos                 | HU-4A.3, HU-4A.4 y HU-4A.6 pasan                     |
+| T-4A.5  | Lista, filtros, delta por `seq` y resumen                                     | HU-4A.5 pasa                                         |
+| T-4A.6  | Stream SSE con sondeo, heartbeat, límites y reanudación                       | HU-4A.8 pasa                                         |
+| T-4A.7  | Auditoría y logs sin contenido clínico                                        | HU-4A.9 pasa                                         |
+| T-4A.8  | Contrato YAML, Swagger y Scalar                                               | `openapi:diff` sin diferencias implementadas         |
+| T-4A.9  | Versionado de catálogo y reemplazo                                            | HU-4A.10 pasa                                        |
+| T-4A.10 | Títulos en español verificados de la DEIS                                     | Bloqueada por la validación de la edición en español |
+| T-4A.11 | Zonas de mano y otras                                                         | Bloqueada por PA-4A.2                                |

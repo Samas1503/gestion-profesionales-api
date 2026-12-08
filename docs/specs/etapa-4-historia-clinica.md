@@ -18,18 +18,18 @@ Criterios de la propuesta:
 
 ## 2. Dentro / fuera de alcance
 
-| Dentro                                    | Fuera                                        | Lo cubre                     |
-| ----------------------------------------- | -------------------------------------------- | ---------------------------- |
-| Búsqueda exacta de paciente por documento | Listado completo del directorio de pacientes | No pedido; minimización      |
-| Alta y edición básica de nombre/teléfono  | Foto del paciente                            | PA-4.4 y almacén de archivos |
+| Dentro                                    | Fuera                                        | Lo cubre                                                                           |
+| ----------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Búsqueda exacta de paciente por documento | Listado completo del directorio de pacientes | No pedido; minimización                                                            |
+| Alta y edición básica de nombre/teléfono  | Foto del paciente                            | PA-4.4 y almacén de archivos                                                       |
 | Historias propias, entradas y fichas      | Catálogo de zonas y afecciones codificadas   | Anexo A: [mapa corporal y afecciones](etapa-4-anexo-mapa-corporal-y-afecciones.md) |
-| Corrección por nueva entrada referenciada | Edición o borrado de asientos                | Prohibido por RN-4.3         |
-| Auditoría de lecturas y escrituras        | Acceso de auditoría de terceros              | Pregunta existente de roles  |
-| Endurecimiento append-only                | Exportación/copia para paciente              | PA-4.1                       |
-|                                           | Historia compartida entre profesionales      | Pregunta existente y PA-4.5  |
-|                                           | Migración desde Geblix                       | Pregunta existente           |
-|                                           | Videoconsultas                               | Fuera del proyecto           |
-|                                           | Turnos                                       | Etapa 2                      |
+| Corrección por nueva entrada referenciada | Edición o borrado de asientos                | Prohibido por RN-4.3                                                               |
+| Auditoría de lecturas y escrituras        | Acceso de auditoría de terceros              | Pregunta existente de roles                                                        |
+| Endurecimiento append-only                | Exportación/copia para paciente              | PA-4.1                                                                             |
+|                                           | Historia compartida entre profesionales      | Pregunta existente y PA-4.5                                                        |
+|                                           | Migración desde Geblix                       | Pregunta existente                                                                 |
+|                                           | Videoconsultas                               | Fuera del proyecto                                                                 |
+|                                           | Turnos                                       | Etapa 2                                                                            |
 
 ## 3. Roles
 

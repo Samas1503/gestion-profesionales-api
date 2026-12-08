@@ -89,7 +89,7 @@ Traza a RT-0.8.
 
 Traza a RT-0.7.
 
-**Dado** `NODE_ENV=production` y una de estas condiciones: `CORS_ORIGINS` vacío, `API_DOCS_ENABLED=true` sin credenciales, o `TRUST_PROXY=true`.  
+**Dado** `NODE_ENV=production` y una de estas condiciones: `CORS_ORIGINS` vacío, `API_DOCS_ENABLED=true` sin credenciales, `TRUST_PROXY=true` o `TRUST_PROXY` ausente.  
 **Cuando** la API intenta arrancar.  
 **Entonces** el proceso termina con código distinto de 0 antes de escuchar el puerto, y el mensaje nombra la variable sin imprimir su valor.
 
@@ -159,6 +159,16 @@ Traza a RT-0.9.
 **Cuando** corren lint y `test/architecture/capas.spec.ts`.  
 **Entonces** ambos procesos terminan con código distinto de 0 y su salida nombra el archivo infractor.
 
+### HU-0.14 — IP de cliente no falsificable
+
+Traza a RT-0.6.
+
+**Dado** `TRUST_PROXY=1` y el throttler `verificacion` con su límite.  
+**Cuando** un cliente envía las requests rotando la primera entrada de `X-Forwarded-For` (por ejemplo `203.0.113.1, <ip-real>`, `203.0.113.2, <ip-real>`) y además `X-Real-IP` distinto en cada una.  
+**Entonces** al superar el límite recibe `429` igual, porque la clave es la última entrada, la que agrega el proxy de confianza.  
+**Y dado** `TRUST_PROXY=0`, **cuando** envía `X-Forwarded-For` arbitrario, **entonces** `req.ip` es la IP del socket, verificada en el log de la request.  
+**Test:** `test/e2e/ip-cliente.e2e-spec.ts`.
+
 ## 5. Reglas de negocio
 
 Estructura por módulo:
@@ -218,20 +228,21 @@ Orden del pipeline en `app.setup.ts`: helmet → CORS → límite de body → Re
 - RN-0.20 Una línea de log por request, JSON, con método, ruta enmascarada, status, duración, requestId, tenantId y userId. Nunca registra credenciales, cuerpos, query con documentos, DNI, nombres, teléfonos, notas clínicas ni montos.
 - RN-0.21 La auditoría se escribe en la misma transacción que la operación. `detalle` registra los nombres de los campos modificados. Una etapa puede declarar una lista blanca de campos de negocio no identificatorios cuyos valores anterior/nuevo se guardan (hoy: `estado` y `monto` de `cuotas`, etapa 5). Nunca se guardan valores de nombre, documento, teléfono, email ni notas clínicas. `auditoria.detalle` nunca va a logs.
 - RN-0.22 Rate limiting inicial por throttler con nombre: `global` 120 req/min por IP y usuario; `publico` 60 req/min por IP; `verificacion` 20 req/min y 300 req/día por IP; `reserva` 5 req/min y 20 req/día por IP; `auth` 30 req/min por IP; `webhook` 300 req/min por IP. Ningún valor admite 0 como sin límite.
-- RN-0.23 `TRUST_PROXY` es cantidad de saltos o lista de IP. Nunca `true`.
+- RN-0.23 `TRUST_PROXY` se pasa a `app.set('trust proxy', …)` de Express. Valores válidos: entero ≥ 0 (cantidad de saltos de proxy de confianza) o lista de CIDR de proxies propios. Inválidos: `true`, `*`, vacío en producción y negativos. En producción es obligatorio declararlo, sin valor por defecto. En el despliegue en Vercel se usa `TRUST_PROXY=1`: la documentación de Vercel (Request headers) dice que Vercel sobrescribe `X-Forwarded-For` con la IP pública del cliente y no reenvía IPs externas, para prevenir spoofing; que `x-real-ip` y `x-vercel-forwarded-for` llevan el mismo valor; y que confiar en un `X-Forwarded-For` propio requiere el “Trusted Proxy” del plan Enterprise. Con un salto, `req.ip` es la IP del cliente. No se usan rangos de IP porque Vercel no publica rangos estables de su proxy hacia las funciones. En desarrollo local y tests sin proxy se usa `TRUST_PROXY=0`: `X-Forwarded-For` se ignora y `req.ip` es la IP del socket. Si se agrega otro proxy o CDN delante de Vercel, Vercel igual sobrescribe el header y la IP vista sería la del proxy: no se pone otro proxy delante sin rehacer esta regla o sin el Trusted Proxy de Vercel. Cualquier cambio de topología cambia `TRUST_PROXY` en el mismo PR. Anti-spoofing: la API nunca lee `X-Real-IP`, `X-Vercel-Forwarded-For`, `CF-Connecting-IP`, `True-Client-IP`, `Forwarded` ni la primera entrada de `X-Forwarded-For` para identificar al cliente. La única fuente es `req.ip` con `trust proxy` configurado. El logging usa la misma IP, sin loguear el header crudo.
 - RN-0.24 `CORS_ORIGINS` contiene orígenes exactos. En producción vacío impide arrancar. `*` está rechazado. `credentials: false`.
 - RN-0.25 Body JSON máximo 100 kB por defecto. Rutas de negocio solo aceptan `application/json`; el webhook puede aceptar el content-type del proveedor con body crudo para firma.
 - RN-0.26 La idempotencia usa `Idempotency-Key` UUID. Misma clave, ruta y hash devuelve la respuesta guardada. Misma clave y cuerpo distinto da `409 IDEMPOTENCIA_CONFLICTO`. Si es requerida y falta, `428 IDEMPOTENCIA_REQUERIDA`. Vence a las 24 h.
 - RN-0.27 La paginación es por cursor opaco base64url `{ k, id }` firmado con HMAC usando `CURSOR_SECRET`. `limite` entre 1 y 100, default 50. Respuesta `Pagina<T>` con `datos` y `siguienteCursor`.
 - RN-0.28 `GET /health` es liveness sin base. `GET /health/ready` hace `SELECT 1` con timeout de 2 segundos y responde `200` o `503`.
 - RN-0.29 La documentación usa Swagger UI en `/docs`, JSON en `/docs/openapi.json` y Scalar en `/reference`. En producción queda deshabilitada por defecto; si se habilita exige basic auth.
-- RN-0.30 La fuente de verdad del contrato es `docs/openapi/v1.yaml`. El documento generado por Swagger tiene que ser equivalente según el test de contrato.
+- RN-0.30 La fuente de verdad del contrato es `docs/openapi/v1.yaml`. El documento generado por Swagger tiene que ser equivalente según el test de contrato. La normalización ignora las claves `x-` del YAML salvo `x-implementado`.
 - RN-0.31 El rol `app_user` se crea por SQL, no desde consola/API/CLI de Neon, porque los roles creados ahí son miembros de `neon_superuser` con `BYPASSRLS`. Habilitar login y clave es paso operativo manual con la URL directa, fuera del repo.
 - RN-0.32 `DB_POOL_MAX` arranca en 10. `statement_timeout` se fija por transacción con `set_config`; valor inicial 5 segundos y 15 para reportes. `idle_in_transaction_session_timeout` se configura en el rol como paso operativo.
 - RN-0.33 Las migraciones corren en Postgres 16 vanilla y Neon: sin `auth.uid()`, sin `pg_cron` y sin extensiones fuera de `pgcrypto` y `btree_gist`.
 - RN-0.34 La restauración a punto en el tiempo usa la ventana del branch de Neon. Para retención larga se suma `pg_dump` periódico cifrado fuera de Neon; custodia y retención en PA-0.4.
 - RN-0.35 La región se elige por latencia a Jujuy al crear el proyecto. Toda región fuera de Argentina implica transferencia internacional y queda condicionada por PA-0.3.
 - RN-0.36 helmet produce en respuestas JSON CSP `default-src 'none'; frame-ancestors 'none'`, HSTS en producción, `noSniff` y `Referrer-Policy: no-referrer`; `x-powered-by` queda deshabilitado. `/docs` y `/reference` usan la CSP propia definida en ADR 0009.
+- RN-0.37 Llamadas directas del navegador. Las rutas públicas `GET /v1/verificacion/{token}`, `GET /v1/publico/{tenantSlug}/turnos/disponibilidad` y `POST /v1/publico/{tenantSlug}/turnos`, además de `GET /v1/publico/{tenantSlug}/turnos/profesionales`, el padrón y los contenidos públicos, se llaman directo desde el navegador del frontend, sin pasar por el servidor de Next.js. CORS exige que el origen del frontend esté en `CORS_ORIGINS`, usa `credentials: false`, permite preflight para `Content-Type` e `Idempotency-Key` y responde `Access-Control-Max-Age: 600`. CORS no es un control de seguridad, porque un cliente fuera del navegador lo ignora; el control real de abuso es el límite por IP del throttler. En las rutas públicas no se envía ni se lee `X-Tenant-Slug`: el tenant va en la ruta. Los throttlers `verificacion`, `publico` y `reserva` (RN-0.22) usan como clave la IP de cliente que resuelve Express (`req.ip`), nunca otro header.
 
 ## 6. Cambios al modelo de datos
 
@@ -346,20 +357,20 @@ Errores: `401 NO_AUTENTICADO`, `403 SIN_PERMISO`, `400 TENANT_REQUERIDO`, `429 D
 
 ## 8. Validaciones y errores
 
-| Campo/variable     | Regla                                                           |
-| ------------------ | --------------------------------------------------------------- |
-| `Authorization`    | Bearer JWT válido salvo `@Publico()`                            |
-| `X-Request-Id`     | se acepta solo UUID v4 válido; si no, se genera                 |
-| `X-Tenant-Slug`    | selector opcional; debe corresponder a una membresía            |
-| `Idempotency-Key`  | UUID cuando el endpoint lo declara                              |
-| `limite`           | entero 1 a 100, default 50                                      |
-| `cursor`           | base64url firmado; inválido produce 400                         |
-| `DATABASE_URL`     | requerida; en producción `sslmode=require` o `verify-full`      |
-| `SUPABASE_URL`     | requerida; HTTPS en producción                                  |
-| `CORS_ORIGINS`     | orígenes exactos; no vacío en producción; `*` inválido          |
-| `TRUST_PROXY`      | entero o lista de IP; `true` inválido                           |
-| `CURSOR_SECRET`    | requerido en producción, al menos 32 bytes                      |
-| `API_DOCS_ENABLED` | en producción con `true` exige usuario y clave de documentación |
+| Campo/variable     | Regla                                                                       |
+| ------------------ | --------------------------------------------------------------------------- |
+| `Authorization`    | Bearer JWT válido salvo `@Publico()`                                        |
+| `X-Request-Id`     | se acepta solo UUID v4 válido; si no, se genera                             |
+| `X-Tenant-Slug`    | selector opcional; debe corresponder a una membresía                        |
+| `Idempotency-Key`  | UUID cuando el endpoint lo declara                                          |
+| `limite`           | entero 1 a 100, default 50                                                  |
+| `cursor`           | base64url firmado; inválido produce 400                                     |
+| `DATABASE_URL`     | requerida; en producción `sslmode=require` o `verify-full`                  |
+| `SUPABASE_URL`     | requerida; HTTPS en producción                                              |
+| `CORS_ORIGINS`     | orígenes exactos; no vacío en producción; `*` inválido                      |
+| `TRUST_PROXY`      | entero ≥ 0 o lista de CIDR; `true`, `*` y vacío en producción son inválidos |
+| `CURSOR_SECRET`    | requerido en producción, al menos 32 bytes                                  |
+| `API_DOCS_ENABLED` | en producción con `true` exige usuario y clave de documentación             |
 
 | Código                           | Status | Cuándo                                                    |
 | -------------------------------- | ------ | --------------------------------------------------------- |
@@ -382,22 +393,23 @@ Errores: `401 NO_AUTENTICADO`, `403 SIN_PERMISO`, `400 TENANT_REQUERIDO`, `429 D
 
 ## 9. Seguridad y privacidad
 
-| Amenaza                               | Mitigación concreta                                                                           | Test que la cubre                             |
-| ------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Token modificado o algoritmo indebido | allowlist ES256/RS256, JWKS, issuer/audience/exp                                              | `test/e2e/auth.e2e-spec.ts`                   |
-| Escalamiento por claims editables     | autorización solo desde `membresias`                                                          | `test/e2e/authz.e2e-spec.ts`                  |
-| Tenant fijado por cliente             | membresía obligatoria y respuesta 403 uniforme                                                | `test/e2e/tenant.e2e-spec.ts`                 |
-| Estado de sesión filtrado por pooler  | `set_config(..., true)` dentro de transacción                                                 | `test/integration/transaction-runner.spec.ts` |
-| Bypass de RLS                         | guardia de arranque y rol `app_user` creado por SQL                                           | `test/rls/roles.spec.ts`                      |
-| Escalamiento a contexto sistema       | `sistema` no sale de membresías, el guard lo descarta y solo worker/webhook usan `runSistema` | `test/e2e/authz.e2e-spec.ts`                  |
-| Rutas sin declaración de acceso       | deny by default y test de arquitectura                                                        | `test/architecture/capas.spec.ts`             |
-| Datos internos en errores             | problem+json y mapeo explícito                                                                | `test/unit/problem-details.filter.spec.ts`    |
-| Datos personales en logs              | logging mínimo y rutas enmascaradas                                                           | `test/unit/logging.interceptor.spec.ts`       |
-| Abuso de endpoints públicos           | throttlers con nombre                                                                         | `test/e2e/throttler.e2e-spec.ts`              |
-| Reutilización indebida de requests    | idempotencia con hash de cuerpo y expiración                                                  | `test/integration/idempotencia.spec.ts`       |
-| Cursor fabricado                      | HMAC y validación                                                                             | `test/unit/paginacion.spec.ts`                |
-| Documentación expuesta en producción  | deshabilitada por defecto o basic auth obligatoria                                            | `test/e2e/docs.e2e-spec.ts`                   |
-| Dependencia vulnerable o maliciosa    | lockfile, revisión, edad mínima, auditoría, CI                                                | chequeo de CI y colector de riesgo            |
+| Amenaza                                                    | Mitigación concreta                                                                            | Test que la cubre                             |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Token modificado o algoritmo indebido                      | allowlist ES256/RS256, JWKS, issuer/audience/exp                                               | `test/e2e/auth.e2e-spec.ts`                   |
+| Escalamiento por claims editables                          | autorización solo desde `membresias`                                                           | `test/e2e/authz.e2e-spec.ts`                  |
+| Tenant fijado por cliente                                  | membresía obligatoria y respuesta 403 uniforme                                                 | `test/e2e/tenant.e2e-spec.ts`                 |
+| Estado de sesión filtrado por pooler                       | `set_config(..., true)` dentro de transacción                                                  | `test/integration/transaction-runner.spec.ts` |
+| Bypass de RLS                                              | guardia de arranque y rol `app_user` creado por SQL                                            | `test/rls/roles.spec.ts`                      |
+| Escalamiento a contexto sistema                            | `sistema` no sale de membresías, el guard lo descarta y solo worker/webhook usan `runSistema`  | `test/e2e/authz.e2e-spec.ts`                  |
+| Rutas sin declaración de acceso                            | deny by default y test de arquitectura                                                         | `test/architecture/capas.spec.ts`             |
+| Datos internos en errores                                  | problem+json y mapeo explícito                                                                 | `test/unit/problem-details.filter.spec.ts`    |
+| Datos personales en logs                                   | logging mínimo y rutas enmascaradas                                                            | `test/unit/logging.interceptor.spec.ts`       |
+| Abuso de endpoints públicos                                | throttlers con nombre                                                                          | `test/e2e/throttler.e2e-spec.ts`              |
+| Spoofing de `X-Forwarded-For` para evadir el límite por IP | `TRUST_PROXY` por saltos, nunca `true`, sin headers alternativos; Vercel sobrescribe el header | `test/e2e/ip-cliente.e2e-spec.ts`             |
+| Reutilización indebida de requests                         | idempotencia con hash de cuerpo y expiración                                                   | `test/integration/idempotencia.spec.ts`       |
+| Cursor fabricado                                           | HMAC y validación                                                                              | `test/unit/paginacion.spec.ts`                |
+| Documentación expuesta en producción                       | deshabilitada por defecto o basic auth obligatoria                                             | `test/e2e/docs.e2e-spec.ts`                   |
+| Dependencia vulnerable o maliciosa                         | lockfile, revisión, edad mínima, auditoría, CI                                                 | chequeo de CI y colector de riesgo            |
 
 Marco legal: Ley 25.326. Art. 4: calidad, finalidad y minimización. Arts. 2, 7 y 8: datos sensibles de salud y secreto profesional. Arts. 9 y 10: seguridad y confidencialidad. Art. 12: transferencia internacional. Art. 14: acceso dentro de 10 días corridos. Art. 16: rectificación o supresión dentro de 5 días hábiles. Art. 21: registro de bases ante la AAIP. El responsable de la base es cada Colegio tenant. La transferencia internacional por región de Neon queda en PA-0.3. El circuito de derechos y la inscripción ante AAIP quedan en PA-0.8.
 
@@ -449,18 +461,21 @@ El respaldo lógico periódico se hace con la URL directa, se cifra y se guarda 
 - Todas las etapas 1 a 5 dependen de esta fundación.
 - Alojamiento del proceso y del worker: PA-0.2.
 
+Choque de hosting: el responsable indicó despliegue de la API en Vercel, sin rediseñar esta spec. Consecuencias abiertas: (a) NestJS corre en el runtime Node de Vercel Functions, no en el runtime Edge, porque Nest necesita APIs de Node; (b) el throttler en memoria por instancia no sirve en serverless, con instancias efímeras y múltiples, así que antes de producción el límite por IP necesita un store compartido; (c) el `worker.ts` de larga vida de ADR 0008 no existe en serverless, y el barrido de notificaciones pasa a un cron de la plataforma que llame a un endpoint interno protegido; (d) el pool `pg` por instancia y el driver serverless de Neon se reevalúan, como ya preveía ADR 0008. Las cuatro quedan bajo PA-0.2 y bloquean la salida a producción, no la especificación.
+
 ## 13. Riesgos y mitigaciones
 
-| Riesgo                                                    | Mitigación                                                      |
-| --------------------------------------------------------- | --------------------------------------------------------------- |
-| Configuración de pooler filtra tenant entre requests      | transacción obligatoria, test de reutilización, lint            |
-| Rol creado desde Neon salta RLS                           | rol por SQL y guardia de arranque                               |
-| Copia de datos reales a previews                          | previews solo desde `dev` sin datos reales                      |
-| Cold start de Neon                                        | medición separada y configuración de suspensión                 |
-| Documentación pública en producción                       | deshabilitada por defecto y basic auth obligatoria              |
-| Falta de almacén de archivos                              | no se implementan cargas de archivos; queda como dependencia/PA |
-| Rate limit por instancia insuficiente con varias réplicas | PA-0.2 decide store compartido                                  |
-| Dependencias nuevas vulnerables                           | reglas de cadena de suministro y CI                             |
+| Riesgo                                                       | Mitigación                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Configuración de pooler filtra tenant entre requests         | transacción obligatoria, test de reutilización, lint                     |
+| Rol creado desde Neon salta RLS                              | rol por SQL y guardia de arranque                                        |
+| Copia de datos reales a previews                             | previews solo desde `dev` sin datos reales                               |
+| Cold start de Neon                                           | medición separada y configuración de suspensión                          |
+| Documentación pública en producción                          | deshabilitada por defecto y basic auth obligatoria                       |
+| Falta de almacén de archivos                                 | no se implementan cargas de archivos; queda como dependencia/PA          |
+| Rate limit por instancia insuficiente con varias réplicas    | PA-0.2 decide store compartido                                           |
+| Serverless choca con worker, rate limit y pool por instancia | PA-0.2 bloquea producción hasta resolver cron, store compartido y driver |
+| Dependencias nuevas vulnerables                              | reglas de cadena de suministro y CI                                      |
 
 ## 14. Preguntas abiertas
 
@@ -473,6 +488,7 @@ El respaldo lógico periódico se hace con la URL directa, se cifra y se guarda 
 - [PA-0.7](../preguntas-abiertas.md#plataforma-e-infraestructura): adoptar `fast-check`.
 - [PA-0.8](../preguntas-abiertas.md#legal-y-datos-personales): inscripción ante AAIP y circuito de derechos.
 - [PA-0.9](../preguntas-abiertas.md#plataforma-e-infraestructura): valores definitivos de rate limit y p95.
+- [PA-0.10](../preguntas-abiertas.md#plataforma-e-infraestructura): resuelta; las rutas públicas se llaman directo desde el navegador.
 - Existente: [alojamiento, dominio y CORS](../preguntas-abiertas.md#entrega-y-proyecto).
 
 ## 15. Desglose de tareas

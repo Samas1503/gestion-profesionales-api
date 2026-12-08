@@ -270,8 +270,8 @@ Cambios:
 ### Fichas
 
 - `GET /v1/publico/{tenantSlug}/turnos/profesionales`: `Pagina<ProfesionalAgenda>`, cache `public, max-age=300`, solo habilitados con franja. Nuevo, operationId `listProfesionalesAgenda`.
-- `GET /v1/publico/{tenantSlug}/turnos/disponibilidad`: query `profesionalId`, `desde`, `hasta`; `200 Disponibilidad`; cache `no-store`; 404 si profesional no existe, no habilitado o sin agenda; operationId `getDisponibilidadPublica`. Reemplaza `GET /v1/turnos/disponibilidad`.
-- `POST /v1/publico/{tenantSlug}/turnos`: `Idempotency-Key` requerida; body `Reserva`; 201 `ReservaConfirmada`; errores 400, 404, 409, 422, 428, 429; operationId `createReservaPublica`. Reemplaza `POST /v1/turnos` público.
+- `GET /v1/publico/{tenantSlug}/turnos/disponibilidad`: query `profesionalId`, `desde`, `hasta`; `200 Disponibilidad`; cache `no-store`; 404 si profesional no existe, no habilitado o sin agenda; operationId `getDisponibilidadPublica`. Reemplaza `GET /v1/turnos/disponibilidad`. Se llama directo desde el navegador (RN-0.37). Límite por IP con `req.ip` según `TRUST_PROXY`; `X-Forwarded-For` falsificado no evade el límite (HU-0.14).
+- `POST /v1/publico/{tenantSlug}/turnos`: `Idempotency-Key` requerida; body `Reserva`; 201 `ReservaConfirmada`; errores 400, 404, 409, 422, 428, 429; operationId `createReservaPublica`. Reemplaza `POST /v1/turnos` público. Se llama directo desde el navegador (RN-0.37); su preflight CORS incluye `Idempotency-Key`. Límite por IP con `req.ip` según `TRUST_PROXY`; `X-Forwarded-For` falsificado no evade el límite (HU-0.14).
 - `POST /v1/webhooks/whatsapp/{tenantSlug}`: firma válida, idempotente, 200/202; operationId `receiveWhatsappWebhook` con cambio de ruta.
 - `GET /v1/webhooks/whatsapp/{tenantSlug}`: handshake Meta con `hub.mode`, `hub.verify_token`, `hub.challenge`, solo si proveedor Meta; nuevo `verifyWhatsappWebhook`.
 - `GET /v1/turnos`: query `desde`, `hasta`, `estado`; profesional sale del contexto; no se acepta `profesionalId` del cliente mientras PA-2.8 esté abierta.
@@ -321,19 +321,22 @@ Quitar `getDisponibilidad` y `createTurno` de las rutas actuales `/v1/turnos*` p
 
 ## 9. Seguridad y privacidad
 
-| Amenaza                                 | Mitigación concreta                                                              | Test                                           |
-| --------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Enumeración de DNI                      | reserva sin indicar existencia ni otros turnos; sin búsqueda pública             | `test/e2e/reserva-privacidad.e2e-spec.ts`      |
-| Desvío de recordatorios                 | reserva no modifica teléfono de paciente existente                               | `test/integration/reservar-turno.spec.ts`      |
-| Inundación de agenda                    | throttler `reserva`, tope por documento, idempotencia, posible CAPTCHA en PA-2.3 | `test/e2e/reserva-rate-limit.e2e-spec.ts`      |
-| IDOR de turnos                          | Bearer, RLS por profesional y 404 uniforme                                       | `test/rls/turnos.rls-spec.ts`                  |
-| Webhook falsificado                     | firma sobre body crudo y tiempo constante                                        | vectores en `test/unit/whatsapp-firma.spec.ts` |
-| Replay del proveedor                    | `webhook_eventos`                                                                | `test/e2e/whatsapp-webhook.e2e-spec.ts`        |
-| Token de acción adivinable/reutilizable | 256 bits, hash, un uso, vencimiento                                              | `test/e2e/acciones-turno.e2e-spec.ts`          |
-| Datos clínicos en WhatsApp/Calendar     | plantillas mínimas y evento sin identificación                                   | revisión de contrato y test de payload         |
-| Carrera de reservas                     | exclusión gist                                                                   | `test/e2e/turnos-concurrencia.e2e-spec.ts`     |
-| Zona horaria incorrecta                 | cálculo en base con `AT TIME ZONE` y tests de cambio horario                     | `test/unit/disponibilidad.spec.ts`             |
-| Datos personales en logs                | DNI y teléfono prohibidos en logs; `instance` sin query                          | `test/unit/logging.interceptor.spec.ts`        |
+Las rutas públicas de disponibilidad y reserva se llaman directo desde el navegador (RN-0.37). El límite por IP usa `req.ip` según `TRUST_PROXY`; `X-Forwarded-For` falsificado no evade el límite (HU-0.14).
+
+| Amenaza                                                 | Mitigación concreta                                                              | Test                                           |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Enumeración de DNI                                      | reserva sin indicar existencia ni otros turnos; sin búsqueda pública             | `test/e2e/reserva-privacidad.e2e-spec.ts`      |
+| Desvío de recordatorios                                 | reserva no modifica teléfono de paciente existente                               | `test/integration/reservar-turno.spec.ts`      |
+| Inundación de agenda                                    | throttler `reserva`, tope por documento, idempotencia, posible CAPTCHA en PA-2.3 | `test/e2e/reserva-rate-limit.e2e-spec.ts`      |
+| Evasión del límite de reserva rotando `X-Forwarded-For` | `TRUST_PROXY` por saltos y clave `req.ip`; headers de IP alternativos ignorados  | `test/e2e/ip-cliente.e2e-spec.ts`              |
+| IDOR de turnos                                          | Bearer, RLS por profesional y 404 uniforme                                       | `test/rls/turnos.rls-spec.ts`                  |
+| Webhook falsificado                                     | firma sobre body crudo y tiempo constante                                        | vectores en `test/unit/whatsapp-firma.spec.ts` |
+| Replay del proveedor                                    | `webhook_eventos`                                                                | `test/e2e/whatsapp-webhook.e2e-spec.ts`        |
+| Token de acción adivinable/reutilizable                 | 256 bits, hash, un uso, vencimiento                                              | `test/e2e/acciones-turno.e2e-spec.ts`          |
+| Datos clínicos en WhatsApp/Calendar                     | plantillas mínimas y evento sin identificación                                   | revisión de contrato y test de payload         |
+| Carrera de reservas                                     | exclusión gist                                                                   | `test/e2e/turnos-concurrencia.e2e-spec.ts`     |
+| Zona horaria incorrecta                                 | cálculo en base con `AT TIME ZONE` y tests de cambio horario                     | `test/unit/disponibilidad.spec.ts`             |
+| Datos personales en logs                                | DNI y teléfono prohibidos en logs; `instance` sin query                          | `test/unit/logging.interceptor.spec.ts`        |
 
 Marco legal: Ley 25.326 para DNI y teléfono, con finalidad de gestión del turno y recordatorio. Ley 26.529 art. 2: la existencia de un turno con un profesional de salud es información confidencial. WhatsApp y Google actúan como encargados/terceros según contrato; el evento de Calendar lleva solo “Turno” y horario. Textos finales de plantilla: PA-2.6.
 

@@ -7,7 +7,7 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - Alcance de la primera entrega. Quien usa el sistema pidió tener todas las funciones desde el inicio, turnos incluidos. La propuesta recomienda empezar por legajos y QR, y sumar la agenda en la segunda entrega. Hay que acordarlo.
 - Plazo. Se mencionó el 10 de enero como fecha de referencia para arrancar el año con los legajos actualizados. Hay que confirmar si es viable.
 - Titularidad del sistema y de este repositorio. La licencia quedó `UNLICENSED` hasta que eso se defina.
-- Alojamiento, dominio y CORS. El frontend Next.js es un deploy distinto.
+- Alojamiento, dominio y CORS. El frontend Next.js es un deploy distinto. Parcial: API en Vercel y CORS por lista de orígenes (PA-0.2, PA-0.10); el dominio sigue abierto.
 - Quién, del lado del Colegio, valida cada etapa.
 - Cantidad de matriculados. La propuesta habla de cerca de 30. El número final lo confirma el Colegio.
 - Quién crea tenants en la plataforma. Hoy es una operación con el rol de migración. No hay rol de administrador de plataforma.
@@ -15,13 +15,14 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 ## Plataforma e infraestructura
 
 - **PA-0.1** Consolidar Auth en Neon Auth o seguir con Supabase solo para Auth. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.2** Alojamiento del proceso de la API y del worker. Define store compartido de rate limit, driver HTTP de Neon o TCP y región. Se relaciona con la pregunta existente de alojamiento. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.2** Alojamiento del proceso de la API y del worker. Define store compartido de rate limit, driver HTTP de Neon o TCP y región. Se relaciona con la pregunta existente de alojamiento. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md). El responsable indicó despliegue en Vercel; quedan abiertas las consecuencias listadas en la spec de etapa 0 (runtime Node, store compartido de rate limit, cron en vez de worker, driver).
 - **PA-0.3** Región de Neon y transferencia internacional de datos personales (Ley 25.326 art. 12): base de legitimación. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
 - **PA-0.4** Retención de la ventana de restauración de Neon y del respaldo lógico de largo plazo; quién custodia el respaldo cifrado. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
 - **PA-0.5** Quién lee el log de auditoría, por qué vía y cuánto tiempo se conserva. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
 - **PA-0.6** Automatizar branch de Neon por PR. Requiere secreto de API de Neon en GitHub. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
 - **PA-0.7** Adoptar `fast-check` para tests de propiedades. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
 - **PA-0.9** Valores definitivos de rate limit y p95. Los valores de las specs son propuestas iniciales. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.10** ~~Si las rutas públicas (verificación, disponibilidad y reserva) se llaman directo desde el navegador.~~ Resuelta el 2026-12-08: sí, con CORS por lista de orígenes y límite por IP con `TRUST_PROXY=1` en Vercel. Equivale a P-42 del frontend. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
 - **PA-1.5** Alta de cuentas y membresías: hoy es operación manual con el rol dueño; si hace falta un circuito de administración de usuarios. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 
 ## Sitio y portal

@@ -123,6 +123,7 @@ docs/                   Especificación en español
 - [Glosario](docs/GLOSARY.md)
 - [Visión y alcance](docs/vision-y-alcance.md)
 - [Arquitectura](docs/arquitectura.md)
+- [Análisis y diseño](docs/analisis-y-diseno/README.md) — diagramas Mermaid
 - [Modelo de datos](docs/modelo-de-datos.md)
 - [Contrato de la API](docs/contrato-api.md) y [OpenAPI /v1](docs/openapi/v1.yaml)
 - [Roles y permisos](docs/roles-y-permisos.md)

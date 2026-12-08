@@ -2,18 +2,18 @@
 
 Registro de decisiones que ya están tomadas para este backend. Lo que sigue abierto está en [preguntas abiertas](../preguntas-abiertas.md), no acá.
 
-| ADR                                            | Decisión                                                |
-| ---------------------------------------------- | ------------------------------------------------------- |
-| [0001](0001-nestjs-como-framework.md)          | NestJS como framework HTTP                              |
-| [0002](0002-multitenant-y-rls.md)              | Un schema compartido, `tenant_id` y RLS                 |
-| [0003](0003-supabase-auth-y-jwt.md)            | Supabase Auth y JWT, sin `user_metadata` para autorizar |
-| [0004](0004-api-versionada-en-v1.md)           | Contrato bajo `/v1`                                     |
-| [0005](0005-proveedores-de-notificacion.md)    | WhatsApp y email detrás de una interfaz                 |
-| [0006](0006-turnos-sin-superposicion.md)       | Una ocupación por hueco, con restricción de exclusión   |
-| [0007](0007-arquitectura-mvc-en-capas.md)      | MVC en capas por módulo                                 |
-| [0008](0008-neon-como-base-postgres.md)        | Neon como base Postgres de negocio                      |
-| [0009](0009-swagger-y-scalar-sincronizados.md) | Swagger y Scalar sincronizados con el contrato          |
-| [0010](0010-codificacion-cie10-para-afecciones.md) | CIE-10 como codificación de las afecciones podológicas |
-| [0011](0011-tiempo-real-con-sse.md)            | Tiempo real con SSE y sondeo del servidor               |
+| ADR                                                | Decisión                                                |
+| -------------------------------------------------- | ------------------------------------------------------- |
+| [0001](0001-nestjs-como-framework.md)              | NestJS como framework HTTP                              |
+| [0002](0002-multitenant-y-rls.md)                  | Un schema compartido, `tenant_id` y RLS                 |
+| [0003](0003-supabase-auth-y-jwt.md)                | Supabase Auth y JWT, sin `user_metadata` para autorizar |
+| [0004](0004-api-versionada-en-v1.md)               | Contrato bajo `/v1`                                     |
+| [0005](0005-proveedores-de-notificacion.md)        | WhatsApp y email detrás de una interfaz                 |
+| [0006](0006-turnos-sin-superposicion.md)           | Una ocupación por hueco, con restricción de exclusión   |
+| [0007](0007-arquitectura-mvc-en-capas.md)          | MVC en capas por módulo                                 |
+| [0008](0008-neon-como-base-postgres.md)            | Neon como base Postgres de negocio                      |
+| [0009](0009-swagger-y-scalar-sincronizados.md)     | Swagger y Scalar sincronizados con el contrato          |
+| [0010](0010-codificacion-cie10-para-afecciones.md) | CIE-10 como codificación de las afecciones podológicas  |
+| [0011](0011-tiempo-real-con-sse.md)                | Tiempo real con SSE y sondeo del servidor               |
 
 Formato: contexto, decisión, consecuencias. Una decisión nueva se agrega como el siguiente número. No se reescribe una ADR aceptada: si cambia, se marca como reemplazada y se escribe otra.

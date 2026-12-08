@@ -194,9 +194,15 @@ paths:
       tags: [credenciales]
       operationId: verifyCredencial
       summary: Verificación pública del QR
+      x-llamada-desde-navegador: true
+      x-limite-por-ip:
+        throttler: verificacion
+        clave: ip-cliente-segun-trust-proxy
       description: >
         Sin sesión. Devuelve solo nombre, matrícula, si está habilitado y el
         nombre del tenant. Implementación prevista, app.verificar_credencial.
+        Se llama directo desde el navegador. Límite por IP del cliente
+        (TRUST_PROXY); no se aceptan encabezados de IP de origen no confiable.
       parameters:
         - in: path
           name: token
@@ -219,6 +225,11 @@ paths:
       tags: [turnos]
       operationId: getDisponibilidad
       summary: Huecos libres de un profesional
+      x-llamada-desde-navegador: true
+      x-limite-por-ip:
+        throttler: publico
+        clave: ip-cliente-segun-trust-proxy
+      description: Se llama directo desde el navegador. Límite por IP del cliente (TRUST_PROXY); no se aceptan encabezados de IP de origen no confiable.
       parameters:
         - in: query
           name: profesionalId
@@ -271,7 +282,11 @@ paths:
       tags: [turnos]
       operationId: createTurno
       summary: Reserva con DNI
-      description: Si el hueco se ocupó en el medio, 409.
+      x-llamada-desde-navegador: true
+      x-limite-por-ip:
+        throttler: reserva
+        clave: ip-cliente-segun-trust-proxy
+      description: Si el hueco se ocupó en el medio, 409. Se llama directo desde el navegador. Límite por IP del cliente (TRUST_PROXY); no se aceptan encabezados de IP de origen no confiable.
       requestBody:
         required: true
         content:

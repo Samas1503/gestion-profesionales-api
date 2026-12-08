@@ -36,7 +36,7 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Matrícula.** Identificador del profesional dentro del Colegio. Única por tenant.
 
-**Matriculado.** Profesional inscripto. Código de rol, cuando tiene cuenta: `profesional`.
+**Matriculado.** Profesional inscripto. Código de rol, cuando tiene cuenta: `profesional`. «Matriculado» es palabra de interfaz y de dominio, no un código de rol: en la base, la API y el frontend el código es `profesional`.
 
 **Nuevo.** Estado inicial de un turno recién reservado. Cómo se distingue de Reservado no está cerrado.
 

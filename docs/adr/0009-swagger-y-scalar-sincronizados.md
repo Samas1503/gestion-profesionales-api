@@ -12,7 +12,7 @@
 - `@nestjs/swagger` genera el documento desde decoradores.
 - Swagger UI se expone en `/docs`, el JSON en `/docs/openapi.json` y Scalar en `/reference`, todos fuera de `/v1` y del versionado.
 - La fuente de verdad sigue siendo `docs/openapi/v1.yaml`. El enfoque es contract-first: el YAML se edita primero y el código produce un documento equivalente.
-- Un test de contrato compara el documento generado con el YAML normalizado: operaciones implementadas, `operationId`, parámetros, requestBody, respuestas, schemas y seguridad.
+- Un test de contrato compara el documento generado con el YAML normalizado: operaciones implementadas, `operationId`, parámetros, requestBody, respuestas, schemas y seguridad. La normalización ignora las claves `x-` del YAML salvo `x-implementado`.
 - Operaciones del YAML todavía no implementadas llevan `x-implementado: false` y se excluyen hasta implementarse.
 - `API_DOCS_ENABLED` controla la publicación. Por defecto es true en desarrollo/test y false en producción. En producción, si se habilita, exige basic auth configurada o la app no arranca.
 - helmet aplica CSP global; `/docs` y `/reference` llevan una CSP propia. Los assets externos se fijan por versión o se sirven locales.
