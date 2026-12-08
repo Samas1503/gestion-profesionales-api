@@ -91,6 +91,8 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-4A.6** Qué datos de las afecciones salen en un informe al paciente. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
 - **PA-4A.7** Si las afecciones se registran en la consulta con tablet (tiempo real) o después. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
 - **PA-4A.8** Política de auditoría de lecturas del mapa. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.9** Captura o descripción del ejemplo de referencia de la podóloga (el enlace de Pinterest no se pudo abrir). Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.10** Ilustración realista o esquemática, y si hace falta vista lateral del pie. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
 
 ## Economía
 

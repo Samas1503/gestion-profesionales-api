@@ -18,7 +18,7 @@ El mapa corporal debe reflejar en tiempo real las afecciones que registra la pro
 ## Consecuencias
 
 - Compatible con proxies HTTP y con el pooler: sin `LISTEN/NOTIFY` ni sticky sessions.
-- El cliente usa `fetch` con lectura de stream para enviar `Authorization`.
+- El frontend consume el stream desde su servidor (route handler de Next), que envía `Authorization` y deja el token fuera del navegador; el navegador usa `EventSource` nativo con cookie. Otros clientes usan `fetch` con lectura de stream.
 - Con más escala se necesita un bus propio (otra ADR).
 
 ## Alternativas descartadas

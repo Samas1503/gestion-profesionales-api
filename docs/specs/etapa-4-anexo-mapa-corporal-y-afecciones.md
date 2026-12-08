@@ -394,7 +394,7 @@ Agregar las operaciones de la tabla. Sin tocar `createFicha`: ya se retira por l
 
 - El flujo es unidireccional servidor → cliente; las escrituras siguen por `POST`. WebSocket agrega un canal bidireccional, handshake propio, sticky sessions y otra superficie de autenticación sin beneficio.
 - No hay `LISTEN/NOTIFY` (RN-0.15, pooler de Neon). Cada stream abierto consulta cada 2 segundos `SELECT seq, afeccion_id, tipo FROM afecciones_eventos WHERE historia_id=$1 AND seq > $2` (índice `(tenant_id, historia_id, seq)`) dentro del contexto RLS del usuario; la consulta es barata y no mantiene transacción abierta.
-- Autenticación: el cliente usa `fetch` con `Authorization: Bearer` y lectura de stream (no `EventSource` nativo, que no permite cabeceras). El token se valida al abrir; el servidor cierra el stream cuando el token vence y el cliente reabre.
+- Autenticación: el stream exige `Authorization: Bearer`. El frontend lo consume desde su servidor (route handler de Next que reenvía el stream y mantiene el token fuera del navegador), de modo que el navegador usa `EventSource` nativo con su cookie de sesión. Otros clientes usan `fetch` con lectura de stream. El token se valida al abrir; el servidor cierra el stream cuando el token vence y el cliente reabre.
 - Reanudación: `Last-Event-ID` = último `seq`.
 - Fallback: `GET .../afecciones?desde=<seq>` cada 5 s si el stream falla tres veces seguidas.
 - Capacidad: 3 streams por usuario (RN-4A.11); consulta de 2 s con índice. A una escala de decenas de profesionales simultáneos el costo es despreciable. Si crece, se reevalúa con un bus propio (otra ADR).
@@ -461,7 +461,7 @@ Marco legal: Ley 25.326 arts. 2, 7, 8, 9 y 10 (datos sensibles de salud; confide
 - Etapa 0 (Neon, RLS, auditoría, idempotencia, paginación, throttlers) y etapa 4 (historias, pacientes, entradas).
 - Insumo externo: archivo ClaML oficial de la OMS, con hash. Edición en español de la DEIS, pendiente.
 - Front: spec `etapa-4-anexo-mapa-corporal-y-afecciones.md` en el repo del frontend.
-- Decisiones del cliente: PA-4A.1 a PA-4A.8.
+- Decisiones del cliente: PA-4A.1 a PA-4A.10.
 
 ## 16. Riesgos y mitigaciones
 
@@ -488,6 +488,8 @@ Para la podóloga o el Colegio (se suman a [preguntas abiertas](../preguntas-abi
 - **PA-4A.6** Qué datos de la afección deben salir en un informe o epicrisis al paciente.
 - **PA-4A.7** Si las afecciones se registran durante la consulta (tiempo real, tablet) o después, para dimensionar el stream.
 - **PA-4A.8** Política de auditoría de lecturas del mapa (una fila cada 5 minutos o cada lectura).
+- **PA-4A.9** Una captura o descripción del ejemplo de referencia de la podóloga (el enlace de Pinterest devolvió solo la portada y no se pudo ver) y qué le gusta de él.
+- **PA-4A.10** Si prefiere ilustración realista o esquemática, y si necesita vista lateral del pie.
 
 Las tres preguntas generales del proyecto siguen abiertas (correo del Colegio, Ley 5784/13 o /18, teléfono de una autoridad).
 
