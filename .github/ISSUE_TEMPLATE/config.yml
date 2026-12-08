@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Preguntas abiertas
+    url: https://github.com/Samas1503/gestion-profesionales-api/blob/main/docs/preguntas-abiertas.md
+    about: Lo que la propuesta deja sin cerrar no se resuelve en un issue suelto sin anotarlo ahí.

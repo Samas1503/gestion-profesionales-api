@@ -1,0 +1,81 @@
+# Glosario
+
+Términos del dominio y de esta base. Los códigos de la base van sin acento y en minúscula.
+
+## Del Colegio y de la atención
+
+**Bloqueo.** Intervalo en el que un profesional no atiende. Ocupa la agenda igual que un turno y por eso no se puede reservar encima.
+
+**Cancelado.** Estado de un turno que ya no ocupa el hueco. La fila del turno se conserva.
+
+**Chatbot.** Conversación por WhatsApp para pedir turnos, pedida en la etapa 2. No hay guion definido.
+
+**Colegio.** Tenant de tipo `colegio`. El primero previsto es el Colegio de Podólogos de la Provincia de Jujuy.
+
+**Comisión.** Integrantes de la comisión directiva. Código de rol: `comision`. Qué puede ver cada integrante no está cerrado.
+
+**Confirmado.** El paciente aceptó el turno. En la referencia, el botón del recordatorio se llama Confirmo. El mapeo exacto al estado está descrito en el módulo de turnos y todavía se confirma con el Colegio.
+
+**Credencial.** Identificación del matriculado con un QR. El QR lleva un token opaco, no la matrícula.
+
+**Cuota.** Obligación de un matriculado en un período. El valor y el formato del período no están definidos. `monto` puede ser nulo.
+
+**DNI.** Documento con el que el paciente pide el turno, según la propuesta. La columna admite otro `documento_tipo`.
+
+**Ficha gráfica.** Registro de la zona afectada en el pie, en la línea de la ficha que usan los odontólogos. El catálogo de zonas no existe todavía. En la base es `fichas_graficas.zona`.
+
+**Habilitado.** Matriculado que el Colegio considera en condiciones de ejercer. Valores: `habilitado`, `no_habilitado`, `pendiente`. Solo `habilitado` entra al padrón público y hace que la verificación del QR responda que sí.
+
+**Historia clínica.** Registro de la atención de un paciente. En este schema hay una por paciente y profesional del tenant. Si debe ser compartida entre profesionales, la regla cambia.
+
+**Horario.** Franja semanal en la que un profesional atiende. `dia_semana` 1 es lunes y 7 es domingo. No ocupa la agenda por sí solo: Libre se calcula.
+
+**Legajo.** Expediente digital del matriculado: identidad, matrícula, habilitación y documentos. Los campos sueltos que todavía no se conocen van en `profesionales.datos`.
+
+**Libre.** Hueco que se puede reservar. No es una fila: es horario menos ocupaciones.
+
+**Matrícula.** Identificador del profesional dentro del Colegio. Única por tenant.
+
+**Matriculado.** Profesional inscripto. Código de rol, cuando tiene cuenta: `profesional`.
+
+**Nuevo.** Estado inicial de un turno recién reservado. Cómo se distingue de Reservado no está cerrado.
+
+**Ocupación.** Fila de `ocupaciones_agenda` que impide otro turno o bloqueo en el mismo intervalo.
+
+**Paciente.** Persona que saca turno. Muchos son adultos mayores y a veces reserva un familiar. Código de rol, si tiene cuenta: `paciente`. La reserva por DNI no exige que ya tenga usuario.
+
+**Padrón.** Listado de matriculados habilitados que puede consultar el público. Sale de la vista `padron_publico`.
+
+**Presidencia.** Autoridad del Colegio. Código: `presidencia`.
+
+**Prontuario.** Documentación que el Colegio pide, en la práctica una vez por año. Qué piezas lo componen sale de las planillas del Colegio, que todavía no están en el repo.
+
+**Público.** Cualquier persona sin sesión. Verifica un QR, mira el padrón, autoridades, legislación y capacitaciones. No tiene fila en `membresias`.
+
+**Reservado.** Estado de turno previsto en la referencia de producto. La diferencia con Nuevo está abierta. Mientras tanto, también ocupa el hueco.
+
+**Secretaría.** Quien actualiza contenidos y opera el Colegio junto con las autoridades. Código: `secretaria`.
+
+**Servicio.** Tenant de tipo `servicio`: un prestador que no es un colegio, si más adelante se suma uno.
+
+**Tesorería.** Quien lleva fondos, recaudación, gastos y, en la etapa 5, el estado de las cuotas. También accede a legajos según la propuesta. Código: `tesoreria`.
+
+**Turno.** Reserva de un paciente con un profesional, con inicio y fin. No puede solaparse con otra ocupación activa de ese profesional.
+
+## De la plataforma
+
+**app_metadata.** Datos de autorización que solo escribe el servidor de Auth. Si algún claim viaja en el JWT, va acá, nunca en `user_metadata`. Puede quedar desactualizado hasta renovar el token.
+
+**app_user.** Rol de Postgres con el que corre la API. No saltea RLS.
+
+**Bitácora.** Sección de [CEREBRO.md](CEREBRO.md) donde cada sesión deja una entrada corta.
+
+**Membresía.** Vínculo entre un `user_id` de Auth, un tenant y un rol.
+
+**RLS.** Row Level Security. Postgres filtra las filas según la política, además de lo que haga la API. En esta base la política compara `tenant_id` con `app.current_tenant_id()`.
+
+**service_role.** Clave de Supabase que saltea RLS. No se usa en esta API ni en el frontend.
+
+**Tenant.** Institución dentro de la plataforma. Toda fila de negocio lleva `tenant_id`.
+
+**user_metadata.** Datos que el usuario puede editar en Supabase. No se usan para autorizar.

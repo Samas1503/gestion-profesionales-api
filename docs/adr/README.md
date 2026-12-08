@@ -1,0 +1,14 @@
+# Decisiones de arquitectura
+
+Registro de decisiones que ya están tomadas para este backend. Lo que sigue abierto está en [preguntas abiertas](../preguntas-abiertas.md), no acá.
+
+| ADR                                         | Decisión                                                |
+| ------------------------------------------- | ------------------------------------------------------- |
+| [0001](0001-nestjs-como-framework.md)       | NestJS como framework HTTP                              |
+| [0002](0002-multitenant-y-rls.md)           | Un schema compartido, `tenant_id` y RLS                 |
+| [0003](0003-supabase-auth-y-jwt.md)         | Supabase Auth y JWT, sin `user_metadata` para autorizar |
+| [0004](0004-api-versionada-en-v1.md)        | Contrato bajo `/v1`                                     |
+| [0005](0005-proveedores-de-notificacion.md) | WhatsApp y email detrás de una interfaz                 |
+| [0006](0006-turnos-sin-superposicion.md)    | Una ocupación por hueco, con restricción de exclusión   |
+
+Formato: contexto, decisión, consecuencias. Una decisión nueva se agrega como el siguiente número. No se reescribe una ADR aceptada: si cambia, se marca como reemplazada y se escribe otra.

@@ -1,0 +1,757 @@
+openapi: 3.0.3
+info:
+  title: Gestión de profesionales
+  version: 0.1.0
+  description: >
+    Borrador del contrato /v1. Los endpoints de negocio responden 501 hasta que
+    se implemente la etapa correspondiente. No es una API estable para integrar
+    en producción.
+  x-estado: borrador
+servers:
+  - url: http://localhost:3000
+    description: Desarrollo local
+tags:
+  - name: health
+  - name: tenants
+  - name: auth
+  - name: profesionales
+  - name: documentos
+  - name: credenciales
+  - name: turnos
+  - name: notificaciones
+  - name: contenidos
+  - name: historias
+  - name: finanzas
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Sonda del proceso
+      responses:
+        '200':
+          description: El proceso está en pie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /v1/tenants:
+    get:
+      tags: [tenants]
+      operationId: listTenants
+      summary: Lista el tenant de la sesión
+      description: El alta de un tenant nuevo es una operación de migración, no esta ruta.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Tenant actual
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tenant'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Membresía de la sesión
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Usuario y roles en el tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/profesionales:
+    get:
+      tags: [profesionales]
+      operationId: listProfesionales
+      summary: Legajos del tenant
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Listado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Profesional'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    post:
+      tags: [profesionales]
+      operationId: createProfesional
+      summary: Crea un legajo
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfesionalAlta'
+      responses:
+        '201':
+          description: Creado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/profesionales/{profesionalId}:
+    parameters:
+      - $ref: '#/components/parameters/ProfesionalId'
+    get:
+      tags: [profesionales]
+      operationId: getProfesional
+      summary: Un legajo
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Legajo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profesional'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    patch:
+      tags: [profesionales]
+      operationId: updateProfesional
+      summary: Actualiza habilitación o datos del legajo
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Actualizado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/documentos:
+    get:
+      tags: [documentos]
+      operationId: listDocumentos
+      summary: Documentación presentada y faltante
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: profesionalId
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: estado
+          schema:
+            type: string
+            enum: [presentado, faltante]
+      responses:
+        '200':
+          description: Documentos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Documento'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    post:
+      tags: [documentos]
+      operationId: createDocumento
+      summary: Registra un documento presentado o faltante
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Registrado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/profesionales/{profesionalId}/credencial:
+    parameters:
+      - $ref: '#/components/parameters/ProfesionalId'
+    get:
+      tags: [credenciales]
+      operationId: getCredencial
+      summary: Credencial vigente del profesional
+      description: El esqueleto responde 501. Emitir el token es parte de la etapa 1.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token para armar el QR. No es la matrícula.
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/verificacion/{token}:
+    get:
+      tags: [credenciales]
+      operationId: verifyCredencial
+      summary: Verificación pública del QR
+      description: >
+        Sin sesión. Devuelve solo nombre, matrícula, si está habilitado y el
+        nombre del tenant. Implementación prevista, app.verificar_credencial.
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resultado mínimo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verificacion'
+        '404':
+          description: Token desconocido o credencial revocada
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/turnos/disponibilidad:
+    get:
+      tags: [turnos]
+      operationId: getDisponibilidad
+      summary: Huecos libres de un profesional
+      parameters:
+        - in: query
+          name: profesionalId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: desde
+          required: true
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: hasta
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Intervalos libres. Libre no es una fila persistida.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Hueco'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/turnos:
+    get:
+      tags: [turnos]
+      operationId: listTurnos
+      summary: Agenda
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Turnos del tenant visibles para el rol
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Turno'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    post:
+      tags: [turnos]
+      operationId: createTurno
+      summary: Reserva con DNI
+      description: Si el hueco se ocupó en el medio, 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reserva'
+      responses:
+        '201':
+          description: Turno en estado nuevo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Turno'
+        '409':
+          description: El intervalo se superpone con otra ocupación
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/turnos/{turnoId}/confirmar:
+    post:
+      tags: [turnos]
+      operationId: confirmTurno
+      summary: Pasa el turno a confirmado
+      parameters:
+        - $ref: '#/components/parameters/TurnoId'
+      responses:
+        '200':
+          description: Confirmado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/turnos/{turnoId}/cancelar:
+    post:
+      tags: [turnos]
+      operationId: cancelTurno
+      summary: Cancela y libera el hueco
+      parameters:
+        - $ref: '#/components/parameters/TurnoId'
+      responses:
+        '200':
+          description: Cancelado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/turnos/{turnoId}/reprogramar:
+    post:
+      tags: [turnos]
+      operationId: rescheduleTurno
+      summary: Mueve el turno a otro intervalo libre
+      parameters:
+        - $ref: '#/components/parameters/TurnoId'
+      responses:
+        '200':
+          description: Reprogramado
+        '409':
+          description: El nuevo intervalo está ocupado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/agenda/horarios:
+    get:
+      tags: [turnos]
+      operationId: listHorarios
+      summary: Horario semanal
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Franjas
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    put:
+      tags: [turnos]
+      operationId: replaceHorarios
+      summary: Reemplaza el horario semanal de un profesional
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Guardado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/agenda/bloqueos:
+    post:
+      tags: [turnos]
+      operationId: createBloqueo
+      summary: Bloquea un intervalo
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Bloqueado
+        '409':
+          description: Ya hay una ocupación en ese intervalo
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/webhooks/whatsapp:
+    post:
+      tags: [notificaciones]
+      operationId: receiveWhatsappWebhook
+      summary: Webhook del proveedor de WhatsApp
+      description: >
+        Valida la firma y es idempotente. Confirmo y Reprogramar se definen en
+        docs/modulos/turnos.md. El guion del chatbot no está cerrado.
+      responses:
+        '202':
+          description: Aceptado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/notificaciones:
+    get:
+      tags: [notificaciones]
+      operationId: listNotificaciones
+      summary: Cola de envíos del tenant
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Envíos
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/publico/{tenantSlug}/padron:
+    get:
+      tags: [contenidos]
+      operationId: getPadronPublico
+      summary: Padrón público de habilitados
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+      responses:
+        '200':
+          description: Solo habilitados, sin datos de contacto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PadronItem'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/publico/{tenantSlug}/contenidos:
+    get:
+      tags: [contenidos]
+      operationId: listContenidosPublicos
+      summary: Autoridades, legislación, cursos y eventos publicados
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - in: query
+          name: tipo
+          schema:
+            type: string
+            enum: [autoridad, legislacion, curso, evento]
+      responses:
+        '200':
+          description: Publicados
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/contenidos:
+    post:
+      tags: [contenidos]
+      operationId: createContenido
+      summary: Publica o guarda un contenido
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Creado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/historias-clinicas:
+    get:
+      tags: [historias]
+      operationId: listHistorias
+      summary: Historias del profesional autenticado
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Historias propias
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    post:
+      tags: [historias]
+      operationId: createHistoria
+      summary: Abre la historia de un paciente propio
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Creada
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/historias-clinicas/{historiaId}/fichas:
+    post:
+      tags: [historias]
+      operationId: createFicha
+      summary: Guarda una zona afectada en la historia
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: historiaId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ficha'
+      responses:
+        '201':
+          description: Guardada
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/finanzas/movimientos:
+    get:
+      tags: [finanzas]
+      operationId: listMovimientos
+      summary: Ingresos y gastos
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Movimientos
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+    post:
+      tags: [finanzas]
+      operationId: createMovimiento
+      summary: Registra un ingreso o un gasto
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Registrado
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/finanzas/resumen:
+    get:
+      tags: [finanzas]
+      operationId: getResumenFondos
+      summary: Estado de fondos
+      description: Suma de ingresos menos suma de gastos. No es un saldo guardado.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Resumen
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/finanzas/cuotas:
+    get:
+      tags: [finanzas]
+      operationId: listCuotas
+      summary: Estado de cuotas de los matriculados
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Cuotas
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ProfesionalId:
+      in: path
+      name: profesionalId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TurnoId:
+      in: path
+      name: turnoId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TenantSlug:
+      in: path
+      name: tenantSlug
+      required: true
+      schema:
+        type: string
+  responses:
+    NotImplemented:
+      description: El módulo todavía no está implementado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
+    Health:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+    Tenant:
+      type: object
+      required: [id, slug, nombre, tipo, zonaHoraria]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        nombre:
+          type: string
+        tipo:
+          type: string
+          enum: [colegio, servicio]
+        zonaHoraria:
+          type: string
+    Sesion:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        roles:
+          type: array
+          items:
+            type: string
+            enum: [presidencia, secretaria, tesoreria, comision, profesional, paciente]
+    Profesional:
+      type: object
+      required: [id, nombreCompleto, matricula, estadoHabilitacion]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+        estadoHabilitacion:
+          type: string
+          enum: [habilitado, no_habilitado, pendiente]
+    ProfesionalAlta:
+      type: object
+      required: [nombreCompleto, matricula]
+      properties:
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+        estadoHabilitacion:
+          type: string
+          enum: [habilitado, no_habilitado, pendiente]
+    Documento:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        profesionalId:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+        estado:
+          type: string
+          enum: [presentado, faltante]
+        anio:
+          type: integer
+          nullable: true
+    Verificacion:
+      type: object
+      required: [nombreCompleto, matricula, habilitado, tenantNombre]
+      properties:
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+        habilitado:
+          type: boolean
+        tenantNombre:
+          type: string
+    Hueco:
+      type: object
+      properties:
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+    Reserva:
+      type: object
+      required: [profesionalId, documentoNumero, inicio, fin]
+      properties:
+        profesionalId:
+          type: string
+          format: uuid
+        documentoTipo:
+          type: string
+          default: DNI
+        documentoNumero:
+          type: string
+        nombreCompleto:
+          type: string
+        telefono:
+          type: string
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+    Turno:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        profesionalId:
+          type: string
+          format: uuid
+        pacienteId:
+          type: string
+          format: uuid
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+        estado:
+          type: string
+          enum: [nuevo, reservado, confirmado, cancelado]
+    PadronItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+    Ficha:
+      type: object
+      required: [zona]
+      properties:
+        zona:
+          type: string
+          description: Código de zona. El catálogo anatómico no está definido.
+        detalle:
+          type: string
+    Movimiento:
+      type: object
+      required: [tipo, concepto, monto, fecha]
+      properties:
+        tipo:
+          type: string
+          enum: [ingreso, gasto]
+        concepto:
+          type: string
+        monto:
+          type: string
+          description: Decimal en texto para no perder precisión. No hay aranceles fijos en la API.
+        fecha:
+          type: string
+          format: date
