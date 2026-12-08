@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: gestion
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gestion"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar cliente de Postgres
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Crear el rol de la API
+        run: psql -h localhost -U postgres -d gestion -v ON_ERROR_STOP=1 -c "CREATE ROLE app_user LOGIN;"
+      - name: Aplicar migraciones y seed
+        env:
+          DATABASE_MIGRATION_URL: postgresql://postgres@localhost:5432/gestion
+          APPLY_SEED: '1'
+        run: bash scripts/apply-migrations.sh
+      - name: Probar RLS y turnos
+        env:
+          DATABASE_MIGRATION_URL: postgresql://postgres@localhost:5432/gestion
+          DATABASE_URL: postgresql://app_user@localhost:5432/gestion
+        run: bash scripts/db-smoke.sh
