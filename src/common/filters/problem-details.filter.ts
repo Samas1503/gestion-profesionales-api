@@ -11,7 +11,7 @@ type RespuestaHttp = {
   setHeader?: (n: string, v: string) => void;
   json: (x: unknown) => void;
 };
-type RequestHttp = { originalUrl: string };
+type RequestHttp = { originalUrl: string; baseUrl?: string; route?: { path?: string } };
 type ErrorValidacion = { campo: string; mensaje: string };
 
 const logger = new Logger('ProblemDetailsFilter');
@@ -111,7 +111,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         title: CATALOGO_ERRORES[codigo].titulo,
         status,
         detail: detalle,
-        instance: req.originalUrl.split('?')[0],
+        // Plantilla de la ruta, nunca la URL cruda: no devuelve tokens ni ids (404 uniforme, RN-1.8).
+        instance: req.route?.path ? `${req.baseUrl ?? ''}${req.route.path}` : '(sin ruta)',
         codigo,
         requestId,
         ...(errores ? { errores } : {}),
