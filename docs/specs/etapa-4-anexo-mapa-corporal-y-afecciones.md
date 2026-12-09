@@ -4,6 +4,8 @@ Estado: especificada, sin implementar.
 Fecha: 2026-12-08.
 
 Referencias: [etapa 4](etapa-4-historia-clinica.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [ADR 0010](../adr/0010-codificacion-cie10-para-afecciones.md), [ADR 0011](../adr/0011-tiempo-real-con-sse.md), [roles y permisos](../roles-y-permisos.md), [preguntas abiertas](../preguntas-abiertas.md#historia-clinica).  
+Complemento: el [anexo C — código interno de afecciones del Colegio](etapa-4-anexo-c-codigo-interno-afecciones.md) agrega la simbología propia del Colegio sin reemplazar el CIE-10.
+
 Spec del frontend: `colegio-podologos-jujuy-web/docs/specs/etapa-4-anexo-mapa-corporal-y-afecciones.md`.
 
 Convenciones de este anexo: `HU-4A.n`, `RN-4A.n`, `T-4A.n`, `PA-4A.n`. Ejemplos ficticios oficiales de [README](README.md): paciente `Ana Ejemplo`, DNI `00000000`.

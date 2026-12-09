@@ -58,3 +58,14 @@ Orden: `docs/specs-etapas` → `dev` primero, después `feat/fase-1` → `dev`, 
 - Esta rama **no toca** los archivos que reescribe `feat/fase-1`: `docs/openapi/v1.yaml` (WI-H), `docs/modelo-de-datos.md`, `docs/arquitectura.md`, `docs/contrato-api.md`, `docs/AGENT.md` y `README.md` (WI-K), `docs/plan-fase-1.md`. Quitar `comision` del enum de roles del YAML y de `membresias` en el modelo de datos queda a cargo de `feat/fase-1` (ORDEN-ROLES, parte de implementación).
 - `docs/preguntas-abiertas.md`: solo los cambios ya hechos. Las PA nuevas viven en cada spec o anexo.
 - `docs/adr/README.md`, `docs/CEREBRO.md`: las líneas nuevas van en lugares que no son contiguos a los que agrega `feat/fase-1` (fila 0012, fin de bitácora). Se verifica con `git merge-tree --write-tree origin/feat/fase-1 origin/docs/specs-etapas` antes de cada push.
+
+## Código interno de afecciones del Colegio (C1, C2)
+
+Orden del 2026-12-09 (`ORDEN-CODIGO-AFECCIONES.md`). Prioridad: después de la etapa 0 de seguridad.
+
+| ID  | Objetivo                                              | Archivos propios                                                                                                            | Depende de             |
+| --- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| C1  | Anexo C del backend y ADR                             | back `docs/specs/etapa-4-anexo-c-codigo-interno-afecciones.md`, `docs/adr/0016-codigo-interno-de-afecciones.md`             | anexos A y B           |
+| C2  | Anexo C del frontend (íconos, leyenda, selector, ADR) | front `docs/specs/etapa-4-anexo-c-codigo-interno-afecciones.md`, `docs/adr/0006-iconos-del-codigo-interno-de-afecciones.md` | C1 (interfaz de abajo) |
+
+Interfaz fijada: catálogo global `catalogo_afecciones_internas` (`codigo smallint` 1–30 inmutables y extensible > 30 por migración, `nombre`, `descripcion_simbolo`, `icono_clave` `afi-NN`, `orden`, `activo`), habilitado por tenant con `catalogo_ajustes_tenant` del anexo B (hoy solo el Colegio de Jujuy). Marcas `marcas_afeccion_interna` (`tenant_id`, `historia_id`, `encuentro_id` opcional, `codigo`, `lateralidad` `izquierdo`/`derecho`, `zona_codigo` de `catalogo_zonas`, `nota` opcional, `registrado_por`, `registrado_en`, borrado lógico como anulación con motivo). Endpoints: `GET /v1/catalogos/afecciones-internas`, `GET` y `POST /v1/historias-clinicas/{historiaId}/afecciones-internas`, `DELETE …/{marcaId}` (lógico, motivo obligatorio). Permisos: `afeccion_interna.leer` (profesional miembro activo del tenant que tiene el catálogo habilitado; `administrador_institucion` solo el catálogo) y `afeccion_interna.marcar` (profesional tratante, Propio). Nunca público. Paciente: pregunta abierta para el responsable.

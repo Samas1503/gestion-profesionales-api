@@ -5,6 +5,8 @@ Fecha: 2026-12-09.
 
 Referencias: [etapa 4 — historia clínica genérica, núcleo relacional](etapa-4-historia-clinica.md) (H1, especificado en paralelo; este anexo **no duplica** ese núcleo), [anexo A — mapa corporal y afecciones](etapa-4-anexo-mapa-corporal-y-afecciones.md), [anexo de auditoría](etapa-0-anexo-auditoria.md), [análisis de la historia clínica genérica](../referencias/historia-clinica-generica-analisis.md), [transcripción de la plantilla podológica](../referencias/historia-clinica-podologica.md), [roles y permisos](../roles-y-permisos.md), [plan de la rama](plan-specs-etapas.md).
 
+Complemento: [anexo C — código interno de afecciones del Colegio](etapa-4-anexo-c-codigo-interno-afecciones.md).
+
 Convenciones de este anexo: `HU-4B.n`, `RN-4B.n`, `T-4B.n`, `PA-4B.n`. Ejemplos ficticios oficiales de [README](README.md): paciente `Ana Ejemplo`, DNI `00000000`, matrícula `MP-0000`, email `persona@ejemplo.invalid`. La plantilla impresa de referencia es obra de la podóloga **María C. Pardo** (crédito de autora; no hay datos personales reales en esta spec).
 
 ## 1. Objetivo y alcance
