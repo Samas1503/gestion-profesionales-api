@@ -1,16 +1,20 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import { CATALOGO_ERRORES, CodigoError } from '../errors/catalogo-errores';
 import { ErrorDeDominio } from '../errors/error-de-dominio';
 import { ErrorDeBaseDeDatos } from '../../database/errores-base-de-datos';
 import { contextoRequest } from '../contexto/contexto-request';
+import { RETRY_AFTER_SEGUNDOS } from '../limites/retry-after';
 
 type RespuestaHttp = {
   status: (n: number) => RespuestaHttp;
   contentType: (x: string) => RespuestaHttp;
+  setHeader?: (n: string, v: string) => void;
   json: (x: unknown) => void;
 };
 type RequestHttp = { originalUrl: string };
 type ErrorValidacion = { campo: string; mensaje: string };
+
+const logger = new Logger('ProblemDetailsFilter');
 
 function erroresDeRespuesta(exception: HttpException): ErrorValidacion[] | undefined {
   const response = exception.getResponse() as { errores?: unknown } | string;
@@ -39,6 +43,32 @@ function codigoDeHttp(status: number): CodigoError {
   return 'ERROR_INTERNO';
 }
 
+/**
+ * RN-0.19: mapeo explícito de códigos Postgres. Nunca expone stack, SQL,
+ * constraint ni el valor recibido: el detalle sale solo del catálogo.
+ */
+export function codigoDeBaseDeDatos(codigoPg: string): CodigoError {
+  if (codigoPg === '23P01') return 'CONFLICTO';
+  if (codigoPg === '23505') return 'CONFLICTO';
+  if (codigoPg === '23503') return 'REFERENCIA_INVALIDA';
+  if (codigoPg === '23514') return 'SOLICITUD_INVALIDA';
+  if (codigoPg === '42501') return 'SIN_PERMISO';
+  if (codigoPg === '57014') return 'SERVICIO_NO_DISPONIBLE';
+  // Clase 08: errores de conexión; 57P01/57P03: apagado o administración del servidor.
+  if (codigoPg.startsWith('08') || codigoPg === '57P01' || codigoPg === '57P03') {
+    return 'SERVICIO_NO_DISPONIBLE';
+  }
+  return 'ERROR_INTERNO';
+}
+
+type ErrorConStatus = { status?: unknown; statusCode?: unknown };
+
+function statusNumerico(exception: unknown): number | undefined {
+  const candidato = exception as ErrorConStatus;
+  const valor = candidato?.status ?? candidato?.statusCode;
+  return typeof valor === 'number' && valor >= 400 && valor < 600 ? valor : undefined;
+}
+
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -52,18 +82,27 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       codigo = exception.codigo;
       detalle = exception.detalle ?? CATALOGO_ERRORES[codigo].titulo;
     } else if (exception instanceof ErrorDeBaseDeDatos) {
-      if (exception.codigo === '23505') codigo = 'CONFLICTO';
-      else if (exception.codigo === '23503') codigo = 'REFERENCIA_INVALIDA';
-      else if (exception.codigo === '42501') codigo = 'SIN_PERMISO';
+      codigo = codigoDeBaseDeDatos(exception.codigo);
       detalle = CATALOGO_ERRORES[codigo].titulo;
+      if (codigo === 'SIN_PERMISO') {
+        // RN-0.19: 42501 se registra como warn sin SQL ni datos, puede indicar abuso.
+        logger.warn(
+          `42501 denegado por política de base de datos en ${req.originalUrl.split('?')[0]}`,
+        );
+      }
     } else if (exception instanceof HttpException) {
       codigo = codigoDeHttp(exception.getStatus());
       detalle = CATALOGO_ERRORES[codigo].titulo;
       if (codigo === 'SOLICITUD_INVALIDA') errores = erroresDeRespuesta(exception);
+    } else if (statusNumerico(exception) !== undefined) {
+      // Errores de body-parser (entity.too.large y similares) llegan con status numérico.
+      codigo = codigoDeHttp(statusNumerico(exception) as number);
+      detalle = CATALOGO_ERRORES[codigo].titulo;
     }
 
     const status = CATALOGO_ERRORES[codigo].status;
     const requestId = contextoRequest.obtener()?.requestId ?? '';
+    if (status === 429) res.setHeader?.('Retry-After', String(RETRY_AFTER_SEGUNDOS));
     res
       .status(status)
       .contentType('application/problem+json')

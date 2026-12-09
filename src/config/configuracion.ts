@@ -25,4 +25,6 @@ export interface Configuracion {
   throttlePublicoPorMinuto: number;
   throttleVerificacionPorMinuto: number;
   throttleVerificacionPorDia: number;
+  auditoriaRetencionDias: number;
+  auditoriaCadenaHash: boolean;
 }

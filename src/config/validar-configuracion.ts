@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Configuracion } from './configuracion';
 
 function error(mensaje: string): never {
+  // Los mensajes nombran la variable pero nunca muestran el valor recibido.
   throw new Error(`Configuración inválida: ${mensaje}`);
 }
 function texto(env: Record<string, unknown>, clave: string, defecto = ''): string {
@@ -23,26 +24,74 @@ function bool(env: Record<string, unknown>, clave: string, defecto: boolean): bo
   error(`${clave} debe ser true o false`);
 }
 
+const CIDR_IPV4 = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/;
+const CIDR_IPV6 = /^[0-9a-fA-F:]+(\/\d{1,3})?$/;
+
+/** RN-0.23: entero ≥ 0 o lista de CIDR separada por comas. Rechaza true, *, negativos y vacío. */
+export function esTrustProxyValido(valor: string): boolean {
+  if (!valor) return false;
+  if (/^\d+$/.test(valor)) return true;
+  const entradas = valor.split(',').map((x) => x.trim());
+  return entradas.every((x) => CIDR_IPV4.test(x) || (x.includes(':') && CIDR_IPV6.test(x)));
+}
+
 export function validarConfiguracion(env: Record<string, unknown>): Configuracion {
   const nodeEnv = texto(env, 'NODE_ENV', 'development');
   if (!['development', 'test', 'production'].includes(nodeEnv)) error('NODE_ENV inválido');
+  const produccion = nodeEnv === 'production';
   const dbDriver = texto(env, 'DB_DRIVER', 'pglite');
   if (!['pglite', 'neon', 'supabase'].includes(dbDriver)) error('DB_DRIVER inválido');
+  if (produccion && dbDriver === 'pglite') {
+    error('DB_DRIVER no admite el valor de desarrollo en producción');
+  }
   const authDriver = texto(env, 'AUTH_DRIVER', 'dev');
   if (!['dev', 'supabase'].includes(authDriver)) error('AUTH_DRIVER inválido');
+  if (produccion && authDriver === 'dev') {
+    error('AUTH_DRIVER no admite el valor de desarrollo en producción');
+  }
   const devAuthSecret = texto(env, 'DEV_AUTH_SECRET') || undefined;
   if (authDriver === 'dev' && (!devAuthSecret || devAuthSecret.length < 32)) {
     error('DEV_AUTH_SECRET es obligatoria con AUTH_DRIVER=dev y debe tener al menos 32 caracteres');
   }
-  let cursorSecret = texto(env, 'CURSOR_SECRET');
-  if (!cursorSecret && nodeEnv !== 'production') cursorSecret = randomBytes(32).toString('base64');
-  if (!cursorSecret || (nodeEnv === 'production' && cursorSecret.length < 32)) {
-    error('CURSOR_SECRET inválida');
+  const supabaseUrl = texto(env, 'SUPABASE_URL') || undefined;
+  if (authDriver === 'supabase') {
+    if (!supabaseUrl) error('SUPABASE_URL es obligatoria con AUTH_DRIVER=supabase');
+    else if (!supabaseUrl.startsWith('https://')) error('SUPABASE_URL debe usar https');
   }
-  const corsOrigins = texto(env, 'CORS_ORIGINS', 'http://localhost:3000')
+  let cursorSecret = texto(env, 'CURSOR_SECRET');
+  if (!cursorSecret && !produccion) cursorSecret = randomBytes(32).toString('base64');
+  if (!cursorSecret || (produccion && cursorSecret.length < 32)) {
+    error('CURSOR_SECRET es obligatoria en producción y debe tener al menos 32 caracteres');
+  }
+  const corsOriginsCrudo = texto(env, 'CORS_ORIGINS', produccion ? '' : 'http://localhost:3000');
+  const corsOrigins = corsOriginsCrudo
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean);
+  if (corsOrigins.includes('*')) error('CORS_ORIGINS no admite comodines, usa orígenes exactos');
+  if (produccion && corsOrigins.length === 0) error('CORS_ORIGINS es obligatoria en producción');
+
+  const trustProxyCrudo = env['TRUST_PROXY'];
+  if (produccion && (typeof trustProxyCrudo !== 'string' || trustProxyCrudo.trim() === '')) {
+    error('TRUST_PROXY es obligatoria en producción, sin valor por defecto');
+  }
+  const trustProxy = texto(env, 'TRUST_PROXY', '0');
+  if (!esTrustProxyValido(trustProxy)) {
+    error('TRUST_PROXY debe ser un entero mayor o igual a 0 o una lista de CIDR');
+  }
+
+  const apiDocsEnabled = bool(env, 'API_DOCS_ENABLED', !produccion);
+  const apiDocsUser = texto(env, 'API_DOCS_USER') || undefined;
+  const apiDocsPassword = texto(env, 'API_DOCS_PASSWORD') || undefined;
+  if (produccion && apiDocsEnabled && (!apiDocsUser || !apiDocsPassword)) {
+    error('API_DOCS_ENABLED=true en producción exige API_DOCS_USER y API_DOCS_PASSWORD');
+  }
+
+  const auditoriaRetencionDias = numero(env, 'AUDITORIA_RETENCION_DIAS', 3650);
+  if (!Number.isInteger(auditoriaRetencionDias) || auditoriaRetencionDias < 3650) {
+    error('AUDITORIA_RETENCION_DIAS debe ser un entero mayor o igual a 3650');
+  }
+
   return {
     nodeEnv: nodeEnv as Configuracion['nodeEnv'],
     port: numero(env, 'PORT', 3001),
@@ -54,18 +103,20 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
       texto(env, 'DATABASE_URL_UNPOOLED') || texto(env, 'DATABASE_MIGRATION_URL') || undefined,
     authDriver: authDriver as Configuracion['authDriver'],
     devAuthSecret,
-    supabaseUrl: texto(env, 'SUPABASE_URL') || undefined,
+    supabaseUrl,
     corsOrigins,
-    trustProxy: texto(env, 'TRUST_PROXY', '0'),
+    trustProxy,
     bodyLimit: texto(env, 'BODY_LIMIT', '100kb'),
     cursorSecret,
-    apiDocsEnabled: bool(env, 'API_DOCS_ENABLED', true),
-    apiDocsUser: texto(env, 'API_DOCS_USER') || undefined,
-    apiDocsPassword: texto(env, 'API_DOCS_PASSWORD') || undefined,
+    apiDocsEnabled,
+    apiDocsUser,
+    apiDocsPassword,
     throttleGlobalPorMinuto: numero(env, 'THROTTLE_GLOBAL_POR_MINUTO', 120),
     throttleAuthPorMinuto: numero(env, 'THROTTLE_AUTH_POR_MINUTO', 30),
     throttlePublicoPorMinuto: numero(env, 'THROTTLE_PUBLICO_POR_MINUTO', 60),
     throttleVerificacionPorMinuto: numero(env, 'THROTTLE_VERIFICACION_POR_MINUTO', 20),
     throttleVerificacionPorDia: numero(env, 'THROTTLE_VERIFICACION_POR_DIA', 300),
+    auditoriaRetencionDias,
+    auditoriaCadenaHash: bool(env, 'AUDITORIA_CADENA_HASH', true),
   };
 }
