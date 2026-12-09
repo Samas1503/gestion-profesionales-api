@@ -101,7 +101,7 @@ Traza a CA-4B.3.
 **Dado** un encuentro propio en `borrador` con `plantilla_version_id`.
 **Cuando** el profesional envía `PUT /v1/encuentros/{encuentroId}/respuestas` con solo algunos campos.
 **Entonces** recibe `200` y se validan **solo los campos presentes** contra el esquema de la versión (borrador parcial permitido).
-**Y cuando** al cerrar el encuentro falta un campo obligatorio, **entonces** `POST /v1/encuentros/{encuentroId}/cerrar` responde `422 RESPUESTAS_INVALIDAS` con `errores[]` con punteros JSON (`/secciones/piel/campos/coloracion`).
+**Y cuando** al cerrar el encuentro falta un campo obligatorio, **entonces** `POST /v1/encuentros/{encuentroId}/cerrar` responde `422 RESPUESTAS_INCOMPLETAS` con `errores[]` con punteros JSON (`/secciones/piel/campos/coloracion`).
 
 ### HU-4B.7 — Obligatoriedad por tenant solo endurece
 
@@ -446,7 +446,7 @@ Al publicar, el servidor genera y congela `json_schema` (RN-4B.21):
 Validación en runtime:
 
 - `PUT /v1/encuentros/{id}/respuestas` con el encuentro en `borrador`: valida solo las claves presentes (guardado parcial), sus tipos y enumeraciones. Los errores devuelven punteros JSON.
-- `POST /v1/encuentros/{id}/cerrar` (endpoint del núcleo): valida el documento completo contra el esquema **con `required`**. Si falla, `422 RESPUESTAS_INVALIDAS` con `errores: [{ "puntero": "/pulso_pedio/derecho", "mensaje": "falta campo obligatorio" }]`.
+- `POST /v1/encuentros/{id}/cerrar` (endpoint del núcleo): valida el documento completo contra el esquema **con `required`**. Si falla, `422 RESPUESTAS_INCOMPLETAS` con `errores: [{ "puntero": "/pulso_pedio/derecho", "mensaje": "falta campo obligatorio" }]`.
 - Los campos con `nucleo_destino` se materializan en las tablas del núcleo en la misma transacción del cierre (RN-4B.16). Si el materializado falla, el cierre hace rollback completo.
 
 ## 9. Catálogos compartidos y ajustes por tenant
@@ -501,14 +501,13 @@ DTOs de ejemplo (ficticios):
 // PUT respuestas — response 200
 { "encuentroId": "22222222-2222-4222-8222-222222222222", "plantillaVersionId": "33333333-3333-4333-8333-333333333333", "guardadoEn": "2026-12-09T14:30:00-03:00" }
 
-// 422 problem+json
+// 400 problem+json (PUT respuestas con valores inválidos)
 {
   "type": "https://api.ejemplo.invalid/problemas/respuestas-invalidas",
   "title": "Las respuestas no cumplen el esquema de la versión",
-  "status": 422,
+  "status": 400,
   "codigo": "RESPUESTAS_INVALIDAS",
   "errores": [
-    { "puntero": "/pulso_pedio/derecho", "mensaje": "falta campo obligatorio" },
     { "puntero": "/dolor_intensidad/izquierdo", "mensaje": "debe estar entre 0 y 10" }
   ]
 }
@@ -520,7 +519,8 @@ Errores propios (`codigo`):
 | ----------------------------- | ------ | --------------------------------------------------------------------------------------------- |
 | `VERSION_PUBLICADA_INMUTABLE` | 409    | PUT/DELETE sobre versión publicada o retirada                                                 |
 | `ESTADO_INVALIDO`             | 409    | publicar lo ya publicado, editar lo retirado                                                  |
-| `RESPUESTAS_INVALIDAS`        | 422    | validación de esquema fallida, con punteros JSON                                              |
+| `RESPUESTAS_INVALIDAS`        | 400    | `PUT …/respuestas`: un valor no cumple el esquema (tipo, rango, opción), con punteros JSON    |
+| `RESPUESTAS_INCOMPLETAS`      | 422    | `POST …/cerrar`: faltan obligatorios, con punteros JSON; el encuentro sigue en borrador       |
 | `ITEM_EN_USO`                 | 409    | ocultar/eliminar ítem referenciado en historias                                               |
 | `OBLIGATORIEDAD_NO_RELAJABLE` | 422    | relajar un obligatorio de la plantilla                                                        |
 | `PLANTILLA_NO_VIGENTE`        | 409    | abrir encuentro nuevo con versión retirada                                                    |
