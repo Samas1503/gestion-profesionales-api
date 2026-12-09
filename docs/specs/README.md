@@ -14,13 +14,19 @@ Los diagramas de análisis y diseño están en [analisis-y-diseno](../analisis-y
 ## Índice
 
 1. [Etapa 0 — Fundación y arquitectura](etapa-0-fundacion-arquitectura.md): plataforma transversal, Neon, auth, errores, pruebas y contrato.
+   - [Anexo — Auditoría global](etapa-0-anexo-auditoria.md): toda acción con usuario, hora con zona e IP; append-only.
+   - [Anexo — Borrado lógico](etapa-0-anexo-borrado-logico.md): columnas `eliminado_*`, sin DELETE físico, restauración.
+   - [Anexo — Usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md): modelo, matriz en [roles-y-permisos](../roles-y-permisos.md), tres capas.
 2. [Etapa 1 — Legajos y credencial](etapa-1-legajos-y-credencial.md): legajos, documentación, credencial QR, verificación e importación.
 3. [Etapa 2 — Agenda de turnos](etapa-2-agenda-de-turnos.md): disponibilidad, reserva, agenda, recordatorios y webhook.
 4. [Etapa 3 — Portal público](etapa-3-portal-publico.md): padrón, autoridades, legislación, cursos y eventos.
 5. [Etapa 4 — Historia clínica](etapa-4-historia-clinica.md): pacientes, historias, entradas, fichas e inalterabilidad.
    - [Anexo A — Mapa corporal y afecciones (CIE-10)](etapa-4-anexo-mapa-corporal-y-afecciones.md): catálogo versionado de códigos y zonas, registro append-only de afecciones y tiempo real por SSE.
+   - [Anexo B — Plantillas configurables](etapa-4-anexo-b-plantillas-configurables.md): historia clínica genérica por plantillas versionadas; el Colegio de Jujuy es la primera instancia.
 6. [Etapa 5 — Gestión económica](etapa-5-gestion-economica.md): movimientos, resumen de fondos, cuotas e importación.
 7. [Etapa 6 — Comisión por uso del sistema](etapa-6-comision-por-uso.md): **planificada, no implementar hasta su aprobación (~1 año)**. Suscripción de plataforma por asociado activo, con contratos semestrales o anuales por institución y facturas mensuales con una línea por asociado activo; cobro por Mercado Pago planificado. El reporte entre instituciones es solo del administrador de la plataforma; cada institución ve en solo lectura sus contratos y facturas. Hoy solo un plan.
+
+Plan de trabajo de esta rama: [plan-specs-etapas.md](plan-specs-etapas.md).
 
 ## Cómo se lee una spec
 
@@ -193,11 +199,14 @@ Los endpoints de Google Calendar `POST /v1/agenda/calendario/conexion` y `DELETE
 
 ## Decisiones de alcance
 
-| Fecha      | Decisión                                                                                                                                                                                      | Link                                                                                      |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 2026-12-08 | El profesional tiene lectura propia de legajo resumido, faltantes y credencial; no ve `datos`. Escritura, edición y presentación documental quedan en PA-1.2.                                 | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones) |
-| 2026-12-08 | `CredencialDetalle` para impresión no incluye DNI, vencimiento ni estado de habilitación; la verificación viva se hace por QR.                                                                | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones) |
-| 2026-12-08 | Solo verificación, disponibilidad y reserva se llaman desde el navegador. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next, con caché de 60 s o 300 s. | [etapa 0, RN-0.37](etapa-0-fundacion-arquitectura.md)                                     |
+| Fecha      | Decisión                                                                                                                                                                                            | Link                                                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 | El profesional tiene lectura propia de legajo resumido, faltantes y credencial; no ve `datos`. Escritura, edición y presentación documental quedan en PA-1.2.                                       | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones)                                          |
+| 2026-12-08 | `CredencialDetalle` para impresión no incluye DNI, vencimiento ni estado de habilitación; la verificación viva se hace por QR.                                                                      | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones)                                          |
+| 2026-12-08 | Solo verificación, disponibilidad y reserva se llaman desde el navegador. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next, con caché de 60 s o 300 s.       | [etapa 0, RN-0.37](etapa-0-fundacion-arquitectura.md)                                                                              |
+| 2026-12-09 | Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público. | [roles y permisos](../roles-y-permisos.md)                                                                                         |
+| 2026-12-09 | Auditoría global, borrado lógico y modelo de usuarios, roles y permisos como base de la etapa 0.                                                                                                    | [ADR 0013](../adr/0013-auditoria-global.md), [0014](../adr/0014-borrado-logico.md), [0015](../adr/0015-usuarios-roles-permisos.md) |
+| 2026-12-09 | La historia clínica es genérica: núcleo fijo más plantillas versionadas por institución.                                                                                                            | [etapa 4](etapa-4-historia-clinica.md), [anexo B](etapa-4-anexo-b-plantillas-configurables.md)                                     |
 
 ## Inconsistencias con el frontend
 

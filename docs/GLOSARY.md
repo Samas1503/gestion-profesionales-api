@@ -99,3 +99,11 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 **Tenant.** Institución dentro de la plataforma. Toda fila de negocio lleva `tenant_id`.
 
 **user_metadata.** Datos que el usuario puede editar en Supabase. No se usan para autorizar.
+
+**Auditoría global.** Registro append-only de toda acción del sistema en `auditoria`: acción `recurso.accion`, usuario, hora con zona, IP, resultado. No guarda datos personales ni clínicos. Ver [ADR 0013](adr/0013-auditoria-global.md).
+
+**Borrado lógico.** Eliminar marca la fila con `eliminado_en`, `eliminado_por` y un motivo opcional; la fila no se borra y se puede restaurar. Ver [ADR 0014](adr/0014-borrado-logico.md).
+
+**Permiso.** Código `recurso.accion` que un rol tiene con alcance total o propio. Sin fila, denegado. Ver [roles y permisos](roles-y-permisos.md).
+
+**Plantilla de historia clínica.** Definición versionada de secciones y campos que cada institución adapta. Una versión publicada no cambia. Ver [anexo B de la etapa 4](specs/etapa-4-anexo-b-plantillas-configurables.md).

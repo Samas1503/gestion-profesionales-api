@@ -17,11 +17,14 @@ Requisitos transversales:
 - RT-0.2 Aislamiento entre tenants en API y base.
 - RT-0.3 Formato de error único.
 - RT-0.4 Contrato publicado y sincronizado.
-- RT-0.5 Auditoría de operaciones sensibles sin datos personales.
+- RT-0.5 Auditoría global de toda acción: acción, usuario, cuándo (con zona horaria) e IP, sin datos personales ni clínicos. Reformulado el 2026-12-09: ver [anexo de auditoría](etapa-0-anexo-auditoria.md).
 - RT-0.6 Protección de rutas públicas.
 - RT-0.7 Configuración segura validada al arrancar.
 - RT-0.8 Base en Neon compatible con migraciones y RLS existentes.
 - RT-0.9 Arquitectura en capas verificable.
+- RT-0.10 Borrado lógico en todas las tablas, con restauración auditada. Ver [anexo de borrado lógico](etapa-0-anexo-borrado-logico.md).
+
+Anexos de seguridad del 2026-12-09: [auditoría global](etapa-0-anexo-auditoria.md) ([ADR 0013](../adr/0013-auditoria-global.md)), [borrado lógico](etapa-0-anexo-borrado-logico.md) ([ADR 0014](../adr/0014-borrado-logico.md)) y [usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md) ([ADR 0015](../adr/0015-usuarios-roles-permisos.md)), que amplía RT-0.1. Donde un anexo y esta spec difieren, rige el anexo.
 
 ## 2. Dentro / fuera de alcance
 
@@ -30,7 +33,7 @@ Requisitos transversales:
 | Pipeline HTTP y configuración validada                | Implementación de endpoints de negocio         | Etapas 1 a 5                   |
 | Neon, pooler, transacciones y migraciones             | Crear proyectos o recursos reales en la nube   | Tarea operativa posterior      |
 | Supabase Auth solo para autenticación                 | Consolidar Auth en otro proveedor              | PA-0.1                         |
-| Auditoría, idempotencia, errores, logging, rate limit | Lectura HTTP de auditoría                      | PA-0.5                         |
+| Auditoría, idempotencia, errores, logging, rate limit | Lectura HTTP de auditoría: ver anexo           | PA-0.5, resuelta en el anexo   |
 | Swagger, Scalar y test de contrato                    | Edición final del YAML en esta entrega         | Tarea de implementación        |
 | Pruebas de capas, contrato, integración, RLS, e2e     | Dependencia nueva sin revisión                 | Reglas de cadena de suministro |
 | `.gitignore` para planillas                           | Carga de `matriculados.csv` o planillas reales | Nunca entran al repo           |
@@ -227,7 +230,7 @@ Orden del pipeline en `app.setup.ts`: helmet → CORS → límite de body → Re
 - RN-0.18 El formato único de error es RFC 9457 problem+json. Incluye `type`, `title`, `status`, `detail`, `instance`, `codigo`, `requestId` y, solo en 400, `errores`. Nunca incluye stack, SQL, constraints ni el valor recibido.
 - RN-0.19 Mapeo Postgres: `23P01` a `409` específico, `23505` a `409` según constraint, `23503` a `422 REFERENCIA_INVALIDA`, `42501` a `403 SIN_PERMISO` con log warn, `57014` y errores de conexión a `503 SERVICIO_NO_DISPONIBLE`.
 - RN-0.20 Una línea de log por request, JSON, con método, ruta enmascarada, status, duración, requestId, tenantId y userId. Nunca registra credenciales, cuerpos, query con documentos, DNI, nombres, teléfonos, notas clínicas ni montos.
-- RN-0.21 La auditoría se escribe en la misma transacción que la operación. `detalle` registra los nombres de los campos modificados. Una etapa puede declarar una lista blanca de campos de negocio no identificatorios cuyos valores anterior/nuevo se guardan (hoy: `estado` y `monto` de `cuotas`, etapa 5). Nunca se guardan valores de nombre, documento, teléfono, email ni notas clínicas. `auditoria.detalle` nunca va a logs.
+- RN-0.21 La auditoría se escribe en la misma transacción que la operación. `detalle` registra los nombres de los campos modificados. Una etapa puede declarar una lista blanca de campos de negocio no identificatorios cuyos valores anterior/nuevo se guardan (hoy: `estado` y `monto` de `cuotas`, etapa 5). Nunca se guardan valores de nombre, documento, teléfono, email ni notas clínicas. `auditoria.detalle` nunca va a logs. Ampliada por las RN-0.A del [anexo de auditoría](etapa-0-anexo-auditoria.md).
 - RN-0.22 Rate limiting inicial por throttler con nombre: `global` 120 req/min por IP y usuario; `publico` 60 req/min por IP; `verificacion` 20 req/min y 300 req/día por IP; `reserva` 5 req/min y 20 req/día por IP; `auth` 30 req/min por IP; `webhook` 300 req/min por IP. Ningún valor admite 0 como sin límite.
 - RN-0.23 `TRUST_PROXY` se pasa a `app.set('trust proxy', …)` de Express. Valores válidos: entero ≥ 0 (cantidad de saltos de proxy de confianza) o lista de CIDR de proxies propios. Inválidos: `true`, `*`, vacío en producción y negativos. En producción es obligatorio declararlo, sin valor por defecto. En el despliegue en Vercel se usa `TRUST_PROXY=1`: la documentación de Vercel (Request headers) dice que Vercel sobrescribe `X-Forwarded-For` con la IP pública del cliente y no reenvía IPs externas, para prevenir spoofing; que `x-real-ip` y `x-vercel-forwarded-for` llevan el mismo valor; y que confiar en un `X-Forwarded-For` propio requiere el “Trusted Proxy” del plan Enterprise. Con un salto, `req.ip` es la IP del cliente. No se usan rangos de IP porque Vercel no publica rangos estables de su proxy hacia las funciones. En desarrollo local y tests sin proxy se usa `TRUST_PROXY=0`: `X-Forwarded-For` se ignora y `req.ip` es la IP del socket. Si se agrega otro proxy o CDN delante de Vercel, Vercel igual sobrescribe el header y la IP vista sería la del proxy: no se pone otro proxy delante sin rehacer esta regla o sin el Trusted Proxy de Vercel. Cualquier cambio de topología cambia `TRUST_PROXY` en el mismo PR. Anti-spoofing: la API nunca lee `X-Real-IP`, `X-Vercel-Forwarded-For`, `CF-Connecting-IP`, `True-Client-IP`, `Forwarded` ni la primera entrada de `X-Forwarded-For` para identificar al cliente. La única fuente es `req.ip` con `trust proxy` configurado. El logging usa la misma IP, sin loguear el header crudo.
 - RN-0.24 `CORS_ORIGINS` contiene orígenes exactos. En producción vacío impide arrancar. `*` está rechazado. `credentials: false`.
