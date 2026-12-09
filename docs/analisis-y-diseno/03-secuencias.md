@@ -293,3 +293,34 @@ sequenceDiagram
   Note over DB,LOG: forma de detalle.cambios: estado.anterior/estado.nuevo y monto.anterior/monto.nuevo según los campos recibidos, solo lista blanca de cuotas, únicamente en auditoria de lectura por presidencia y nunca en logs
   Note over DB: La auditoría nunca guarda datos clínicos ni de identificación. Para todo lo demás conserva solo nombres de campos, según RN-0.21
 ```
+
+## Etapa 6 — Factura mensual y consulta del tenant (planificada)
+
+> **Planificada — no implementar hasta su aprobación (~1 año).** Rutas sin definir; los mensajes nombran la operación, no un endpoint.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor AP as Administrador de plataforma
+  actor TES as Tesorería del tenant
+  participant API as API NestJS
+  participant DB as Neon Postgres
+  participant MP as Mercado Pago
+
+  AP->>API: emitir factura mensual de un contrato vigente
+  API->>DB: leer asociados activos del tenant (acceso y validación por la institución)
+  API->>DB: INSERT factura_plataforma y una línea por asociado activo (foto del mes)
+  API->>DB: registrar auditoría sin valores de arancel
+  API-->>AP: factura emitida con sus líneas
+  TES->>API: consultar facturas mensuales propias
+  API->>DB: SELECT con contexto RLS del tenant y rol tesoreria
+  alt rol sin permiso
+    API-->>TES: 403 SIN_PERMISO
+  else tesorería del tenant
+    DB-->>API: facturas y líneas solo del tenant
+    API-->>TES: lista y detalle, solo lectura
+  end
+  MP-->>API: webhook de pago (firma validada, idempotente)
+  API->>DB: INSERT pago_plataforma_eventos si el evento es nuevo
+  API->>DB: UPDATE estado_pago de la factura
+```

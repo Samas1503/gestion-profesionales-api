@@ -70,9 +70,15 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Bitácora.** Sección de [CEREBRO.md](CEREBRO.md) donde cada sesión deja una entrada corta.
 
-**Administrador de plataforma.** Rol propuesto (código `administrador_plataforma`) fuera de la RLS por tenant y fuera de `membresias`. Consulta el reporte de comisión por uso de la etapa 6. Hoy no existe. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
+**Administrador de plataforma.** Rol propuesto (código `administrador_plataforma`) fuera de la RLS por tenant y fuera de `membresias`. Consulta el reporte de comisión por uso entre instituciones y es el único que crea y edita contratos y facturas de plataforma de la etapa 6. Hoy no existe. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
 
-**Comisión por uso.** Etapa 6, planificada. Suscripción de plataforma por asociado activo, contada por tenant y por período. Es distinta de la cuota del Colegio (etapa 5): la paga el tenant al desarrollador de la plataforma. Sin valores en el repositorio.
+**Comisión por uso.** Etapa 6, planificada. Suscripción de plataforma por asociado activo, cobrada a cada institución (tenant) mediante un contrato semestral o anual y facturas mensuales con una línea por asociado activo del mes. Se cobra por Mercado Pago, con destino a la cuenta del responsable (integración planificada). Es distinta de la cuota del Colegio (etapa 5): la paga el tenant al desarrollador de la plataforma. Sin valores en el repositorio.
+
+**Usuario activo.** Para la comisión por uso (etapa 6), cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece.
+
+**Contrato de plataforma.** Etapa 6, planificada. Acuerdo semestral o anual entre el responsable y una institución, con vigencia y un monto mensual por asociado como campo configurable. Lo crea y edita solo `administrador_plataforma`; la tesorería de la institución lo ve en solo lectura.
+
+**Factura de plataforma.** Etapa 6, planificada. Factura mensual emitida bajo un contrato de plataforma, con una línea por cada asociado activo del mes (foto del mes). Distinta de las cuotas del Colegio (etapa 5).
 
 **Membresía.** Vínculo entre un `user_id` de Auth, un tenant y un rol.
 

@@ -85,3 +85,12 @@ Se creó `docs/analisis-y-diseno/` con 34 diagramas Mermaid validados con mermai
 - PA-6.1 resuelta: «uso» es el cobro de una cuota por asociado para poder usar el sistema, una suscripción de plataforma por asociado activo, replicada a los asociados de otras instituciones (cada tenant). Se cuenta por tenant y por período, con un concepto de arancel configurable por tenant y sin valores en el repo.
 - PA-6.2 resuelta: el reporte lo consulta solo el responsable, como administrador de la plataforma. Se propone el rol `administrador_plataforma`, fuera de `membresias` y de la RLS por tenant; hoy no existe ninguno.
 - Quedan abiertas PA-6.3 a PA-6.8 (asociado activo, período, medio de cobro, identificación del administrador, avisos al tenant, auditoría de plataforma). Sigue siendo un plan: sin tablas ni endpoints.
+
+### 2026-12-08 — Etapa 6: contratos, facturas mensuales, Mercado Pago y visibilidad del tenant
+
+- PA-6.3 resuelta: un usuario activo es cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece. Cómo se registra esa validación queda para la aprobación.
+- PA-6.4 resuelta: contrato semestral o anual entre el responsable y cada institución, que detalla el monto mensual por asociado (campo configurable, sin valor en el repo). Facturación mensual bajo ese contrato.
+- PA-6.5 resuelta: Mercado Pago, con destino a la cuenta del responsable. Integración solo planificada: abstracción de proveedor, webhook idempotente, estados de pago y credenciales solo en variables de entorno.
+- PA-6.7 resuelta: la institución ve sus contratos y sus facturas mensuales con el detalle de cada asociado por el que paga. Dentro del tenant se propone `tesoreria`, en solo lectura y bajo RLS del tenant. Solo `administrador_plataforma` crea y edita contratos y facturas y ve el reporte entre instituciones.
+- Esbozo de modelo planificado: `contrato_plataforma`, `factura_plataforma`, `factura_plataforma_lineas` (foto de los asociados activos del mes) y `pago_plataforma_eventos`. Sin tablas ni endpoints.
+- Siguen abiertas PA-6.6 y PA-6.8. La etapa 5 (cuotas del Colegio) no cambia.

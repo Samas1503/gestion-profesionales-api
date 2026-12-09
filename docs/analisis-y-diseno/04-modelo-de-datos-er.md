@@ -866,3 +866,65 @@ Helpers SECURITY INVOKER de contexto: `current_tenant_id`, `current_profesional_
 - `horarios.duracion_turno_minutos`, `turnos.telefono_contacto` y `entradas_historia.corrige_entrada_id` son columnas nuevas planificadas.
 - `ocupaciones_agenda` sostiene la exclusión gist por `(tenant_id, profesional_id, rango)`; es la garantía contra solapes.
 - Las tablas de catálogo son globales, sin `tenant_id`, porque no tienen datos personales; la carga la hace el rol de migraciones y la API solo lee.
+
+## Comisión por uso (planificada, etapa 6)
+
+> **Planificada — no implementar hasta su aprobación (~1 año).** Ninguna de estas tablas existe ni se migra. Mismo esbozo que la [spec de la etapa 6](../specs/etapa-6-comision-por-uso.md). El monto mensual por asociado es un campo configurable, sin valor en el repositorio.
+
+```mermaid
+erDiagram
+  TENANTS ||--o{ CONTRATO_PLATAFORMA : "firma (planificado etapa 6)"
+  CONTRATO_PLATAFORMA ||--o{ FACTURA_PLATAFORMA : "factura cada mes (planificado etapa 6)"
+  FACTURA_PLATAFORMA ||--o{ FACTURA_PLATAFORMA_LINEAS : "detalla (planificado etapa 6)"
+  FACTURA_PLATAFORMA ||--o{ PAGO_PLATAFORMA_EVENTOS : "registra pagos (planificado etapa 6)"
+  PROFESIONALES |o--o{ FACTURA_PLATAFORMA_LINEAS : "asociado activo (planificado etapa 6)"
+  TENANTS {
+    uuid id PK
+  }
+  PROFESIONALES {
+    uuid id PK
+    uuid tenant_id FK
+    uuid user_id "cuenta del matriculado, si tiene"
+  }
+  CONTRATO_PLATAFORMA {
+    uuid id PK
+    uuid tenant_id FK
+    text tipo_vigencia "semestral o anual"
+    date fecha_inicio
+    date fecha_fin
+    numeric arancel_mensual_por_asociado "configurable, sin valor en el repo"
+    text estado "borrador, vigente, finalizado (propuesto)"
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  FACTURA_PLATAFORMA {
+    uuid id PK
+    uuid tenant_id FK
+    uuid contrato_plataforma_id FK
+    text periodo "mes facturado"
+    integer asociados_activos "cantidad de líneas"
+    text estado_pago "pendiente, en_proceso, pagada, rechazada, vencida, anulada"
+    timestamptz emitida_en
+  }
+  FACTURA_PLATAFORMA_LINEAS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid factura_plataforma_id FK
+    uuid profesional_id FK "opcional"
+    uuid user_id "cuenta del asociado activo"
+    text nombre_visible "foto del mes, sin datos reales en el repo"
+    text matricula "foto del mes, si corresponde"
+  }
+  PAGO_PLATAFORMA_EVENTOS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid factura_plataforma_id FK
+    text proveedor "mercado_pago"
+    text id_evento_proveedor "idempotencia"
+    text estado_informado
+    timestamptz recibido_en
+  }
+```
+
+- Acceso previsto: `administrador_plataforma` lee y escribe las cuatro tablas; `tesoreria` del tenant solo lee contratos, facturas y líneas de su propio tenant, por RLS. La forma técnica del acceso de plataforma se decide al aprobar la etapa (PA-6.6).
+- `cuotas` y `movimientos` de la etapa 5 no se relacionan con estas tablas.

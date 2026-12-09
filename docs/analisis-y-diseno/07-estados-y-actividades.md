@@ -147,3 +147,20 @@ flowchart TD
   G --> H["Descartar días completos"]
   H --> I["Devolver huecos exactos ordenados"]
 ```
+
+## Factura de plataforma (planificada, etapa 6)
+
+> **Planificada — no implementar hasta su aprobación (~1 año).** Estados propuestos; se ajustan a los que devuelva Mercado Pago al configurar la integración.
+
+```mermaid
+stateDiagram-v2
+  [*] --> pendiente: factura mensual emitida
+  pendiente --> en_proceso: pago iniciado en Mercado Pago
+  en_proceso --> pagada: webhook aprobado
+  en_proceso --> rechazada: webhook rechazado
+  rechazada --> en_proceso: nuevo intento de pago
+  pendiente --> vencida: pasa el vencimiento sin pago
+  pendiente --> anulada: anulación por el administrador de plataforma
+  pagada --> [*]
+  anulada --> [*]
+```

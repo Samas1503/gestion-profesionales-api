@@ -20,7 +20,7 @@ Los diagramas de análisis y diseño están en [analisis-y-diseno](../analisis-y
 5. [Etapa 4 — Historia clínica](etapa-4-historia-clinica.md): pacientes, historias, entradas, fichas e inalterabilidad.
    - [Anexo A — Mapa corporal y afecciones (CIE-10)](etapa-4-anexo-mapa-corporal-y-afecciones.md): catálogo versionado de códigos y zonas, registro append-only de afecciones y tiempo real por SSE.
 6. [Etapa 5 — Gestión económica](etapa-5-gestion-economica.md): movimientos, resumen de fondos, cuotas e importación.
-7. [Etapa 6 — Comisión por uso del sistema](etapa-6-comision-por-uso.md): **planificada, no implementar hasta su aprobación (~1 año)**. Suscripción de plataforma por asociado activo, contada por tenant y por período; reporte visible solo para el administrador de la plataforma. Hoy solo un plan.
+7. [Etapa 6 — Comisión por uso del sistema](etapa-6-comision-por-uso.md): **planificada, no implementar hasta su aprobación (~1 año)**. Suscripción de plataforma por asociado activo, con contratos semestrales o anuales por institución y facturas mensuales con una línea por asociado activo; cobro por Mercado Pago planificado. El reporte entre instituciones es solo del administrador de la plataforma; cada institución ve en solo lectura sus contratos y facturas. Hoy solo un plan.
 
 ## Cómo se lee una spec
 

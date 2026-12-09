@@ -340,3 +340,48 @@ flowchart LR
   2. Estado inválido o transición no admitida: `400`/`422` según validación.
   3. Otro rol: `403 SIN_PERMISO`.
 - **Cubre:** HU-5.5 a HU-5.8; RN-5.6 a RN-5.11.
+
+## Etapa 6 — Comisión por uso (planificada)
+
+> **Planificada — no implementar hasta su aprobación (~1 año).** Casos de uso orientativos de la [spec de la etapa 6](../specs/etapa-6-comision-por-uso.md). No hay rutas ni endpoints definidos.
+
+```mermaid
+flowchart LR
+  subgraph S["Sistema (planificado etapa 6)"]
+    CU61([Crear o editar contrato de plataforma])
+    CU62([Emitir factura mensual con líneas por asociado activo])
+    CU63([Consultar reporte entre instituciones])
+    CU64([Ver contratos propios, solo lectura])
+    CU65([Ver facturas mensuales propias y su detalle por asociado, solo lectura])
+    CU66([Registrar pago informado por Mercado Pago])
+  end
+  AP[/Administrador de plataforma/] --> CU61
+  AP --> CU62
+  AP --> CU63
+  TES[/Tesorería del tenant/] --> CU64
+  TES --> CU65
+  MP[/Mercado Pago/] --> CU66
+```
+
+### CU-6.1 — Crear o editar contrato de plataforma (planificado)
+
+- **Actores:** administrador de plataforma.
+- **Precondiciones:** tenant existente; tipo de vigencia semestral o anual; monto mensual por asociado cargado como configuración, sin valor en el repositorio.
+- **Postcondiciones:** contrato de plataforma con inicio, fin y monto mensual por asociado; evento de auditoría.
+- **Flujos alternativos:** rol de tenant, cualquiera: `403 SIN_PERMISO`.
+- **Cubre:** PA-6.4 (resuelta el 2026-12-08).
+
+### CU-6.2 — Emitir factura mensual (planificado)
+
+- **Actores:** administrador de plataforma.
+- **Precondiciones:** contrato de plataforma vigente para el mes.
+- **Postcondiciones:** factura del mes con una línea por cada asociado activo (usuario con acceso al sistema y validado por su institución), como foto del mes.
+- **Cubre:** PA-6.3 y PA-6.4 (resueltas el 2026-12-08).
+
+### CU-6.3 — Ver contratos y facturas propios (planificado)
+
+- **Actores:** tesorería del tenant (rol propuesto para la visibilidad del tenant).
+- **Precondiciones:** sesión con rol `tesoreria` y contexto de tenant.
+- **Postcondiciones:** lista y detalle de los contratos y de las facturas mensuales del propio tenant, con las líneas por asociado; sin escritura.
+- **Flujos alternativos:** otro rol del tenant o público: `403 SIN_PERMISO`. Otro tenant: sin filas, por RLS.
+- **Cubre:** PA-6.7 (resuelta el 2026-12-08).
