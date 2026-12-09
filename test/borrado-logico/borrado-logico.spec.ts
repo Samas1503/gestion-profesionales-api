@@ -330,7 +330,9 @@ describe('Borrado lógico', () => {
     const { driver, cerrar } = await baseConProfesional();
     try {
       await driver.ejecutarComoAdministrador(
-        `insert into public.membresias(tenant_id,user_id,rol) values('${TENANT}','${USUARIO}','secretaria')`,
+        `insert into public.usuarios(id,auth_proveedor,nombre_visible,estado) values('${USUARIO}','dev','Usuario Ejemplo','activo');
+         insert into public.usuario_institucion(tenant_id,user_id,estado_validacion) values('${TENANT}','${USUARIO}','validado');
+         insert into public.membresias(tenant_id,user_id,rol) values('${TENANT}','${USUARIO}','secretaria')`,
       );
       const antes = await driver.transaccion(settings(false), (trx) =>
         trx.query(`select * from app.membresias_de_usuario('${USUARIO}')`),
