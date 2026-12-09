@@ -122,3 +122,10 @@ Se creó `docs/analisis-y-diseno/` con 34 diagramas Mermaid validados con mermai
 - El personal administrativo de una institución no es necesariamente un socio activo. `administrador_institucion` lo designa directamente (roles de personal como `secretaria` o `tesoreria`), sin solicitud de alta ni aprobación del administrador de la plataforma.
 - Las cuentas de personal no cuentan como socios activos y no se facturan. Si una persona del personal también es socia, pasa por la solicitud de alta normal y se factura como cualquier socio.
 - Designaciones y retiros de roles de personal auditados en la `auditoria` del tenant. Diagrama D42 (qué usuarios cuentan como socios activos). Etapa 5 sin cambios.
+
+### 2026-12-08 — Mapa de afecciones 3D aprobado (frontend)
+
+- El usuario aprobó el prototipo 3D del mapa corporal de afecciones: <https://colegio-podologos-prototipo-mapa.netlify.app>. El frontend lo especifica con three.js en su anexo A de la etapa 4.
+- El backend no cambia: catálogos de códigos y zonas, afecciones y stream siguen igual. Cada zona del modelo corresponde a un `catalogo_zonas.codigo`.
+- Tobillo: no tiene código propio; forma parte de `PIE-RETROPIE-DORSAL`, que se muestra como «Retropié y tobillo». Nueva pregunta abierta PA-4A.12: si hace falta un código `PIE-TOBILLO`. PA-4A.11: validar la anatomía del modelo con la podóloga.
+- Los títulos en español de la CIE-10 siguen pendientes de la fuente oficial de la DEIS (RN-4A.14).

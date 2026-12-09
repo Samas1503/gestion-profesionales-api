@@ -31,10 +31,10 @@ Criterios de aceptación (propios del anexo; trazan a CA-4.2 de la propuesta):
 | Registro append-only de afecciones y eventos                               | Diagnóstico automático o sugerencias clínicas                | Fuera del proyecto            |
 | Lateralidad, severidad y nota breve                                        | Fotos de la lesión                                           | PA-4.4 y almacén de archivos  |
 | Endpoints REST, resumen y SSE con reanudación                              | WebSocket bidireccional                                      | ADR 0011 (descartado)         |
-| Columnas nulas reservadas para `cie11_codigo` y `snomed_ct_id` sin valores | Mapeos CIE-10 ↔ CIE-11 ↔ SNOMED CT                         | PA-4A.1; licencias (ADR 0010) |
+| Columnas nulas reservadas para `cie11_codigo` y `snomed_ct_id` sin valores | Mapeos CIE-10 ↔ CIE-11 ↔ SNOMED CT                           | PA-4A.1; licencias (ADR 0010) |
 | Seed solo desde el catálogo público de la OMS                              | Cualquier dato de pacientes en seeds, fixtures o migraciones | Prohibido                     |
 | Auditoría sin contenido clínico                                            | Exportación de afecciones al paciente                        | PA-4.1                        |
-| Compatibilidad código ↔ zona como advertencia                             | Bloquear por incompatibilidad código ↔ zona                 | PA-4A.5                       |
+| Compatibilidad código ↔ zona como advertencia                              | Bloquear por incompatibilidad código ↔ zona                  | PA-4A.5                       |
 
 ## 3. Roles
 
@@ -240,6 +240,10 @@ Catálogo de zonas inicial (pie, mismo para izquierdo y derecho):
 | retropie | `PIE-TALON`, `PIE-RETROPIE-DORSAL`                                         | plantar, dorsal |
 
 Mano (opcional hasta cerrar PA-4A.2): `MANO-UNA-1…5`, `MANO-DEDO-1…5`, `MANO-ESPACIO-1…4`, `MANO-PALMA`, `MANO-DORSO`, `MANO-MUNECA`. El dedo 1 es el primero (hallux o pulgar) y el 5 el último.
+
+**Tobillo.** No hay un código propio de tobillo. En el mapa 3D aprobado, el tobillo forma parte de `PIE-RETROPIE-DORSAL`, cuyo `nombreEs` pasa a ser **«Retropié y tobillo»**. Si la podóloga necesita registrar el tobillo por separado, se evalúa agregar `PIE-TOBILLO` (tipo `retropie`, vista `ambas`) como zona nueva del catálogo, sin cambiar los códigos existentes (PA-4A.12).
+
+**Mapa 3D en el frontend.** El 2026-12-08 el usuario aprobó el [prototipo 3D del mapa de afecciones](https://colegio-podologos-prototipo-mapa.netlify.app). El frontend muestra las zonas como regiones seleccionables de un modelo 3D (mallas nombradas o atributo de zona en el GLB) y los marcadores usan solo la paleta del Colegio, con forma y sigla por categoría. Este anexo no cambia por eso: el contrato de catálogos, afecciones y stream sigue igual, y cada zona del modelo corresponde a un `catalogo_zonas.codigo`.
 
 ### Registro por paciente (por tenant, append-only)
 
@@ -489,7 +493,9 @@ Para la podóloga o el Colegio (se suman a [preguntas abiertas](../preguntas-abi
 - **PA-4A.7** Si las afecciones se registran durante la consulta (tiempo real, tablet) o después, para dimensionar el stream.
 - **PA-4A.8** Política de auditoría de lecturas del mapa (una fila cada 5 minutos o cada lectura).
 - **PA-4A.9** Una captura o descripción del ejemplo de referencia de la podóloga (el enlace de Pinterest devolvió solo la portada y no se pudo ver) y qué le gusta de él.
-- **PA-4A.10** Si prefiere ilustración realista o esquemática, y si necesita vista lateral del pie.
+- **PA-4A.10** Si prefiere ilustración realista o esquemática, y si necesita vista lateral del pie. _Parcialmente resuelta el 2026-12-08:_ el usuario aprobó el prototipo 3D con acabado tipo arcilla y vistas medial y lateral.
+- **PA-4A.11** Validación de la anatomía del modelo 3D (pie y mano) por la podóloga.
+- **PA-4A.12** Si hace falta una zona propia para el tobillo (`PIE-TOBILLO`) o si alcanza con `PIE-RETROPIE-DORSAL` («Retropié y tobillo»).
 
 Las tres preguntas generales del proyecto siguen abiertas (correo del Colegio, Ley 5784/13 o /18, teléfono de una autoridad).
 

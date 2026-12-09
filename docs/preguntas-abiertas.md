@@ -94,7 +94,9 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-4A.7** Si las afecciones se registran en la consulta con tablet (tiempo real) o después. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
 - **PA-4A.8** Política de auditoría de lecturas del mapa. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
 - **PA-4A.9** Captura o descripción del ejemplo de referencia de la podóloga (el enlace de Pinterest no se pudo abrir). Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.10** Ilustración realista o esquemática, y si hace falta vista lateral del pie. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.10** Ilustración realista o esquemática, y si hace falta vista lateral del pie. _Parcialmente resuelta el 2026-12-08:_ el usuario aprobó el prototipo 3D. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.11** Validación de la anatomía del modelo 3D (pie y mano) por la podóloga.
+- **PA-4A.12** Si hace falta una zona propia para el tobillo (`PIE-TOBILLO`) o si alcanza con `PIE-RETROPIE-DORSAL` («Retropié y tobillo»).
 
 ## Economía
 
