@@ -1,0 +1,9 @@
+/**
+ * Límites altos de throttler para los tests e2e.
+ * IMPORTANTE: @nestjs/config captura process.env al evaluar el módulo (import
+ * time): por eso estas asignaciones van en un módulo que se importa primero.
+ */
+process.env.THROTTLE_GLOBAL_POR_MINUTO = '100000';
+process.env.THROTTLE_PUBLICO_POR_MINUTO = '100000';
+process.env.THROTTLE_AUTH_POR_MINUTO = '100000';
+process.env.THROTTLE_VERIFICACION_POR_MINUTO = '100000';
