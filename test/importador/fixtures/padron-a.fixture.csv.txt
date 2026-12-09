@@ -1,0 +1,3 @@
+Apellido y nombres;Matrícula profesional;Situación de habilitación;Prontuario del año en curso;Documento de identidad;Correo electrónico;Columna extra
+Ana Ejemplo;MP-0001;Al día;presentado 2024;00.000.001;ana@ejemplo.invalid;observacion uno
+Beatriz Ejemplo;MP-0002;No puede ejercer;faltante;00.000.002;beatriz@ejemplo.invalid;observacion dos

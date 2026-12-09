@@ -1,0 +1,4 @@
+Apellido y nombres;Matrícula profesional;Situación de habilitación;Prontuario del año en curso;Columna extra
+Ana Ejemplo;MP-0001;En trámite;faltante;otra observacion
+Carlos Ejemplo;MP-0003;Al día;presentado;obs tres
+Carlos Ejemplo;MP-0003;Al día;presentado;obs cuatro

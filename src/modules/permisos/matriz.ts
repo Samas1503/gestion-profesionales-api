@@ -1,0 +1,482 @@
+/**
+ * Matriz de permisos como datos: fuente única de verdad (WI-U).
+ * Cada celda se deriva de docs/roles-y-permisos.md y de las specs de etapa (§3 Roles y §7 Endpoints).
+ * Lo que esos documentos no resuelven queda 'a_definir' y deniega.
+ *
+ * 2026-12-09: se elimina el rol comision por decisión del responsable.
+ */
+
+export const ACTORES = [
+  'presidencia',
+  'secretaria',
+  'tesoreria',
+  'administrador_institucion',
+  'profesional',
+  'paciente',
+  'administrador_plataforma',
+  'publico',
+] as const;
+
+export type Actor = (typeof ACTORES)[number];
+
+export type Alcance = 'si' | 'propio' | 'no' | 'a_definir';
+
+export type FilaMatriz = {
+  permiso: `${string}.${string}`;
+  etapa: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  descripcion: string;
+  alcances: Record<Actor, Alcance>;
+};
+
+function fila(
+  permiso: FilaMatriz['permiso'],
+  etapa: FilaMatriz['etapa'],
+  descripcion: string,
+  alcances: Partial<Record<Actor, Alcance>>,
+): FilaMatriz {
+  return {
+    permiso,
+    etapa,
+    descripcion,
+    alcances: {
+      presidencia: 'no',
+      secretaria: 'no',
+      tesoreria: 'no',
+      administrador_institucion: 'no',
+      profesional: 'no',
+      paciente: 'no',
+      administrador_plataforma: 'no',
+      publico: 'no',
+      ...alcances,
+    },
+  };
+}
+
+export const MATRIZ: FilaMatriz[] = [
+  // ── Etapa 0: fundación ────────────────────────────────────────────────
+  fila(
+    'sesion.leer',
+    0,
+    'Consultar la propia sesión (GET /v1/auth/me), con cualquier membresía validada',
+    {
+      presidencia: 'si',
+      secretaria: 'si',
+      tesoreria: 'si',
+      administrador_institucion: 'si',
+      profesional: 'si',
+      paciente: 'si',
+    },
+  ),
+  fila('tenant.leer', 0, 'Leer los datos del tenant actual (GET /v1/tenants/actual)', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    administrador_institucion: 'si',
+    profesional: 'si',
+    paciente: 'si',
+  }),
+  fila('usuario.leer', 0, 'Listar los usuarios del tenant y su estado de validación', {
+    presidencia: 'si',
+    secretaria: 'si',
+    administrador_institucion: 'si',
+  }),
+  fila('usuario.validar', 0, 'Validar o rechazar el registro de un usuario del tenant', {
+    secretaria: 'si',
+    administrador_institucion: 'si',
+  }),
+  fila('usuario.asignar_rol', 0, 'Asignar o quitar roles de tenant a un usuario validado', {
+    presidencia: 'si',
+    administrador_institucion: 'si',
+  }),
+  fila(
+    'personal.designar',
+    0,
+    'Designar personal administrativo (secretaria o tesoreria) de la institución',
+    {
+      administrador_institucion: 'si',
+    },
+  ),
+  fila('auditoria.leer', 0, 'Consultar la auditoría del tenant', {
+    presidencia: 'si',
+    administrador_institucion: 'si',
+  }),
+
+  // ── Etapa 1: legajos y credencial ─────────────────────────────────────
+  fila('profesional.leer', 1, 'Ver legajos del colegio', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    profesional: 'propio',
+  }),
+  fila('profesional.crear', 1, 'Crear un legajo', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('profesional.actualizar', 1, 'Editar un legajo', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila(
+    'profesional.eliminar',
+    1,
+    'Eliminar un legajo (RN-1.3: no se borra; pasa a no_habilitado)',
+    {},
+  ),
+  fila('profesional.restaurar', 1, 'Restaurar un legajo eliminado', {}),
+  fila('datos_personales.leer', 1, 'Ver DNI y datos personales del legajo', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+    profesional: 'propio',
+  }),
+  fila('formacion.leer', 1, 'Ver la formación del legajo', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    profesional: 'propio',
+  }),
+  fila('formacion.crear', 1, 'Agregar formación a un legajo', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('formacion.actualizar', 1, 'Editar formación de un legajo', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('formacion.eliminar', 1, 'Eliminar (borrado lógico) formación de un legajo', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('formacion.restaurar', 1, 'Restaurar formación eliminada', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('tipo_documento.leer', 1, 'Ver los tipos de documento del tenant', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+  }),
+  fila('tipo_documento.crear', 1, 'Crear tipos de documento', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+  }),
+  fila('tipo_documento.actualizar', 1, 'Editar tipos de documento', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+  }),
+  fila('tipo_documento.eliminar', 1, 'Eliminar tipos de documento', {
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+  }),
+  fila('tipo_documento.restaurar', 1, 'Restaurar tipos de documento eliminados', {
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+  }),
+  fila('documento.leer', 1, 'Ver documentación presentada y faltante de todos los legajos', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    profesional: 'propio',
+  }),
+  fila('documento.crear', 1, 'Registrar documentación presentada o faltante', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    profesional: 'propio',
+  }),
+  fila('documento.actualizar', 1, 'Editar documentación registrada', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    profesional: 'propio',
+  }),
+  fila('documento.eliminar', 1, 'Eliminar documentación registrada', {
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+  }),
+  fila('documento.restaurar', 1, 'Restaurar documentación eliminada', {
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+  }),
+  fila('credencial.leer', 1, 'Ver credenciales de los legajos', {
+    presidencia: 'si',
+    secretaria: 'si',
+    profesional: 'propio',
+  }),
+  fila('credencial.emitir', 1, 'Emitir la credencial digital', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+  }),
+  fila('credencial.revocar', 1, 'Revocar la credencial digital', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+  }),
+  fila('verificacion.consultar', 1, 'Verificar el token del QR de una credencial', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    administrador_institucion: 'si',
+    profesional: 'si',
+    paciente: 'si',
+    publico: 'si',
+  }),
+  fila('padron.leer', 1, 'Consultar el padrón de habilitados', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    administrador_institucion: 'si',
+    profesional: 'si',
+    paciente: 'si',
+    publico: 'si',
+  }),
+
+  // ── Etapa 2: agenda de turnos ─────────────────────────────────────────
+  fila('horario.leer', 2, 'Ver horarios de atención de la agenda', {
+    profesional: 'propio',
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+    tesoreria: 'a_definir',
+  }),
+  fila('horario.crear', 2, 'Configurar horarios de atención', {
+    profesional: 'propio',
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+  }),
+  fila('horario.actualizar', 2, 'Editar horarios de atención', {
+    profesional: 'propio',
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+  }),
+  fila('horario.eliminar', 2, 'Eliminar horarios de atención', {
+    profesional: 'propio',
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+  }),
+  fila('bloqueo.leer', 2, 'Ver bloqueos de la agenda', {
+    profesional: 'propio',
+  }),
+  fila('bloqueo.crear', 2, 'Crear bloqueos de la agenda', {
+    profesional: 'propio',
+  }),
+  fila('bloqueo.actualizar', 2, 'Editar bloqueos de la agenda', {
+    profesional: 'propio',
+  }),
+  fila('bloqueo.eliminar', 2, 'Eliminar bloqueos de la agenda', {
+    profesional: 'propio',
+  }),
+  fila('turno.leer', 2, 'Ver la agenda y quién reservó', {
+    profesional: 'propio',
+    paciente: 'propio',
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+    tesoreria: 'a_definir',
+  }),
+  fila('turno.crear', 2, 'Reservar un turno con DNI', {
+    paciente: 'si',
+    profesional: 'a_definir',
+    secretaria: 'a_definir',
+    publico: 'a_definir',
+  }),
+  fila('turno.actualizar', 2, 'Confirmar, reprogramar o cancelar un turno', {
+    profesional: 'propio',
+    paciente: 'propio',
+    secretaria: 'a_definir',
+  }),
+  fila('turno.eliminar', 2, 'Eliminar un turno', {}),
+  fila('paciente.leer', 2, 'Ver pacientes de la agenda', {
+    profesional: 'propio',
+    secretaria: 'a_definir',
+  }),
+  fila('paciente.crear', 2, 'Registrar pacientes', {
+    profesional: 'propio',
+    secretaria: 'a_definir',
+  }),
+  fila('paciente.actualizar', 2, 'Editar pacientes', {
+    profesional: 'propio',
+    secretaria: 'a_definir',
+  }),
+  fila('notificacion.leer', 2, 'Ver notificaciones de turnos', {
+    profesional: 'propio',
+  }),
+
+  // ── Etapa 3: portal público ───────────────────────────────────────────
+  fila(
+    'contenido.leer',
+    3,
+    'Leer contenidos del portal en administración, incluidos los no publicados',
+    {
+      presidencia: 'si',
+      secretaria: 'si',
+      tesoreria: 'a_definir',
+    },
+  ),
+  fila('contenido.crear', 3, 'Publicar cursos, eventos, autoridades y legislación', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+  }),
+  fila('contenido.actualizar', 3, 'Editar contenidos del portal', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+  }),
+  fila('contenido.eliminar', 3, 'Eliminar (borrado lógico) contenidos del portal', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+  }),
+  fila('contenido.restaurar', 3, 'Restaurar contenidos eliminados', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('contenido_publico.leer', 3, 'Ver contenidos publicados del portal', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    administrador_institucion: 'si',
+    profesional: 'si',
+    paciente: 'si',
+    publico: 'si',
+  }),
+  fila('perfil_publico.leer', 3, 'Ver el perfil público de un profesional habilitado', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    administrador_institucion: 'si',
+    profesional: 'si',
+    paciente: 'si',
+    publico: 'si',
+  }),
+
+  // ── Etapa 4: historia clínica ─────────────────────────────────────────
+  fila('historia.leer', 4, 'Leer historias clínicas de los propios pacientes', {
+    profesional: 'propio',
+  }),
+  fila('historia.crear', 4, 'Abrir historias clínicas', {
+    profesional: 'propio',
+  }),
+  fila('historia.actualizar', 4, 'Editar historias clínicas propias', {
+    profesional: 'propio',
+  }),
+  fila('historia.eliminar', 4, 'Eliminar historias clínicas', {}),
+  fila('entrada_historia.leer', 4, 'Leer entradas de historia clínica', {
+    profesional: 'propio',
+  }),
+  fila('entrada_historia.crear', 4, 'Escribir entradas de historia clínica', {
+    profesional: 'propio',
+  }),
+  fila('entrada_historia.actualizar', 4, 'Editar entradas de historia clínica', {
+    profesional: 'propio',
+  }),
+  fila('entrada_historia.eliminar', 4, 'Eliminar entradas de historia clínica', {}),
+  fila('afeccion.leer', 4, 'Leer afecciones registradas en la historia', {
+    profesional: 'propio',
+  }),
+  fila('afeccion.crear', 4, 'Registrar afecciones en el mapa corporal', {
+    profesional: 'propio',
+  }),
+  fila('afeccion.actualizar', 4, 'Corregir, resolver o anular afecciones', {
+    profesional: 'propio',
+  }),
+  fila('afeccion.eliminar', 4, 'Eliminar afecciones', {}),
+  fila('catalogo.leer', 4, 'Leer los catálogos de la historia clínica (zonas, afecciones)', {
+    profesional: 'si',
+  }),
+
+  // ── Etapa 5: gestión económica ────────────────────────────────────────
+  fila('movimiento.leer', 5, 'Consultar fondos, recaudación y gastos', {
+    tesoreria: 'si',
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+  }),
+  fila('movimiento.crear', 5, 'Registrar ingresos y gastos', {
+    tesoreria: 'si',
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+  }),
+  fila('movimiento.actualizar', 5, 'Corregir movimientos', {}),
+  fila('movimiento.eliminar', 5, 'Eliminar movimientos', {}),
+  fila('cuota.leer', 5, 'Ver estado de cuotas de los matriculados', {
+    tesoreria: 'si',
+    presidencia: 'a_definir',
+    secretaria: 'a_definir',
+    profesional: 'a_definir',
+  }),
+  fila('cuota.crear', 5, 'Generar cuotas', {
+    tesoreria: 'si',
+  }),
+  fila('cuota.actualizar', 5, 'Gestionar cuotas (pagos, estados)', {
+    tesoreria: 'si',
+  }),
+  fila('cuota.eliminar', 5, 'Eliminar cuotas', {
+    tesoreria: 'a_definir',
+  }),
+
+  // ── Etapa 6: comisión por uso (solo permisos; la funcionalidad no se implementa) ──
+  fila(
+    'contrato_plataforma.leer',
+    6,
+    'Ver contratos con la plataforma (la institución, los suyos, en solo lectura)',
+    {
+      administrador_plataforma: 'si',
+      presidencia: 'si',
+      secretaria: 'si',
+      tesoreria: 'si',
+      administrador_institucion: 'si',
+    },
+  ),
+  fila('contrato_plataforma.crear', 6, 'Crear contratos de plataforma', {
+    administrador_plataforma: 'si',
+  }),
+  fila('contrato_plataforma.actualizar', 6, 'Editar contratos de plataforma', {
+    administrador_plataforma: 'si',
+  }),
+  fila(
+    'factura_plataforma.leer',
+    6,
+    'Ver facturas mensuales de plataforma (la institución, las suyas, en solo lectura)',
+    {
+      administrador_plataforma: 'si',
+      presidencia: 'si',
+      secretaria: 'si',
+      tesoreria: 'si',
+      administrador_institucion: 'si',
+    },
+  ),
+  fila('factura_plataforma.crear', 6, 'Emitir facturas de plataforma', {
+    administrador_plataforma: 'si',
+  }),
+  fila('solicitud_alta.leer', 6, 'Ver solicitudes de alta de socios', {
+    administrador_plataforma: 'si',
+    administrador_institucion: 'propio',
+  }),
+  fila('solicitud_alta.crear', 6, 'Enviar solicitudes de alta de socios', {
+    administrador_institucion: 'si',
+  }),
+  fila('solicitud_alta.resolver', 6, 'Aprobar o rechazar solicitudes de alta de socios', {
+    administrador_plataforma: 'si',
+  }),
+  fila('reporte_uso.leer', 6, 'Consultar el reporte de comisión por uso entre instituciones', {
+    administrador_plataforma: 'si',
+  }),
+];
+
+const codigos = new Set<string>();
+for (const f of MATRIZ) {
+  if (codigos.has(f.permiso)) throw new Error(`Permiso duplicado en la matriz: ${f.permiso}`);
+  codigos.add(f.permiso);
+}
+
+/** Actores con alcance si o propio para un permiso, según la matriz. */
+export function actoresConAcceso(permiso: string): Actor[] {
+  const filaEncontrada = MATRIZ.find((f) => f.permiso === permiso);
+  if (!filaEncontrada) return [];
+  return ACTORES.filter((a) => {
+    const alcance = filaEncontrada.alcances[a];
+    return alcance === 'si' || alcance === 'propio';
+  });
+}

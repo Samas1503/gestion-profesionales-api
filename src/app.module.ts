@@ -1,5 +1,7 @@
-import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { HealthModule } from './health/health.module';
 import { DatabaseModule } from './database/database.module';
 import { TenantsModule } from './modules/tenants/tenants.module';
@@ -11,12 +13,42 @@ import { TurnosModule } from './modules/turnos/turnos.module';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
 import { ContenidosModule } from './modules/contenidos/contenidos.module';
 import { HistoriaClinicaModule } from './modules/historia-clinica/historia-clinica.module';
+import { PermisosModule } from './modules/permisos/permisos.module';
+import { UsuariosModule } from './modules/usuarios/usuarios.module';
+import { PortalPublicoModule } from './modules/portal-publico/portal-publico.module';
+import { FormacionModule } from './modules/formacion/formacion.module';
 import { FinanzasModule } from './modules/finanzas/finanzas.module';
+import { validarConfiguracion } from './config/validar-configuracion';
+import { Configuracion } from './config/configuracion';
+import { ComunModule } from './common/comun.module';
+import { AuditoriaModule } from './modules/auditoria/auditoria.module';
+import { AutenticacionGuard } from './common/guards/autenticacion.guard';
+import { RolesGuard } from './common/guards/roles.guard';
+import { ContextoMiddleware } from './common/middleware/contexto.middleware';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: (env) => ({ configuracion: validarConfiguracion(env) }),
+    }),
+    ComunModule,
     DatabaseModule,
+    AuditoriaModule,
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const c = config.get<Configuracion>('configuracion') as Configuracion;
+        return {
+          throttlers: [
+            { name: 'global', ttl: 60000, limit: c.throttleGlobalPorMinuto },
+            { name: 'auth', ttl: 60000, limit: c.throttleAuthPorMinuto },
+            { name: 'publico', ttl: 60000, limit: c.throttlePublicoPorMinuto },
+            { name: 'verificacion', ttl: 60000, limit: c.throttleVerificacionPorMinuto },
+          ],
+        };
+      },
+    }),
     HealthModule,
     TenantsModule,
     AuthModule,
@@ -28,6 +60,19 @@ import { FinanzasModule } from './modules/finanzas/finanzas.module';
     ContenidosModule,
     HistoriaClinicaModule,
     FinanzasModule,
+    PermisosModule,
+    UsuariosModule,
+    PortalPublicoModule,
+    FormacionModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AutenticacionGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(ContextoMiddleware).forRoutes('*');
+  }
+}
