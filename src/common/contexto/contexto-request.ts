@@ -6,8 +6,18 @@ export type Sesion = {
   tenant: { id: string; slug: string; nombre: string };
   roles: Rol[];
   profesionalId: string | null;
+  /** Permisos efectivos de los roles de la sesión (WI-U). */
+  permisos?: { codigo: string; alcance: 'si' | 'propio' }[];
 };
-export type ContextoRequest = { requestId: string; sesion?: Sesion };
+export type ContextoRequest = {
+  requestId: string;
+  sesion?: Sesion;
+  /** userId verificado sin membresía, solo en rutas @SoloAutenticado() (registro). */
+  userIdAutenticado?: string;
+  /** IP de cliente según TRUST_PROXY (req.ip) y user agent, para auditoría. */
+  ip?: string;
+  userAgent?: string;
+};
 const storage = new AsyncLocalStorage<ContextoRequest>();
 export const contextoRequest = {
   run<T>(ctx: ContextoRequest, fn: () => T): T {

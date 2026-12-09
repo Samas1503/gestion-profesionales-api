@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
+import { PermisosService } from './permisos.service';
 
-/** Catálogo de permisos y matriz rol × permiso (WI-U). Lo completa su work item. */
+/** Catálogo de permisos y matriz rol × permiso (WI-U). */
 @Global()
-@Module({})
+@Module({ providers: [PermisosService], exports: [PermisosService] })
 export class PermisosModule {}
