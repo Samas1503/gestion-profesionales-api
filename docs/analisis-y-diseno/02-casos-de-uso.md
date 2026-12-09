@@ -393,7 +393,7 @@ flowchart LR
 - **Actores:** presidencia, secretaría, tesorería y administrador de la institución del tenant.
 - **Precondiciones:** sesión con rol `presidencia`, `secretaria`, `tesoreria` o `administrador_institucion` y contexto de tenant.
 - **Postcondiciones:** lista y detalle de los contratos y de las facturas mensuales del propio tenant, con las líneas por asociado; sin escritura. Cada consulta queda en la `auditoria` del tenant.
-- **Flujos alternativos:** `comision`, `profesional`, `paciente` o público: `403 SIN_PERMISO`, también auditado. Otro tenant: sin filas, por RLS.
+- **Flujos alternativos:** `profesional`, `paciente` o público: `403 SIN_PERMISO`, también auditado. Otro tenant: sin filas, por RLS.
 - **Cubre:** PA-6.7 (resuelta el 2026-12-08).
 
 ### CU-6.4 — Validar o revocar el registro de un usuario (planificado)

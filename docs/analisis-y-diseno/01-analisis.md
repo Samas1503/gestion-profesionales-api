@@ -16,7 +16,6 @@ La API es genérica por tenant, pero el primer uso es el Colegio de Podólogos d
 | [Presidencia](../GLOSARY.md)               | `presidencia`      | Gobierna legajos, contenidos y auditoría según permisos            | [roles](../roles-y-permisos.md)                        |
 | [Secretaría](../GLOSARY.md)                | `secretaria`       | Opera legajos, documentación, credenciales y contenidos            | [roles](../roles-y-permisos.md)                        |
 | [Tesorería](../GLOSARY.md)                 | `tesoreria`        | Consulta legajos y administra movimientos y cuotas                 | [roles](../roles-y-permisos.md)                        |
-| [Comisión](../GLOSARY.md)                  | `comision`         | Consulta información; permiso fino abierto                         | [roles](../roles-y-permisos.md)                        |
 | [Matriculado / profesional](../GLOSARY.md) | `profesional`      | Lee su legajo, opera agenda, pacientes, historias y afecciones     | [roles](../roles-y-permisos.md)                        |
 | [Paciente](../GLOSARY.md)                  | `paciente`         | Rol de cuenta futuro; la reserva pública no exige cuenta           | [roles](../roles-y-permisos.md)                        |
 | [Público](../GLOSARY.md)                   | sin código         | Verifica credenciales, consulta padrón/contenidos y reserva turnos | [roles](../roles-y-permisos.md)                        |

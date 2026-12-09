@@ -37,14 +37,14 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 
 ## Roles
 
-- Qué información ve la comisión directiva.
+- ~~Qué información ve la comisión directiva.~~ **Cerrada el 2026-12-09:** se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.
 - Qué información ve el matriculado, además de presentar su documentación y de su agenda e historia.
 - Si presidencia y secretaría se tratan como un mismo permiso o se separan en la práctica.
 - Si tesorería emite credenciales, publica contenidos o configura la agenda.
 - Si una misma persona puede tener más de un rol en el tenant. La base hoy lo permite.
 - Si secretaría carga turnos en nombre de un paciente y qué ve un paciente que tenga cuenta.
 - Si alguien además del profesional tiene acceso de auditoría a la historia clínica. Hoy la RLS dice que no.
-- **PA-2.8** Quién además del profesional ve y opera la agenda. La matriz dice “A definir” para presidencia, secretaría, tesorería y comisión. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.8** Quién además del profesional ve y opera la agenda. La matriz dice “A definir” para presidencia, secretaría y tesorería. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
 
 ## Legajos
 
