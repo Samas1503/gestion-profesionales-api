@@ -13,6 +13,10 @@ import { TurnosModule } from './modules/turnos/turnos.module';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
 import { ContenidosModule } from './modules/contenidos/contenidos.module';
 import { HistoriaClinicaModule } from './modules/historia-clinica/historia-clinica.module';
+import { PermisosModule } from './modules/permisos/permisos.module';
+import { UsuariosModule } from './modules/usuarios/usuarios.module';
+import { PortalPublicoModule } from './modules/portal-publico/portal-publico.module';
+import { FormacionModule } from './modules/formacion/formacion.module';
 import { FinanzasModule } from './modules/finanzas/finanzas.module';
 import { validarConfiguracion } from './config/validar-configuracion';
 import { Configuracion } from './config/configuracion';
@@ -56,6 +60,10 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
     ContenidosModule,
     HistoriaClinicaModule,
     FinanzasModule,
+    PermisosModule,
+    UsuariosModule,
+    PortalPublicoModule,
+    FormacionModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

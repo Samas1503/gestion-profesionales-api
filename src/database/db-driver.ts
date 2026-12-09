@@ -14,4 +14,6 @@ export type SettingsTransaccion = {
   userId: string | null;
   roles: readonly string[];
   profesionalId: string | null;
+  /** Permite ver filas con borrado lógico (solo borrar, restaurar e incluirEliminados). */
+  verEliminados?: boolean;
 };

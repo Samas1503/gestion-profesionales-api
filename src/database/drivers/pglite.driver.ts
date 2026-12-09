@@ -28,12 +28,13 @@ export class PgliteDriver implements DbDriver {
     try {
       await db.exec('SET LOCAL ROLE app_user');
       await db.query(
-        "select set_config('app.current_tenant_id',$1,true), set_config('app.current_user_id',$2,true), set_config('app.current_roles',$3,true), set_config('app.current_profesional_id',$4,true)",
+        "select set_config('app.current_tenant_id',$1,true), set_config('app.current_user_id',$2,true), set_config('app.current_roles',$3,true), set_config('app.current_profesional_id',$4,true), set_config('app.ver_eliminados',$5,true)",
         [
           settings.tenantId ?? '',
           settings.userId ?? '',
           settings.roles.join(','),
           settings.profesionalId ?? '',
+          settings.verEliminados ? 'on' : '',
         ],
       );
       const trx: Trx = {
