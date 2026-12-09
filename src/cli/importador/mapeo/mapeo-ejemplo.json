@@ -1,0 +1,24 @@
+{
+  "separador": ";",
+  "columnas": {
+    "Apellido y nombres": "nombreCompleto",
+    "Matrícula profesional": "matricula",
+    "Situación de habilitación": "estadoHabilitacion",
+    "Fecha de alta en el registro": "fechaAltaMatricula",
+    "Especialidades declaradas": "especialidades",
+    "Consultorio o lugar de atención": "lugarAtencion",
+    "Documento de identidad": "datosPersonales.dni",
+    "Fecha de nacimiento": "datosPersonales.fechaNacimiento",
+    "Teléfono de contacto": "datosPersonales.telefono",
+    "Correo electrónico": "datosPersonales.email",
+    "Domicilio declarado": "datosPersonales.domicilio",
+    "Prontuario del año en curso": "documento:prontuario",
+    "Título en poder del colegio": "documento:titulo",
+    "Observaciones internas": "ignorar"
+  },
+  "valoresEstado": {
+    "Al día": "habilitado",
+    "No puede ejercer": "no_habilitado",
+    "En trámite": "pendiente"
+  }
+}
