@@ -56,6 +56,10 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-1.3** Campos que muestra la verificación pública: el roadmap del backend dice nombre, matrícula, habilitación y Colegio; el frontend dice solo matrícula y habilitación. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 - **PA-1.6** Si un profesional `no_habilitado` conserva la credencial activa (verificación responde `habilitado=false`) o se revoca al cambiar el estado. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 - **PA-1.7** Foto del profesional en la credencial impresa: si se usa y dónde se guarda (depende del almacén de archivos). Mientras tanto `fotoUrl` es null. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-1.8** Campos definitivos del legajo, pendientes del padrón oficial de asociados que entrega el Colegio. Mientras tanto hay un modelo provisorio, fácil de ajustar: datos personales en tabla aparte, formación en una tabla con `tipo`, y el mapeo de columnas del importador en un archivo editable. Ver [plan de la fase 1, §7 bis](plan-fase-1.md). El esquema de `datos` también lo define el Colegio.
+- **PA-1.9** Si el perfil público muestra también a los profesionales `no_habilitado` o `pendiente`. Hoy solo se publican los `habilitado`; los demás responden 404.
+- **PA-1.10** Si el lugar de atención se publica en el perfil público. Hoy no se publica, porque puede ser un domicilio particular.
+- **PA-1.11** Qué otros roles, además de presidencia, secretaría y el propio profesional, pueden ver los datos personales internos (DNI, fecha de nacimiento, contacto). Hoy ninguno: tesorería no los ve.
 
 ## Turnos
 

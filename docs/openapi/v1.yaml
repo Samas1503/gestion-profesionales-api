@@ -105,13 +105,33 @@ paths:
           description: Creado
         '501':
           $ref: '#/components/responses/NotImplemented'
+  /v1/profesionales/yo:
+    get:
+      tags: [profesionales]
+      operationId: getMiLegajo
+      summary: Legajo propio del profesional
+      description: >
+        Rol profesional. Incluye los datos personales propios; cada lectura queda
+        auditada sin valores. No incluye `datos`. Cache-Control no-store.
+      x-implementado: false
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Legajo propio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegajoPropio'
+        '403':
+          description: Sin rol profesional o PROFESIONAL_NO_VINCULADO
   /v1/profesionales/{profesionalId}:
     parameters:
       - $ref: '#/components/parameters/ProfesionalId'
     get:
       tags: [profesionales]
       operationId: getProfesional
-      summary: Un legajo
+      summary: Un legajo, vista interna
       security:
         - bearerAuth: []
       responses:
@@ -120,7 +140,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Profesional'
+                $ref: '#/components/schemas/ProfesionalDetalle'
         '501':
           $ref: '#/components/responses/NotImplemented'
     patch:
@@ -134,6 +154,155 @@ paths:
           description: Actualizado
         '501':
           $ref: '#/components/responses/NotImplemented'
+  /v1/profesionales/{profesionalId}/formacion:
+    parameters:
+      - $ref: '#/components/parameters/ProfesionalId'
+    post:
+      tags: [profesionales]
+      operationId: createFormacion
+      summary: Agrega un curso, título o certificación al legajo
+      description: Roles presidencia y secretaria. Auditado como formacion.crear.
+      x-implementado: false
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormacionAlta'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Formacion'
+        '400':
+          description: SOLICITUD_INVALIDA
+        '403':
+          description: SIN_PERMISO
+        '404':
+          description: NO_ENCONTRADO, uniforme para inexistente o de otro tenant
+        '422':
+          description: REFERENCIA_INVALIDA, el documento no es de este profesional
+  /v1/profesionales/{profesionalId}/formacion/{formacionId}:
+    parameters:
+      - $ref: '#/components/parameters/ProfesionalId'
+      - $ref: '#/components/parameters/FormacionId'
+    patch:
+      tags: [profesionales]
+      operationId: updateFormacion
+      summary: Corrige un ítem de formación
+      description: Roles presidencia y secretaria. Auditado como formacion.editar.
+      x-implementado: false
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormacionCambios'
+      responses:
+        '200':
+          description: Actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Formacion'
+        '400':
+          description: SOLICITUD_INVALIDA
+        '403':
+          description: SIN_PERMISO
+        '404':
+          description: NO_ENCONTRADO
+        '422':
+          description: REFERENCIA_INVALIDA
+    delete:
+      tags: [profesionales]
+      operationId: deleteFormacion
+      summary: Quita un ítem de formación
+      description: Roles presidencia y secretaria. Auditado como formacion.eliminar.
+      x-implementado: false
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Eliminada
+        '403':
+          description: SIN_PERMISO
+        '404':
+          description: NO_ENCONTRADO
+  /v1/publico/{tenantSlug}/profesionales:
+    get:
+      tags: [profesionales]
+      operationId: listPerfilesPublicos
+      summary: Profesionales habilitados con su perfil público
+      description: >
+        Público. Se pide desde el servidor de Next (Cache-Control public, max-age=60).
+        Nunca incluye DNI, fecha de nacimiento, contacto, lugar de atención ni `datos`.
+        Solo legajos habilitados.
+      x-implementado: false
+      x-llamada-desde-servidor: true
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - in: query
+          name: q
+          required: false
+          description: Prefijo de nombre o matrícula, de 2 a 50 caracteres
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 50
+        - in: query
+          name: limite
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de perfiles públicos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPerfilPublicoResumen'
+        '404':
+          description: Tenant desconocido
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+  /v1/publico/{tenantSlug}/profesionales/{profesionalId}:
+    get:
+      tags: [profesionales]
+      operationId: getPerfilPublico
+      summary: Perfil público de un profesional, con su formación
+      description: >
+        Público, desde el servidor de Next. No habilitado, inexistente o de otro
+        tenant responden el mismo 404.
+      x-implementado: false
+      x-llamada-desde-servidor: true
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - $ref: '#/components/parameters/ProfesionalId'
+      responses:
+        '200':
+          description: Perfil público
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfilPublico'
+        '404':
+          description: NO_ENCONTRADO uniforme
+        '429':
+          description: DEMASIADAS_SOLICITUDES
   /v1/documentos:
     get:
       tags: [documentos]
@@ -558,6 +727,13 @@ components:
       scheme: bearer
       bearerFormat: JWT
   parameters:
+    FormacionId:
+      in: path
+      name: formacionId
+      required: true
+      schema:
+        type: string
+        format: uuid
     ProfesionalId:
       in: path
       name: profesionalId
@@ -774,3 +950,385 @@ components:
         fecha:
           type: string
           format: date
+    DatosPersonales:
+      type: object
+      description: >
+        Solo en vistas internas (presidencia, secretaria y el propio profesional).
+        Cada lectura queda auditada sin valores. Nunca va al público.
+      required: [dni, fechaNacimiento, telefono, email, domicilio]
+      properties:
+        dni:
+          type: string
+          nullable: true
+          example: 00.000.001
+        fechaNacimiento:
+          type: string
+          format: date
+          nullable: true
+        telefono:
+          type: string
+          nullable: true
+          example: '+540000000000'
+        email:
+          type: string
+          nullable: true
+          example: ana.ejemplo@ejemplo.invalid
+        domicilio:
+          type: string
+          nullable: true
+    DatosPersonalesCambios:
+      type: object
+      properties:
+        dni:
+          type: string
+          nullable: true
+          pattern: '^\d{1,2}\.?\d{3}\.?\d{3}$'
+        fechaNacimiento:
+          type: string
+          format: date
+          nullable: true
+        telefono:
+          type: string
+          nullable: true
+          maxLength: 30
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 254
+        domicilio:
+          type: string
+          nullable: true
+          maxLength: 300
+    Formacion:
+      type: object
+      required:
+        [id, tipo, titulo, institucion, fecha, anio, horas, detalle, documentoId, tieneRespaldo]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [curso, titulo, certificacion]
+        titulo:
+          type: string
+        institucion:
+          type: string
+        fecha:
+          type: string
+          format: date
+          nullable: true
+        anio:
+          type: integer
+          nullable: true
+        horas:
+          type: integer
+          nullable: true
+          description: Solo en cursos
+        detalle:
+          type: string
+          nullable: true
+        documentoId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Documento de respaldo del mismo profesional
+        tieneRespaldo:
+          type: boolean
+          description: Hay documento de respaldo y está presentado. No implica verificación con la institución emisora.
+    FormacionAlta:
+      type: object
+      required: [tipo, titulo, institucion]
+      properties:
+        tipo:
+          type: string
+          enum: [curso, titulo, certificacion]
+        titulo:
+          type: string
+          minLength: 2
+          maxLength: 200
+        institucion:
+          type: string
+          minLength: 2
+          maxLength: 200
+        fecha:
+          type: string
+          format: date
+        anio:
+          type: integer
+          minimum: 1950
+        horas:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          description: Solo si tipo es curso
+        detalle:
+          type: string
+          maxLength: 1000
+        documentoId:
+          type: string
+          format: uuid
+    FormacionCambios:
+      type: object
+      description: Mismos campos que FormacionAlta, todos opcionales y al menos uno presente. Los opcionales aceptan null para borrar.
+      properties:
+        tipo:
+          type: string
+          enum: [curso, titulo, certificacion]
+        titulo:
+          type: string
+        institucion:
+          type: string
+        fecha:
+          type: string
+          format: date
+          nullable: true
+        anio:
+          type: integer
+          nullable: true
+        horas:
+          type: integer
+          nullable: true
+        detalle:
+          type: string
+          nullable: true
+        documentoId:
+          type: string
+          format: uuid
+          nullable: true
+    FormacionPublica:
+      type: object
+      required: [tipo, titulo, institucion, fecha, anio, horas, detalle, tieneRespaldo]
+      properties:
+        tipo:
+          type: string
+          enum: [curso, titulo, certificacion]
+        titulo:
+          type: string
+        institucion:
+          type: string
+        fecha:
+          type: string
+          format: date
+          nullable: true
+        anio:
+          type: integer
+          nullable: true
+        horas:
+          type: integer
+          nullable: true
+        detalle:
+          type: string
+          nullable: true
+        tieneRespaldo:
+          type: boolean
+    PerfilPublicoResumen:
+      type: object
+      description: Lista blanca de campos públicos. Nunca DNI, fecha de nacimiento, contacto, lugar de atención ni `datos`.
+      required: [id, nombreCompleto, matricula, estadoHabilitacion, fotoUrl, especialidades]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+        estadoHabilitacion:
+          type: string
+          enum: [habilitado, no_habilitado, pendiente]
+        fotoUrl:
+          type: string
+          nullable: true
+        especialidades:
+          type: array
+          items:
+            type: string
+    PerfilPublico:
+      allOf:
+        - $ref: '#/components/schemas/PerfilPublicoResumen'
+        - type: object
+          required: [formacion]
+          properties:
+            formacion:
+              type: array
+              items:
+                $ref: '#/components/schemas/FormacionPublica'
+    PaginaPerfilPublicoResumen:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PerfilPublicoResumen'
+        siguienteCursor:
+          type: string
+          nullable: true
+    ProfesionalDetalle:
+      type: object
+      description: >
+        Vista interna del legajo. `datosPersonales` aparece solo para presidencia y
+        secretaria (la clave no existe para tesorería) y su lectura queda auditada.
+        `credencial` es null si no hay vigente o si el rol no puede ver credenciales.
+      required:
+        [
+          id,
+          nombreCompleto,
+          matricula,
+          estadoHabilitacion,
+          nombre,
+          apellido,
+          fechaAltaMatricula,
+          fotoUrl,
+          especialidades,
+          lugarAtencion,
+          datos,
+          userId,
+          creadoEn,
+          actualizadoEn,
+          documentacion,
+          credencial,
+          formacion,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+        estadoHabilitacion:
+          type: string
+          enum: [habilitado, no_habilitado, pendiente]
+        nombre:
+          type: string
+          nullable: true
+        apellido:
+          type: string
+          nullable: true
+        fechaAltaMatricula:
+          type: string
+          format: date
+          nullable: true
+        fotoUrl:
+          type: string
+          nullable: true
+        especialidades:
+          type: array
+          items:
+            type: string
+        lugarAtencion:
+          type: string
+          nullable: true
+        datos:
+          type: object
+          additionalProperties:
+            nullable: true
+            oneOf:
+              - type: string
+              - type: number
+              - type: boolean
+        userId:
+          type: string
+          format: uuid
+          nullable: true
+        creadoEn:
+          type: string
+          format: date-time
+        actualizadoEn:
+          type: string
+          format: date-time
+        documentacion:
+          type: object
+          required: [presentados, faltantes]
+          properties:
+            presentados:
+              type: integer
+            faltantes:
+              type: integer
+        credencial:
+          type: object
+          nullable: true
+          required: [id, emitidaEn]
+          properties:
+            id:
+              type: string
+              format: uuid
+            emitidaEn:
+              type: string
+              format: date-time
+        formacion:
+          type: array
+          items:
+            $ref: '#/components/schemas/Formacion'
+        datosPersonales:
+          $ref: '#/components/schemas/DatosPersonales'
+    LegajoPropio:
+      type: object
+      description: Legajo del propio profesional. Incluye sus datos personales (lectura auditada) y no incluye `datos`.
+      required:
+        [
+          id,
+          nombreCompleto,
+          matricula,
+          estadoHabilitacion,
+          nombre,
+          apellido,
+          fechaAltaMatricula,
+          fotoUrl,
+          especialidades,
+          lugarAtencion,
+          documentacionFaltante,
+          formacion,
+          datosPersonales,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+        estadoHabilitacion:
+          type: string
+          enum: [habilitado, no_habilitado, pendiente]
+        nombre:
+          type: string
+          nullable: true
+        apellido:
+          type: string
+          nullable: true
+        fechaAltaMatricula:
+          type: string
+          format: date
+          nullable: true
+        fotoUrl:
+          type: string
+          nullable: true
+        especialidades:
+          type: array
+          items:
+            type: string
+        lugarAtencion:
+          type: string
+          nullable: true
+        documentacionFaltante:
+          type: array
+          items:
+            type: object
+            required: [codigo, nombre]
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+        formacion:
+          type: array
+          items:
+            $ref: '#/components/schemas/Formacion'
+        datosPersonales:
+          $ref: '#/components/schemas/DatosPersonales'
