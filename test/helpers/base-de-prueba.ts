@@ -1,5 +1,6 @@
 import { PgliteDriver } from '../../src/database/drivers/pglite.driver';
 import { aplicarMigraciones } from '../../src/database/migraciones/runner';
+import { sincronizarPermisos } from '../../src/modules/permisos/sincronizar-permisos';
 
 export async function crearBaseDePrueba(): Promise<{
   driver: PgliteDriver;
@@ -8,6 +9,7 @@ export async function crearBaseDePrueba(): Promise<{
   const driver = new PgliteDriver('memory://');
   await driver.iniciar();
   await aplicarMigraciones(driver);
+  await sincronizarPermisos(driver);
   return { driver, cerrar: () => driver.cerrar() };
 }
 
@@ -29,7 +31,10 @@ export async function insertarMembresia(
   driver: PgliteDriver,
   e: { tenantId: string; userId: string; rol: string },
 ): Promise<void> {
+  // La membresía exige usuario activo y pertenencia validada al tenant (WI-U).
   await driver.ejecutarComoAdministrador(
-    `insert into public.membresias(tenant_id,user_id,rol) values('${e.tenantId}','${e.userId}','${e.rol}')`,
+    `insert into public.usuarios(id,auth_proveedor,nombre_visible,estado) values('${e.userId}','dev','Usuario Ejemplo','activo') on conflict (id) do nothing;
+     insert into public.usuario_institucion(tenant_id,user_id,estado_validacion) values('${e.tenantId}','${e.userId}','validado') on conflict (tenant_id,user_id) do nothing;
+     insert into public.membresias(tenant_id,user_id,rol) values('${e.tenantId}','${e.userId}','${e.rol}')`,
   );
 }

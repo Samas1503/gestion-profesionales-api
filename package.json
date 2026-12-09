@@ -21,7 +21,8 @@
     "db:migrate": "nest build && node dist/cli/migrar.js",
     "db:seed": "nest build && node dist/cli/seed.js",
     "importar": "nest build && node dist/cli/importar.js",
-    "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest test/e2e --runInBand"
+    "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest test/e2e --runInBand",
+    "docs:matriz": "nest build && node dist/modules/permisos/cli-docs-matriz.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",
