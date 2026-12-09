@@ -5,6 +5,7 @@ import { TransactionRunner } from '../../database/transaction-runner';
 import { contextoRequest } from '../contexto/contexto-request';
 import { ErrorDeDominio } from '../errors/error-de-dominio';
 import { CLAVE_PUBLICO } from '../decorators/publico.decorator';
+import { CLAVE_SOLO_AUTENTICADO } from '../decorators/solo-autenticado.decorator';
 import { ROLES, Rol } from '../../modules/auth/roles';
 
 type RequestHttp = { headers: Record<string, string | string[] | undefined> };
@@ -23,9 +24,14 @@ type MembresiaAgrupada = {
   profesionalId: string | null;
 };
 
+/** Formato de slug de tenant: minúsculas, dígitos y guiones, sin guiones extremos. */
+const FORMATO_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+
 function agrupar(filas: MembresiaFila[]): MembresiaAgrupada[] {
   const porTenant = new Map<string, MembresiaAgrupada>();
   for (const fila of filas) {
+    // Nunca se autoriza con metadata del token: los roles salen solo de
+    // `membresias`, y cualquier rol fuera del enum `Rol` se descarta (RN-0.9).
     if (!ROLES.includes(fila.rol as Rol)) continue;
     const actual = porTenant.get(fila.tenant_id) ?? {
       tenantId: fila.tenant_id,
@@ -52,6 +58,10 @@ export class AutenticacionGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     if (this.reflector.getAllAndOverride(CLAVE_PUBLICO, [ctx.getHandler(), ctx.getClass()]))
       return true;
+    const soloAutenticado = this.reflector.getAllAndOverride<boolean>(CLAVE_SOLO_AUTENTICADO, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
     const req = ctx.switchToHttp().getRequest<RequestHttp>();
     const crudo = req.headers.authorization;
     const header = typeof crudo === 'string' ? crudo : undefined;
@@ -69,17 +79,28 @@ export class AutenticacionGuard implements CanActivate {
     const membresias = agrupar(filas);
     const encabezadoSlug = req.headers['x-tenant-slug'];
     const slug = typeof encabezadoSlug === 'string' && encabezadoSlug ? encabezadoSlug : undefined;
+    // `X-Tenant-Slug` es solo un selector: formato inválido es un error del
+    // cliente (400), no una señal de que el tenant no existe (RN-0.8).
+    if (slug && !FORMATO_SLUG.test(slug)) throw new ErrorDeDominio('SOLICITUD_INVALIDA');
     let elegida: MembresiaAgrupada | undefined;
     if (slug) {
       elegida = membresias.find((m) => m.slug === slug);
-      if (!elegida) throw new ErrorDeDominio('SIN_PERMISO');
+      if (!elegida && !soloAutenticado) throw new ErrorDeDominio('SIN_PERMISO');
     } else {
       if (membresias.length > 1) throw new ErrorDeDominio('TENANT_REQUERIDO');
       elegida = membresias[0];
     }
-    if (!elegida) throw new ErrorDeDominio('SIN_PERMISO');
 
     const actual = contextoRequest.obtener();
+    if (!elegida) {
+      // Ruta @SoloAutenticado(): alcanza con el token válido, sin membresía.
+      if (soloAutenticado) {
+        if (actual) actual.userIdAutenticado = userId;
+        return true;
+      }
+      throw new ErrorDeDominio('SIN_PERMISO');
+    }
+
     if (actual) {
       actual.sesion = {
         userId,
