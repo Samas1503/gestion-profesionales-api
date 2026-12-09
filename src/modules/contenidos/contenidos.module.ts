@@ -1,9 +1,15 @@
 import { Module } from '@nestjs/common';
-import { ContenidosController } from './contenidos.controller';
-import { ContenidosService } from './contenidos.service';
+import { ComunModule } from '../../common/comun.module';
+import { ContenidosController } from './controllers/contenidos.controller';
+import { ContenidosPublicosController } from './controllers/contenidos-publicos.controller';
+import { ContenidosService } from './services/contenidos.service';
+import { ContenidosRepository } from './repositories/contenidos.repository';
 
+/** Contenidos del portal: administración (presidencia/secretaria) y lectura pública (etapa 3). */
 @Module({
-  controllers: [ContenidosController],
-  providers: [ContenidosService],
+  imports: [ComunModule],
+  controllers: [ContenidosController, ContenidosPublicosController],
+  providers: [ContenidosService, ContenidosRepository],
+  exports: [ContenidosService],
 })
 export class ContenidosModule {}
