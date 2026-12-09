@@ -181,8 +181,8 @@ DTOs:
 
 Fichas:
 
-- `GET /v1/publico/{tenantSlug}/padron`: query `q`, `matricula`, `limite`, `cursor`; 200 `Pagina<PadronItem>`; operationId existente `getPadronPublico` cambia schema.
-- `GET /v1/publico/{tenantSlug}/contenidos`: operationId `listContenidosPublicos`; query `tipo`, `abiertoOtrasProvincias`, `vigentes`, `limite`, `cursor`; 200 `Pagina<ContenidoPublico>`.
+- `GET /v1/publico/{tenantSlug}/padron`: query `q`, `matricula`, `limite`, `cursor`; 200 `Pagina<PadronItem>`; operationId existente `getPadronPublico` cambia schema. Se pide desde el servidor de Next, con caché de hasta 60 s (RN-0.37); no se llama desde el navegador.
+- `GET /v1/publico/{tenantSlug}/contenidos`: operationId `listContenidosPublicos`; query `tipo`, `abiertoOtrasProvincias`, `vigentes`, `limite`, `cursor`; 200 `Pagina<ContenidoPublico>`. Se pide desde el servidor de Next, con caché de hasta 300 s (RN-0.37); no se llama desde el navegador.
 - `GET /v1/publico/{tenantSlug}/contenidos/{contenidoId}`: 200 o 404 uniforme.
 - `GET /v1/contenidos`: filtros `tipo`, `publicado`, paginación.
 - `POST /v1/contenidos`: 201; errores 400, 401, 403.

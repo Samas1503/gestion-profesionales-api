@@ -260,7 +260,7 @@ sequenceDiagram
   Note over API: ping cada 25 s, stream máximo 15 min, la carga SSE nunca lleva datos clínicos
 ```
 
-## Registro de cuota por tesorería con auditoría
+## Registro de movimiento por tesorería con auditoría
 
 ```mermaid
 sequenceDiagram
@@ -270,26 +270,13 @@ sequenceDiagram
   participant DB as Neon Postgres
   participant LOG as Logs
 
-  T->>API: POST /v1/finanzas/cuotas
+  T->>API: POST /v1/finanzas/movimientos con Idempotency-Key
   API->>DB: BEGIN + contexto RLS tesorería
-  API->>DB: INSERT cuota con monto null o cargado por tesorería
-  alt cuota repetida por profesional y período
-    DB-->>API: unique violation
-    API->>DB: ROLLBACK
-    API-->>T: 409 CUOTA_EXISTENTE
-  else alta válida
-    API->>DB: INSERT auditoria cuota.registrar
-    API->>DB: COMMIT
-    API-->>T: 201 Cuota
-  end
-  T->>API: PATCH /v1/finanzas/cuotas/{cuotaId}
-  API->>DB: BEGIN + contexto RLS tesorería
-  API->>DB: UPDATE cuota solo campos recibidos
-  API->>DB: INSERT auditoria cuota.cambiar_estado o cuota.actualizar
+  API->>DB: INSERT movimiento append-only
+  API->>DB: INSERT auditoria movimiento.registrar con solo nombres de campos
   API->>DB: COMMIT
-  API-->>T: 200 Cuota
+  API-->>T: 201 Movimiento
   API->>LOG: línea JSON de request sin cuerpo
-  Note over API,DB: RN-5.11: monto siempre lo carga tesorería, nunca hay default ni cálculo desde configuración
-  Note over DB,LOG: forma de detalle.cambios: estado.anterior/estado.nuevo y monto.anterior/monto.nuevo según los campos recibidos, solo lista blanca de cuotas, únicamente en auditoria de lectura por presidencia y nunca en logs
-  Note over DB: La auditoría nunca guarda datos clínicos ni de identificación. Para todo lo demás conserva solo nombres de campos, según RN-0.21
+  Note over DB,LOG: RN-0.21: la auditoría nunca guarda valores, montos, datos clínicos ni de identificación
+  Note over T,DB: Las cuotas por asociado y su auditoría son de la etapa 6, planificada (diagramas en 08)
 ```

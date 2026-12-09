@@ -188,7 +188,7 @@ erDiagram
     date fecha
     timestamptz created_at
   }
-  CUOTAS {
+  CUOTAS["CUOTAS (Etapa 6 – planificada)"] {
     uuid id PK
     uuid tenant_id FK
     uuid profesional_id FK
@@ -303,7 +303,7 @@ erDiagram
   TENANTS ||--o{ HISTORIAS_CLINICAS : "contiene"
   TENANTS ||--o{ ENTRADAS_HISTORIA : "contiene"
   TENANTS ||--o{ FICHAS_GRAFICAS : "contiene"
-  TENANTS ||--o{ CUOTAS : "contiene"
+  TENANTS ||--o{ CUOTAS : "contiene (etapa 6)"
   TENANTS ||--o{ ACCIONES_TURNO : "contiene"
   TENANTS ||--o{ AFECCIONES_EVENTOS : "contiene"
   TENANTS ||--o{ TIPOS_DOCUMENTO : "define"
@@ -332,7 +332,7 @@ erDiagram
   ENTRADAS_HISTORIA |o--o{ ENTRADAS_HISTORIA : "corrige"
   ENTRADAS_HISTORIA ||--o{ FICHAS_GRAFICAS : "incluye"
   PROFESIONALES ||--o{ FICHAS_GRAFICAS : "registra"
-  PROFESIONALES ||--o{ CUOTAS : "debe"
+  PROFESIONALES ||--o{ CUOTAS : "debe (etapa 6)"
   CATALOGO_VERSIONES ||--o{ CATALOGO_CODIGOS : "publica"
   CATALOGO_CODIGOS ||--o{ CATALOGO_CODIGO_ZONAS_USUALES : "advierte"
   HISTORIAS_CLINICAS ||--o{ AFECCIONES_EVENTOS : "contiene"
@@ -775,7 +775,7 @@ erDiagram
     date fecha
     timestamptz created_at
   }
-  CUOTAS {
+  CUOTAS["CUOTAS (Etapa 6 – planificada)"] {
     uuid id PK
     uuid tenant_id FK
     uuid profesional_id FK
@@ -798,11 +798,13 @@ erDiagram
     timestamptz ocurrido_en
   }
   TENANTS ||--o{ PROFESIONALES : "agrupa"
-  TENANTS ||--o{ CUOTAS : "contiene"
+  TENANTS ||--o{ CUOTAS : "contiene (etapa 6)"
   TENANTS ||--o{ MOVIMIENTOS : "contabiliza"
   TENANTS ||--o{ AUDITORIA : "audita"
-  PROFESIONALES ||--o{ CUOTAS : "debe"
+  PROFESIONALES ||--o{ CUOTAS : "debe (etapa 6)"
 ```
+
+> **Etapa 6 – planificada.** La tabla `cuotas` existe vacía en la migración inicial y ningún endpoint, seed ni fixture la llena hasta que se apruebe la [etapa 6](../specs/etapa-6-cuotas-y-auditoria.md). `auditoria.detalle` no guarda valores ni montos en las etapas 0 a 5.
 
 ## Vistas y tablas excluidas
 
@@ -813,35 +815,35 @@ erDiagram
 
 ## RLS y grants
 
-| Tabla                           | Origen                            | tenant_id | RLS                                                                                    | Grants a app_user                                            |
-| ------------------------------- | --------------------------------- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `tenants`                       | migración inicial                 | sí        | tenant; SELECT solo del tenant                                                         | SELECT                                                       |
-| `membresias`                    | migración inicial                 | sí        | tenant; SELECT                                                                         | SELECT                                                       |
-| `profesionales`                 | migración inicial + roles etapa 1 | sí        | tenant + roles presidencia/secretaria/tesoreria; profesional propio SELECT planificado | SELECT INSERT UPDATE                                         |
-| `tipos_documento`               | migración inicial + roles etapa 1 | sí        | tenant + roles; profesional SELECT planificado                                         | SELECT INSERT UPDATE                                         |
-| `documentos`                    | migración inicial + roles etapa 1 | sí        | tenant + roles; profesional propio SELECT planificado                                  | SELECT INSERT UPDATE                                         |
-| `credenciales`                  | migración inicial + roles etapa 1 | sí        | tenant + roles; profesional propio SELECT planificado                                  | SELECT INSERT UPDATE                                         |
-| `pacientes`                     | migración inicial + etapas 2/4    | sí        | tenant; profesional solo por turno/historia; alta por DEFINER                          | SELECT INSERT UPDATE                                         |
-| `horarios`                      | migración inicial + etapa 2       | sí        | tenant; profesional propio; SELECT pública limitada planificada                        | SELECT INSERT UPDATE DELETE                                  |
-| `bloqueos`                      | migración inicial + etapa 2       | sí        | tenant; profesional propio                                                             | SELECT INSERT UPDATE DELETE                                  |
-| `turnos`                        | migración inicial + etapa 2       | sí        | tenant; profesional propio o sistema                                                   | SELECT INSERT UPDATE                                         |
-| `ocupaciones_agenda`            | migración inicial + etapa 2       | sí        | tenant; SELECT pública limitada planificada                                            | SELECT INSERT DELETE                                         |
-| `notificaciones`                | migración inicial + etapa 2       | sí        | tenant; profesional propio o sistema                                                   | SELECT INSERT UPDATE                                         |
-| `acciones_turno`                | spec etapa 2                      | sí        | tenant; profesional propio o sistema                                                   | SELECT INSERT UPDATE                                         |
-| `webhook_eventos`               | spec etapa 2                      | sí        | tenant; profesional propio o sistema según spec                                        | SELECT INSERT                                                |
-| `contenidos`                    | migración inicial + etapa 3       | sí        | tenant; publicado o presidencia/secretaria                                             | SELECT INSERT UPDATE DELETE                                  |
-| `historias_clinicas`            | migración inicial + etapa 4       | sí        | tenant + profesional propio                                                            | SELECT INSERT; UPDATE aplicado inicial y revocado en etapa 4 |
-| `entradas_historia`             | migración inicial + etapa 4       | sí        | tenant + profesional propio; append-only planificado                                   | SELECT INSERT; UPDATE inicial revocado                       |
-| `fichas_graficas`               | migración inicial + etapa 4       | sí        | tenant + profesional propio; append-only planificado                                   | SELECT INSERT; UPDATE inicial revocado                       |
-| `movimientos`                   | migración inicial + etapa 5       | sí        | tenant + tesoreria RESTRICTIVE planificada                                             | SELECT INSERT                                                |
-| `cuotas`                        | migración inicial + etapa 5       | sí        | tenant + tesoreria RESTRICTIVE planificada                                             | SELECT INSERT UPDATE                                         |
-| `auditoria`                     | spec etapa 0                      | sí        | tenant; SELECT solo presidencia; INSERT por tenant                                     | SELECT INSERT                                                |
-| `idempotencia`                  | spec etapa 0                      | sí        | tenant                                                                                 | SELECT INSERT DELETE                                         |
-| `catalogo_versiones`            | spec anexo 4A                     | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
-| `catalogo_codigos`              | spec anexo 4A                     | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
-| `catalogo_zonas`                | spec anexo 4A                     | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
-| `catalogo_codigo_zonas_usuales` | spec anexo 4A                     | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
-| `afecciones_eventos`            | spec anexo 4A                     | sí        | tenant + profesional mediante historia propia                                          | SELECT INSERT                                                |
+| Tabla                           | Origen                                          | tenant_id | RLS                                                                                    | Grants a app_user                                            |
+| ------------------------------- | ----------------------------------------------- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `tenants`                       | migración inicial                               | sí        | tenant; SELECT solo del tenant                                                         | SELECT                                                       |
+| `membresias`                    | migración inicial                               | sí        | tenant; SELECT                                                                         | SELECT                                                       |
+| `profesionales`                 | migración inicial + roles etapa 1               | sí        | tenant + roles presidencia/secretaria/tesoreria; profesional propio SELECT planificado | SELECT INSERT UPDATE                                         |
+| `tipos_documento`               | migración inicial + roles etapa 1               | sí        | tenant + roles; profesional SELECT planificado                                         | SELECT INSERT UPDATE                                         |
+| `documentos`                    | migración inicial + roles etapa 1               | sí        | tenant + roles; profesional propio SELECT planificado                                  | SELECT INSERT UPDATE                                         |
+| `credenciales`                  | migración inicial + roles etapa 1               | sí        | tenant + roles; profesional propio SELECT planificado                                  | SELECT INSERT UPDATE                                         |
+| `pacientes`                     | migración inicial + etapas 2/4                  | sí        | tenant; profesional solo por turno/historia; alta por DEFINER                          | SELECT INSERT UPDATE                                         |
+| `horarios`                      | migración inicial + etapa 2                     | sí        | tenant; profesional propio; SELECT pública limitada planificada                        | SELECT INSERT UPDATE DELETE                                  |
+| `bloqueos`                      | migración inicial + etapa 2                     | sí        | tenant; profesional propio                                                             | SELECT INSERT UPDATE DELETE                                  |
+| `turnos`                        | migración inicial + etapa 2                     | sí        | tenant; profesional propio o sistema                                                   | SELECT INSERT UPDATE                                         |
+| `ocupaciones_agenda`            | migración inicial + etapa 2                     | sí        | tenant; SELECT pública limitada planificada                                            | SELECT INSERT DELETE                                         |
+| `notificaciones`                | migración inicial + etapa 2                     | sí        | tenant; profesional propio o sistema                                                   | SELECT INSERT UPDATE                                         |
+| `acciones_turno`                | spec etapa 2                                    | sí        | tenant; profesional propio o sistema                                                   | SELECT INSERT UPDATE                                         |
+| `webhook_eventos`               | spec etapa 2                                    | sí        | tenant; profesional propio o sistema según spec                                        | SELECT INSERT                                                |
+| `contenidos`                    | migración inicial + etapa 3                     | sí        | tenant; publicado o presidencia/secretaria                                             | SELECT INSERT UPDATE DELETE                                  |
+| `historias_clinicas`            | migración inicial + etapa 4                     | sí        | tenant + profesional propio                                                            | SELECT INSERT; UPDATE aplicado inicial y revocado en etapa 4 |
+| `entradas_historia`             | migración inicial + etapa 4                     | sí        | tenant + profesional propio; append-only planificado                                   | SELECT INSERT; UPDATE inicial revocado                       |
+| `fichas_graficas`               | migración inicial + etapa 4                     | sí        | tenant + profesional propio; append-only planificado                                   | SELECT INSERT; UPDATE inicial revocado                       |
+| `movimientos`                   | migración inicial + etapa 5                     | sí        | tenant + tesoreria RESTRICTIVE planificada                                             | SELECT INSERT                                                |
+| `cuotas`                        | migración inicial (vacía) + etapa 6 planificada | sí        | tenant + tesoreria RESTRICTIVE planificada; sin uso hasta la etapa 6                   | sin uso; sin registros en las etapas 0 a 5                   |
+| `auditoria`                     | spec etapa 0                                    | sí        | tenant; SELECT solo presidencia; INSERT por tenant                                     | SELECT INSERT                                                |
+| `idempotencia`                  | spec etapa 0                                    | sí        | tenant                                                                                 | SELECT INSERT DELETE                                         |
+| `catalogo_versiones`            | spec anexo 4A                                   | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
+| `catalogo_codigos`              | spec anexo 4A                                   | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
+| `catalogo_zonas`                | spec anexo 4A                                   | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
+| `catalogo_codigo_zonas_usuales` | spec anexo 4A                                   | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
+| `afecciones_eventos`            | spec anexo 4A                                   | sí        | tenant + profesional mediante historia propia                                          | SELECT INSERT                                                |
 
 ## Funciones del schema app
 

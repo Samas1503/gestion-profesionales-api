@@ -255,7 +255,7 @@ USING (
 
 5. `app.verificar_credencial` sigue igual. Las funciones de agenda e historia no se tocan.
 
-Nota de acceso: los contextos públicos de otras etapas nunca leen `profesionales` directo; solo lo hacen por funciones DEFINER (`app.padron_publico`, `app.verificar_credencial` y `app.profesionales_con_agenda` de etapa 2). La cuota de etapa 5 sí lee `profesionales` porque tesorería tiene SELECT.
+Nota de acceso: los contextos públicos de otras etapas nunca leen `profesionales` directo; solo lo hacen por funciones DEFINER (`app.padron_publico`, `app.verificar_credencial` y `app.profesionales_con_agenda` de etapa 2). Tesorería lee `profesionales` por su SELECT de legajos; las cuotas por asociado son de la [etapa 6](etapa-6-cuotas-y-auditoria.md), planificada.
 
 Toda tabla nueva futura de esta etapa debe cumplir `tenant_id NOT NULL`, FK compuestas `(tenant_id, id)`, índice de FK, `ENABLE` y `FORCE ROW LEVEL SECURITY`, política con `(SELECT app.current_tenant_id())`, `GRANT` explícito a `app_user` y ningún grant a `anon` ni `authenticated`.
 

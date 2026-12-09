@@ -19,7 +19,7 @@ El orden de construcción es el de la propuesta: cada etapa se entrega probada, 
 - Agenda de turnos: reserva simple, recordatorios por WhatsApp, conexión con Google Calendar y uso cómodo desde el celular.
 - Portal público: autoridades, legislación, padrón de habilitados, cursos y eventos. Las capacitaciones se piensan abiertas a matriculados de otras provincias.
 - Historia clínica digital con ficha gráfica.
-- Control de fondos, recaudación, gastos y estado de cuotas.
+- Control de fondos, recaudación y gastos. El estado de las cuotas de cada asociado y su auditoría quedan planificados para una sexta etapa, unos 12 meses después de la puesta en marcha.
 
 ## Qué no entra
 

@@ -8,32 +8,34 @@ API multi-tenant, en NestJS, para colegios profesionales y prestadores de salud.
 
 ## Etapas
 
-| #   | Etapa                   | Estado      |
-| --- | ----------------------- | ----------- |
-| 1   | Legajos y credencial QR | No iniciada |
-| 2   | Agenda de turnos        | No iniciada |
-| 3   | Portal público          | No iniciada |
-| 4   | Historia clínica        | No iniciada |
-| 5   | Gestión económica       | No iniciada |
+| #   | Etapa                                         | Estado                                                   |
+| --- | --------------------------------------------- | -------------------------------------------------------- |
+| 1   | Legajos y credencial QR                       | No iniciada                                              |
+| 2   | Agenda de turnos                              | No iniciada                                              |
+| 3   | Portal público                                | No iniciada                                              |
+| 4   | Historia clínica                              | No iniciada                                              |
+| 5   | Gestión económica (ingresos, gastos y fondos) | No iniciada                                              |
+| 6   | Cuotas y auditoría de pagos                   | Planificada (~1 año); no implementar hasta su aprobación |
 
-La fundación (esqueleto, schema, docs) no cuenta como etapa cerrada. Specs verificables por etapa, incluida la etapa 0 de fundación técnica (prerequisito de la 1), en [specs/README.md](specs/README.md). Están especificadas, sin implementar. Diagramas de análisis y diseño (casos de uso, secuencias, ER, capas, despliegue, estados) en [analisis-y-diseno](analisis-y-diseno/README.md).
+La fundación (esqueleto, schema, docs) no cuenta como etapa cerrada. Specs verificables por etapa, incluida la etapa 0 de fundación técnica (prerequisito de la 1), en [specs/README.md](specs/README.md). Están especificadas, sin implementar. La etapa 6 (cuotas por asociado y su auditoría) es solo un plan: ni endpoints, ni seeds, ni registros de pagos de cuotas. Diagramas de análisis y diseño (casos de uso, secuencias, ER, capas, despliegue, estados) en [analisis-y-diseno](analisis-y-diseno/README.md).
 
 ## Decisiones
 
 En [docs/adr](adr/README.md). Registro:
 
-| Fecha      | Decisión                                                                                                                                                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-08 | NestJS 11, no Fastify suelto ni la lógica en el Next.js del frontend. [ADR 0001](adr/0001-nestjs-como-framework.md)                                                                                                                        |
-| 2026-12-08 | Schema compartido, `tenant_id`, RLS, rol `app_user`. [ADR 0002](adr/0002-multitenant-y-rls.md)                                                                                                                                             |
-| 2026-12-08 | Supabase Auth. No autorizar con `user_metadata`. [ADR 0003](adr/0003-supabase-auth-y-jwt.md)                                                                                                                                               |
-| 2026-12-08 | Contrato en `/v1`. [ADR 0004](adr/0004-api-versionada-en-v1.md)                                                                                                                                                                            |
-| 2026-12-08 | WhatsApp (Twilio o Meta) y email (Resend o Brevo) detrás de una interfaz. [ADR 0005](adr/0005-proveedores-de-notificacion.md)                                                                                                              |
-| 2026-12-08 | Sin superposición de turnos: exclusión `gist` en `ocupaciones_agenda`. [ADR 0006](adr/0006-turnos-sin-superposicion.md)                                                                                                                    |
-| 2026-12-08 | MVC en capas por módulo, verificado por lint y test de arquitectura. [ADR 0007](adr/0007-arquitectura-mvc-en-capas.md)                                                                                                                     |
-| 2026-12-08 | Base de negocio en Neon (pooled para la app, directa para migraciones, `pg` + Kysely). Supabase solo para Auth. Worker propio en vez de `pg_cron`. [ADR 0008](adr/0008-neon-como-base-postgres.md)                                         |
-| 2026-12-08 | Swagger en `/docs` y Scalar en `/reference`; test de CI contra `openapi/v1.yaml`, que sigue siendo la fuente. [ADR 0009](adr/0009-swagger-y-scalar-sincronizados.md)                                                                       |
-| 2026-12-08 | Rutas públicas llamadas directo desde el navegador, con CORS por lista y límite por IP; `TRUST_PROXY=1` en Vercel, nunca `true`, sin encabezados de IP alternativos. [Etapa 0, RN-0.23 y RN-0.37](specs/etapa-0-fundacion-arquitectura.md) |
+| Fecha      | Decisión                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 | NestJS 11, no Fastify suelto ni la lógica en el Next.js del frontend. [ADR 0001](adr/0001-nestjs-como-framework.md)                                                                                                                                                                                                                                                                         |
+| 2026-12-08 | Schema compartido, `tenant_id`, RLS, rol `app_user`. [ADR 0002](adr/0002-multitenant-y-rls.md)                                                                                                                                                                                                                                                                                              |
+| 2026-12-08 | Supabase Auth. No autorizar con `user_metadata`. [ADR 0003](adr/0003-supabase-auth-y-jwt.md)                                                                                                                                                                                                                                                                                                |
+| 2026-12-08 | Contrato en `/v1`. [ADR 0004](adr/0004-api-versionada-en-v1.md)                                                                                                                                                                                                                                                                                                                             |
+| 2026-12-08 | WhatsApp (Twilio o Meta) y email (Resend o Brevo) detrás de una interfaz. [ADR 0005](adr/0005-proveedores-de-notificacion.md)                                                                                                                                                                                                                                                               |
+| 2026-12-08 | Sin superposición de turnos: exclusión `gist` en `ocupaciones_agenda`. [ADR 0006](adr/0006-turnos-sin-superposicion.md)                                                                                                                                                                                                                                                                     |
+| 2026-12-08 | MVC en capas por módulo, verificado por lint y test de arquitectura. [ADR 0007](adr/0007-arquitectura-mvc-en-capas.md)                                                                                                                                                                                                                                                                      |
+| 2026-12-08 | Base de negocio en Neon (pooled para la app, directa para migraciones, `pg` + Kysely). Supabase solo para Auth. Worker propio en vez de `pg_cron`. [ADR 0008](adr/0008-neon-como-base-postgres.md)                                                                                                                                                                                          |
+| 2026-12-08 | Swagger en `/docs` y Scalar en `/reference`; test de CI contra `openapi/v1.yaml`, que sigue siendo la fuente. [ADR 0009](adr/0009-swagger-y-scalar-sincronizados.md)                                                                                                                                                                                                                        |
+| 2026-12-08 | Solo verificación, disponibilidad y reserva se llaman directo desde el navegador, con CORS por lista y límite por IP; `TRUST_PROXY=1` en Vercel, nunca `true`, sin encabezados de IP alternativos. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next con caché de 60 s o 300 s. [Etapa 0, RN-0.23 y RN-0.37](specs/etapa-0-fundacion-arquitectura.md) |
+| 2026-12-08 | Cuotas por asociado y su auditoría pasan a la etapa 6, planificada (~1 año), sin implementar ni registros. RN-0.21 sin excepción: la auditoría no guarda valores ni montos en las etapas 0 a 5. [Etapa 6](specs/etapa-6-cuotas-y-auditoria.md)                                                                                                                                              |
 
 ## Convenciones
 
@@ -71,3 +73,7 @@ Se agregó `docs/specs/etapa-4-anexo-mapa-corporal-y-afecciones.md` (catálogo C
 ### 2026-12-08 — Análisis y diseño
 
 Se creó `docs/analisis-y-diseno/` con 34 diagramas Mermaid validados con mermaid-cli, coherentes con la migración inicial, las specs (incluido el anexo 4A) y el YAML. Las diferencias entre el YAML vigente y las specs quedaron en sus notas de coherencia. No se tocó código ni el contrato. En la revisión final se corrigió la secuencia de historia clínica y afecciones (03): las escrituras con sesión, el delta `desde=<seq>` y el sondeo de respaldo pasan por el servidor de Next, igual que el stream, porque el token nunca llega al navegador.
+
+### 2026-12-08 — Alcance de la etapa 5 y llamadas del navegador
+
+Dos decisiones del responsable. 1) Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next (RN-0.37 acota el navegador a verificación, disponibilidad y reserva; riesgo de IP compartida en PA-0.11). 2) El registro de pagos de cuotas por asociado y su auditoría salen de la etapa 5 y quedan planificados en la etapa 6 (~1 año): se retiraron `/v1/finanzas/cuotas` del YAML, la excepción de RN-0.21 y las historias HU-5.5 a HU-5.8. La etapa 5 conserva movimientos, resumen de fondos e importador de movimientos. La tabla `cuotas` sigue vacía en la migración inicial; PA-6.3 decide su destino. Pendiente: confirmar con el Colegio el cambio del criterio CA-5.2 de la propuesta.

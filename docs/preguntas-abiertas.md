@@ -22,7 +22,8 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-0.6** Automatizar branch de Neon por PR. Requiere secreto de API de Neon en GitHub. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
 - **PA-0.7** Adoptar `fast-check` para tests de propiedades. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
 - **PA-0.9** Valores definitivos de rate limit y p95. Los valores de las specs son propuestas iniciales. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.10** ~~Si las rutas públicas (verificación, disponibilidad y reserva) se llaman directo desde el navegador.~~ Resuelta el 2026-12-08: sí, con CORS por lista de orígenes y límite por IP con `TRUST_PROXY=1` en Vercel. Equivale a P-42 del frontend. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.10** ~~Si las rutas públicas se llaman directo desde el navegador.~~ Resuelta el 2026-12-08 y ajustada por el responsable el mismo día: verificación, disponibilidad y reserva se llaman directo desde el navegador, con CORS por lista de orígenes y límite por IP con `TRUST_PROXY=1` en Vercel. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next, con caché de hasta 60 s (padrón) y 300 s (contenidos y profesionales). Equivale a P-42 del frontend. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md), RN-0.37.
+- **PA-0.11** Límite por IP de las rutas públicas que llama el servidor de Next (padrón, contenidos, profesionales con agenda): todas comparten la IP de salida del frontend y el throttler `publico` (60 req/min) las cuenta como un solo cliente. Hoy se mitiga con la caché del frontend y el `limite` máximo de 100. Si la búsqueda del padrón lo agota, hace falta otro throttler o un mecanismo de confianza entre servidores. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md), RN-0.37.
 - **PA-1.5** Alta de cuentas y membresías: hoy es operación manual con el rol dueño; si hace falta un circuito de administración de usuarios. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 
 ## Sitio y portal
@@ -97,14 +98,24 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 
 ## Economía
 
-- Qué cuotas, fondos y gastos se controlan, y de qué manera.
-- Formato del período de la cuota.
+Etapa 5: ingresos, gastos y estado de fondos del Colegio. El registro de pagos de cuotas por asociado no está en esta etapa (ver más abajo, etapa 6).
+
+- Qué fondos y gastos se controlan, y de qué manera.
 - Si un movimiento se corrige con otro asiento o se edita. `app_user` hoy no puede editar ni borrar movimientos.
-- Si el profesional ve el estado de su propia cuota.
 - **PA-5.1** Corrección de movimientos: contra-asiento con referencia o edición. La propuesta compatible con permisos actuales es contra-asiento. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
 - **PA-5.2** Catálogo de conceptos de ingreso/gasto o texto libre. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
-- **PA-5.3** Si el pago de una cuota genera automáticamente un movimiento de ingreso. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
 - **PA-5.4** Si se permiten movimientos con fecha futura. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
+
+## Cuotas y auditoría (etapa 6, planificada)
+
+Decisión del responsable del 2026-12-08: el registro de los pagos de cuotas de cada asociado y su auditoría quedan para una sexta etapa, unos 12 meses después de la puesta en marcha. Solo está planificada: no se implementa ni se cargan registros hasta su aprobación. Ver [spec etapa 6](specs/etapa-6-cuotas-y-auditoria.md).
+
+- Qué cuotas se controlan y de qué manera (antes, pregunta de economía).
+- Formato del período de la cuota (antes, pregunta de economía).
+- Si el profesional ve el estado de su propia cuota (antes, pregunta de economía).
+- **PA-6.1** Si el pago de una cuota genera automáticamente un movimiento de ingreso (antes PA-5.3). Ver [spec etapa 6](specs/etapa-6-cuotas-y-auditoria.md).
+- **PA-6.2** Qué se audita de una cuota y si la auditoría puede guardar valores anterior/nuevo de `estado` y `monto` (reabre RN-0.21, hoy sin excepción). Ver [spec etapa 6](specs/etapa-6-cuotas-y-auditoria.md).
+- **PA-6.3** Fecha de aprobación y de inicio de la etapa 6, y qué se hace con la tabla `cuotas` vacía de la migración inicial. Ver [spec etapa 6](specs/etapa-6-cuotas-y-auditoria.md).
 
 ## Migración
 

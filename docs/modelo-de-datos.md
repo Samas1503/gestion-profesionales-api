@@ -24,7 +24,7 @@ erDiagram
   profesionales ||--o{ historias_clinicas : escribe
   historias_clinicas ||--o{ entradas_historia : contiene
   entradas_historia ||--o{ fichas_graficas : marca
-  profesionales ||--o{ cuotas : adeuda
+  profesionales ||--o{ cuotas : adeuda_etapa6_planificada
   tenants ||--o{ movimientos : registra
   tenants ||--o{ contenidos : publica
 ```
@@ -75,11 +75,11 @@ erDiagram
 
 El directorio `pacientes` (DNI, teléfono, foto) hoy es visible para cualquier `app_user` del tenant. La nota clínica no. Achicar el directorio es parte de cerrar la matriz de roles.
 
-## Etapa 5 — Economía
+## Etapa 5 — Economía (movimientos y fondos)
 
 **movimientos.** `tipo` (`ingreso` o `gasto`), `concepto`, `monto`, `fecha`. `app_user` solo inserta y lee. El estado de fondos es la suma, no una tabla de saldo. Ningún monto de ejemplo vive en el seed.
 
-**cuotas.** `periodo` texto (el formato está abierto), `estado` (`pendiente` o `pagada`), `monto` nulo hasta que el Colegio fije el valor. No hay estado "vencida": no está pedido.
+**cuotas (etapa 6, planificada).** La tabla existe vacía en la migración inicial y no se usa hasta que se apruebe la [etapa 6](specs/etapa-6-cuotas-y-auditoria.md): ningún endpoint, seed, fixture ni migración la llena. Prevista: `periodo` texto (el formato está abierto), `estado` (`pendiente` o `pagada`), `monto` nulo hasta que el Colegio fije el valor. No hay estado "vencida": no está pedido.
 
 ## Índices y borrado
 

@@ -14,7 +14,8 @@ El orden es el de la propuesta acordada. El detalle, con objetivo, alcance, hist
 2. **Agenda de turnos.** Reemplaza el uso de Geblix y de Google Calendar: reserva por DNI, sin superposiciones, recordatorios y chatbot por WhatsApp.
 3. **Portal público.** Cursos, eventos y padrón de habilitados, abierto a otras provincias.
 4. **Historia clínica digital.** Con ficha gráfica.
-5. **Gestión económica.** Fondos, recaudación, gastos y cuotas.
+5. **Gestión económica.** Fondos, recaudación y gastos.
+6. **Cuotas y auditoría de pagos (planificada).** Estado de la cuota de cada asociado y su auditoría; unos 12 meses después de la puesta en marcha. Solo está planificada: no se implementa ni se cargan registros hasta su aprobación. Ver [spec](docs/specs/etapa-6-cuotas-y-auditoria.md).
 
 Ninguna etapa está implementada.
 
@@ -133,6 +134,7 @@ docs/                   Especificación en español
   - [Etapa 3 — Portal público](docs/roadmap/etapa-3-portal-publico.md)
   - [Etapa 4 — Historia clínica](docs/roadmap/etapa-4-historia-clinica.md)
   - [Etapa 5 — Gestión económica](docs/roadmap/etapa-5-gestion-economica.md)
+  - [Etapa 6 — Cuotas y auditoría de pagos (planificada)](docs/roadmap/etapa-6-cuotas-y-auditoria.md)
 - [Módulo de turnos](docs/modulos/turnos.md)
 - [Migración de datos](docs/migracion-de-datos.md)
 - [Preguntas abiertas](docs/preguntas-abiertas.md)
@@ -144,7 +146,7 @@ docs/                   Especificación en español
   - [0004 API en /v1](docs/adr/0004-api-versionada-en-v1.md)
   - [0005 Proveedores de notificación](docs/adr/0005-proveedores-de-notificacion.md)
   - [0006 Turnos sin superposición](docs/adr/0006-turnos-sin-superposicion.md)
-- Backlog: [etapa 1](docs/backlog/etapa-1.md), [etapa 2](docs/backlog/etapa-2.md), [etapa 3](docs/backlog/etapa-3.md), [etapa 4](docs/backlog/etapa-4.md), [etapa 5](docs/backlog/etapa-5.md)
+- Backlog: [etapa 1](docs/backlog/etapa-1.md), [etapa 2](docs/backlog/etapa-2.md), [etapa 3](docs/backlog/etapa-3.md), [etapa 4](docs/backlog/etapa-4.md), [etapa 5](docs/backlog/etapa-5.md), [etapa 6](docs/backlog/etapa-6.md)
 
 ## Contribución
 

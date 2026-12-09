@@ -160,7 +160,7 @@ Traza a CA-2.6.
 
 **Dado** un cliente móvil.  
 **Cuando** ejecuta profesionales → disponibilidad → reserva.  
-**Entonces** completa el flujo en tres llamadas públicas, sin sesión, y la disponibilidad de 14 días pesa menos de 10 kB en condiciones normales.
+**Entonces** completa el flujo en tres llamadas públicas, sin sesión (la de profesionales la hace el servidor de Next al renderizar `/reservar`; disponibilidad y reserva, el navegador), y la disponibilidad de 14 días pesa menos de 10 kB en condiciones normales.
 
 ## 5. Reglas de negocio
 
@@ -269,7 +269,7 @@ Cambios:
 
 ### Fichas
 
-- `GET /v1/publico/{tenantSlug}/turnos/profesionales`: `Pagina<ProfesionalAgenda>`, cache `public, max-age=300`, solo habilitados con franja. Nuevo, operationId `listProfesionalesAgenda`.
+- `GET /v1/publico/{tenantSlug}/turnos/profesionales`: `Pagina<ProfesionalAgenda>`, cache `public, max-age=300`, solo habilitados con franja. Nuevo, operationId `listProfesionalesAgenda`. Se pide desde el servidor de Next al renderizar `/reservar`, con esa caché de 300 s (RN-0.37, decisión del 2026-12-08); no se llama desde el navegador.
 - `GET /v1/publico/{tenantSlug}/turnos/disponibilidad`: query `profesionalId`, `desde`, `hasta`; `200 Disponibilidad`; cache `no-store`; 404 si profesional no existe, no habilitado o sin agenda; operationId `getDisponibilidadPublica`. Reemplaza `GET /v1/turnos/disponibilidad`. Se llama directo desde el navegador (RN-0.37). Límite por IP con `req.ip` según `TRUST_PROXY`; `X-Forwarded-For` falsificado no evade el límite (HU-0.14).
 - `POST /v1/publico/{tenantSlug}/turnos`: `Idempotency-Key` requerida; body `Reserva`; 201 `ReservaConfirmada`; errores 400, 404, 409, 422, 428, 429; operationId `createReservaPublica`. Reemplaza `POST /v1/turnos` público. Se llama directo desde el navegador (RN-0.37); su preflight CORS incluye `Idempotency-Key`. Límite por IP con `req.ip` según `TRUST_PROXY`; `X-Forwarded-For` falsificado no evade el límite (HU-0.14).
 - `POST /v1/webhooks/whatsapp/{tenantSlug}`: firma válida, idempotente, 200/202; operationId `receiveWhatsappWebhook` con cambio de ruta.

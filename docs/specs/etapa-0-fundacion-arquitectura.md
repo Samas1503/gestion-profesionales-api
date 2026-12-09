@@ -133,7 +133,7 @@ Traza a RT-0.5.
 
 **Dado** una operación sensible exitosa.  
 **Cuando** la operación confirma su transacción.  
-**Entonces** existe una fila de `auditoria` en la misma transacción con actor, acción, recurso, tenant, fecha y `request_id`. `detalle` contiene solo nombres de campos o valores permitidos por la lista blanca de la etapa, nunca nombre, documento, teléfono, email ni notas clínicas.
+**Entonces** existe una fila de `auditoria` en la misma transacción con actor, acción, recurso, tenant, fecha y `request_id`. `detalle` contiene solo nombres de campos, nunca valores: ni nombre, documento, teléfono, email, notas clínicas ni montos.
 
 ### HU-0.11 — Límite de solicitudes
 
@@ -226,7 +226,7 @@ Orden del pipeline en `app.setup.ts`: helmet → CORS → límite de body → Re
 - RN-0.18 El formato único de error es RFC 9457 problem+json. Incluye `type`, `title`, `status`, `detail`, `instance`, `codigo`, `requestId` y, solo en 400, `errores`. Nunca incluye stack, SQL, constraints ni el valor recibido.
 - RN-0.19 Mapeo Postgres: `23P01` a `409` específico, `23505` a `409` según constraint, `23503` a `422 REFERENCIA_INVALIDA`, `42501` a `403 SIN_PERMISO` con log warn, `57014` y errores de conexión a `503 SERVICIO_NO_DISPONIBLE`.
 - RN-0.20 Una línea de log por request, JSON, con método, ruta enmascarada, status, duración, requestId, tenantId y userId. Nunca registra credenciales, cuerpos, query con documentos, DNI, nombres, teléfonos, notas clínicas ni montos.
-- RN-0.21 La auditoría se escribe en la misma transacción que la operación. `detalle` registra los nombres de los campos modificados. Una etapa puede declarar una lista blanca de campos de negocio no identificatorios cuyos valores anterior/nuevo se guardan (hoy: `estado` y `monto` de `cuotas`, etapa 5). Nunca se guardan valores de nombre, documento, teléfono, email ni notas clínicas. `auditoria.detalle` nunca va a logs.
+- RN-0.21 La auditoría se escribe en la misma transacción que la operación. `detalle` registra solo los nombres de los campos modificados. No hay lista blanca de valores: la auditoría no guarda valores anterior/nuevo de ningún campo, ni montos, ni nombre, documento, teléfono, email ni notas clínicas, en ninguna de las etapas 0 a 5. La excepción anterior (`estado` y `monto` de cuotas) se retiró el 2026-12-08 junto con el traslado del registro de cuotas a la [etapa 6](etapa-6-cuotas-y-auditoria.md), planificada y sin implementar. Una etapa futura que quiera guardar valores tiene que reabrir esta regla con aprobación del Colegio. `auditoria.detalle` nunca va a logs.
 - RN-0.22 Rate limiting inicial por throttler con nombre: `global` 120 req/min por IP y usuario; `publico` 60 req/min por IP; `verificacion` 20 req/min y 300 req/día por IP; `reserva` 5 req/min y 20 req/día por IP; `auth` 30 req/min por IP; `webhook` 300 req/min por IP. Ningún valor admite 0 como sin límite.
 - RN-0.23 `TRUST_PROXY` se pasa a `app.set('trust proxy', …)` de Express. Valores válidos: entero ≥ 0 (cantidad de saltos de proxy de confianza) o lista de CIDR de proxies propios. Inválidos: `true`, `*`, vacío en producción y negativos. En producción es obligatorio declararlo, sin valor por defecto. En el despliegue en Vercel se usa `TRUST_PROXY=1`: la documentación de Vercel (Request headers) dice que Vercel sobrescribe `X-Forwarded-For` con la IP pública del cliente y no reenvía IPs externas, para prevenir spoofing; que `x-real-ip` y `x-vercel-forwarded-for` llevan el mismo valor; y que confiar en un `X-Forwarded-For` propio requiere el “Trusted Proxy” del plan Enterprise. Con un salto, `req.ip` es la IP del cliente. No se usan rangos de IP porque Vercel no publica rangos estables de su proxy hacia las funciones. En desarrollo local y tests sin proxy se usa `TRUST_PROXY=0`: `X-Forwarded-For` se ignora y `req.ip` es la IP del socket. Si se agrega otro proxy o CDN delante de Vercel, Vercel igual sobrescribe el header y la IP vista sería la del proxy: no se pone otro proxy delante sin rehacer esta regla o sin el Trusted Proxy de Vercel. Cualquier cambio de topología cambia `TRUST_PROXY` en el mismo PR. Anti-spoofing: la API nunca lee `X-Real-IP`, `X-Vercel-Forwarded-For`, `CF-Connecting-IP`, `True-Client-IP`, `Forwarded` ni la primera entrada de `X-Forwarded-For` para identificar al cliente. La única fuente es `req.ip` con `trust proxy` configurado. El logging usa la misma IP, sin loguear el header crudo.
 - RN-0.24 `CORS_ORIGINS` contiene orígenes exactos. En producción vacío impide arrancar. `*` está rechazado. `credentials: false`.
@@ -242,7 +242,7 @@ Orden del pipeline en `app.setup.ts`: helmet → CORS → límite de body → Re
 - RN-0.34 La restauración a punto en el tiempo usa la ventana del branch de Neon. Para retención larga se suma `pg_dump` periódico cifrado fuera de Neon; custodia y retención en PA-0.4.
 - RN-0.35 La región se elige por latencia a Jujuy al crear el proyecto. Toda región fuera de Argentina implica transferencia internacional y queda condicionada por PA-0.3.
 - RN-0.36 helmet produce en respuestas JSON CSP `default-src 'none'; frame-ancestors 'none'`, HSTS en producción, `noSniff` y `Referrer-Policy: no-referrer`; `x-powered-by` queda deshabilitado. `/docs` y `/reference` usan la CSP propia definida en ADR 0009.
-- RN-0.37 Llamadas directas del navegador. Las rutas públicas `GET /v1/verificacion/{token}`, `GET /v1/publico/{tenantSlug}/turnos/disponibilidad` y `POST /v1/publico/{tenantSlug}/turnos`, además de `GET /v1/publico/{tenantSlug}/turnos/profesionales`, el padrón y los contenidos públicos, se llaman directo desde el navegador del frontend, sin pasar por el servidor de Next.js. CORS exige que el origen del frontend esté en `CORS_ORIGINS`, usa `credentials: false`, permite preflight para `Content-Type` e `Idempotency-Key` y responde `Access-Control-Max-Age: 600`. CORS no es un control de seguridad, porque un cliente fuera del navegador lo ignora; el control real de abuso es el límite por IP del throttler. En las rutas públicas no se envía ni se lee `X-Tenant-Slug`: el tenant va en la ruta. Los throttlers `verificacion`, `publico` y `reserva` (RN-0.22) usan como clave la IP de cliente que resuelve Express (`req.ip`), nunca otro header.
+- RN-0.37 Llamadas directas del navegador. Solo tres rutas públicas se llaman directo desde el navegador del frontend, sin pasar por el servidor de Next.js: `GET /v1/verificacion/{token}`, `GET /v1/publico/{tenantSlug}/turnos/disponibilidad` y `POST /v1/publico/{tenantSlug}/turnos`. Son las únicas interactivas y sensibles al abuso, y el límite por IP tiene que ver a cada visitante. Las demás rutas públicas (`GET /v1/publico/{tenantSlug}/padron`, `GET /v1/publico/{tenantSlug}/contenidos`, su detalle y `GET /v1/publico/{tenantSlug}/turnos/profesionales`) se piden desde el servidor de Next.js (decisión del responsable del 2026-12-08): son listados de lectura pública sin parámetros por visitante, y el frontend los cachea hasta 60 s (padrón) o 300 s (contenidos y profesionales con agenda), como indican los `Cache-Control` de cada ficha. `turnos/profesionales` va por el servidor porque es un listado cacheable de profesionales, como el padrón, y no depende de la interacción de quien reserva; las rutas que sí dependen de ella (disponibilidad y reserva) siguen en el navegador. CORS exige que el origen del frontend esté en `CORS_ORIGINS` para las tres rutas del navegador, usa `credentials: false`, permite preflight para `Content-Type` e `Idempotency-Key` y responde `Access-Control-Max-Age: 600`. CORS no es un control de seguridad, porque un cliente fuera del navegador lo ignora; el control real de abuso es el límite por IP del throttler. Las llamadas desde el servidor de Next comparten la IP de salida del frontend, así que el throttler `publico` las ve como un solo cliente: por eso esas rutas dependen de la caché del frontend y del tope `limite` máximo de 100 (riesgo en la sección 13 y PA-0.11). En las rutas públicas no se envía ni se lee `X-Tenant-Slug`: el tenant va en la ruta. Los throttlers `verificacion`, `publico` y `reserva` (RN-0.22) usan como clave la IP de cliente que resuelve Express (`req.ip`), nunca otro header.
 
 ## 6. Cambios al modelo de datos
 
@@ -465,17 +465,18 @@ Choque de hosting: el responsable indicó despliegue de la API en Vercel, sin re
 
 ## 13. Riesgos y mitigaciones
 
-| Riesgo                                                       | Mitigación                                                               |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Configuración de pooler filtra tenant entre requests         | transacción obligatoria, test de reutilización, lint                     |
-| Rol creado desde Neon salta RLS                              | rol por SQL y guardia de arranque                                        |
-| Copia de datos reales a previews                             | previews solo desde `dev` sin datos reales                               |
-| Cold start de Neon                                           | medición separada y configuración de suspensión                          |
-| Documentación pública en producción                          | deshabilitada por defecto y basic auth obligatoria                       |
-| Falta de almacén de archivos                                 | no se implementan cargas de archivos; queda como dependencia/PA          |
-| Rate limit por instancia insuficiente con varias réplicas    | PA-0.2 decide store compartido                                           |
-| Serverless choca con worker, rate limit y pool por instancia | PA-0.2 bloquea producción hasta resolver cron, store compartido y driver |
-| Dependencias nuevas vulnerables                              | reglas de cadena de suministro y CI                                      |
+| Riesgo                                                          | Mitigación                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Configuración de pooler filtra tenant entre requests            | transacción obligatoria, test de reutilización, lint                     |
+| Rol creado desde Neon salta RLS                                 | rol por SQL y guardia de arranque                                        |
+| Copia de datos reales a previews                                | previews solo desde `dev` sin datos reales                               |
+| Cold start de Neon                                              | medición separada y configuración de suspensión                          |
+| Documentación pública en producción                             | deshabilitada por defecto y basic auth obligatoria                       |
+| Falta de almacén de archivos                                    | no se implementan cargas de archivos; queda como dependencia/PA          |
+| Rate limit por instancia insuficiente con varias réplicas       | PA-0.2 decide store compartido                                           |
+| Serverless choca con worker, rate limit y pool por instancia    | PA-0.2 bloquea producción hasta resolver cron, store compartido y driver |
+| Dependencias nuevas vulnerables                                 | reglas de cadena de suministro y CI                                      |
+| Servidor de Next agota el throttler `publico` por IP compartida | caché del frontend (60 s y 300 s), `limite` máximo 100 y PA-0.11         |
 
 ## 14. Preguntas abiertas
 
@@ -488,7 +489,8 @@ Choque de hosting: el responsable indicó despliegue de la API en Vercel, sin re
 - [PA-0.7](../preguntas-abiertas.md#plataforma-e-infraestructura): adoptar `fast-check`.
 - [PA-0.8](../preguntas-abiertas.md#legal-y-datos-personales): inscripción ante AAIP y circuito de derechos.
 - [PA-0.9](../preguntas-abiertas.md#plataforma-e-infraestructura): valores definitivos de rate limit y p95.
-- [PA-0.10](../preguntas-abiertas.md#plataforma-e-infraestructura): resuelta; las rutas públicas se llaman directo desde el navegador.
+- [PA-0.10](../preguntas-abiertas.md#plataforma-e-infraestructura): resuelta; verificación, disponibilidad y reserva se llaman directo desde el navegador; padrón, contenidos y profesionales con agenda, desde el servidor de Next.
+- [PA-0.11](../preguntas-abiertas.md#plataforma-e-infraestructura): límite por IP de las rutas públicas que llama el servidor de Next (IP compartida).
 - Existente: [alojamiento, dominio y CORS](../preguntas-abiertas.md#entrega-y-proyecto).
 
 ## 15. Desglose de tareas

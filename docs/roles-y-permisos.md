@@ -42,7 +42,7 @@ Valores: **Sí** (la propuesta lo pide), **No** (no hay función asignada y el d
 | Crear y leer historia clínica                       | No          | No         | No        | No        | Propio      | No       | No        |
 | Marcar la ficha gráfica                             | No          | No         | No        | No        | Propio      | No       | No        |
 | Registrar ingresos y gastos                         | A definir   | A definir  | Sí        | A definir | No          | No       | No        |
-| Ver estado de cuotas                                | A definir   | A definir  | Sí        | A definir | A definir   | No       | No        |
+| Ver estado de cuotas (etapa 6, planificada)         | A definir   | A definir  | Sí        | A definir | A definir   | No       | No        |
 
 "Reservar con DNI" está en Sí para el paciente porque el criterio de la etapa 2 es que una persona pide el turno con el DNI. Si esa persona no tiene cuenta, el rol `paciente` no hace falta para reservar: la ruta es pública y acotada. Qué ve después un paciente con cuenta, y si secretaría carga turnos en nombre de otro, está abierto. La celda Público en esa fila queda abierta por eso: la reserva no pide sesión, pero tampoco está dicho que cualquier visita anónima sea el modelo final.
 

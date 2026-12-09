@@ -8,8 +8,8 @@ Fecha: 2026-12-08.
 ```mermaid
 flowchart LR
   NAV["Navegador"] --> FE["Frontend Next.js en Vercel"]
-  NAV -->|"rutas públicas directas"| VP["Proxy de Vercel"]
-  FE -->|"API autenticada"| VP
+  NAV -->|"directo: verificación, disponibilidad y reserva"| VP["Proxy de Vercel"]
+  FE -->|"API autenticada y rutas públicas cacheadas: padrón, contenidos, profesionales"| VP
   FE --> SSEH["Route handler SSE del frontend"]
   NAV -->|"EventSource con cookie"| SSEH
   SSEH -->|"Authorization agregado en servidor"| VP
@@ -36,7 +36,7 @@ flowchart LR
   API -. "PA-0.2" .-> NOTAS
 ```
 
-Vercel sobrescribe `X-Forwarded-For` con la IP pública del cliente y no reenvía IPs externas, para prevenir spoofing; la API usa `TRUST_PROXY=1` en esa topología. Los nombres son variables de entorno; ninguna cadena de conexión aparece en este documento.
+Vercel sobrescribe `X-Forwarded-For` con la IP pública del cliente y no reenvía IPs externas, para prevenir spoofing; la API usa `TRUST_PROXY=1` en esa topología. Solo verificación, disponibilidad y reserva se llaman desde el navegador (RN-0.37). Padrón, contenidos públicos y `turnos/profesionales` los pide el servidor de Next, con caché de 60 s o 300 s; esas peticiones salen con la IP del servidor de Next (PA-0.11). Los nombres son variables de entorno; ninguna cadena de conexión aparece en este documento.
 
 ## Branches de Neon
 

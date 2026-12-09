@@ -26,20 +26,9 @@ stateDiagram-v2
   end note
 ```
 
-## Cuota
+## Cuota (movido a la etapa 6)
 
-```mermaid
-stateDiagram-v2
-  [*] --> pendiente : alta por tesorería
-  pendiente --> pagada : PATCH tesorería
-  pagada --> pendiente : PATCH tesorería
-  pendiente --> pendiente : cambio de monto
-  pagada --> pagada : cambio de monto
-  note right of pendiente
-    Cada cambio de estado o monto se audita
-    con anterior y nuevo solo para esos campos.
-  end note
-```
+Etapa 6 – planificada. El diagrama D27 se movió a [08](08-etapa-6-cuotas-planificada.md) y no se implementa hasta su aprobación (~1 año).
 
 ## Matrícula / estado de habilitación
 
