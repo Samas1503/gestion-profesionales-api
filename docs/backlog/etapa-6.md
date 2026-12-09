@@ -9,5 +9,6 @@ No iniciar hasta la aprobación de la etapa (~1 año después de la puesta en ma
 
 - [x] Visibilidad del administrador de la institución (2026-12-08): `administrador_institucion` también ve contratos y facturas de su institución, solo lectura y auditado.
 - [x] Solicitudes de alta de socios (2026-12-08): las pide `administrador_institucion` y las resuelve `administrador_plataforma`; activo = solicitud aprobada + validación vigente + acceso. Fecha efectiva a confirmar al aprobar la etapa.
+- [x] Personal administrativo (2026-12-08): designado directamente por `administrador_institucion`, sin solicitud ni aprobación de plataforma; no cuenta ni se factura salvo que también sea socio.
 
 Criterios: [etapa 6](../roadmap/etapa-6-comision-por-uso.md).

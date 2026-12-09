@@ -212,3 +212,20 @@ flowchart TD
   H -->|"sí"| I["Línea conteo_mensual del socio en la factura"]
   H -->|"no"| J["No cuenta ese mes; se revisa en la corrida siguiente"]
 ```
+
+## Actividad: qué usuarios cuentan como socios activos (planificada, etapa 6)
+
+> **Planificada — no implementar hasta su aprobación (~1 año).** Decidido el 2026-12-08: el personal administrativo no es necesariamente un socio activo; lo designa directamente `administrador_institucion`, sin solicitud ni aprobación de plataforma, y no se factura salvo que la persona también sea socia.
+
+```mermaid
+flowchart TD
+  A["Usuario con cuenta en la institución"] --> B{"¿Tiene acceso al sistema?"}
+  B -->|"no"| Z["No cuenta"]
+  B -->|"sí"| C{"¿Validación vigente de la institución?"}
+  C -->|"no"| Z
+  C -->|"sí"| D{"¿Solicitud de alta de socio aprobada?"}
+  D -->|"no"| E["Cuenta de personal u otro usuario sin alta: no cuenta ni se factura"]
+  D -->|"sí"| F["Socio activo: línea en la factura mensual"]
+  G["administrador_institucion designa rol de personal"] --> H["Membresía con rol de personal; auditoría del tenant"]
+  H -.-> D
+```

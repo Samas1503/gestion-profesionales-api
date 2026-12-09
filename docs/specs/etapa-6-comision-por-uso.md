@@ -25,6 +25,8 @@ Respuestas del responsable del mismo día:
 - **Solicitudes de alta de socios (2026-12-08).** `administrador_institucion` pide agregar nuevos socios al sistema o al contrato, y `administrador_plataforma` aprueba o rechaza, siempre respetando las fechas acordadas (sección 2.7).
 - **Altas fuera de fecha y día de corte (2026-12-08).** Una solicitud de alta se puede enviar en cualquier momento, y el socio obtiene acceso apenas el administrador de la plataforma la aprueba. Si la aprobación es hasta el día 15 del mes inclusive, se cobra un mes completo como línea extra `alta_extraordinaria` en la factura siguiente; si es después del día 15, la facturación empieza recién con el conteo mensual siguiente. Esta regla tiene que figurar en el contrato. Reemplaza la propuesta anterior de «fecha efectiva» (sección 2.7).
 
+- **Personal administrativo (2026-12-08).** El personal administrativo de una institución no es necesariamente un socio activo. `administrador_institucion` lo designa directamente: asignar un rol de personal, como `secretaria` o `tesoreria`, no requiere solicitud de alta ni aprobación del administrador de la plataforma. Las cuentas de personal no cuentan como socios activos y no se facturan. Si una persona del personal también es socia, pasa por la solicitud de alta normal y se factura como cualquier socio (sección 2.8).
+
 Este documento es solo un plan funcional. No hay código, tablas, endpoints, migraciones, seeds ni tareas de implementación. No se documentan porcentajes, importes, precios ni condiciones contractuales: los montos son campos configurables, sin valor en este repositorio.
 
 ## 2. Alcance funcional previsto
@@ -73,7 +75,12 @@ No encajan limpiamente porque no son lo mismo: un matriculado puede estar habili
 
 - **Decidido el 2026-12-08:** la institución valida la cuenta, y solo cuentan como activos los asociados que tienen una solicitud de alta aprobada (sección 2.7) y una validación vigente, además de acceso al sistema.
 - La unidad de conteo es el usuario.
-- **A confirmar al aprobar la etapa:** si los usuarios de la institución que no son socios (por ejemplo, personal administrativo) necesitan una solicitud de alta aprobada para contar, o si les alcanza con acceso y validación. Hasta entonces, la regla de arriba se aplica a los socios.
+- **Personal administrativo (resuelto el 2026-12-08):** las cuentas de personal no cuentan como socios activos y no se facturan, salvo que la persona también sea socia (sección 2.8).
+
+#### Usuario activo y socio activo
+
+- **Socio activo (definido el 2026-12-08):** socio de la institución con acceso al sistema, validación vigente de su institución y solicitud de alta aprobada. Es la unidad que se cuenta y se factura.
+- **Usuario activo** se usa con el mismo sentido cuando se habla de socios: usuario con acceso validado por su institución e incorporado como socio. Una cuenta de personal con acceso y validación, pero sin alta de socio aprobada, no es un socio activo.
 
 ### 2.2 Contrato de plataforma
 
@@ -90,7 +97,7 @@ No encajan limpiamente porque no son lo mismo: un matriculado puede estar habili
 - El total de la factura es la cantidad de líneas por el monto mensual por asociado del contrato. Es una operación aritmética; los valores viven fuera del repositorio.
 - **Momento de la foto (decidido el 2026-12-08):** los asociados activos se cuentan siempre dentro de la primera semana de cada mes.
   - **Corrida de conteo:** una vez por tenant y por mes, entre el día 1 y el día 7 inclusive, en la zona horaria del tenant. La ejecuta un proceso del sistema (el worker propio, contexto `sistema`) o, si hace falta, el administrador de la plataforma dentro de esa ventana.
-  - **Regla de la foto:** cuenta el estado en el momento exacto de la corrida. Es asociado activo del mes quien, en ese momento, tiene acceso al sistema, una validación vigente de su institución y una solicitud de alta aprobada (sección 2.7).
+  - **Regla de la foto:** cuenta el estado en el momento exacto de la corrida. Es asociado activo del mes quien, en ese momento, es socio y tiene acceso al sistema, una validación vigente de su institución y una solicitud de alta aprobada (sección 2.7). Las cuentas de personal sin alta de socio aprobada no se cuentan (sección 2.8).
   - **Líneas extra:** además de las líneas de la foto, la factura puede tener líneas `alta_extraordinaria` por altas aprobadas hasta el día de corte del contrato (sección 2.7).
   - **Altas dentro del mes:** un usuario que obtiene acceso o es validado después de la corrida no entra en la factura de ese mes. Entra en la del mes siguiente si en esa corrida sigue activo.
   - **Bajas dentro del mes:** un usuario que pierde el acceso o cuya validación se revoca después de la corrida sigue en la factura de ese mes, porque estaba activo al contar. No entra en la del mes siguiente.
@@ -161,6 +168,17 @@ Esta regla reemplaza la propuesta anterior de «fecha efectiva» por solicitud.
 - Crear o anular una solicitud (acción del tenant): en la `auditoria` del tenant.
 - Aprobar o rechazar (acción de plataforma): en `auditoria_plataforma`, con el `tenant_id` de la institución.
 
+### 2.8 Personal administrativo
+
+Decisión del responsable (2026-12-08): el personal administrativo no necesariamente es un socio activo, pero existe la posibilidad de que lo sea; el administrador de la institución lo designa directamente.
+
+- **Designación:** `administrador_institucion` asigna o quita directamente los roles de personal de su institución, por ejemplo `secretaria` o `tesoreria`, en `membresias`. No requiere solicitud de alta ni aprobación de `administrador_plataforma`.
+- **No se facturan:** las cuentas de personal no cuentan como socios activos y no aparecen en las líneas de las facturas de plataforma.
+- **Personal que también es socio:** si una persona del personal también es socia, pasa por la solicitud de alta normal (sección 2.7) y se factura como cualquier socio, una sola vez, como un usuario.
+- **Distinción en el modelo:** un rol de personal en `membresias` no convierte a nadie en socio. Lo que hace socio facturable es la solicitud de alta aprobada, junto con acceso y validación vigente.
+- **Cómo se designa hoy:** el alta de cuentas y membresías es manual con el rol dueño (PA-1.5). Que `administrador_institucion` pueda designar personal desde el sistema es planificado para la etapa 6; no cambia las etapas anteriores.
+- **Auditoría:** cada designación o retiro de un rol de personal queda en la `auditoria` del tenant, con quién, a quién (identificador, sin datos personales), qué rol y cuándo.
+
 ## 3. Acceso
 
 ### 3.1 Rol de plataforma (PA-6.6 resuelta)
@@ -184,17 +202,18 @@ Decisión del responsable (2026-12-08): para identificar al administrador de la 
 
 ### 3.2 Qué puede hacer cada uno
 
-| Acción                                                               | `administrador_plataforma` | `administrador_institucion` (planificado) | `presidencia` | `secretaria` | `tesoreria` | `comision`, `profesional`, `paciente` | Público |
-| -------------------------------------------------------------------- | -------------------------- | ----------------------------------------- | ------------- | ------------ | ----------- | ------------------------------------- | ------- |
-| Crear y editar contratos de plataforma                               | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
-| Crear y editar facturas mensuales de plataforma                      | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
-| Consultar el reporte entre instituciones                             | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
-| Ver contratos de su institución (solo lectura)                       | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                                    | No      |
-| Ver facturas mensuales de su institución y sus líneas (solo lectura) | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                                    | No      |
-| Validar o revocar el registro de un usuario de su institución        | No                         | Sí                                        | No            | Sí           | No          | No                                    | No      |
-| Crear o anular una solicitud de alta de socio de su institución      | No                         | Sí                                        | No            | No           | No          | No                                    | No      |
-| Aprobar o rechazar una solicitud de alta de socio                    | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
-| Ver las solicitudes de alta de socio de su institución               | Sí                         | Sí                                        | No            | No           | No          | No                                    | No      |
+| Acción                                                                                        | `administrador_plataforma` | `administrador_institucion` (planificado) | `presidencia` | `secretaria` | `tesoreria` | `comision`, `profesional`, `paciente` | Público |
+| --------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------- | ------------- | ------------ | ----------- | ------------------------------------- | ------- |
+| Crear y editar contratos de plataforma                                                        | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
+| Crear y editar facturas mensuales de plataforma                                               | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
+| Consultar el reporte entre instituciones                                                      | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
+| Ver contratos de su institución (solo lectura)                                                | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                                    | No      |
+| Ver facturas mensuales de su institución y sus líneas (solo lectura)                          | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                                    | No      |
+| Validar o revocar el registro de un usuario de su institución                                 | No                         | Sí                                        | No            | Sí           | No          | No                                    | No      |
+| Crear o anular una solicitud de alta de socio de su institución                               | No                         | Sí                                        | No            | No           | No          | No                                    | No      |
+| Aprobar o rechazar una solicitud de alta de socio                                             | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
+| Ver las solicitudes de alta de socio de su institución                                        | Sí                         | Sí                                        | No            | No           | No          | No                                    | No      |
+| Designar o quitar roles de personal de su institución (por ejemplo `secretaria`, `tesoreria`) | No                         | Sí                                        | No            | No           | No          | No                                    | No      |
 
 - **Visibilidad del tenant (decidido el 2026-12-08):** `presidencia`, `secretaria` y `tesoreria` ven los contratos y las facturas mensuales de su institución, en solo lectura. Antes se proponía solo `tesoreria`.
 - **Ampliado el 2026-12-08:** el responsable confirmó que `administrador_institucion` (planificado) también ve los contratos y las facturas de su institución, en solo lectura y auditado igual que los demás roles.
@@ -224,6 +243,7 @@ Decisión del responsable (2026-12-08): las acciones del administrador de la pla
 | Lecturas de contratos y facturas por `presidencia`, `secretaria`, `tesoreria` o `administrador_institucion`                                      | `auditoria` del tenant |
 | Intentos rechazados de roles del tenant                                                                                                          | `auditoria` del tenant |
 | Validación o revocación del registro de un usuario                                                                                               | `auditoria` del tenant |
+| Designación o retiro de un rol de personal (`administrador_institucion`)                                                                         | `auditoria` del tenant |
 | Alta o anulación de una solicitud de alta de socio (`administrador_institucion`)                                                                 | `auditoria` del tenant |
 | Aprobación o rechazo de una solicitud de alta de socio (`administrador_plataforma`)                                                              | `auditoria_plataforma` |
 | Eventos del webhook de Mercado Pago que cambian el estado de pago                                                                                | `auditoria_plataforma` |
@@ -374,10 +394,10 @@ erDiagram
 ## 7. Condiciones para empezar
 
 1. Aprobación explícita del responsable y del Colegio.
-2. Definir los detalles menores que quedan para la aprobación: quién asigna el rol `administrador_plataforma`, si presidencia lee los eventos de su tenant en `auditoria_plataforma`, si una aprobación entre el día 1 y el día 7, antes de la corrida, genera línea `alta_extraordinaria`, y si los usuarios que no son socios necesitan una solicitud aprobada para contar.
+2. Definir los detalles menores que quedan para la aprobación: quién asigna el rol `administrador_plataforma`, si presidencia lee los eventos de su tenant en `auditoria_plataforma`, si una aprobación entre el día 1 y el día 7, antes de la corrida, genera línea `alta_extraordinaria`.
 3. Una spec completa con historias, criterios, modelo y contrato, escrita en ese momento.
 
 ## 8. Preguntas abiertas
 
 - PA-6.1 a PA-6.8: resueltas (ver sección 1). Ver [preguntas abiertas](../preguntas-abiertas.md), sección «Comisión por uso (etapa 6, planificada)».
-- Detalles menores para la aprobación, sin número de pregunta: quién asigna `administrador_plataforma`; lectura por presidencia de `auditoria_plataforma`; qué hacer si no hubo corrida de conteo en los días 1 a 7; si una aprobación entre el día 1 y el día 7, antes de la corrida, genera línea `alta_extraordinaria`; si los usuarios que no son socios necesitan una solicitud aprobada para contar.
+- Detalles menores para la aprobación, sin número de pregunta: quién asigna `administrador_plataforma`; lectura por presidencia de `auditoria_plataforma`; qué hacer si no hubo corrida de conteo en los días 1 a 7; si una aprobación entre el día 1 y el día 7, antes de la corrida, genera línea `alta_extraordinaria`.

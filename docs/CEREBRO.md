@@ -114,5 +114,11 @@ Se creó `docs/analisis-y-diseno/` con 34 diagramas Mermaid validados con mermai
 - El responsable aclaró que `administrador_institucion` envía solicitudes para agregar nuevos socios al sistema o al contrato, y `administrador_plataforma` las aprueba o rechaza, siempre respetando las fechas acordadas.
 - Fechas acordadas interpretadas como la vigencia del contrato, la ventana de conteo de los días 1 a 7 y la regla de corte de las altas fuera de fecha.
 - Altas fuera de fecha (2026-12-08): la solicitud se puede enviar en cualquier momento y el socio obtiene acceso al aprobarse. Aprobación hasta el día 15 inclusive: mes completo como línea `alta_extraordinaria` en la factura siguiente. Después del día 15: desde el conteo mensual siguiente. La regla figura en el contrato: `dia_corte_altas`, configurable, por defecto 15. Reemplaza la propuesta de fecha efectiva. A confirmar: aprobación entre el día 1 y el 7 antes de la corrida, para no cobrar dos veces.
-- Relación con la validación (decidido): la institución valida la cuenta; cuenta como activo el socio con solicitud de alta aprobada, validación vigente y acceso. A confirmar si los usuarios que no son socios necesitan solicitud.
+- Relación con la validación (decidido): la institución valida la cuenta; cuenta como activo el socio con solicitud de alta aprobada, validación vigente y acceso. Resuelto el 2026-12-08: el personal administrativo no cuenta ni se factura salvo que también sea socio.
 - Entidad planificada `solicitudes_alta_socio`; diagramas D40 (estados) y D41 (actividad). Auditoría: alta y anulación del tenant en `auditoria`; aprobación o rechazo en `auditoria_plataforma`.
+
+### 2026-12-08 — Etapa 6: personal administrativo
+
+- El personal administrativo de una institución no es necesariamente un socio activo. `administrador_institucion` lo designa directamente (roles de personal como `secretaria` o `tesoreria`), sin solicitud de alta ni aprobación del administrador de la plataforma.
+- Las cuentas de personal no cuentan como socios activos y no se facturan. Si una persona del personal también es socia, pasa por la solicitud de alta normal y se factura como cualquier socio.
+- Designaciones y retiros de roles de personal auditados en la `auditoria` del tenant. Diagrama D42 (qué usuarios cuentan como socios activos). Etapa 5 sin cambios.

@@ -358,6 +358,7 @@ flowchart LR
     CU68([Corrida de conteo de asociados activos, días 1 a 7])
     CU69([Pedir alta de socio])
     CU70([Aprobar o rechazar alta de socio])
+    CU71([Designar o quitar roles de personal])
   end
   AP[/Administrador de plataforma/] --> CU61
   AP --> CU62
@@ -369,6 +370,7 @@ flowchart LR
   SIS[/Sistema, worker/] --> CU68
   VAL --> CU69
   AP --> CU70
+  VAL --> CU71
 ```
 
 ### CU-6.1 — Crear o editar contrato de plataforma (planificado)
@@ -420,3 +422,11 @@ flowchart LR
 - **Precondiciones:** solicitud `pendiente`; `app.es_administrador_plataforma()` verdadero.
 - **Postcondiciones:** solicitud `aprobada`, y el socio obtiene acceso, o `rechazada`, con motivo; auditoría en `auditoria_plataforma`. Si la aprobación es hasta el día de corte del contrato (`dia_corte_altas`, por defecto 15) inclusive, línea `alta_extraordinaria` de un mes completo en la factura siguiente; si es después, se factura desde el conteo mensual siguiente.
 - **Flujos alternativos:** rol de tenant, cualquiera: `403 SIN_PERMISO`.
+
+### CU-6.8 — Designar o quitar roles de personal (planificado)
+
+- **Actores:** administrador de la institución (`administrador_institucion`).
+- **Precondiciones:** usuario con cuenta en el tenant.
+- **Postcondiciones:** rol de personal (por ejemplo `secretaria` o `tesoreria`) asignado o quitado en `membresias`; auditoría en la `auditoria` del tenant. No requiere solicitud de alta ni aprobación de plataforma. La cuenta de personal no cuenta como socia activa salvo que la persona también sea socia y tenga una solicitud de alta aprobada.
+- **Flujos alternativos:** otro rol del tenant: `403 SIN_PERMISO`.
+- **Cubre:** decisión del responsable del 2026-12-08 sobre personal administrativo.
