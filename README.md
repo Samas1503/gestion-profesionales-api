@@ -15,6 +15,7 @@ El orden es el de la propuesta acordada. El detalle, con objetivo, alcance, hist
 3. **Portal público.** Cursos, eventos y padrón de habilitados, abierto a otras provincias.
 4. **Historia clínica digital.** Con ficha gráfica.
 5. **Gestión económica.** Fondos, recaudación, gastos y cuotas.
+6. **Comisión por uso del sistema (planificada).** Suscripción de plataforma por asociado activo, con contratos semestrales o anuales por institución y facturas mensuales con detalle por asociado; reporte entre instituciones solo para el administrador de la plataforma; unos 12 meses después de la puesta en marcha. Solo está planificada: no se implementa hasta su aprobación. Ver [spec](docs/specs/etapa-6-comision-por-uso.md).
 
 Ninguna etapa está implementada.
 
@@ -123,6 +124,7 @@ docs/                   Especificación en español
 - [Glosario](docs/GLOSARY.md)
 - [Visión y alcance](docs/vision-y-alcance.md)
 - [Arquitectura](docs/arquitectura.md)
+- [Análisis y diseño](docs/analisis-y-diseno/README.md) — diagramas Mermaid
 - [Modelo de datos](docs/modelo-de-datos.md)
 - [Contrato de la API](docs/contrato-api.md) y [OpenAPI /v1](docs/openapi/v1.yaml)
 - [Roles y permisos](docs/roles-y-permisos.md)
@@ -132,6 +134,7 @@ docs/                   Especificación en español
   - [Etapa 3 — Portal público](docs/roadmap/etapa-3-portal-publico.md)
   - [Etapa 4 — Historia clínica](docs/roadmap/etapa-4-historia-clinica.md)
   - [Etapa 5 — Gestión económica](docs/roadmap/etapa-5-gestion-economica.md)
+  - [Etapa 6 — Comisión por uso del sistema (planificada)](docs/roadmap/etapa-6-comision-por-uso.md)
 - [Módulo de turnos](docs/modulos/turnos.md)
 - [Migración de datos](docs/migracion-de-datos.md)
 - [Preguntas abiertas](docs/preguntas-abiertas.md)
@@ -143,7 +146,7 @@ docs/                   Especificación en español
   - [0004 API en /v1](docs/adr/0004-api-versionada-en-v1.md)
   - [0005 Proveedores de notificación](docs/adr/0005-proveedores-de-notificacion.md)
   - [0006 Turnos sin superposición](docs/adr/0006-turnos-sin-superposicion.md)
-- Backlog: [etapa 1](docs/backlog/etapa-1.md), [etapa 2](docs/backlog/etapa-2.md), [etapa 3](docs/backlog/etapa-3.md), [etapa 4](docs/backlog/etapa-4.md), [etapa 5](docs/backlog/etapa-5.md)
+- Backlog: [etapa 1](docs/backlog/etapa-1.md), [etapa 2](docs/backlog/etapa-2.md), [etapa 3](docs/backlog/etapa-3.md), [etapa 4](docs/backlog/etapa-4.md), [etapa 5](docs/backlog/etapa-5.md), [etapa 6](docs/backlog/etapa-6.md)
 
 ## Contribución
 

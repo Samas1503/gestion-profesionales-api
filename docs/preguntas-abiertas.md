@@ -7,31 +7,55 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - Alcance de la primera entrega. Quien usa el sistema pidió tener todas las funciones desde el inicio, turnos incluidos. La propuesta recomienda empezar por legajos y QR, y sumar la agenda en la segunda entrega. Hay que acordarlo.
 - Plazo. Se mencionó el 10 de enero como fecha de referencia para arrancar el año con los legajos actualizados. Hay que confirmar si es viable.
 - Titularidad del sistema y de este repositorio. La licencia quedó `UNLICENSED` hasta que eso se defina.
-- Alojamiento, dominio y CORS. El frontend Next.js es un deploy distinto.
+- Alojamiento, dominio y CORS. El frontend Next.js es un deploy distinto. Parcial: API en Vercel y CORS por lista de orígenes (PA-0.2, PA-0.10); el dominio sigue abierto.
 - Quién, del lado del Colegio, valida cada etapa.
 - Cantidad de matriculados. La propuesta habla de cerca de 30. El número final lo confirma el Colegio.
 - Quién crea tenants en la plataforma. Hoy es una operación con el rol de migración. No hay rol de administrador de plataforma.
+
+## Plataforma e infraestructura
+
+- **PA-0.1** Consolidar Auth en Neon Auth o seguir con Supabase solo para Auth. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.2** Alojamiento del proceso de la API y del worker. Define store compartido de rate limit, driver HTTP de Neon o TCP y región. Se relaciona con la pregunta existente de alojamiento. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md). El responsable indicó despliegue en Vercel; quedan abiertas las consecuencias listadas en la spec de etapa 0 (runtime Node, store compartido de rate limit, cron en vez de worker, driver).
+- **PA-0.3** Región de Neon y transferencia internacional de datos personales (Ley 25.326 art. 12): base de legitimación. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.4** Retención de la ventana de restauración de Neon y del respaldo lógico de largo plazo; quién custodia el respaldo cifrado. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.5** Quién lee el log de auditoría, por qué vía y cuánto tiempo se conserva. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.6** Automatizar branch de Neon por PR. Requiere secreto de API de Neon en GitHub. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.7** Adoptar `fast-check` para tests de propiedades. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.9** Valores definitivos de rate limit y p95. Los valores de las specs son propuestas iniciales. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-0.10** ~~Si las rutas públicas se llaman directo desde el navegador.~~ Resuelta el 2026-12-08 y ajustada por el responsable el mismo día: verificación, disponibilidad y reserva se llaman directo desde el navegador, con CORS por lista de orígenes y límite por IP con `TRUST_PROXY=1` en Vercel. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next, con caché de hasta 60 s (padrón) y 300 s (contenidos y profesionales). Equivale a P-42 del frontend. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md), RN-0.37.
+- **PA-0.11** Límite por IP de las rutas públicas que llama el servidor de Next (padrón, contenidos, profesionales con agenda): todas comparten la IP de salida del frontend y el throttler `publico` (60 req/min) las cuenta como un solo cliente. Hoy se mitiga con la caché del frontend y el `limite` máximo de 100. Si la búsqueda del padrón lo agota, hace falta otro throttler o un mecanismo de confianza entre servidores. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md), RN-0.37.
+- **PA-1.5** Alta de cuentas y membresías: hoy es operación manual con el rol dueño; si hace falta un circuito de administración de usuarios. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 
 ## Sitio y portal
 
 - Si el sitio sigue en Google Sites o si el portal público es el de este sistema.
 - Si la etapa 3 incluye inscripción a cursos o solo difusión. El criterio pide que un matriculado de otra provincia pueda conocer las capacitaciones. No hay tabla de inscripciones.
+- **PA-3.1** Orden de autoridades y campos estructurados (cargo, período). Hoy hay `titulo` y `cuerpo`. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
+- **PA-3.2** Enlace a la fuente de cada norma de legislación. El frontend lo pide y no hay columna. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
+- **PA-3.3** Campo “título” en el padrón. El frontend lo pide y no hay dato en el legajo. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
+- **PA-3.4** Imágenes/adjuntos en contenidos. Depende del almacén de archivos. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
 
 ## Roles
 
-- Qué información ve la comisión directiva.
+- ~~Qué información ve la comisión directiva.~~ **Cerrada el 2026-12-09:** se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.
 - Qué información ve el matriculado, además de presentar su documentación y de su agenda e historia.
 - Si presidencia y secretaría se tratan como un mismo permiso o se separan en la práctica.
 - Si tesorería emite credenciales, publica contenidos o configura la agenda.
 - Si una misma persona puede tener más de un rol en el tenant. La base hoy lo permite.
 - Si secretaría carga turnos en nombre de un paciente y qué ve un paciente que tenga cuenta.
 - Si alguien además del profesional tiene acceso de auditoría a la historia clínica. Hoy la RLS dice que no.
+- **PA-2.8** Quién además del profesional ve y opera la agenda. La matriz dice “A definir” para presidencia, secretaría y tesorería. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
 
 ## Legajos
 
 - Campos del legajo más allá de nombre, matrícula y habilitación. Van a salir de las planillas.
 - Lista de documentos del prontuario y cuáles son obligatorios.
 - Formato visual de la credencial. Existe un generador offline que no está en este repositorio.
+- **PA-1.1** Qué tipos de documento son anuales (periodicidad por tipo) para calcular faltantes por año. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-1.2** Qué campos del legajo ve el profesional además de los de `LegajoPropio`, qué puede editar y cómo presenta documentación (depende del almacén). La lectura propia básica ya está especificada en etapa 1. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-1.3** Campos que muestra la verificación pública: el roadmap del backend dice nombre, matrícula, habilitación y Colegio; el frontend dice solo matrícula y habilitación. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-1.6** Si un profesional `no_habilitado` conserva la credencial activa (verificación responde `habilitado=false`) o se revoca al cambiar el estado. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-1.7** Foto del profesional en la credencial impresa: si se usa y dónde se guarda (depende del almacén de archivos). Mientras tanto `fotoUrl` es null. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 
 ## Turnos
 
@@ -44,12 +68,35 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - Si Reprogramar ofrece horarios en el chat o vuelve a la pantalla de reserva.
 - Si la agenda de la etapa 2 es la del consultorio que hoy usa Geblix, la de todos los matriculados, o las dos. La propuesta deja abierto el uso en los consultorios de los matriculados y la forma de incorporación.
 - En qué momento se piden teléfono y foto del paciente.
+- **PA-2.1** Duración del turno por profesional/franja y relación con un catálogo de prestaciones. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.2** Hora de envío del recordatorio del día anterior. Es dato del tenant. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.3** Tope de turnos futuros activos por documento (valor inicial propuesto 2) y si hace falta CAPTCHA en la reserva pública. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.4** Canal de tiempo real para la disponibilidad (SSE propio) ahora que Supabase Realtime no aplica. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.5** Si el paciente puede cancelar o reprogramar desde la web y cómo se identifica sin cuenta. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.6** Plantillas de WhatsApp aprobadas por el proveedor: texto y botones. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.7** Google Calendar: cuenta por profesional o una del Colegio; qué datos lleva el evento. Propuesta: solo “Turno” y hora, sin DNI ni nombre. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.9** Antelación mínima y máxima para reservar. Hoy la propuesta es desde ahora hasta 60 días. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
 
 ## Historia clínica
 
 - Catálogo de zonas de la ficha gráfica.
 - Si la historia es de un profesional o se comparte entre profesionales del tenant. El schema y la RLS usan la primera lectura.
 - Novedad de Geblix sobre historias clínicas mencionada para enero. Hay que investigarla antes de migrar.
+- **PA-4.3** Si un profesional `no_habilitado` puede seguir leyendo y escribiendo historias. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
+- **PA-4.4** Foto del paciente: depende del almacén y del momento de carga. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
+- **PA-4.5** Unicidad de la historia (Ley 26.529 art. 17): si cada consultorio es un establecimiento distinto y sostiene la historia por profesional. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
+- **PA-4A.1** Qué codificación usa hoy la podóloga (CIE-10, nomenclador propio u otra) y si el Colegio quiere interoperar más adelante con SNOMED CT o CIE-11. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.2** Si necesita manos u otras zonas además del pie y las uñas, y con qué nivel de detalle. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.3** Validar la lista de códigos CIE-10 del catálogo inicial: cuáles sobran y cuáles faltan. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.4** Escala de severidad: propia o una escala clínica reconocida. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.5** Si una zona inusual para un código debe bloquear o solo advertir. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.6** Qué datos de las afecciones salen en un informe al paciente. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.7** Si las afecciones se registran en la consulta con tablet (tiempo real) o después. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.8** Política de auditoría de lecturas del mapa. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.9** Captura o descripción del ejemplo de referencia de la podóloga (el enlace de Pinterest no se pudo abrir). Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.10** Ilustración realista o esquemática, y si hace falta vista lateral del pie. _Parcialmente resuelta el 2026-12-08:_ el usuario aprobó el prototipo 3D. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4A.11** Validación de la anatomía del modelo 3D (pie y mano) por la podóloga.
+- **PA-4A.12** Si hace falta una zona propia para el tobillo (`PIE-TOBILLO`) o si alcanza con `PIE-RETROPIE-DORSAL` («Retropié y tobillo»).
 
 ## Economía
 
@@ -57,8 +104,30 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - Formato del período de la cuota.
 - Si un movimiento se corrige con otro asiento o se edita. `app_user` hoy no puede editar ni borrar movimientos.
 - Si el profesional ve el estado de su propia cuota.
+- **PA-5.1** Corrección de movimientos: contra-asiento con referencia o edición. La propuesta compatible con permisos actuales es contra-asiento. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
+- **PA-5.2** Catálogo de conceptos de ingreso/gasto o texto libre. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
+- **PA-5.3** Si el pago de una cuota genera automáticamente un movimiento de ingreso. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
+- **PA-5.4** Si se permiten movimientos con fecha futura. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
+
+## Comisión por uso (etapa 6, planificada)
+
+- **PA-6.1** ~~Qué se entiende por uso del sistema y con qué se mediría, sin definir importes ni porcentajes en este repositorio.~~ **Resuelta el 2026-12-08:** «uso» es el cobro de una cuota por asociado para poder usar el sistema (suscripción de plataforma por asociado activo), replicada a los asociados de otras instituciones que usen el sistema (cada tenant). Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
+- **PA-6.2** ~~Si hará falta algún cálculo o reporte del uso y quién lo consultaría.~~ **Resuelta el 2026-12-08:** el reporte lo consulta solo el responsable, como administrador de la plataforma (`administrador_plataforma`, rol propuesto fuera de la RLS por tenant). Nunca los usuarios de un tenant (presidencia, tesorería, secretaría, profesionales).
+- **PA-6.3** ~~Qué cuenta como asociado «activo» para el conteo: ¿habilitado, con cuenta, con acceso en el período u otro criterio? Se relaciona con el estado de habilitación de la etapa 1.~~ **Resuelta el 2026-12-08:** un usuario activo es cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece. **Ampliada el 2026-12-08:** la validación del registro la hace un administrador de la institución (`administrador_institucion`, rol planificado) o un secretario/encargado (`secretaria`, rol existente). Solo los usuarios validados así cuentan como activos, sean o no profesionales matriculados. El registro de validación (`validaciones_registro_usuario`: quién, con qué rol, cuándo) queda separado de la habilitación de la etapa 1.
+- **PA-6.4** ~~Período de facturación de la comisión por uso (mensual, anual u otro) y qué pasa con altas y bajas dentro de un período.~~ **Resuelta el 2026-12-08:** mediante un contrato semestral o anual entre el responsable y cada institución, que deja muy claro y de manera detallada el monto mensual por cada asociado. La facturación es mensual bajo ese contrato, con una línea por asociado activo del mes. **Ampliada el 2026-12-08:** el conteo se hace siempre dentro de la primera semana de cada mes (corrida entre el día 1 y el día 7, zona horaria del tenant), con el estado en el momento de la corrida. Las altas posteriores a la corrida entran en el mes siguiente; las bajas posteriores siguen en la factura del mes en curso.
+- **PA-6.5** ~~Medio de cobro de la comisión por uso. No se documentan importes ni condiciones en este repositorio.~~ **Resuelta el 2026-12-08:** Mercado Pago, con destino a la cuenta del responsable. La integración (abstracción de proveedor, webhook idempotente, estados de pago, credenciales solo en variables de entorno) se configura más adelante y queda solo planificada.
+- **PA-6.6** ~~Cómo se identifica al administrador de la plataforma: tabla propia, claim de servidor o lista de usuarios. Hoy no hay rol de administrador de plataforma.~~ **Resuelta el 2026-12-08:** con roles en la base de datos. Tabla de roles de plataforma `roles_plataforma` (planificada), sin `tenant_id`, fuera de `membresias`; se consulta con `app.es_administrador_plataforma()` (SECURITY DEFINER). Las tablas de plataforma usan RLS forzada con políticas para ese rol, sin `BYPASSRLS`.
+- **PA-6.7** ~~Si el tenant ve algún aviso o factura de la comisión, o si solo la ve el administrador de la plataforma. Por defecto, solo el administrador de la plataforma.~~ **Resuelta el 2026-12-08:** la institución ve los contratos y las facturas mensuales que va a pagar, con el detalle de cada asociado por el que paga. Se propone que dentro del tenant las vea `tesoreria`, en solo lectura y bajo la RLS del tenant. Solo `administrador_plataforma` crea y edita contratos y facturas y ve el reporte entre instituciones. **Ampliada el 2026-12-08:** además de `tesoreria`, `presidencia` y `secretaria` también ven los contratos y las facturas de su institución, en solo lectura. Toda consulta queda auditada. **Ampliada otra vez el 2026-12-08:** `administrador_institucion` (planificado) también los ve, en solo lectura y auditado igual que los demás roles.
+- **PA-6.8** ~~Auditoría de accesos al reporte de plataforma: si `auditoria` (exige `tenant_id NOT NULL`) admite eventos de plataforma o si hace falta un registro aparte.~~ **Resuelta el 2026-12-08:** las acciones del administrador de la plataforma se auditan igual que las de todos los roles. Tabla aparte `auditoria_plataforma` (planificada), con la misma estructura que `auditoria`, `tenant_id` opcional y `alcance` (`plataforma` o `tenant`). `auditoria` no cambia. Las lecturas de contratos y facturas por roles del tenant se registran en la `auditoria` de su tenant.
 
 ## Migración
 
 - Cómo se exporta Geblix (turnos, pacientes, historias). No hay mapeo.
 - Encabezados reales de las planillas del Colegio.
+
+## Legal y datos personales
+
+- **PA-0.8** Inscripción de la base ante la AAIP y circuito de derechos de acceso, rectificación y supresión: quién responde y en qué plazo. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
+- **PA-1.4** Texto de aviso y base de legitimación para publicar nombre y matrícula en padrón y verificación. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-4.1** Cómo se atiende el pedido de copia de la historia por el paciente (Ley 26.529 art. 14, 48 h): exportación desde la API o circuito manual. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
+- **PA-4.2** Cifrado a nivel de columna de las notas clínicas y custodia de la clave. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).

@@ -1,6 +1,6 @@
 # ADR 0002 — Schema compartido, `tenant_id` y RLS
 
-- Estado: aceptada
+- Estado: aceptada. Proveedor de base actualizado por [ADR 0008](0008-neon-como-base-postgres.md)
 - Fecha: 2026-12-08
 
 ## Contexto
