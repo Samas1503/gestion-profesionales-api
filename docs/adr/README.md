@@ -18,12 +18,13 @@ Registro de decisiones que ya están tomadas para este backend. Lo que sigue abi
 
 Formato: contexto, decisión, consecuencias. Una decisión nueva se agrega como el siguiente número. No se reescribe una ADR aceptada: si cambia, se marca como reemplazada y se escribe otra.
 
-### Seguridad de la base (2026-12-09)
+### Decisiones del 2026-12-09
 
 La 0012 (drivers de base y de auth) la agrega `feat/fase-1`.
 
-| ADR                                     | Decisión                                              |
-| --------------------------------------- | ----------------------------------------------------- |
-| [0013](0013-auditoria-global.md)        | Auditoría global de toda acción, append-only          |
-| [0014](0014-borrado-logico.md)          | Borrado lógico en todas las tablas, sin DELETE físico |
-| [0015](0015-usuarios-roles-permisos.md) | Usuarios, roles por tenant, permisos `recurso.accion` |
+| ADR                                          | Decisión                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------- |
+| [0013](0013-auditoria-global.md)             | Auditoría global de toda acción, append-only                        |
+| [0014](0014-borrado-logico.md)               | Borrado lógico en todas las tablas, sin DELETE físico               |
+| [0015](0015-usuarios-roles-permisos.md)      | Usuarios, roles por tenant, permisos `recurso.accion`               |
+| [0016](0016-codigo-interno-de-afecciones.md) | Código interno de afecciones del Colegio, complementario del CIE-10 |

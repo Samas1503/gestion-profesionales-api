@@ -107,3 +107,5 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 **Permiso.** Código `recurso.accion` que un rol tiene con alcance total o propio. Sin fila, denegado. Ver [roles y permisos](roles-y-permisos.md).
 
 **Plantilla de historia clínica.** Definición versionada de secciones y campos que cada institución adapta. Una versión publicada no cambia. Ver [anexo B de la etapa 4](specs/etapa-4-anexo-b-plantillas-configurables.md).
+
+**Código interno de afecciones.** Simbología propia del Colegio de Podólogos: 30 códigos numéricos estables con su símbolo, que el profesional marca en el mapa del pie. Complementa al CIE-10. Solo para profesionales: el paciente y el público nunca lo ven (decisión del 2026-12-09). Ver [ADR 0016](adr/0016-codigo-interno-de-afecciones.md).

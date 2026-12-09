@@ -48,6 +48,15 @@ Código `recurso.accion` con el formato `^[a-z_]+\.[a-z_]+$` (igual que `auditor
 | `designacion.crear`   | Designar personal administrativo                            |
 | `designacion.retirar` | Retirar la designación de personal administrativo           |
 
+### Borrado lógico (todas las etapas)
+
+| Permiso               | Acción                                   |
+| --------------------- | ---------------------------------------- |
+| `eliminados.ver`      | Listar con `incluirEliminados=true`      |
+| `<recurso>.restaurar` | Restaurar una fila eliminada lógicamente |
+
+Alcance por recurso en el [anexo de borrado lógico](specs/etapa-0-anexo-borrado-logico.md); sin fila, denegado.
+
 ### Etapa 1 — legajos y credencial
 
 | Permiso                | Acción                                      |
@@ -103,6 +112,8 @@ Código `recurso.accion` con el formato `^[a-z_]+\.[a-z_]+$` (igual que `auditor
 | `plantilla_hc.publicar`    | Publicar una versión (inmutable)                                     |
 | `catalogo_hc.ajustar`      | Ocultar, renombrar, reordenar o agregar ítems de catálogo del tenant |
 | `plantilla_hc.base`        | Mantener plantillas y catálogos base de plataforma                   |
+| `afeccion_interna.leer`    | Leer el código interno de afecciones del Colegio (catálogo y marcas) |
+| `afeccion_interna.marcar`  | Marcar o anular una afección interna en la historia                  |
 
 ### Etapa 5 — gestión económica
 
@@ -202,21 +213,25 @@ La spec de etapa 1 da a tesorería la documentación (registrar y editar) y los 
 
 ### Etapa 4 — historia clínica
 
-| Acción                                                      | P   | S   | T   | AI  | Prof   | Pac       | AP  | Púb |
-| ----------------------------------------------------------- | --- | --- | --- | --- | ------ | --------- | --- | --- |
-| Buscar y ver pacientes (paciente.leer)                      | No  | No  | No  | No  | Propio | No        | No  | No  |
-| Crear paciente (paciente.crear)                             | No  | No  | No  | No  | Sí     | No        | No  | No  |
-| Leer historia clínica (historia.leer)                       | No  | No  | No  | No  | Propio | A definir | No  | No  |
-| Escribir historia (historia.escribir)                       | No  | No  | No  | No  | Propio | No        | No  | No  |
-| Marcar ficha gráfica (ficha.escribir)                       | No  | No  | No  | No  | Propio | No        | No  | No  |
-| Registrar consentimiento (consentimiento.registrar)         | No  | No  | No  | No  | Propio | No        | No  | No  |
-| Revocar consentimiento (consentimiento.revocar)             | No  | No  | No  | No  | Propio | A definir | No  | No  |
-| Exportar o imprimir la historia (historia.exportar)         | No  | No  | No  | No  | Propio | A definir | No  | No  |
-| Leer definiciones de plantilla (plantilla_hc.leer)          | No  | No  | No  | Sí  | Sí     | No        | Sí  | No  |
-| Editar plantillas en borrador (plantilla_hc.administrar)    | No  | No  | No  | Sí  | No     | No        | No  | No  |
-| Publicar una versión de plantilla (plantilla_hc.publicar)   | No  | No  | No  | Sí  | No     | No        | No  | No  |
-| Ajustar catálogos clínicos del tenant (catalogo_hc.ajustar) | No  | No  | No  | Sí  | No     | No        | No  | No  |
-| Mantener plantillas y catálogos base (plantilla_hc.base)    | No  | No  | No  | No  | No     | No        | Sí  | No  |
+| Acción                                                      | P   | S   | T   | AI            | Prof    | Pac       | AP  | Púb |
+| ----------------------------------------------------------- | --- | --- | --- | ------------- | ------- | --------- | --- | --- |
+| Buscar y ver pacientes (paciente.leer)                      | No  | No  | No  | No            | Propio  | No        | No  | No  |
+| Crear paciente (paciente.crear)                             | No  | No  | No  | No            | Sí      | No        | No  | No  |
+| Leer historia clínica (historia.leer)                       | No  | No  | No  | No            | Propio  | A definir | No  | No  |
+| Escribir historia (historia.escribir)                       | No  | No  | No  | No            | Propio  | No        | No  | No  |
+| Marcar ficha gráfica (ficha.escribir)                       | No  | No  | No  | No            | Propio  | No        | No  | No  |
+| Registrar consentimiento (consentimiento.registrar)         | No  | No  | No  | No            | Propio  | No        | No  | No  |
+| Revocar consentimiento (consentimiento.revocar)             | No  | No  | No  | No            | Propio  | A definir | No  | No  |
+| Exportar o imprimir la historia (historia.exportar)         | No  | No  | No  | No            | Propio  | A definir | No  | No  |
+| Leer definiciones de plantilla (plantilla_hc.leer)          | No  | No  | No  | Sí            | Sí      | No        | Sí  | No  |
+| Editar plantillas en borrador (plantilla_hc.administrar)    | No  | No  | No  | Sí            | No      | No        | No  | No  |
+| Publicar una versión de plantilla (plantilla_hc.publicar)   | No  | No  | No  | Sí            | No      | No        | No  | No  |
+| Ajustar catálogos clínicos del tenant (catalogo_hc.ajustar) | No  | No  | No  | Sí            | No      | No        | No  | No  |
+| Mantener plantillas y catálogos base (plantilla_hc.base)    | No  | No  | No  | No            | No      | No        | Sí  | No  |
+| Leer código interno de afecciones (afeccion_interna.leer)   | No  | No  | No  | Solo catálogo | Propio* | No        | No  | No  |
+| Marcar o anular afección interna (afeccion_interna.marcar)  | No  | No  | No  | No            | Propio  | No        | No  | No  |
+
+\* Profesional miembro activo del Colegio: membresía validada y legajo propio vinculado. **Paciente = No y público = No, decidido por Samuel el 2026-12-09** («los códigos son solo para los profesionales»). Ver [anexo C](specs/etapa-4-anexo-c-codigo-interno-afecciones.md).
 
 `administrador_institucion` configura plantillas y catálogos **sin acceso a datos clínicos**: esos permisos no devuelven respuestas de pacientes. El acceso del `paciente` a su propia historia (titularidad, Ley 26.529) queda **A definir** = denegado. Ver [anexo B](specs/etapa-4-anexo-b-plantillas-configurables.md).
 
