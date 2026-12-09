@@ -14,6 +14,8 @@ export const TABLAS_CON_BORRADO_LOGICO = [
   'credenciales',
   'contenidos',
   'pacientes',
+  'formaciones',
+  'profesionales_datos_personales',
   'historias_clinicas',
   'entradas_historia',
   'fichas_graficas',
