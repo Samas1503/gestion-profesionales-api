@@ -9,3 +9,10 @@ coverage
 supabase/.temp
 .idea
 .vscode
+
+.data/
+data-local/
+importaciones/
+*.csv
+*.xlsx
+*.xls
