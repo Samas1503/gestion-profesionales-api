@@ -5,6 +5,8 @@ export const CATALOGO_ERRORES = {
   SIN_PERMISO: { status: 403, titulo: 'Sin permiso' },
   NO_ENCONTRADO: { status: 404, titulo: 'No encontrado' },
   CONFLICTO: { status: 409, titulo: 'Conflicto' },
+  TIENE_DEPENDENCIAS: { status: 409, titulo: 'Tiene dependencias vigentes' },
+  NO_ESTA_ELIMINADO: { status: 409, titulo: 'No está eliminado' },
   IDEMPOTENCIA_CONFLICTO: { status: 409, titulo: 'Conflicto de idempotencia' },
   CUERPO_DEMASIADO_GRANDE: { status: 413, titulo: 'Cuerpo demasiado grande' },
   TIPO_DE_CONTENIDO_NO_SOPORTADO: { status: 415, titulo: 'Tipo de contenido no soportado' },
