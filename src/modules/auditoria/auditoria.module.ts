@@ -5,11 +5,13 @@ import { AuditoriaRepository } from './auditoria.repository';
 import { AuditoriaSolicitudMiddleware } from './auditoria-solicitud.middleware';
 import { AccionAuditoriaInterceptor } from './accion-auditoria.interceptor';
 import { AuditoriaController } from './controllers/auditoria.controller';
+import { AuditoriaConsultaService } from './services/auditoria-consulta.service';
 
 @Global()
 @Module({
   controllers: [AuditoriaController],
   providers: [
+    AuditoriaConsultaService,
     AuditoriaService,
     AuditoriaRepository,
     { provide: APP_INTERCEPTOR, useClass: AccionAuditoriaInterceptor },

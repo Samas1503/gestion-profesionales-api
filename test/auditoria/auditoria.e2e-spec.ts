@@ -170,7 +170,7 @@ describe('auditoría global e2e', () => {
 
   it('403 por deny-by-default genera fila denegado con auth.acceso_denegado', async () => {
     await request(app.getHttpServer())
-      .get('/v1/profesionales')
+      .get('/v1/turnos')
       .set('Authorization', `Bearer ${tokenDev('secretaria')}`)
       .expect(403);
     const encontradas = await esperar(
