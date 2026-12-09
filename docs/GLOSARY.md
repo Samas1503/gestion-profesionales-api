@@ -18,7 +18,7 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Credencial.** Identificación del matriculado con un QR. El QR lleva un token opaco, no la matrícula.
 
-**Cuota.** Obligación de un matriculado en un período. El valor y el formato del período no están definidos. `monto` puede ser nulo.
+**Cuota.** Obligación de un matriculado en un período (etapa 5). No confundir con la comisión por uso de la etapa 6. El valor y el formato del período no están definidos. `monto` puede ser nulo.
 
 **DNI.** Documento con el que el paciente pide el turno, según la propuesta. La columna admite otro `documento_tipo`.
 
@@ -69,6 +69,10 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 **app_user.** Rol de Postgres con el que corre la API. No saltea RLS.
 
 **Bitácora.** Sección de [CEREBRO.md](CEREBRO.md) donde cada sesión deja una entrada corta.
+
+**Administrador de plataforma.** Rol propuesto (código `administrador_plataforma`) fuera de la RLS por tenant y fuera de `membresias`. Consulta el reporte de comisión por uso de la etapa 6. Hoy no existe. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
+
+**Comisión por uso.** Etapa 6, planificada. Suscripción de plataforma por asociado activo, contada por tenant y por período. Es distinta de la cuota del Colegio (etapa 5): la paga el tenant al desarrollador de la plataforma. Sin valores en el repositorio.
 
 **Membresía.** Vínculo entre un `user_id` de Auth, un tenant y un rol.
 

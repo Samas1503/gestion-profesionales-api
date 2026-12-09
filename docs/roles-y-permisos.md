@@ -56,3 +56,7 @@ La historia clínica está en No para el resto de los roles porque el criterio d
 - `app_user` no puede insertar tenants ni membresías, ni modificar o borrar movimientos, ni borrar historias.
 
 Hasta que el guard esté puesto, ninguna de estas filas se cumple en HTTP: las rutas responden 501 y ni siquiera miran el rol.
+
+## Rol de plataforma (etapa 6, planificada)
+
+No hay un rol de administrador de plataforma hoy. Para el reporte de comisión por uso se propone `administrador_plataforma`, fuera de `membresias` y de la RLS por tenant. Solo ese rol consultaría el reporte; presidencia, tesorería, secretaría, comisión, profesional y paciente reciben `403 SIN_PERMISO`. Cómo se identifica queda en PA-6.6. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).

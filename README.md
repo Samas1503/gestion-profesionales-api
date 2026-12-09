@@ -15,7 +15,7 @@ El orden es el de la propuesta acordada. El detalle, con objetivo, alcance, hist
 3. **Portal público.** Cursos, eventos y padrón de habilitados, abierto a otras provincias.
 4. **Historia clínica digital.** Con ficha gráfica.
 5. **Gestión económica.** Fondos, recaudación, gastos y cuotas.
-6. **Comisión por uso del sistema (planificada).** Posible cálculo o reporte del uso del sistema para cobrar el servicio; unos 12 meses después de la puesta en marcha. Solo está planificada: no se implementa hasta su aprobación. Ver [spec](docs/specs/etapa-6-comision-por-uso.md).
+6. **Comisión por uso del sistema (planificada).** Suscripción de plataforma por asociado activo (por tenant), con reporte solo para el administrador de la plataforma; unos 12 meses después de la puesta en marcha. Solo está planificada: no se implementa hasta su aprobación. Ver [spec](docs/specs/etapa-6-comision-por-uso.md).
 
 Ninguna etapa está implementada.
 

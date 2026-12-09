@@ -109,8 +109,14 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 
 ## Comisión por uso (etapa 6, planificada)
 
-- **PA-6.1** Qué se entiende por uso del sistema y con qué se mediría, sin definir importes ni porcentajes en este repositorio. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
-- **PA-6.2** Si hará falta algún cálculo o reporte del uso y quién lo consultaría. La etapa 6 no crea tablas ni endpoints hasta su aprobación (~1 año).
+- **PA-6.1** ~~Qué se entiende por uso del sistema y con qué se mediría, sin definir importes ni porcentajes en este repositorio.~~ **Resuelta el 2026-12-08:** «uso» es el cobro de una cuota por asociado para poder usar el sistema (suscripción de plataforma por asociado activo), replicada a los asociados de otras instituciones que usen el sistema (cada tenant). Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
+- **PA-6.2** ~~Si hará falta algún cálculo o reporte del uso y quién lo consultaría.~~ **Resuelta el 2026-12-08:** el reporte lo consulta solo el responsable, como administrador de la plataforma (`administrador_plataforma`, rol propuesto fuera de la RLS por tenant). Nunca los usuarios de un tenant (presidencia, tesorería, secretaría, profesionales).
+- **PA-6.3** Qué cuenta como asociado «activo» para el conteo: ¿habilitado, con cuenta, con acceso en el período u otro criterio? Se relaciona con el estado de habilitación de la etapa 1.
+- **PA-6.4** Período de facturación de la comisión por uso (mensual, anual u otro) y qué pasa con altas y bajas dentro de un período.
+- **PA-6.5** Medio de cobro de la comisión por uso. No se documentan importes ni condiciones en este repositorio.
+- **PA-6.6** Cómo se identifica al administrador de la plataforma: tabla propia, claim de servidor o lista de usuarios. Hoy no hay rol de administrador de plataforma.
+- **PA-6.7** Si el tenant ve algún aviso o factura de la comisión, o si solo la ve el administrador de la plataforma. Por defecto, solo el administrador de la plataforma.
+- **PA-6.8** Auditoría de accesos al reporte de plataforma: si `auditoria` (exige `tenant_id NOT NULL`) admite eventos de plataforma o si hace falta un registro aparte.
 
 ## Migración
 

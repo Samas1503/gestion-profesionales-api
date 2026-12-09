@@ -6,7 +6,9 @@ Decisión del responsable del 2026-12-08: lo que queda para una sexta etapa es l
 
 ## Objetivo previsto
 
-Cuando se apruebe, disponer de un cálculo o reporte del uso del sistema para cobrar el servicio.
+Cuando se apruebe, contar los asociados activos facturables por tenant y por período, con un concepto de arancel configurable por tenant, para cobrar el servicio. Es una suscripción de plataforma por asociado activo y se aplica a cada institución que use el sistema. No es la cuota del Colegio (etapa 5).
+
+El reporte lo consulta solo el administrador de la plataforma. Nunca los usuarios de un tenant.
 
 ## Alcance previsto
 

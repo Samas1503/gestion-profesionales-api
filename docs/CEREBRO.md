@@ -78,4 +78,10 @@ Se creó `docs/analisis-y-diseno/` con 34 diagramas Mermaid validados con mermai
 
 - Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next (RN-0.37 acota el navegador a verificación, disponibilidad y reserva; riesgo de IP compartida en PA-0.11).
 - Corrección del responsable: las cuotas que pagan los asociados se siguen registrando en la etapa 5, con su auditoría (lista blanca de RN-0.21 para `estado` y `monto` de cuotas). Un commit anterior las había pasado por error a la etapa 6; se restauraron.
-- Lo que sí queda para unos 12 meses después es el porcentaje que cobra el desarrollador por el uso del sistema. La etapa 6 queda como [etapa 6, comisión por uso](specs/etapa-6-comision-por-uso.md), solo planificada.
+- Lo que sí queda para unos 12 meses después es la comisión que cobra el desarrollador por el uso del sistema. La etapa 6 queda como [etapa 6, comisión por uso](specs/etapa-6-comision-por-uso.md), solo planificada.
+
+### 2026-12-08 — Etapa 6: respuestas sobre la comisión por uso
+
+- PA-6.1 resuelta: «uso» es el cobro de una cuota por asociado para poder usar el sistema, una suscripción de plataforma por asociado activo, replicada a los asociados de otras instituciones (cada tenant). Se cuenta por tenant y por período, con un concepto de arancel configurable por tenant y sin valores en el repo.
+- PA-6.2 resuelta: el reporte lo consulta solo el responsable, como administrador de la plataforma. Se propone el rol `administrador_plataforma`, fuera de `membresias` y de la RLS por tenant; hoy no existe ninguno.
+- Quedan abiertas PA-6.3 a PA-6.8 (asociado activo, período, medio de cobro, identificación del administrador, avisos al tenant, auditoría de plataforma). Sigue siendo un plan: sin tablas ni endpoints.
