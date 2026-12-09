@@ -103,3 +103,16 @@ Se creó `docs/analisis-y-diseno/` con 34 diagramas Mermaid validados con mermai
 - Conteo: corrida entre el día 1 y el día 7 de cada mes, en la zona horaria del tenant, con el estado en el momento de la corrida. Altas posteriores: mes siguiente. Bajas posteriores: siguen en la factura del mes.
 - Visibilidad: `presidencia`, `secretaria` y `tesoreria` ven contratos y facturas de su institución, solo lectura; toda vista auditada.
 - Quedan detalles menores para la aprobación: quién asigna `administrador_plataforma`, si presidencia lee `auditoria_plataforma` y qué pasa si no hubo corrida en los días 1 a 7. Etapa 5 sin cambios.
+
+### 2026-12-08 — Etapa 6: el administrador de la institución también ve contratos y facturas
+
+- El responsable confirmó que `administrador_institucion` (rol de tenant planificado) también ve los contratos y las facturas de su institución, en solo lectura y auditado igual que presidencia, secretaría y tesorería.
+- Actualizados la tabla de permisos, la tabla de auditoría, el diagrama de casos de uso D35, la secuencia D36 y el ER D37, además de roles y permisos, glosario, backlog y roadmap. Etapa 5 sin cambios.
+
+### 2026-12-08 — Etapa 6: solicitudes de alta de socios
+
+- El responsable aclaró que `administrador_institucion` envía solicitudes para agregar nuevos socios al sistema o al contrato, y `administrador_plataforma` las aprueba o rechaza, siempre respetando las fechas acordadas.
+- Fechas acordadas interpretadas como la vigencia del contrato, la ventana de conteo de los días 1 a 7 y la regla de corte de las altas fuera de fecha.
+- Altas fuera de fecha (2026-12-08): la solicitud se puede enviar en cualquier momento y el socio obtiene acceso al aprobarse. Aprobación hasta el día 15 inclusive: mes completo como línea `alta_extraordinaria` en la factura siguiente. Después del día 15: desde el conteo mensual siguiente. La regla figura en el contrato: `dia_corte_altas`, configurable, por defecto 15. Reemplaza la propuesta de fecha efectiva. A confirmar: aprobación entre el día 1 y el 7 antes de la corrida, para no cobrar dos veces.
+- Relación con la validación (decidido): la institución valida la cuenta; cuenta como activo el socio con solicitud de alta aprobada, validación vigente y acceso. A confirmar si los usuarios que no son socios necesitan solicitud.
+- Entidad planificada `solicitudes_alta_socio`; diagramas D40 (estados) y D41 (actividad). Auditoría: alta y anulación del tenant en `auditoria`; aprobación o rechazo en `auditoria_plataforma`.

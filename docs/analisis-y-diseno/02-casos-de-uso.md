@@ -356,15 +356,19 @@ flowchart LR
     CU66([Registrar pago informado por Mercado Pago])
     CU67([Validar o revocar el registro de un usuario])
     CU68([Corrida de conteo de asociados activos, días 1 a 7])
+    CU69([Pedir alta de socio])
+    CU70([Aprobar o rechazar alta de socio])
   end
   AP[/Administrador de plataforma/] --> CU61
   AP --> CU62
   AP --> CU63
-  INS[/Presidencia, secretaría o tesorería/] --> CU64
+  INS[/Presidencia, secretaría, tesorería o administrador de la institución/] --> CU64
   INS --> CU65
   MP[/Mercado Pago/] --> CU66
   VAL[/Administrador de la institución o secretaría/] --> CU67
   SIS[/Sistema, worker/] --> CU68
+  VAL --> CU69
+  AP --> CU70
 ```
 
 ### CU-6.1 — Crear o editar contrato de plataforma (planificado)
@@ -384,8 +388,8 @@ flowchart LR
 
 ### CU-6.3 — Ver contratos y facturas propios (planificado)
 
-- **Actores:** presidencia, secretaría y tesorería del tenant.
-- **Precondiciones:** sesión con rol `presidencia`, `secretaria` o `tesoreria` y contexto de tenant.
+- **Actores:** presidencia, secretaría, tesorería y administrador de la institución del tenant.
+- **Precondiciones:** sesión con rol `presidencia`, `secretaria`, `tesoreria` o `administrador_institucion` y contexto de tenant.
 - **Postcondiciones:** lista y detalle de los contratos y de las facturas mensuales del propio tenant, con las líneas por asociado; sin escritura. Cada consulta queda en la `auditoria` del tenant.
 - **Flujos alternativos:** `comision`, `profesional`, `paciente` o público: `403 SIN_PERMISO`, también auditado. Otro tenant: sin filas, por RLS.
 - **Cubre:** PA-6.7 (resuelta el 2026-12-08).
@@ -402,3 +406,17 @@ flowchart LR
 - **Actores:** sistema (worker); el administrador de la plataforma puede dispararla dentro de la ventana.
 - **Precondiciones:** día 1 a 7 del mes, zona horaria del tenant; factura del mes no emitida.
 - **Postcondiciones:** foto de los usuarios con acceso y validación vigente en el momento de la corrida; `contado_en` guardado; corrida auditada. Altas posteriores: mes siguiente. Bajas posteriores: siguen en la factura del mes.
+
+### CU-6.6 — Pedir alta de socio (planificado)
+
+- **Actores:** administrador de la institución (`administrador_institucion`).
+- **Precondiciones:** contrato de plataforma vigente con la institución; socio con cuenta en el tenant.
+- **Postcondiciones:** solicitud en `solicitudes_alta_socio` en estado `pendiente`; auditoría en la `auditoria` del tenant. Se puede enviar en cualquier momento. Puede anularla mientras siga pendiente.
+- **Cubre:** decisión del responsable del 2026-12-08 sobre solicitudes de alta de socios.
+
+### CU-6.7 — Aprobar o rechazar alta de socio (planificado)
+
+- **Actores:** administrador de plataforma.
+- **Precondiciones:** solicitud `pendiente`; `app.es_administrador_plataforma()` verdadero.
+- **Postcondiciones:** solicitud `aprobada`, y el socio obtiene acceso, o `rechazada`, con motivo; auditoría en `auditoria_plataforma`. Si la aprobación es hasta el día de corte del contrato (`dia_corte_altas`, por defecto 15) inclusive, línea `alta_extraordinaria` de un mes completo en la factura siguiente; si es después, se factura desde el conteo mensual siguiente.
+- **Flujos alternativos:** rol de tenant, cualquiera: `403 SIN_PERMISO`.

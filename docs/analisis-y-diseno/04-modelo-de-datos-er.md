@@ -880,6 +880,8 @@ erDiagram
   PROFESIONALES |o--o{ FACTURA_PLATAFORMA_LINEAS : "asociado activo (planificado etapa 6)"
   TENANTS ||--o{ VALIDACIONES_REGISTRO_USUARIO : "valida usuarios (planificado etapa 6)"
   TENANTS |o--o{ AUDITORIA_PLATAFORMA : "eventos sobre un tenant (planificado etapa 6)"
+  TENANTS ||--o{ SOLICITUDES_ALTA_SOCIO : "pide altas (planificado etapa 6)"
+  CONTRATO_PLATAFORMA ||--o{ SOLICITUDES_ALTA_SOCIO : "incorpora socios (planificado etapa 6)"
   TENANTS {
     uuid id PK
   }
@@ -896,6 +898,7 @@ erDiagram
     date fecha_fin
     numeric arancel_mensual_por_asociado "configurable, sin valor en el repo"
     text estado "borrador, vigente, finalizado (propuesto)"
+    smallint dia_corte_altas "configurable, por defecto 15"
     timestamptz created_at
     timestamptz updated_at
   }
@@ -917,6 +920,8 @@ erDiagram
     uuid user_id "cuenta del asociado activo"
     text nombre_visible "foto del mes, sin datos reales en el repo"
     text matricula "foto del mes, si corresponde"
+    text tipo_linea "conteo_mensual o alta_extraordinaria"
+    uuid solicitud_alta_socio_id FK "si es alta_extraordinaria"
   }
   PAGO_PLATAFORMA_EVENTOS {
     uuid id PK
@@ -926,6 +931,21 @@ erDiagram
     text id_evento_proveedor "idempotencia"
     text estado_informado
     timestamptz recibido_en
+  }
+  SOLICITUDES_ALTA_SOCIO |o--o{ FACTURA_PLATAFORMA_LINEAS : "alta extraordinaria (planificado etapa 6)"
+  SOLICITUDES_ALTA_SOCIO {
+    uuid id PK
+    uuid tenant_id FK
+    uuid contrato_plataforma_id FK
+    uuid user_id "socio pedido"
+    uuid profesional_id FK "opcional"
+    uuid solicitada_por_user_id "administrador_institucion"
+    timestamptz solicitada_en
+    text estado "pendiente, aprobada, rechazada, anulada"
+    uuid resuelta_por_user_id "administrador_plataforma"
+    timestamptz resuelta_en
+    text motivo "motivo del rechazo o la anulación, sin datos personales"
+    text tipo_alta_calculado "alta_extraordinaria o desde_proximo_conteo"
   }
   VALIDACIONES_REGISTRO_USUARIO {
     uuid id PK
@@ -960,9 +980,10 @@ erDiagram
   }
 ```
 
+- `solicitudes_alta_socio`: solicitudes de alta de socios creadas por `administrador_institucion` y resueltas por `administrador_plataforma`, con estado, motivo y `tipo_alta_calculado` según el día de corte del contrato (`dia_corte_altas`, por defecto 15).
 - `validaciones_registro_usuario`: historial de validaciones y revocaciones del registro de usuarios por `administrador_institucion` (planificado) o `secretaria`, con quién, con qué rol y cuándo. Separada de la habilitación de la etapa 1.
 - `roles_plataforma`: asignaciones de `administrador_plataforma` a nivel plataforma, sin `tenant_id` (PA-6.6).
 - `auditoria_plataforma`: misma estructura que `auditoria`, con `tenant_id` opcional y `alcance` (PA-6.8). `auditoria` no cambia.
 - `factura_plataforma.contado_en`: momento de la corrida de conteo de los días 1 a 7 del mes.
-- Acceso previsto: `administrador_plataforma` lee y escribe las tablas de plataforma y lee `auditoria_plataforma`; `presidencia`, `secretaria` y `tesoreria` del tenant solo leen contratos, facturas y líneas de su propio tenant, por RLS, y cada lectura se audita en `auditoria`.
+- Acceso previsto: `administrador_plataforma` lee y escribe las tablas de plataforma y lee `auditoria_plataforma`; `presidencia`, `secretaria`, `tesoreria` y `administrador_institucion` del tenant solo leen contratos, facturas y líneas de su propio tenant, por RLS, y cada lectura se audita en `auditoria`.
 - `cuotas` y `movimientos` de la etapa 5 no se relacionan con estas tablas.

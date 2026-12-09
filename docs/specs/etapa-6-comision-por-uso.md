@@ -21,6 +21,9 @@ Respuestas del responsable del mismo día:
 - **Validación del registro (2026-12-08).** La validación del registro de un usuario la hace un administrador o un secretario/encargado de la institución. Solo los usuarios validados así cuentan como activos (sección 2.1).
 - **Momento del conteo (2026-12-08).** Los asociados activos se cuentan siempre dentro de la primera semana de cada mes, con el estado en el momento del conteo (sección 2.3).
 - **Visibilidad (2026-12-08).** Presidencia y secretaría también ven los contratos y las facturas de su institución, en solo lectura, además de tesorería. Toda consulta queda auditada (sección 3.2).
+- **Visibilidad del administrador de la institución (2026-12-08).** El responsable confirmó que `administrador_institucion` (planificado) también ve los contratos y las facturas de su institución, en solo lectura y auditado igual que los demás roles (sección 3.2).
+- **Solicitudes de alta de socios (2026-12-08).** `administrador_institucion` pide agregar nuevos socios al sistema o al contrato, y `administrador_plataforma` aprueba o rechaza, siempre respetando las fechas acordadas (sección 2.7).
+- **Altas fuera de fecha y día de corte (2026-12-08).** Una solicitud de alta se puede enviar en cualquier momento, y el socio obtiene acceso apenas el administrador de la plataforma la aprueba. Si la aprobación es hasta el día 15 del mes inclusive, se cobra un mes completo como línea extra `alta_extraordinaria` en la factura siguiente; si es después del día 15, la facturación empieza recién con el conteo mensual siguiente. Esta regla tiene que figurar en el contrato. Reemplaza la propuesta anterior de «fecha efectiva» (sección 2.7).
 
 Este documento es solo un plan funcional. No hay código, tablas, endpoints, migraciones, seeds ni tareas de implementación. No se documentan porcentajes, importes, precios ni condiciones contractuales: los montos son campos configurables, sin valor en este repositorio.
 
@@ -68,13 +71,16 @@ No encajan limpiamente porque no son lo mismo: un matriculado puede estar habili
 
 #### Quién cuenta
 
-- Cuenta cada usuario con acceso y con validación vigente, sea o no profesional matriculado. Los usuarios de la institución que no son asociados (por ejemplo, personal administrativo) cuentan si tienen acceso y fueron validados. La unidad de conteo es el usuario.
+- **Decidido el 2026-12-08:** la institución valida la cuenta, y solo cuentan como activos los asociados que tienen una solicitud de alta aprobada (sección 2.7) y una validación vigente, además de acceso al sistema.
+- La unidad de conteo es el usuario.
+- **A confirmar al aprobar la etapa:** si los usuarios de la institución que no son socios (por ejemplo, personal administrativo) necesitan una solicitud de alta aprobada para contar, o si les alcanza con acceso y validación. Hasta entonces, la regla de arriba se aplica a los socios.
 
 ### 2.2 Contrato de plataforma
 
 - El responsable firma con cada institución un contrato semestral o anual.
 - El contrato deja muy claro y de manera detallada el monto mensual por cada asociado de la institución. En el sistema, ese monto es un campo configurable del contrato, con un valor que se carga fuera de este repositorio. El detalle contractual (texto, cláusulas) no se versiona acá.
 - Vigencia: fecha de inicio y fecha de fin, coherentes con el tipo (semestral o anual).
+- **Cláusula de altas fuera de fecha (2026-12-08):** el contrato tiene que dejar escrita la regla de corte de las altas. En el sistema es un campo configurable, `dia_corte_altas`, con valor por defecto 15 (sección 2.7).
 - Solo `administrador_plataforma` crea y edita contratos.
 
 ### 2.3 Facturación mensual
@@ -84,7 +90,8 @@ No encajan limpiamente porque no son lo mismo: un matriculado puede estar habili
 - El total de la factura es la cantidad de líneas por el monto mensual por asociado del contrato. Es una operación aritmética; los valores viven fuera del repositorio.
 - **Momento de la foto (decidido el 2026-12-08):** los asociados activos se cuentan siempre dentro de la primera semana de cada mes.
   - **Corrida de conteo:** una vez por tenant y por mes, entre el día 1 y el día 7 inclusive, en la zona horaria del tenant. La ejecuta un proceso del sistema (el worker propio, contexto `sistema`) o, si hace falta, el administrador de la plataforma dentro de esa ventana.
-  - **Regla de la foto:** cuenta el estado en el momento exacto de la corrida. Es asociado activo del mes quien, en ese momento, tiene acceso al sistema y una validación vigente de su institución.
+  - **Regla de la foto:** cuenta el estado en el momento exacto de la corrida. Es asociado activo del mes quien, en ese momento, tiene acceso al sistema, una validación vigente de su institución y una solicitud de alta aprobada (sección 2.7).
+  - **Líneas extra:** además de las líneas de la foto, la factura puede tener líneas `alta_extraordinaria` por altas aprobadas hasta el día de corte del contrato (sección 2.7).
   - **Altas dentro del mes:** un usuario que obtiene acceso o es validado después de la corrida no entra en la factura de ese mes. Entra en la del mes siguiente si en esa corrida sigue activo.
   - **Bajas dentro del mes:** un usuario que pierde el acceso o cuya validación se revoca después de la corrida sigue en la factura de ese mes, porque estaba activo al contar. No entra en la del mes siguiente.
   - **Repetición:** la corrida se puede repetir dentro de los días 1 a 7 mientras la factura de ese mes no esté emitida; la última corrida reemplaza a la anterior. Emitida la factura, la foto no cambia.
@@ -99,14 +106,14 @@ No encajan limpiamente porque no son lo mismo: un matriculado puede estar habili
 
 ### 2.5 Diferencia con las cuotas del Colegio (etapa 5)
 
-| Tema             | Cuotas del Colegio (etapa 5)                               | Comisión por uso (etapa 6, planificada)                                                                        |
-| ---------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Quién paga       | El asociado, al Colegio                                    | El tenant (por ejemplo, el Colegio), al desarrollador de la plataforma                                         |
-| Por qué concepto | La cuota social o profesional del Colegio                  | El derecho a usar el sistema, por asociado activo                                                              |
-| Instrumento      | Registro de cuota por matriculado y período                | Contrato semestral o anual y facturas mensuales de plataforma                                                  |
-| Quién registra   | Tesorería del tenant                                       | Solo el administrador de la plataforma                                                                         |
-| Quién ve         | Tesorería del tenant                                       | El administrador de la plataforma; presidencia, secretaría y tesorería del tenant, solo lo suyo (solo lectura) |
-| Dónde vive       | Tabla `cuotas` y pantallas de tesorería, dentro del tenant | Tablas de plataforma planificadas, fuera de la etapa 5                                                         |
+| Tema             | Cuotas del Colegio (etapa 5)                               | Comisión por uso (etapa 6, planificada)                                                                                                         |
+| ---------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quién paga       | El asociado, al Colegio                                    | El tenant (por ejemplo, el Colegio), al desarrollador de la plataforma                                                                          |
+| Por qué concepto | La cuota social o profesional del Colegio                  | El derecho a usar el sistema, por asociado activo                                                                                               |
+| Instrumento      | Registro de cuota por matriculado y período                | Contrato semestral o anual y facturas mensuales de plataforma                                                                                   |
+| Quién registra   | Tesorería del tenant                                       | Solo el administrador de la plataforma                                                                                                          |
+| Quién ve         | Tesorería del tenant                                       | El administrador de la plataforma; presidencia, secretaría, tesorería y administrador de la institución del tenant, solo lo suyo (solo lectura) |
+| Dónde vive       | Tabla `cuotas` y pantallas de tesorería, dentro del tenant | Tablas de plataforma planificadas, fuera de la etapa 5                                                                                          |
 
 Las dos cosas usan la palabra «cuota» en el lenguaje cotidiano. Para evitar confusión, en esta spec la etapa 6 se llama «comisión por uso» y la cuota del Colegio sigue siendo la de la etapa 5. Ninguna de las dos depende de la otra, y registrar una no crea ni modifica la otra. La etapa 5 no cambia por esta etapa.
 
@@ -116,6 +123,43 @@ Las dos cosas usan la palabra «cuota» en el lenguaje cotidiano. Para evitar co
 - El aislamiento por RLS de los tenants no cambia. Cada tenant solo puede leer sus propios contratos y facturas.
 - El reporte entre instituciones (todos los tenants) es solo del administrador de la plataforma.
 - El Colegio de Podólogos es el primer tenant, no un caso especial: la regla es la misma para todos.
+
+### 2.7 Solicitudes de alta de socios
+
+Decisión del responsable (2026-12-08): `administrador_institucion` envía solicitudes para agregar nuevos socios al sistema o al contrato, y `administrador_plataforma` las aprueba o rechaza, siempre respetando las fechas acordadas.
+
+- **Fechas acordadas:** las condiciones del contrato vigente con la institución (tipo semestral o anual, inicio y fin), la ventana de conteo mensual de los días 1 a 7 (sección 2.3) y la regla de corte de las altas fuera de fecha (más abajo).
+- **Quién pide:** solo `administrador_institucion`, para un socio de su institución. La solicitud se puede enviar en cualquier momento.
+- **Acceso:** el socio obtiene acceso al sistema apenas `administrador_plataforma` aprueba la solicitud.
+- **Quién resuelve:** solo `administrador_plataforma`, que aprueba o rechaza. Al rechazar, registra un motivo.
+- **Anulación:** `administrador_institucion` puede anular una solicitud propia mientras esté `pendiente`.
+- **Estados:** `pendiente` → `aprobada`, `rechazada` o `anulada`. Una solicitud resuelta no vuelve a `pendiente`.
+
+**Altas fuera de fecha: regla de corte (decidido el 2026-12-08):**
+
+Esta regla reemplaza la propuesta anterior de «fecha efectiva» por solicitud.
+
+- **Día de corte:** campo configurable del contrato, `dia_corte_altas`, con valor por defecto 15. Es un día del mes, no un importe. La regla tiene que estar escrita en el contrato con la institución.
+- **Aprobación hasta el día de corte inclusive:** se cobra un mes completo por ese socio como línea extra de tipo `alta_extraordinaria` en la factura siguiente.
+- **Aprobación después del día de corte:** no hay línea extra; el socio se factura recién desde el conteo mensual siguiente (días 1 a 7 del mes siguiente).
+- El socio entra además en las corridas de conteo siguientes como cualquier otro asociado activo, si sigue con acceso y validación vigente.
+- **Caso particular, a confirmar al aprobar la etapa:** si la aprobación ocurre entre el día 1 y el día 7, antes de la corrida de conteo de ese mes, la corrida ya incluye al socio en la factura de ese mes. En ese caso no se agrega `alta_extraordinaria`, para no cobrar dos veces el mismo mes. Si la corrida de ese mes ya pasó, la línea extra va en la factura del mes siguiente.
+- Día del mes según la zona horaria del tenant.
+
+**Relación con la validación del registro (decidido el 2026-12-08):**
+
+| Paso                       | Quién                                                                 | Qué significa                                                          |
+| -------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Solicitud de alta de socio | Pide `administrador_institucion`; resuelve `administrador_plataforma` | La plataforma acepta al socio en el sistema o el contrato              |
+| Validación del registro    | `administrador_institucion` o `secretaria`                            | La institución confirma que esa cuenta de usuario es de quien dice ser |
+
+- Son dos controles distintos: la solicitud decide si el socio se incorpora a la plataforma; la validación decide si su cuenta está habilitada para usarla.
+- Un socio cuenta como activo solo si tiene las dos cosas vigentes, además de acceso. Aprobar una solicitud no valida la cuenta, y validar la cuenta no reemplaza la solicitud aprobada.
+
+**Auditoría:**
+
+- Crear o anular una solicitud (acción del tenant): en la `auditoria` del tenant.
+- Aprobar o rechazar (acción de plataforma): en `auditoria_plataforma`, con el `tenant_id` de la institución.
 
 ## 3. Acceso
 
@@ -145,12 +189,15 @@ Decisión del responsable (2026-12-08): para identificar al administrador de la 
 | Crear y editar contratos de plataforma                               | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
 | Crear y editar facturas mensuales de plataforma                      | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
 | Consultar el reporte entre instituciones                             | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
-| Ver contratos de su institución (solo lectura)                       | Sí                         | No                                        | Sí            | Sí           | Sí          | No                                    | No      |
-| Ver facturas mensuales de su institución y sus líneas (solo lectura) | Sí                         | No                                        | Sí            | Sí           | Sí          | No                                    | No      |
+| Ver contratos de su institución (solo lectura)                       | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                                    | No      |
+| Ver facturas mensuales de su institución y sus líneas (solo lectura) | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                                    | No      |
 | Validar o revocar el registro de un usuario de su institución        | No                         | Sí                                        | No            | Sí           | No          | No                                    | No      |
+| Crear o anular una solicitud de alta de socio de su institución      | No                         | Sí                                        | No            | No           | No          | No                                    | No      |
+| Aprobar o rechazar una solicitud de alta de socio                    | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
+| Ver las solicitudes de alta de socio de su institución               | Sí                         | Sí                                        | No            | No           | No          | No                                    | No      |
 
 - **Visibilidad del tenant (decidido el 2026-12-08):** `presidencia`, `secretaria` y `tesoreria` ven los contratos y las facturas mensuales de su institución, en solo lectura. Antes se proponía solo `tesoreria`.
-- `administrador_institucion` es un rol planificado para validar registros (sección 2.1). No se le da acceso a contratos ni facturas porque el responsable nombró a presidencia, secretaría y tesorería.
+- **Ampliado el 2026-12-08:** el responsable confirmó que `administrador_institucion` (planificado) también ve los contratos y las facturas de su institución, en solo lectura y auditado igual que los demás roles.
 - Lectura del tenant siempre con la RLS por tenant: nadie de una institución ve contratos ni facturas de otra.
 - Los roles del tenant no pueden crear, editar, anular ni marcar como pagadas las facturas de plataforma.
 - `comision`, `profesional`, `paciente` y el público reciben `403 SIN_PERMISO`. La respuesta no revela si el recurso existe.
@@ -174,9 +221,11 @@ Decisión del responsable (2026-12-08): las acciones del administrador de la pla
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
 | Acciones del administrador de plataforma (contratos, facturas, conteo, roles de plataforma, reporte entre instituciones), permitidas o denegadas | `auditoria_plataforma` |
 | Asignación o revocación de `administrador_plataforma`                                                                                            | `auditoria_plataforma` |
-| Lecturas de contratos y facturas por `presidencia`, `secretaria` o `tesoreria`                                                                   | `auditoria` del tenant |
+| Lecturas de contratos y facturas por `presidencia`, `secretaria`, `tesoreria` o `administrador_institucion`                                      | `auditoria` del tenant |
 | Intentos rechazados de roles del tenant                                                                                                          | `auditoria` del tenant |
 | Validación o revocación del registro de un usuario                                                                                               | `auditoria` del tenant |
+| Alta o anulación de una solicitud de alta de socio (`administrador_institucion`)                                                                 | `auditoria` del tenant |
+| Aprobación o rechazo de una solicitud de alta de socio (`administrador_plataforma`)                                                              | `auditoria_plataforma` |
 | Eventos del webhook de Mercado Pago que cambian el estado de pago                                                                                | `auditoria_plataforma` |
 
 - Las lecturas se auditan aunque sean de solo lectura: cada vista de la lista o del detalle de contratos y facturas deja un registro con quién, cuándo, qué recurso y el resultado.
@@ -205,6 +254,8 @@ erDiagram
   PROFESIONALES |o--o{ FACTURA_PLATAFORMA_LINEAS : "asociado activo (planificado etapa 6)"
   TENANTS ||--o{ VALIDACIONES_REGISTRO_USUARIO : "valida usuarios (planificado etapa 6)"
   TENANTS |o--o{ AUDITORIA_PLATAFORMA : "eventos sobre un tenant (planificado etapa 6)"
+  TENANTS ||--o{ SOLICITUDES_ALTA_SOCIO : "pide altas (planificado etapa 6)"
+  CONTRATO_PLATAFORMA ||--o{ SOLICITUDES_ALTA_SOCIO : "incorpora socios (planificado etapa 6)"
   TENANTS {
     uuid id PK
   }
@@ -221,6 +272,7 @@ erDiagram
     date fecha_fin
     numeric arancel_mensual_por_asociado "configurable, sin valor en el repo"
     text estado "borrador, vigente, finalizado (propuesto)"
+    smallint dia_corte_altas "configurable, por defecto 15"
     timestamptz created_at
     timestamptz updated_at
   }
@@ -242,6 +294,8 @@ erDiagram
     uuid user_id "cuenta del asociado activo"
     text nombre_visible "foto del mes, sin datos reales en el repo"
     text matricula "foto del mes, si corresponde"
+    text tipo_linea "conteo_mensual o alta_extraordinaria"
+    uuid solicitud_alta_socio_id FK "si es alta_extraordinaria"
   }
   PAGO_PLATAFORMA_EVENTOS {
     uuid id PK
@@ -251,6 +305,21 @@ erDiagram
     text id_evento_proveedor "idempotencia"
     text estado_informado
     timestamptz recibido_en
+  }
+  SOLICITUDES_ALTA_SOCIO |o--o{ FACTURA_PLATAFORMA_LINEAS : "alta extraordinaria (planificado etapa 6)"
+  SOLICITUDES_ALTA_SOCIO {
+    uuid id PK
+    uuid tenant_id FK
+    uuid contrato_plataforma_id FK
+    uuid user_id "socio pedido"
+    uuid profesional_id FK "opcional"
+    uuid solicitada_por_user_id "administrador_institucion"
+    timestamptz solicitada_en
+    text estado "pendiente, aprobada, rechazada, anulada"
+    uuid resuelta_por_user_id "administrador_plataforma"
+    timestamptz resuelta_en
+    text motivo "motivo del rechazo o la anulación, sin datos personales"
+    text tipo_alta_calculado "alta_extraordinaria o desde_proximo_conteo"
   }
   VALIDACIONES_REGISTRO_USUARIO {
     uuid id PK
@@ -285,14 +354,15 @@ erDiagram
   }
 ```
 
-- `CONTRATO_PLATAFORMA`: un contrato por institución, semestral o anual, con vigencia y el monto mensual por asociado como campo configurable. El valor no se documenta.
+- `CONTRATO_PLATAFORMA`: un contrato por institución, semestral o anual, con vigencia y el monto mensual por asociado como campo configurable. El valor no se documenta. `dia_corte_altas` es el día de corte de las altas fuera de fecha, configurable, por defecto 15.
 - `FACTURA_PLATAFORMA`: una factura por contrato y mes. `contado_en` guarda el momento de la corrida de conteo de los días 1 a 7, que define la foto. No guarda el monto unitario repetido si se puede leer del contrato; si se guarda una foto del monto para que la factura no cambie al editar el contrato, se decide al aprobar la etapa.
-- `FACTURA_PLATAFORMA_LINEAS`: una línea por asociado activo del mes, como foto. Muestra el nombre y, si corresponde, la matrícula; no lleva DNI, contacto ni datos clínicos.
+- `FACTURA_PLATAFORMA_LINEAS`: una línea por asociado activo del mes, como foto, con `tipo_linea` `conteo_mensual`. También guarda las líneas `alta_extraordinaria`, que apuntan a la solicitud de alta que las originó. Muestra el nombre y, si corresponde, la matrícula; no lleva DNI, contacto ni datos clínicos.
 - `PAGO_PLATAFORMA_EVENTOS`: eventos del webhook de Mercado Pago, idempotentes por `id_evento_proveedor`. No guarda credenciales ni datos de la tarjeta.
+- `SOLICITUDES_ALTA_SOCIO`: solicitudes de alta de socios. Las crea `administrador_institucion` y las resuelve `administrador_plataforma`. Guarda quién pidió, cuándo, el estado, quién resolvió, cuándo y el motivo. `tipo_alta_calculado` guarda si la aprobación generó una línea `alta_extraordinaria` o si la facturación empieza con el conteo siguiente, según el día de corte del contrato (sección 2.7).
 - `VALIDACIONES_REGISTRO_USUARIO`: historial de validaciones y revocaciones del registro de usuarios, con quién validó, con qué rol y cuándo. Separada de `profesionales.estado_habilitacion` (etapa 1).
 - `ROLES_PLATAFORMA`: asignaciones de rol a nivel plataforma, sin `tenant_id`. Se consulta con `app.es_administrador_plataforma()` (sección 3.1).
 - `AUDITORIA_PLATAFORMA`: misma estructura que `auditoria`, con `tenant_id` opcional y `alcance` (sección 3.3).
-- Acceso previsto: `administrador_plataforma`, identificado por `roles_plataforma`, lee y escribe las tablas de plataforma y lee `auditoria_plataforma`. `presidencia`, `secretaria` y `tesoreria` del tenant solo leen contratos, facturas y líneas de su propio tenant, por RLS, y cada lectura se audita en `auditoria`.
+- Acceso previsto: `administrador_plataforma`, identificado por `roles_plataforma`, lee y escribe las tablas de plataforma y lee `auditoria_plataforma`. `presidencia`, `secretaria`, `tesoreria` y `administrador_institucion` del tenant solo leen contratos, facturas y líneas de su propio tenant, por RLS, y cada lectura se audita en `auditoria`.
 
 ## 6. Fuera de alcance
 
@@ -304,10 +374,10 @@ erDiagram
 ## 7. Condiciones para empezar
 
 1. Aprobación explícita del responsable y del Colegio.
-2. Definir los detalles menores que quedan para la aprobación: quién asigna el rol `administrador_plataforma` y si presidencia lee los eventos de su tenant en `auditoria_plataforma`.
+2. Definir los detalles menores que quedan para la aprobación: quién asigna el rol `administrador_plataforma`, si presidencia lee los eventos de su tenant en `auditoria_plataforma`, si una aprobación entre el día 1 y el día 7, antes de la corrida, genera línea `alta_extraordinaria`, y si los usuarios que no son socios necesitan una solicitud aprobada para contar.
 3. Una spec completa con historias, criterios, modelo y contrato, escrita en ese momento.
 
 ## 8. Preguntas abiertas
 
 - PA-6.1 a PA-6.8: resueltas (ver sección 1). Ver [preguntas abiertas](../preguntas-abiertas.md), sección «Comisión por uso (etapa 6, planificada)».
-- Detalles menores para la aprobación, sin número de pregunta: quién asigna `administrador_plataforma`; lectura por presidencia de `auditoria_plataforma`; qué hacer si no hubo corrida de conteo en los días 1 a 7.
+- Detalles menores para la aprobación, sin número de pregunta: quién asigna `administrador_plataforma`; lectura por presidencia de `auditoria_plataforma`; qué hacer si no hubo corrida de conteo en los días 1 a 7; si una aprobación entre el día 1 y el día 7, antes de la corrida, genera línea `alta_extraordinaria`; si los usuarios que no son socios necesitan una solicitud aprobada para contar.

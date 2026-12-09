@@ -76,13 +76,15 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Usuario activo.** Para la comisión por uso (etapa 6), cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece. La validación del registro la hace `administrador_institucion` (planificado) o `secretaria`, y queda en `validaciones_registro_usuario` con quién, con qué rol y cuándo. Se cuenta en la corrida de conteo de los días 1 a 7 de cada mes.
 
-**Administrador de la institución.** Rol de tenant planificado (código `administrador_institucion`) en `membresias`. Valida el registro de los usuarios de su institución, junto con `secretaria`. Distinto de `administrador_plataforma`.
+**Administrador de la institución.** Rol de tenant planificado (código `administrador_institucion`) en `membresias`. Valida el registro de los usuarios de su institución, junto con `secretaria`. También ve los contratos y las facturas de su institución, en solo lectura y auditado, y pide altas de socios que resuelve `administrador_plataforma`. Distinto de `administrador_plataforma`.
 
 **Auditoría de plataforma.** Tabla planificada `auditoria_plataforma`, con la misma estructura que `auditoria`, `tenant_id` opcional y `alcance` (`plataforma` o `tenant`). Registra las acciones del administrador de la plataforma sin cambiar `auditoria`, que exige `tenant_id NOT NULL`.
 
-**Contrato de plataforma.** Etapa 6, planificada. Acuerdo semestral o anual entre el responsable y una institución, con vigencia y un monto mensual por asociado como campo configurable. Lo crea y edita solo `administrador_plataforma`; presidencia, secretaría y tesorería de la institución lo ven en solo lectura.
+**Contrato de plataforma.** Etapa 6, planificada. Acuerdo semestral o anual entre el responsable y una institución, con vigencia y un monto mensual por asociado como campo configurable. Lo crea y edita solo `administrador_plataforma`; presidencia, secretaría, tesorería y el administrador de la institución lo ven en solo lectura.
 
 **Factura de plataforma.** Etapa 6, planificada. Factura mensual emitida bajo un contrato de plataforma, con una línea por cada asociado activo del mes (foto del mes). Distinta de las cuotas del Colegio (etapa 5).
+
+**Solicitud de alta de socio.** Etapa 6, planificada. Pedido de `administrador_institucion` para agregar un socio al sistema o al contrato, que `administrador_plataforma` aprueba o rechaza respetando las fechas acordadas (vigencia del contrato, ventana de conteo de los días 1 a 7 y día de corte de las altas fuera de fecha, `dia_corte_altas`, por defecto 15). El socio obtiene acceso al aprobarse. Tabla planificada `solicitudes_alta_socio`.
 
 **Membresía.** Vínculo entre un `user_id` de Auth, un tenant y un rol.
 

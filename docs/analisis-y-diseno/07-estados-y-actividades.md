@@ -180,3 +180,35 @@ flowchart TD
   G --> H["Altas después de la corrida: entran el mes siguiente"]
   G --> I["Bajas después de la corrida: siguen en la factura del mes"]
 ```
+
+## Solicitud de alta de socio (planificada, etapa 6)
+
+> **Planificada — no implementar hasta su aprobación (~1 año).** `administrador_institucion` pide; `administrador_plataforma` resuelve. Regla de corte decidida el 2026-12-08: la solicitud se puede enviar en cualquier momento y el socio obtiene acceso al aprobarse; si la aprobación es hasta el día de corte del contrato (`dia_corte_altas`, por defecto 15) inclusive, se cobra un mes completo como línea `alta_extraordinaria` en la factura siguiente; si es después, se factura desde el conteo mensual siguiente.
+
+```mermaid
+stateDiagram-v2
+  [*] --> pendiente: administrador_institucion pide el alta
+  pendiente --> aprobada: administrador_plataforma aprueba
+  pendiente --> rechazada: administrador_plataforma rechaza con motivo
+  pendiente --> anulada: administrador_institucion anula
+  aprobada --> [*]
+  rechazada --> [*]
+  anulada --> [*]
+```
+
+```mermaid
+flowchart TD
+  A["administrador_institucion envía solicitud de alta de un socio"] --> B["Solicitud pendiente; auditoría del tenant"]
+  B --> C{"administrador_plataforma revisa"}
+  C -->|"rechaza"| D["Rechazada con motivo; auditoría de plataforma"]
+  C -->|"aprueba"| E["Aprobada: el socio obtiene acceso"]
+  E --> F["Auditoría de plataforma"]
+  F --> K{"¿Día de aprobación del mes, zona horaria del tenant?"}
+  K -->|"hasta el día de corte inclusive, por defecto 15"| L["Línea alta_extraordinaria de un mes completo en la factura siguiente"]
+  K -->|"después del día de corte"| M["Sin línea extra: se factura desde el conteo mensual siguiente"]
+  L --> G["Conteos mensuales siguientes, días 1 a 7"]
+  M --> G
+  G --> H{"¿Acceso, validación vigente y alta aprobada?"}
+  H -->|"sí"| I["Línea conteo_mensual del socio en la factura"]
+  H -->|"no"| J["No cuenta ese mes; se revisa en la corrida siguiente"]
+```

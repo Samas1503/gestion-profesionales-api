@@ -302,7 +302,7 @@ sequenceDiagram
 sequenceDiagram
   autonumber
   actor AP as Administrador de plataforma
-  actor TES as Presidencia, secretaría o tesorería
+  actor TES as Presidencia, secretaría, tesorería o administrador de la institución
   participant W as Worker (sistema)
   participant API as API NestJS
   participant DB as Neon Postgres
@@ -321,7 +321,7 @@ sequenceDiagram
   alt rol sin permiso
     API->>DB: INSERT auditoria del tenant (intento rechazado)
     API-->>TES: 403 SIN_PERMISO
-  else presidencia, secretaría o tesorería
+  else presidencia, secretaría, tesorería o administrador de la institución
     DB-->>API: facturas y líneas solo del tenant
     API->>DB: INSERT auditoria del tenant (lectura)
     API-->>TES: lista y detalle, solo lectura
