@@ -33,7 +33,7 @@ erDiagram
 
 **tenants.** `slug` público, `nombre`, `tipo` (`colegio` o `servicio`), `zona_horaria` IANA obligatoria, `configuracion` jsonb sin secretos.
 
-**membresias.** `user_id` (el id de Supabase Auth, sin FK), `rol` (`presidencia`, `secretaria`, `tesoreria`, `profesional`, `paciente`). Una persona puede tener más de un rol en el mismo tenant. El público no tiene fila.
+**membresias.** `user_id` (el id de Supabase Auth, sin FK), `rol` (`presidencia`, `secretaria`, `tesoreria`, `comision`, `profesional`, `paciente`). Una persona puede tener más de un rol en el mismo tenant. El público no tiene fila.
 
 ## Etapa 1 — Legajos y credencial
 
