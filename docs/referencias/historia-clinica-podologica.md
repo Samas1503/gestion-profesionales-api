@@ -12,31 +12,31 @@ Esta es una transcripción fiel de la plantilla: conserva todas las secciones, c
 
 ## Página 1 — Historia clínica podológica · Evaluación inicial
 
-| Campo | Espacio |
-| --- | --- |
-| Fecha | ____ / ____ / ______ |
-| N.º de historia | ________________ |
-| Apellido y nombre | ____________________________ |
-| DNI | ________________ |
-| Fecha de nacimiento | ____ / ____ / ______ |
-| Edad | ________ |
-| Domicilio | ____________________________ |
-| Teléfono | ________________ |
-| Peso | _____ kg |
-| Estatura | _____ cm |
-| Ocupación | ____________________________ |
+| Campo               | Espacio                      |
+| ------------------- | ---------------------------- |
+| Fecha               | ____ / ____ / ______         |
+| N.º de historia     | ________________             |
+| Apellido y nombre   | ____________________________ |
+| DNI                 | ________________             |
+| Fecha de nacimiento | ____ / ____ / ______         |
+| Edad                | ________                     |
+| Domicilio           | ____________________________ |
+| Teléfono            | ________________             |
+| Peso                | _____ kg                     |
+| Estatura            | _____ cm                     |
+| Ocupación           | ____________________________ |
 
 **Emergencia** (contacto de emergencia):
 
-| Campo | Espacio |
-| --- | --- |
-| Nombre (Emergencia) | ____________ |
-| Teléfono | ____________ |
-| Vínculo | ____________________________ |
+| Campo               | Espacio                      |
+| ------------------- | ---------------------------- |
+| Nombre (Emergencia) | ____________                 |
+| Teléfono            | ____________                 |
+| Vínculo             | ____________________________ |
 
 ### Motivo de consulta
 
-________________________________________________________________________________________________________
+---
 
 - Tiempo de evolución: ____________________
 - Síntomas principales: ______________________________________________
@@ -81,26 +81,26 @@ Familiar y observaciones: ______________________________________________________
 
 **Medicación habitual:**
 
-_______________________________________________________________________________________________
+---
 
 **Alergias conocidas:**
 
-___________________________________________________________________________________________________
+---
 
 **Antecedentes de heridas, úlceras o amputaciones:**
 
-______________________________________________________________________
+---
 
 ### Características generales de los pies
 
-| Evaluación | Pie izquierdo | Pie derecho |
-| --- | --- | --- |
-| Tipo según longitud digital | ☐ Egipcio ☐ Romano ☐ Griego | ☐ Egipcio ☐ Romano ☐ Griego |
-| Arco plantar | ☐ Normal ☐ Plano ☐ Cavo | ☐ Normal ☐ Plano ☐ Cavo |
-| Retropié | ☐ Neutro ☐ Valgo ☐ Varo | ☐ Neutro ☐ Valgo ☐ Varo |
-| Alteraciones digitales | ________________________________ | ________________________________ |
+| Evaluación                  | Pie izquierdo                    | Pie derecho                      |
+| --------------------------- | -------------------------------- | -------------------------------- |
+| Tipo según longitud digital | ☐ Egipcio ☐ Romano ☐ Griego      | ☐ Egipcio ☐ Romano ☐ Griego      |
+| Arco plantar                | ☐ Normal ☐ Plano ☐ Cavo          | ☐ Normal ☐ Plano ☐ Cavo          |
+| Retropié                    | ☐ Neutro ☐ Valgo ☐ Varo          | ☐ Neutro ☐ Valgo ☐ Varo          |
+| Alteraciones digitales      | ________________________________ | ________________________________ |
 
-*Pie de página: Historia clínica podológica • María C. Pardo • Página 1*
+_Pie de página: Historia clínica podológica • María C. Pardo • Página 1_
 
 ---
 
@@ -110,50 +110,50 @@ ______________________________________________________________________
 
 Describir: lesión o alteración, pie, cara o región, localización exacta, tamaño, aspecto, dolor y signos asociados.
 
-| Zona evaluada | Pie izquierdo | Pie derecho |
-| --- | --- | --- |
-| Cara plantar | | |
-| Cara dorsal | | |
-| Talón y bordes | | |
-| Dedos y espacios interdigitales | | |
-| Uñas | | |
-| Otras observaciones | | |
+| Zona evaluada                   | Pie izquierdo | Pie derecho |
+| ------------------------------- | ------------- | ----------- |
+| Cara plantar                    |               |             |
+| Cara dorsal                     |               |             |
+| Talón y bordes                  |               |             |
+| Dedos y espacios interdigitales |               |             |
+| Uñas                            |               |             |
+| Otras observaciones             |               |             |
 
 ### Exploración cutánea vascular y neurológica
 
-| Característica | Pie izquierdo | Pie derecho |
-| --- | --- | --- |
-| Coloración | ________________________ | ________________________ |
-| Temperatura | ________________________ | ________________________ |
-| Pulso pedio | ☐ Presente ☐ Disminuido ☐ Ausente | ☐ Presente ☐ Disminuido ☐ Ausente |
-| Pulso tibial posterior | ☐ Presente ☐ Disminuido ☐ Ausente | ☐ Presente ☐ Disminuido ☐ Ausente |
-| Llenado capilar | ☐ Normal ☐ Retardado | ☐ Normal ☐ Retardado |
-| Edema | ☐ Ausente ☐ Leve ☐ Moderado ☐ Severo | ☐ Ausente ☐ Leve ☐ Moderado ☐ Severo |
-| Sensibilidad superficial | ☐ Conservada ☐ Disminuida ☐ Ausente | ☐ Conservada ☐ Disminuida ☐ Ausente |
-| Monofilamento | ☐ Conservado ☐ Alterado ☐ No realizado | ☐ Conservado ☐ Alterado ☐ No realizado |
-| Dolor | Localización: __________ Intensidad: ___/10 | Localización: __________ Intensidad: ___/10 |
-| Piel | ________________________ | ________________________ |
+| Característica           | Pie izquierdo                               | Pie derecho                                 |
+| ------------------------ | ------------------------------------------- | ------------------------------------------- |
+| Coloración               | ________________________                    | ________________________                    |
+| Temperatura              | ________________________                    | ________________________                    |
+| Pulso pedio              | ☐ Presente ☐ Disminuido ☐ Ausente           | ☐ Presente ☐ Disminuido ☐ Ausente           |
+| Pulso tibial posterior   | ☐ Presente ☐ Disminuido ☐ Ausente           | ☐ Presente ☐ Disminuido ☐ Ausente           |
+| Llenado capilar          | ☐ Normal ☐ Retardado                        | ☐ Normal ☐ Retardado                        |
+| Edema                    | ☐ Ausente ☐ Leve ☐ Moderado ☐ Severo        | ☐ Ausente ☐ Leve ☐ Moderado ☐ Severo        |
+| Sensibilidad superficial | ☐ Conservada ☐ Disminuida ☐ Ausente         | ☐ Conservada ☐ Disminuida ☐ Ausente         |
+| Monofilamento            | ☐ Conservado ☐ Alterado ☐ No realizado      | ☐ Conservado ☐ Alterado ☐ No realizado      |
+| Dolor                    | Localización: __________ Intensidad: ___/10 | Localización: __________ Intensidad: ___/10 |
+| Piel                     | ________________________                    | ________________________                    |
 
 ### Evaluación ungueal
 
-| Pie / dedo | 1 Hallux | 2 | 3 | 4 | 5 |
-| --- | --- | --- | --- | --- | --- |
-| Izquierdo | | | | | |
-| Derecho | | | | | |
+| Pie / dedo | 1 Hallux | 2   | 3   | 4   | 5   |
+| ---------- | -------- | --- | --- | --- | --- |
+| Izquierdo  |          |     |     |     |     |
+| Derecho    |          |     |     |     |     |
 
 Referencias sugeridas: engrosamiento, cambio de color, fragilidad, deformación, onicocriptosis, desprendimiento, hematoma o sospecha de onicomicosis.
 
 ### Localización detallada de lesiones
 
 | Lesión o alteración | Pie | Cara o región | Localización exacta | Características |
-| --- | --- | --- | --- | --- |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
+| ------------------- | --- | ------------- | ------------------- | --------------- |
+|                     |     |               |                     |                 |
+|                     |     |               |                     |                 |
+|                     |     |               |                     |                 |
+|                     |     |               |                     |                 |
+|                     |     |               |                     |                 |
 
-*Pie de página: Historia clínica podológica • María C. Pardo • Página 2*
+_Pie de página: Historia clínica podológica • María C. Pardo • Página 2_
 
 ---
 
@@ -161,43 +161,43 @@ Referencias sugeridas: engrosamiento, cambio de color, fragilidad, deformación,
 
 ### Procedimientos realizados
 
-| Procedimiento | Pie izquierdo | Pie derecho | Procedimiento | Pie izquierdo | Pie derecho |
-| --- | --- | --- | --- | --- | --- |
-| Antisepsia inicial | | | Descarga o protección | | |
-| Onicotomía | | | Órtesis | | |
-| Limpieza de surcos | | | Hidratación | | |
-| Fresado ungueal | | | Antisepsia final | | |
-| Deslaminación de hiperqueratosis | | | Educación y recomendaciones | | |
-| Enucleación de heloma | | | Derivación | | |
-| Tratamiento conservador de onicocriptosis | | | Fotografía clínica autorizada | | |
-| Ortonixia | | | Otro | | |
-| Curación | | | Próximo control | | |
+| Procedimiento                             | Pie izquierdo | Pie derecho | Procedimiento                 | Pie izquierdo | Pie derecho |
+| ----------------------------------------- | ------------- | ----------- | ----------------------------- | ------------- | ----------- |
+| Antisepsia inicial                        |               |             | Descarga o protección         |               |             |
+| Onicotomía                                |               |             | Órtesis                       |               |             |
+| Limpieza de surcos                        |               |             | Hidratación                   |               |             |
+| Fresado ungueal                           |               |             | Antisepsia final              |               |             |
+| Deslaminación de hiperqueratosis          |               |             | Educación y recomendaciones   |               |             |
+| Enucleación de heloma                     |               |             | Derivación                    |               |             |
+| Tratamiento conservador de onicocriptosis |               |             | Fotografía clínica autorizada |               |             |
+| Ortonixia                                 |               |             | Otro                          |               |             |
+| Curación                                  |               |             | Próximo control               |               |             |
 
 En la plantilla cada celda de pie es una casilla para marcar.
 
 **Descripción del procedimiento**
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
 **Impresión podológica y conducta**
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
 **Indicaciones domiciliarias**
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
 ### Derivación
 
@@ -217,13 +217,13 @@ Próximo control: ____ / ____ / ______
 
 Declaro que los datos proporcionados son verídicos y que recibí información sobre el procedimiento realizado, las indicaciones y los signos de alarma. La información clínica será tratada de manera confidencial conforme a la normativa aplicable.
 
-| Firma y aclaración del paciente | Firma y sello profesional |
-| --- | --- |
+| Firma y aclaración del paciente | Firma y sello profesional       |
+| ------------------------------- | ------------------------------- |
 | _______________________________ | _______________________________ |
 
 Fecha: ____ / ____ / ______ — María C. Pardo MP 34
 
-*Pie de página: Historia clínica podológica • María C. Pardo • Página 3*
+_Pie de página: Historia clínica podológica • María C. Pardo • Página 3_
 
 ---
 
@@ -233,33 +233,33 @@ Cada una de estas dos páginas repite **siete** bloques de consulta idénticos (
 
 **Consulta Fecha:** ____ / ____ / ______
 
-| | |
-| --- | --- |
-| Evolución | Dolor — Localización: __________ ___/10 |
-| Hallazgos PI | Hallazgos PD |
-| Tratamiento | Indicaciones |
-| Derivación | Próximo control ____ / ____ / ______ |
-| Observaciones | |
+|               |                                         |
+| ------------- | --------------------------------------- |
+| Evolución     | Dolor — Localización: __________ ___/10 |
+| Hallazgos PI  | Hallazgos PD                            |
+| Tratamiento   | Indicaciones                            |
+| Derivación    | Próximo control ____ / ____ / ______    |
+| Observaciones |                                         |
 
-*Pies de página: Historia clínica podológica • María C. Pardo • Página 4* y *… • Página 5*
+_Pies de página: Historia clínica podológica • María C. Pardo • Página 4_ y _… • Página 5_
 
 ---
 
 ## Página 6 — En blanco
 
-Página sin contenido, solo el pie de página: *Historia clínica podológica • María C. Pardo • Página 6*.
+Página sin contenido, solo el pie de página: _Historia clínica podológica • María C. Pardo • Página 6_.
 
 ---
 
 ## Página 7 — Historia clínica podológica · Consentimiento informado
 
-| Campo | Espacio |
-| --- | --- |
-| Profesional | María C. Pardo |
-| Matrícula | MP 34 |
-| Paciente | ________________________________ |
-| DNI | ________________________ |
-| Fecha | ____ / ____ / ______ |
+| Campo       | Espacio                          |
+| ----------- | -------------------------------- |
+| Profesional | María C. Pardo                   |
+| Matrícula   | MP 34                            |
+| Paciente    | ________________________________ |
+| DNI         | ________________________         |
+| Fecha       | ____ / ____ / ______             |
 
 En caso de corresponder, tutor o responsable legal: __________________________________ DNI: __________________
 
@@ -293,26 +293,26 @@ Tuve la posibilidad de realizar preguntas y recibí respuestas comprensibles. In
 
 Luego de comprender la información brindada, acepto voluntariamente la realización del procedimiento señalado. En caso de firmar como tutor o responsable legal, declaro contar con facultades para autorizar la atención.
 
-| Firma del paciente o responsable | Firma y sello profesional |
-| --- | --- |
-| _______________________________ | _______________________________ |
-| Aclaración: __________________________ | Aclaración: María C. Pardo |
-| DNI: _________________________________ | Fecha: ____ / ____ / ______ |
+| Firma del paciente o responsable       | Firma y sello profesional       |
+| -------------------------------------- | ------------------------------- |
+| _______________________________        | _______________________________ |
+| Aclaración: __________________________ | Aclaración: María C. Pardo      |
+| DNI: _________________________________ | Fecha: ____ / ____ / ______     |
 
 ### Observaciones adicionales
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
-________________________________________________________________________________________________________
+---
 
-*Pie de página: Historia clínica podológica • María C. Pardo • Página 7*
+_Pie de página: Historia clínica podológica • María C. Pardo • Página 7_

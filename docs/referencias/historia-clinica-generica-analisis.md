@@ -12,28 +12,29 @@ La plantilla de María es una buena base clínica, pero está pensada como formu
 
 ## (a) Estructura actual de la plantilla
 
-| Pág. | Sección | Contenido | Tipo de campo |
-| --- | --- | --- | --- |
-| 1 | Evaluación inicial | Fecha, N.º de historia, apellido y nombre, DNI, fecha de nacimiento, edad, domicilio, teléfono, peso, estatura, ocupación | Texto, fecha, número |
-| 1 | Emergencia | Nombre, teléfono, vínculo | Texto |
-| 1 | Motivo de consulta | Motivo, tiempo de evolución, síntomas principales | Texto libre |
-| 1 | Antecedentes heredofamiliares | 12 casillas (diabetes mellitus, HTA, cardiopatías, alteraciones circulatorias, enfermedad renal, tiroidea, cáncer, dermatológicas, hallux valgus, úlceras o amputaciones, otros, niega) + familiar y observaciones | Catálogo de casillas + texto |
-| 1 | Antecedentes personales patológicos | 18 casillas (diabetes, HTA, cardiopatía, circulatoria, renal, tiroidea, cáncer, dermatológica, respiratoria, hepatitis, VIH, tuberculosis, anticoagulante, quimioterapia, alergias, cirugías previas, prótesis, otros) | Catálogo de casillas |
-| 1 | Medicación habitual, alergias conocidas, antecedentes de heridas/úlceras/amputaciones | Texto libre | Texto libre |
-| 1 | Características generales de los pies | Tipo según longitud digital (egipcio/romano/griego), arco plantar (normal/plano/cavo), retropié (neutro/valgo/varo), alteraciones digitales | Opción única por pie + texto; **columnas duplicadas pie izquierdo / pie derecho** |
-| 2 | Registro escrito de lesiones y alteraciones | Zonas: cara plantar, cara dorsal, talón y bordes, dedos y espacios interdigitales, uñas, otras observaciones | Texto libre por zona y por pie |
-| 2 | Exploración cutánea vascular y neurológica | Coloración, temperatura, pulso pedio, pulso tibial posterior, llenado capilar, edema, sensibilidad superficial, monofilamento, dolor (localización e intensidad /10), piel | Opción única, texto y escala, **por pie** |
-| 2 | Evaluación ungueal | Matriz pie (izq./der.) × dedo (1 Hallux a 5) | Texto por celda |
-| 2 | Localización detallada de lesiones | Lesión o alteración, pie, cara o región, localización exacta, características (5 filas) | Tabla repetible de texto |
-| 3 | Tratamiento inicial | 18 procedimientos con casilla por pie (antisepsia inicial, onicotomía, limpieza de surcos, fresado ungueal, deslaminación de hiperqueratosis, enucleación de heloma, tratamiento conservador de onicocriptosis, ortonixia, curación; descarga o protección, órtesis, hidratación, antisepsia final, educación y recomendaciones, derivación, fotografía clínica autorizada, otro, próximo control) | Casillas por pie |
-| 3 | Descripción, impresión podológica y conducta, indicaciones domiciliarias | Texto libre | Texto libre |
-| 3 | Derivación | No requiere / Dermatología / Diabetología / Cirugía vascular / Traumatología / Clínica médica / Otra + motivo + próximo control | Casillas + texto + fecha |
-| 3 | Constancia de atención | Declaración + firma y aclaración del paciente + firma y sello profesional + fecha | Firma en papel |
-| 4–5 | Seguimiento | 14 bloques idénticos «Consulta Fecha», evolución, dolor (localización, /10), hallazgos PI, hallazgos PD, tratamiento, indicaciones, derivación, próximo control, observaciones | Fecha + texto, por pie |
-| 6 | En blanco | Solo pie de página | — |
-| 7 | Consentimiento informado | Profesional y matrícula (impresos), paciente y DNI, fecha, tutor/responsable y vínculo, procedimiento autorizado (9 opciones), información recibida (texto legal), autorización de fotografías (autorizo/no autorizo), aceptación, firmas y aclaraciones, observaciones adicionales | Casillas + texto legal + firmas en papel |
+| Pág. | Sección                                                                               | Contenido                                                                                                                                                                                                                                                                                                                                                                                          | Tipo de campo                                                                     |
+| ---- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 1    | Evaluación inicial                                                                    | Fecha, N.º de historia, apellido y nombre, DNI, fecha de nacimiento, edad, domicilio, teléfono, peso, estatura, ocupación                                                                                                                                                                                                                                                                          | Texto, fecha, número                                                              |
+| 1    | Emergencia                                                                            | Nombre, teléfono, vínculo                                                                                                                                                                                                                                                                                                                                                                          | Texto                                                                             |
+| 1    | Motivo de consulta                                                                    | Motivo, tiempo de evolución, síntomas principales                                                                                                                                                                                                                                                                                                                                                  | Texto libre                                                                       |
+| 1    | Antecedentes heredofamiliares                                                         | 12 casillas (diabetes mellitus, HTA, cardiopatías, alteraciones circulatorias, enfermedad renal, tiroidea, cáncer, dermatológicas, hallux valgus, úlceras o amputaciones, otros, niega) + familiar y observaciones                                                                                                                                                                                 | Catálogo de casillas + texto                                                      |
+| 1    | Antecedentes personales patológicos                                                   | 18 casillas (diabetes, HTA, cardiopatía, circulatoria, renal, tiroidea, cáncer, dermatológica, respiratoria, hepatitis, VIH, tuberculosis, anticoagulante, quimioterapia, alergias, cirugías previas, prótesis, otros)                                                                                                                                                                             | Catálogo de casillas                                                              |
+| 1    | Medicación habitual, alergias conocidas, antecedentes de heridas/úlceras/amputaciones | Texto libre                                                                                                                                                                                                                                                                                                                                                                                        | Texto libre                                                                       |
+| 1    | Características generales de los pies                                                 | Tipo según longitud digital (egipcio/romano/griego), arco plantar (normal/plano/cavo), retropié (neutro/valgo/varo), alteraciones digitales                                                                                                                                                                                                                                                        | Opción única por pie + texto; **columnas duplicadas pie izquierdo / pie derecho** |
+| 2    | Registro escrito de lesiones y alteraciones                                           | Zonas: cara plantar, cara dorsal, talón y bordes, dedos y espacios interdigitales, uñas, otras observaciones                                                                                                                                                                                                                                                                                       | Texto libre por zona y por pie                                                    |
+| 2    | Exploración cutánea vascular y neurológica                                            | Coloración, temperatura, pulso pedio, pulso tibial posterior, llenado capilar, edema, sensibilidad superficial, monofilamento, dolor (localización e intensidad /10), piel                                                                                                                                                                                                                         | Opción única, texto y escala, **por pie**                                         |
+| 2    | Evaluación ungueal                                                                    | Matriz pie (izq./der.) × dedo (1 Hallux a 5)                                                                                                                                                                                                                                                                                                                                                       | Texto por celda                                                                   |
+| 2    | Localización detallada de lesiones                                                    | Lesión o alteración, pie, cara o región, localización exacta, características (5 filas)                                                                                                                                                                                                                                                                                                            | Tabla repetible de texto                                                          |
+| 3    | Tratamiento inicial                                                                   | 18 procedimientos con casilla por pie (antisepsia inicial, onicotomía, limpieza de surcos, fresado ungueal, deslaminación de hiperqueratosis, enucleación de heloma, tratamiento conservador de onicocriptosis, ortonixia, curación; descarga o protección, órtesis, hidratación, antisepsia final, educación y recomendaciones, derivación, fotografía clínica autorizada, otro, próximo control) | Casillas por pie                                                                  |
+| 3    | Descripción, impresión podológica y conducta, indicaciones domiciliarias              | Texto libre                                                                                                                                                                                                                                                                                                                                                                                        | Texto libre                                                                       |
+| 3    | Derivación                                                                            | No requiere / Dermatología / Diabetología / Cirugía vascular / Traumatología / Clínica médica / Otra + motivo + próximo control                                                                                                                                                                                                                                                                    | Casillas + texto + fecha                                                          |
+| 3    | Constancia de atención                                                                | Declaración + firma y aclaración del paciente + firma y sello profesional + fecha                                                                                                                                                                                                                                                                                                                  | Firma en papel                                                                    |
+| 4–5  | Seguimiento                                                                           | 14 bloques idénticos «Consulta Fecha», evolución, dolor (localización, /10), hallazgos PI, hallazgos PD, tratamiento, indicaciones, derivación, próximo control, observaciones                                                                                                                                                                                                                     | Fecha + texto, por pie                                                            |
+| 6    | En blanco                                                                             | Solo pie de página                                                                                                                                                                                                                                                                                                                                                                                 | —                                                                                 |
+| 7    | Consentimiento informado                                                              | Profesional y matrícula (impresos), paciente y DNI, fecha, tutor/responsable y vínculo, procedimiento autorizado (9 opciones), información recibida (texto legal), autorización de fotografías (autorizo/no autorizo), aceptación, firmas y aclaraciones, observaciones adicionales                                                                                                                | Casillas + texto legal + firmas en papel                                          |
 
 **Patrones observados**
+
 1. **Patrón bilateral repetido:** casi todas las tablas clínicas tienen dos columnas fijas «Pie izquierdo» y «Pie derecho».
 2. **Catálogos de casillas:** antecedentes, procedimientos, derivación, tipos de pie.
 3. **Texto libre abundante** donde podría haber opciones codificadas (lesiones, coloración, piel, hallazgos).
@@ -62,21 +63,21 @@ La plantilla de María es una buena base clínica, pero está pensada como formu
 
 ### c.1 Núcleo fijo (lo conserva toda institución)
 
-| Bloque del núcleo | Qué contiene | Notas |
-| --- | --- | --- |
-| Paciente (identidad) | Documento, nombre, fecha de nacimiento, contacto, contacto de emergencia, ocupación | Ya existe `pacientes` (etapa 4). Datos personales protegidos. |
-| Encuentro / visita | Fecha y hora, profesional, tipo (evaluación inicial / control / urgencia), motivo | Unidad de registro; separa evaluación inicial de evoluciones. |
-| Motivo de consulta | Motivo, tiempo de evolución, síntomas | |
-| Antecedentes | Condiciones de un catálogo, con ámbito familiar/personal, familiar, observaciones | Catálogo único. |
-| Alergias y medicación | Alergias (sustancia, reacción), medicación habitual | Estructurado, con texto libre opcional. |
-| Examen físico | Hallazgos por región y zona, lateralidad | Incluye exploración podológica, vascular y neurológica, ungueal. |
-| Diagnóstico | Códigos **CIE-10** (catálogo versionado del anexo A) | Codificado. |
-| Plan / tratamiento | Procedimientos realizados, indicaciones, derivación, próximo control | Procedimientos de un catálogo. |
-| Evolución | Nota de evolución por visita, dolor, hallazgos por lado | Append-only. |
-| Consentimiento | Plantilla de consentimiento, versión, procedimiento, autorización de fotos, firmas, revocación | |
-| Adjuntos / fotos | Fotografías clínicas y documentos, sujetos a autorización | Almacén de archivos pendiente en las specs. |
-| Firma profesional | Firma y sello del profesional que atiende | Sale del perfil del profesional. |
-| Auditoría | Quién accedió o modificó, cuándo | Sin datos clínicos en el detalle. |
+| Bloque del núcleo     | Qué contiene                                                                                   | Notas                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Paciente (identidad)  | Documento, nombre, fecha de nacimiento, contacto, contacto de emergencia, ocupación            | Ya existe `pacientes` (etapa 4). Datos personales protegidos.    |
+| Encuentro / visita    | Fecha y hora, profesional, tipo (evaluación inicial / control / urgencia), motivo              | Unidad de registro; separa evaluación inicial de evoluciones.    |
+| Motivo de consulta    | Motivo, tiempo de evolución, síntomas                                                          |                                                                  |
+| Antecedentes          | Condiciones de un catálogo, con ámbito familiar/personal, familiar, observaciones              | Catálogo único.                                                  |
+| Alergias y medicación | Alergias (sustancia, reacción), medicación habitual                                            | Estructurado, con texto libre opcional.                          |
+| Examen físico         | Hallazgos por región y zona, lateralidad                                                       | Incluye exploración podológica, vascular y neurológica, ungueal. |
+| Diagnóstico           | Códigos **CIE-10** (catálogo versionado del anexo A)                                           | Codificado.                                                      |
+| Plan / tratamiento    | Procedimientos realizados, indicaciones, derivación, próximo control                           | Procedimientos de un catálogo.                                   |
+| Evolución             | Nota de evolución por visita, dolor, hallazgos por lado                                        | Append-only.                                                     |
+| Consentimiento        | Plantilla de consentimiento, versión, procedimiento, autorización de fotos, firmas, revocación |                                                                  |
+| Adjuntos / fotos      | Fotografías clínicas y documentos, sujetos a autorización                                      | Almacén de archivos pendiente en las specs.                      |
+| Firma profesional     | Firma y sello del profesional que atiende                                                      | Sale del perfil del profesional.                                 |
+| Auditoría             | Quién accedió o modificó, cuándo                                                               | Sin datos clínicos en el detalle.                                |
 
 ### c.2 Módulos configurables por institución: plantillas versionadas
 
@@ -125,18 +126,18 @@ La plantilla de María es una buena base clínica, pero está pensada como formu
 
 ### c.10 Interoperabilidad (notas, sin implementar)
 
-| Núcleo | Recurso FHIR orientativo | Comentario |
-| --- | --- | --- |
-| Paciente | `Patient` | identificador = documento |
-| Encuentro | `Encounter` | tipo de visita |
-| Antecedentes / diagnóstico | `Condition` (CIE-10), `FamilyMemberHistory` | |
-| Examen, observaciones | `Observation` | con componente de lateralidad y zona |
-| Alergias | `AllergyIntolerance` | |
-| Medicación | `MedicationStatement` | |
-| Procedimientos | `Procedure` | |
-| Consentimiento | `Consent` | incluye autorización de fotos |
-| Adjuntos | `DocumentReference` / `Media` | |
-| Firma / profesional | `Practitioner` | |
+| Núcleo                     | Recurso FHIR orientativo                    | Comentario                           |
+| -------------------------- | ------------------------------------------- | ------------------------------------ |
+| Paciente                   | `Patient`                                   | identificador = documento            |
+| Encuentro                  | `Encounter`                                 | tipo de visita                       |
+| Antecedentes / diagnóstico | `Condition` (CIE-10), `FamilyMemberHistory` |                                      |
+| Examen, observaciones      | `Observation`                               | con componente de lateralidad y zona |
+| Alergias                   | `AllergyIntolerance`                        |                                      |
+| Medicación                 | `MedicationStatement`                       |                                      |
+| Procedimientos             | `Procedure`                                 |                                      |
+| Consentimiento             | `Consent`                                   | incluye autorización de fotos        |
+| Adjuntos                   | `DocumentReference` / `Media`               |                                      |
+| Firma / profesional        | `Practitioner`                              |                                      |
 
 Se guarda en cada campo un `fhir_path` opcional para exportar más adelante.
 
@@ -154,55 +155,55 @@ Se guarda en cada campo un `fhir_path` opcional para exportar más adelante.
 
 ## (d) Mapeo de la plantilla de María al diseño genérico
 
-| Pág. | Campo de la plantilla | Bloque del núcleo | Tipo de campo genérico | Bilateral | Configurable / catálogo |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Fecha | Encuentro | fecha | — | núcleo |
-| 1 | N.º de historia | Historia clínica | texto (generado) | — | núcleo |
-| 1 | Apellido y nombre | Paciente | texto | — | núcleo |
-| 1 | DNI | Paciente | texto (tipo + número) | — | núcleo |
-| 1 | Fecha de nacimiento / Edad | Paciente | fecha / calculado | — | núcleo |
-| 1 | Domicilio, Teléfono | Paciente | texto | — | núcleo |
-| 1 | Peso, Estatura | Examen físico (antropometría) | número con unidad | — | opcional por institución |
-| 1 | Ocupación | Paciente | texto | — | opcional |
-| 1 | Emergencia: nombre, teléfono, vínculo | Paciente (contacto de emergencia) | texto | — | núcleo |
-| 1 | Motivo de consulta | Motivo | texto largo | — | núcleo |
-| 1 | Tiempo de evolución, Síntomas principales | Motivo | texto | — | núcleo |
-| 1 | Antecedentes heredofamiliares (12 casillas) | Antecedentes | opción múltiple + familiar/observaciones | — | catálogo compartido, ámbito = familiar |
-| 1 | Antecedentes personales patológicos (18 casillas) | Antecedentes | opción múltiple | — | mismo catálogo, ámbito = personal |
-| 1 | Medicación habitual | Alergias y medicación | texto largo / lista | — | núcleo |
-| 1 | Alergias conocidas | Alergias y medicación | lista estructurada | — | núcleo |
-| 1 | Antecedentes de heridas, úlceras o amputaciones | Antecedentes | texto / opción múltiple | — | catálogo |
-| 1 | Tipo según longitud digital | Examen físico | opción única | Sí | catálogo de opciones |
-| 1 | Arco plantar | Examen físico | opción única | Sí | catálogo |
-| 1 | Retropié | Examen físico | opción única | Sí | catálogo |
-| 1 | Alteraciones digitales | Examen físico | texto | Sí | catálogo futuro |
-| 2 | Zonas de exploración (plantar, dorsal, talón y bordes, dedos y espacios, uñas, otras) | Examen físico | zona corporal + texto | Sí | códigos del mapa 3D |
-| 2 | Coloración, Temperatura, Piel | Exploración vascular/neuro | texto / opción | Sí | catálogo futuro |
-| 2 | Pulso pedio, Pulso tibial posterior | Exploración vascular | opción única (presente/disminuido/ausente) | Sí | catálogo |
-| 2 | Llenado capilar | Exploración vascular | opción única | Sí | catálogo |
-| 2 | Edema | Exploración vascular | opción única (4 niveles) | Sí | catálogo |
-| 2 | Sensibilidad superficial | Exploración neurológica | opción única | Sí | catálogo |
-| 2 | Monofilamento | Exploración neurológica | opción única | Sí | catálogo |
-| 2 | Dolor: localización e intensidad /10 | Examen físico | texto + escala 0–10 | Sí | núcleo |
-| 2 | Evaluación ungueal (pie × dedo 1–5) | Examen físico | zona corporal por uña (`PIE-UNA-1`…`PIE-UNA-5`) + opción múltiple de alteraciones | Sí | catálogo de referencias sugeridas |
-| 2 | Localización detallada de lesiones | Examen físico / diagnóstico | tabla repetible: lesión, pie, zona, localización, características | Sí | CIE-10 opcional |
-| 3 | Procedimientos realizados (18, por pie) | Plan / tratamiento | opción múltiple | Sí | catálogo de procedimientos |
-| 3 | Descripción del procedimiento | Plan / tratamiento | texto largo | — | |
-| 3 | Impresión podológica y conducta | Diagnóstico / plan | texto largo + CIE-10 | — | núcleo |
-| 3 | Indicaciones domiciliarias | Plan | texto largo | — | |
-| 3 | Derivación (7 opciones) + motivo | Plan | opción múltiple + texto | — | catálogo |
-| 3 | Próximo control | Plan | fecha | — | |
-| 3 | Constancia de atención (firmas) | Consentimiento / firma | firma paciente + firma profesional | — | texto configurable |
-| 4–5 | Seguimiento: consulta fecha, evolución, dolor, hallazgos PI/PD, tratamiento, indicaciones, derivación, próximo control, observaciones | Evolución (por encuentro) | fecha, texto, escala, bilateral | Sí | plantilla de evolución |
-| 6 | Página en blanco | — | — | — | pregunta abierta |
-| 7 | Profesional y matrícula | Firma profesional | datos del perfil del profesional | — | no impreso fijo |
-| 7 | Paciente, DNI, fecha | Consentimiento | referencia a paciente + fecha | — | |
-| 7 | Tutor o responsable, DNI, vínculo | Consentimiento | texto | — | |
-| 7 | Procedimiento autorizado (9 opciones) | Consentimiento | opción múltiple | — | catálogo de procedimientos |
-| 7 | Información recibida | Consentimiento | texto legal versionado | — | por institución |
-| 7 | Autorización de fotografías | Consentimiento | opción única (autorizo/no autorizo) | — | |
-| 7 | Aceptación, firmas y aclaraciones | Consentimiento | firma + texto | — | |
-| 7 | Observaciones adicionales | Consentimiento | texto largo | — | |
+| Pág. | Campo de la plantilla                                                                                                                 | Bloque del núcleo                 | Tipo de campo genérico                                                            | Bilateral | Configurable / catálogo                |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------- | --------- | -------------------------------------- |
+| 1    | Fecha                                                                                                                                 | Encuentro                         | fecha                                                                             | —         | núcleo                                 |
+| 1    | N.º de historia                                                                                                                       | Historia clínica                  | texto (generado)                                                                  | —         | núcleo                                 |
+| 1    | Apellido y nombre                                                                                                                     | Paciente                          | texto                                                                             | —         | núcleo                                 |
+| 1    | DNI                                                                                                                                   | Paciente                          | texto (tipo + número)                                                             | —         | núcleo                                 |
+| 1    | Fecha de nacimiento / Edad                                                                                                            | Paciente                          | fecha / calculado                                                                 | —         | núcleo                                 |
+| 1    | Domicilio, Teléfono                                                                                                                   | Paciente                          | texto                                                                             | —         | núcleo                                 |
+| 1    | Peso, Estatura                                                                                                                        | Examen físico (antropometría)     | número con unidad                                                                 | —         | opcional por institución               |
+| 1    | Ocupación                                                                                                                             | Paciente                          | texto                                                                             | —         | opcional                               |
+| 1    | Emergencia: nombre, teléfono, vínculo                                                                                                 | Paciente (contacto de emergencia) | texto                                                                             | —         | núcleo                                 |
+| 1    | Motivo de consulta                                                                                                                    | Motivo                            | texto largo                                                                       | —         | núcleo                                 |
+| 1    | Tiempo de evolución, Síntomas principales                                                                                             | Motivo                            | texto                                                                             | —         | núcleo                                 |
+| 1    | Antecedentes heredofamiliares (12 casillas)                                                                                           | Antecedentes                      | opción múltiple + familiar/observaciones                                          | —         | catálogo compartido, ámbito = familiar |
+| 1    | Antecedentes personales patológicos (18 casillas)                                                                                     | Antecedentes                      | opción múltiple                                                                   | —         | mismo catálogo, ámbito = personal      |
+| 1    | Medicación habitual                                                                                                                   | Alergias y medicación             | texto largo / lista                                                               | —         | núcleo                                 |
+| 1    | Alergias conocidas                                                                                                                    | Alergias y medicación             | lista estructurada                                                                | —         | núcleo                                 |
+| 1    | Antecedentes de heridas, úlceras o amputaciones                                                                                       | Antecedentes                      | texto / opción múltiple                                                           | —         | catálogo                               |
+| 1    | Tipo según longitud digital                                                                                                           | Examen físico                     | opción única                                                                      | Sí        | catálogo de opciones                   |
+| 1    | Arco plantar                                                                                                                          | Examen físico                     | opción única                                                                      | Sí        | catálogo                               |
+| 1    | Retropié                                                                                                                              | Examen físico                     | opción única                                                                      | Sí        | catálogo                               |
+| 1    | Alteraciones digitales                                                                                                                | Examen físico                     | texto                                                                             | Sí        | catálogo futuro                        |
+| 2    | Zonas de exploración (plantar, dorsal, talón y bordes, dedos y espacios, uñas, otras)                                                 | Examen físico                     | zona corporal + texto                                                             | Sí        | códigos del mapa 3D                    |
+| 2    | Coloración, Temperatura, Piel                                                                                                         | Exploración vascular/neuro        | texto / opción                                                                    | Sí        | catálogo futuro                        |
+| 2    | Pulso pedio, Pulso tibial posterior                                                                                                   | Exploración vascular              | opción única (presente/disminuido/ausente)                                        | Sí        | catálogo                               |
+| 2    | Llenado capilar                                                                                                                       | Exploración vascular              | opción única                                                                      | Sí        | catálogo                               |
+| 2    | Edema                                                                                                                                 | Exploración vascular              | opción única (4 niveles)                                                          | Sí        | catálogo                               |
+| 2    | Sensibilidad superficial                                                                                                              | Exploración neurológica           | opción única                                                                      | Sí        | catálogo                               |
+| 2    | Monofilamento                                                                                                                         | Exploración neurológica           | opción única                                                                      | Sí        | catálogo                               |
+| 2    | Dolor: localización e intensidad /10                                                                                                  | Examen físico                     | texto + escala 0–10                                                               | Sí        | núcleo                                 |
+| 2    | Evaluación ungueal (pie × dedo 1–5)                                                                                                   | Examen físico                     | zona corporal por uña (`PIE-UNA-1`…`PIE-UNA-5`) + opción múltiple de alteraciones | Sí        | catálogo de referencias sugeridas      |
+| 2    | Localización detallada de lesiones                                                                                                    | Examen físico / diagnóstico       | tabla repetible: lesión, pie, zona, localización, características                 | Sí        | CIE-10 opcional                        |
+| 3    | Procedimientos realizados (18, por pie)                                                                                               | Plan / tratamiento                | opción múltiple                                                                   | Sí        | catálogo de procedimientos             |
+| 3    | Descripción del procedimiento                                                                                                         | Plan / tratamiento                | texto largo                                                                       | —         |                                        |
+| 3    | Impresión podológica y conducta                                                                                                       | Diagnóstico / plan                | texto largo + CIE-10                                                              | —         | núcleo                                 |
+| 3    | Indicaciones domiciliarias                                                                                                            | Plan                              | texto largo                                                                       | —         |                                        |
+| 3    | Derivación (7 opciones) + motivo                                                                                                      | Plan                              | opción múltiple + texto                                                           | —         | catálogo                               |
+| 3    | Próximo control                                                                                                                       | Plan                              | fecha                                                                             | —         |                                        |
+| 3    | Constancia de atención (firmas)                                                                                                       | Consentimiento / firma            | firma paciente + firma profesional                                                | —         | texto configurable                     |
+| 4–5  | Seguimiento: consulta fecha, evolución, dolor, hallazgos PI/PD, tratamiento, indicaciones, derivación, próximo control, observaciones | Evolución (por encuentro)         | fecha, texto, escala, bilateral                                                   | Sí        | plantilla de evolución                 |
+| 6    | Página en blanco                                                                                                                      | —                                 | —                                                                                 | —         | pregunta abierta                       |
+| 7    | Profesional y matrícula                                                                                                               | Firma profesional                 | datos del perfil del profesional                                                  | —         | no impreso fijo                        |
+| 7    | Paciente, DNI, fecha                                                                                                                  | Consentimiento                    | referencia a paciente + fecha                                                     | —         |                                        |
+| 7    | Tutor o responsable, DNI, vínculo                                                                                                     | Consentimiento                    | texto                                                                             | —         |                                        |
+| 7    | Procedimiento autorizado (9 opciones)                                                                                                 | Consentimiento                    | opción múltiple                                                                   | —         | catálogo de procedimientos             |
+| 7    | Información recibida                                                                                                                  | Consentimiento                    | texto legal versionado                                                            | —         | por institución                        |
+| 7    | Autorización de fotografías                                                                                                           | Consentimiento                    | opción única (autorizo/no autorizo)                                               | —         |                                        |
+| 7    | Aceptación, firmas y aclaraciones                                                                                                     | Consentimiento                    | firma + texto                                                                     | —         |                                        |
+| 7    | Observaciones adicionales                                                                                                             | Consentimiento                    | texto largo                                                                       | —         |                                        |
 
 ---
 
