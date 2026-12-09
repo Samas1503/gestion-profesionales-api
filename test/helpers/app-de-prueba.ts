@@ -6,8 +6,10 @@ import { configureApp } from '../../src/app.setup';
 import { DB_DRIVER } from '../../src/database/db-driver';
 import { PgliteDriver } from '../../src/database/drivers/pglite.driver';
 import { crearBaseDePrueba } from './base-de-prueba';
+import { secretoAleatorio } from './secretos-de-prueba';
 
-export const SECRETO_TEST = 'secreto-de-prueba-con-al-menos-32-caracteres';
+// Lo genera test/setup-jest.ts en cada corrida; nunca un literal en el repo.
+export const SECRETO_TEST = (process.env.DEV_AUTH_SECRET ??= secretoAleatorio());
 
 export async function crearAppDePrueba(
   opciones: { driver?: PgliteDriver; env?: Record<string, string> } = {},

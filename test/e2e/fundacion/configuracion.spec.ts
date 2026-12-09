@@ -2,8 +2,9 @@ import {
   validarConfiguracion,
   esTrustProxyValido,
 } from '../../../src/config/validar-configuracion';
+import { secretoAleatorio } from '../../helpers/secretos-de-prueba';
 
-const SECRETO_FICTICIO = 'secreto-ficticio-de-prueba-32-caracteres';
+const SECRETO_FICTICIO = secretoAleatorio();
 
 function baseProduccion(): Record<string, string> {
   return {

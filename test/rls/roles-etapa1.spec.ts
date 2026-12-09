@@ -1,5 +1,6 @@
 // RLS de la etapa 1: matriz rol × tabla × operación sobre PGlite.
 import { PgliteDriver } from '../../src/database/drivers/pglite.driver';
+import { secretoAleatorio } from '../helpers/secretos-de-prueba';
 import {
   comoRol,
   crearBaseRls,
@@ -116,8 +117,8 @@ describe('RLS: roles de la etapa 1', () => {
       comoRol(driver, sistema(TENANT_A), (trx) =>
         trx.query(
           `insert into public.credenciales (tenant_id, profesional_id, token_verificacion)
-           values ($1, $2, 'otro-token-ficticio-de-prueba-bbbbbbbbbbbbbbb')`,
-          [TENANT_A, PROF_A1],
+           values ($1, $2, $3)`,
+          [TENANT_A, PROF_A1, secretoAleatorio()],
         ),
       ),
     ).rejects.toMatchObject({ codigo: '23505' });

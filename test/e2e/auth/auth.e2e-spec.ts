@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createHmac } from 'node:crypto';
+import { secretoAleatorio } from '../../helpers/secretos-de-prueba';
 import request from 'supertest';
 import { AppModule } from '../../../src/app.module';
 import { configureApp } from '../../../src/app.setup';
@@ -278,10 +279,7 @@ describe('tokens dev inválidos: 401 NO_AUTENTICADO', () => {
     ],
     [
       'token firmado con otro secreto',
-      () =>
-        new DevAuthDriver('otro-secreto-de-prueba-con-32-caracteres', 'test').firmar(
-          USUARIOS_DEV.secretaria,
-        ),
+      () => new DevAuthDriver(secretoAleatorio(), 'test').firmar(USUARIOS_DEV.secretaria),
     ],
     [
       'token sin sub UUID',
@@ -426,9 +424,7 @@ describe('GET /v1/tenants/actual', () => {
 
 describe('driver dev en producción', () => {
   it('no arranca con NODE_ENV=production', () => {
-    expect(
-      () => new DevAuthDriver('secreto-de-prueba-con-al-menos-32-caracteres', 'production'),
-    ).toThrow(/producción/);
+    expect(() => new DevAuthDriver(secretoAleatorio(), 'production')).toThrow(/producción/);
   });
 
   it('el driver supabase lanza al iniciar', () => {

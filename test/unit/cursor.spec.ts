@@ -1,10 +1,14 @@
+import { randomBytes } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { CursorService } from '../../src/common/pagination/cursor.service';
 import { ErrorDeDominio } from '../../src/common/errors/error-de-dominio';
 
+// Un solo secreto por corrida, generado: nunca un literal en el repo.
+const SECRETO = randomBytes(32).toString('base64url');
+
 function service(): CursorService {
   const config = {
-    get: () => ({ cursorSecret: 'secreto-de-prueba-con-al-menos-32-caracteres' }),
+    get: () => ({ cursorSecret: SECRETO }),
   } as unknown as ConfigService;
   return new CursorService(config);
 }

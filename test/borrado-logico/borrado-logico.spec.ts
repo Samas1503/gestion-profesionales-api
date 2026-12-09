@@ -1,6 +1,9 @@
 import { crearBaseDePrueba, insertarTenantFicticio } from '../helpers';
 import { borrarLogico, restaurar } from '../../src/database/borrado-logico';
 import { PgliteDriver } from '../../src/database/drivers/pglite.driver';
+import { secretoAleatorio } from '../helpers/secretos-de-prueba';
+
+const TOKEN_PRUEBA = secretoAleatorio();
 
 const TENANT = '10000000-0000-4000-8000-000000000020';
 const USUARIO = '10000000-0000-4000-8000-000000000021';
@@ -308,17 +311,17 @@ describe('Borrado lógico', () => {
     try {
       await driver.ejecutarComoAdministrador(
         `insert into public.credenciales(tenant_id,profesional_id,token_verificacion)
-         values('${TENANT}','${PROFESIONAL}','token-de-prueba-0000')`,
+         values('${TENANT}','${PROFESIONAL}','${TOKEN_PRUEBA}')`,
       );
       const antes = await driver.transaccion(settings(false), (trx) =>
-        trx.query("select * from app.verificar_credencial('token-de-prueba-0000')"),
+        trx.query(`select * from app.verificar_credencial('${TOKEN_PRUEBA}')`),
       );
       expect(antes).toHaveLength(1);
       await driver.ejecutarComoAdministrador(
-        `update public.credenciales set eliminado_en = now() where token_verificacion = 'token-de-prueba-0000'`,
+        `update public.credenciales set eliminado_en = now() where token_verificacion = '${TOKEN_PRUEBA}'`,
       );
       const despues = await driver.transaccion(settings(true), (trx) =>
-        trx.query("select * from app.verificar_credencial('token-de-prueba-0000')"),
+        trx.query(`select * from app.verificar_credencial('${TOKEN_PRUEBA}')`),
       );
       expect(despues).toHaveLength(0);
     } finally {
