@@ -12,7 +12,7 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Colegio.** Tenant de tipo `colegio`. El primero previsto es el Colegio de Podólogos de la Provincia de Jujuy.
 
-**Comisión.** Integrantes de la comisión directiva. Código de rol: `comision`. Qué puede ver cada integrante no está cerrado.
+**Comisión.** 2026-12-09: Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.
 
 **Confirmado.** El paciente aceptó el turno. En la referencia, el botón del recordatorio se llama Confirmo. El mapeo exacto al estado está descrito en el módulo de turnos y todavía se confirma con el Colegio.
 
@@ -99,3 +99,13 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 **Tenant.** Institución dentro de la plataforma. Toda fila de negocio lleva `tenant_id`.
 
 **user_metadata.** Datos que el usuario puede editar en Supabase. No se usan para autorizar.
+
+**Auditoría global.** Registro append-only de toda acción del sistema en `auditoria`: acción `recurso.accion`, usuario, hora con zona, IP, resultado. No guarda datos personales ni clínicos. Ver [ADR 0013](adr/0013-auditoria-global.md).
+
+**Borrado lógico.** Eliminar marca la fila con `eliminado_en`, `eliminado_por` y un motivo opcional; la fila no se borra y se puede restaurar. Ver [ADR 0014](adr/0014-borrado-logico.md).
+
+**Permiso.** Código `recurso.accion` que un rol tiene con alcance total o propio. Sin fila, denegado. Ver [roles y permisos](roles-y-permisos.md).
+
+**Plantilla de historia clínica.** Definición versionada de secciones y campos que cada institución adapta. Una versión publicada no cambia. Ver [anexo B de la etapa 4](specs/etapa-4-anexo-b-plantillas-configurables.md).
+
+**Código interno de afecciones.** Simbología propia del Colegio de Podólogos: 30 códigos numéricos estables con su símbolo, que el profesional marca en el mapa del pie. Complementa al CIE-10. Solo para profesionales: el paciente y el público nunca lo ven (decisión del 2026-12-09). Ver [ADR 0016](adr/0016-codigo-interno-de-afecciones.md).
