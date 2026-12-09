@@ -44,7 +44,6 @@ Criterios de aceptación (propios del anexo; trazan a CA-4.2 de la propuesta):
 | presidencia | Sin acceso                                                                                             | Igual que etapa 4                  |
 | secretaria  | Sin acceso                                                                                             | Igual que etapa 4                  |
 | tesoreria   | Sin acceso                                                                                             | Igual que etapa 4                  |
-| comision    | Sin acceso                                                                                             | Igual que etapa 4                  |
 | paciente    | Sin acceso a la API de historia                                                                        | Igual que etapa 4                  |
 | público     | Sin acceso                                                                                             | Igual que etapa 4                  |
 

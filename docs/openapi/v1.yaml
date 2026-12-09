@@ -633,7 +633,7 @@ components:
           type: array
           items:
             type: string
-            enum: [presidencia, secretaria, tesoreria, comision, profesional, paciente]
+            enum: [presidencia, secretaria, tesoreria, profesional, paciente]
     Profesional:
       type: object
       required: [id, nombreCompleto, matricula, estadoHabilitacion]

@@ -37,7 +37,6 @@ Criterios de la propuesta:
 | presidencia | Gestiona contenidos                    | Matriz: publicar en Sí            |
 | secretaria  | Gestiona contenidos                    | Matriz: publicar en Sí            |
 | tesoreria   | Sin gestión de contenidos              | A definir; deny by default        |
-| comision    | Sin gestión de contenidos              | A definir; deny by default        |
 | profesional | Lectura pública como cualquier persona | Matriz                            |
 | paciente    | Lectura pública como cualquier persona | Matriz                            |
 

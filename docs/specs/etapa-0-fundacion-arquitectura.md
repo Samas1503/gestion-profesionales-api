@@ -42,12 +42,13 @@ Requisitos transversales:
 | presidencia | Queda representado en sesión y auditoría                        | [matriz](../roles-y-permisos.md#matriz) |
 | secretaria  | Queda representado en sesión y auditoría                        | [matriz](../roles-y-permisos.md#matriz) |
 | tesoreria   | Queda representado en sesión y auditoría                        | [matriz](../roles-y-permisos.md#matriz) |
-| comision    | Puede autenticarse; permisos de negocio aún no aplican          | A definir en la matriz; deny by default |
 | profesional | Puede autenticarse si tiene membresía                           | [matriz](../roles-y-permisos.md#matriz) |
 | paciente    | Puede autenticarse si tiene membresía; sin endpoints de negocio | [matriz](../roles-y-permisos.md#matriz) |
 | público     | Accede solo a rutas `@Publico()`                                | [matriz](../roles-y-permisos.md#matriz) |
 
 Las celdas **A definir** de la matriz no habilitan acceso. Se aplican como deny by default hasta cerrar la pregunta correspondiente.
+
+2026-12-09: Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.
 
 ## 4. Historias de usuario con criterios Dado/Cuando/Entonces
 

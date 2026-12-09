@@ -38,7 +38,6 @@ Esta spec no fija cuotas, aranceles ni valores. Ningún ejemplo contiene montos.
 | tesoreria   | Registra movimientos, consulta fondos y gestiona cuotas | Matriz: finanzas en Sí     |
 | presidencia | Sin acceso                                              | A definir; deny by default |
 | secretaria  | Sin acceso                                              | A definir; deny by default |
-| comision    | Sin acceso                                              | A definir; deny by default |
 | profesional | Sin acceso, incluso a su cuota                          | Pregunta existente         |
 | paciente    | Sin acceso                                              | Matriz: No                 |
 | público     | Sin acceso                                              | Matriz: No                 |

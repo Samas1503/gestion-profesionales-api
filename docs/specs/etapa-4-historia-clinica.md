@@ -39,7 +39,6 @@ Criterios de la propuesta:
 | presidencia | Sin acceso                                                              | Matriz: No                         |
 | secretaria  | Sin acceso                                                              | Matriz: No                         |
 | tesoreria   | Sin acceso                                                              | Matriz: No                         |
-| comision    | Sin acceso                                                              | Matriz: No                         |
 | paciente    | Sin acceso a la API de historia                                         | Matriz: No                         |
 | público     | Sin acceso                                                              | Matriz: No                         |
 

@@ -46,7 +46,6 @@ La fuente funcional adicional es [modulos/turnos.md](../modulos/turnos.md). Esta
 | presidencia | Sin acceso a agenda                                                                      | A definir; PA-2.8                            |
 | secretaria  | Sin acceso a agenda                                                                      | A definir; PA-2.8                            |
 | tesoreria   | Sin acceso a agenda                                                                      | A definir; PA-2.8                            |
-| comision    | Sin acceso a agenda                                                                      | A definir; PA-2.8                            |
 
 ## 4. Historias de usuario con criterios Dado/Cuando/Entonces
 
@@ -98,7 +97,7 @@ Traza a CA-2.3.
 **Dado** el profesional autenticado con turnos propios y otro profesional con turnos.  
 **Cuando** envía `GET /v1/turnos?desde=<fecha>&hasta=<fecha>`.  
 **Entonces** recibe `200 Pagina<TurnoAgenda>` solo con sus turnos, cada uno con hora, nombre o documento y estado.  
-**Y cuando** `comision` envía la misma ruta, **entonces** recibe `403`.
+**Y cuando** `paciente` envía la misma ruta, **entonces** recibe `403`.
 
 ### HU-2.7 — Horarios y bloqueos
 

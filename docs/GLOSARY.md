@@ -12,7 +12,7 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Colegio.** Tenant de tipo `colegio`. El primero previsto es el Colegio de Podólogos de la Provincia de Jujuy.
 
-**Comisión.** Integrantes de la comisión directiva. Código de rol: `comision`. Qué puede ver cada integrante no está cerrado.
+**Comisión.** 2026-12-09: Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.
 
 **Confirmado.** El paciente aceptó el turno. En la referencia, el botón del recordatorio se llama Confirmo. El mapeo exacto al estado está descrito en el módulo de turnos y todavía se confirma con el Colegio.
 

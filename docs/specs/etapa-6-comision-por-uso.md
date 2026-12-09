@@ -188,7 +188,7 @@ Decisión del responsable (2026-12-08): para identificar al administrador de la 
 **Decisión de modelado:**
 
 - **Tabla de roles de plataforma `roles_plataforma` (planificada).** Guarda asignaciones de rol a nivel plataforma: `user_id`, `rol` (por ahora solo `administrador_plataforma`), quién la asignó (`asignado_por`), cuándo (`asignado_en`) y, si se revoca, `revocado_en`. No tiene `tenant_id`, porque no pertenece a ninguna institución.
-- **No va en `membresias`.** `membresias` exige `tenant_id NOT NULL` y su CHECK solo admite roles de tenant (`presidencia`, `secretaria`, `tesoreria`, `comision`, `profesional`, `paciente`). Agregar ahí un rol de plataforma obligaría a atarlo a un tenant. Tampoco se usa una marca en un catálogo de roles: lo que hace falta es la asignación a una persona, no la lista de roles posibles.
+- **No va en `membresias`.** `membresias` exige `tenant_id NOT NULL` y su CHECK solo admite roles de tenant (`presidencia`, `secretaria`, `tesoreria`, `profesional`, `paciente`). Agregar ahí un rol de plataforma obligaría a atarlo a un tenant. Tampoco se usa una marca en un catálogo de roles: lo que hace falta es la asignación a una persona, no la lista de roles posibles.
 - **No es un rol de Postgres por persona ni un claim del token.** Es una fila de la base. Si en el futuro se copiara a un claim, iría en `app_metadata`, nunca en `user_metadata`, y la base seguiría siendo la fuente.
 - **Cómo se consulta:** una función `app.es_administrador_plataforma()` (planificada), SECURITY DEFINER en el schema `app`, `search_path = ''`, que mira `roles_plataforma` para `app.current_user_id()` y descarta asignaciones revocadas. `REVOKE ALL FROM PUBLIC, anon, authenticated`; `GRANT EXECUTE TO app_user`. Así `app_user` no necesita leer la tabla.
 - **Cómo queda fuera de la RLS por tenant:**
@@ -202,24 +202,24 @@ Decisión del responsable (2026-12-08): para identificar al administrador de la 
 
 ### 3.2 Qué puede hacer cada uno
 
-| Acción                                                                                        | `administrador_plataforma` | `administrador_institucion` (planificado) | `presidencia` | `secretaria` | `tesoreria` | `comision`, `profesional`, `paciente` | Público |
-| --------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------- | ------------- | ------------ | ----------- | ------------------------------------- | ------- |
-| Crear y editar contratos de plataforma                                                        | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
-| Crear y editar facturas mensuales de plataforma                                               | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
-| Consultar el reporte entre instituciones                                                      | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
-| Ver contratos de su institución (solo lectura)                                                | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                                    | No      |
-| Ver facturas mensuales de su institución y sus líneas (solo lectura)                          | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                                    | No      |
-| Validar o revocar el registro de un usuario de su institución                                 | No                         | Sí                                        | No            | Sí           | No          | No                                    | No      |
-| Crear o anular una solicitud de alta de socio de su institución                               | No                         | Sí                                        | No            | No           | No          | No                                    | No      |
-| Aprobar o rechazar una solicitud de alta de socio                                             | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
-| Ver las solicitudes de alta de socio de su institución                                        | Sí                         | Sí                                        | No            | No           | No          | No                                    | No      |
-| Designar o quitar roles de personal de su institución (por ejemplo `secretaria`, `tesoreria`) | No                         | Sí                                        | No            | No           | No          | No                                    | No      |
+| Acción                                                                                        | `administrador_plataforma` | `administrador_institucion` (planificado) | `presidencia` | `secretaria` | `tesoreria` | `profesional`, `paciente` | Público |
+| --------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------- | ------------- | ------------ | ----------- | ------------------------- | ------- |
+| Crear y editar contratos de plataforma                                                        | Sí                         | No                                        | No            | No           | No          | No                        | No      |
+| Crear y editar facturas mensuales de plataforma                                               | Sí                         | No                                        | No            | No           | No          | No                        | No      |
+| Consultar el reporte entre instituciones                                                      | Sí                         | No                                        | No            | No           | No          | No                        | No      |
+| Ver contratos de su institución (solo lectura)                                                | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                        | No      |
+| Ver facturas mensuales de su institución y sus líneas (solo lectura)                          | Sí                         | Sí                                        | Sí            | Sí           | Sí          | No                        | No      |
+| Validar o revocar el registro de un usuario de su institución                                 | No                         | Sí                                        | No            | Sí           | No          | No                        | No      |
+| Crear o anular una solicitud de alta de socio de su institución                               | No                         | Sí                                        | No            | No           | No          | No                        | No      |
+| Aprobar o rechazar una solicitud de alta de socio                                             | Sí                         | No                                        | No            | No           | No          | No                        | No      |
+| Ver las solicitudes de alta de socio de su institución                                        | Sí                         | Sí                                        | No            | No           | No          | No                        | No      |
+| Designar o quitar roles de personal de su institución (por ejemplo `secretaria`, `tesoreria`) | No                         | Sí                                        | No            | No           | No          | No                        | No      |
 
 - **Visibilidad del tenant (decidido el 2026-12-08):** `presidencia`, `secretaria` y `tesoreria` ven los contratos y las facturas mensuales de su institución, en solo lectura. Antes se proponía solo `tesoreria`.
 - **Ampliado el 2026-12-08:** el responsable confirmó que `administrador_institucion` (planificado) también ve los contratos y las facturas de su institución, en solo lectura y auditado igual que los demás roles.
 - Lectura del tenant siempre con la RLS por tenant: nadie de una institución ve contratos ni facturas de otra.
 - Los roles del tenant no pueden crear, editar, anular ni marcar como pagadas las facturas de plataforma.
-- `comision`, `profesional`, `paciente` y el público reciben `403 SIN_PERMISO`. La respuesta no revela si el recurso existe.
+- `profesional`, `paciente` y el público reciben `403 SIN_PERMISO`. La respuesta no revela si el recurso existe.
 - Toda consulta a contratos y facturas, por cualquier rol, queda auditada (sección 3.3).
 
 ### 3.3 Auditoría (PA-6.8 resuelta)

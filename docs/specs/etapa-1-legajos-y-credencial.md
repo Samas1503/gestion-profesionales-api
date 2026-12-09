@@ -19,10 +19,11 @@ Criterios de la propuesta:
 
 ### Registro de decisiones
 
-| Fecha      | Decisión                                                                                      | Motivo                                                                                                |
-| ---------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 2026-12-08 | El profesional tiene lectura propia de legajo resumido, faltantes y credencial; no ve `datos` | La matriz habilita presentar documentación propia; escritura, edición y presentación quedan en PA-1.2 |
-| 2026-12-08 | La impresión usa `CredencialDetalle` sin DNI, sin vencimiento y sin estado de habilitación    | La habilitación se verifica en vivo por QR y la credencial impresa minimiza datos                     |
+| Fecha      | Decisión                                                                                      | Motivo                                                                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 | El profesional tiene lectura propia de legajo resumido, faltantes y credencial; no ve `datos` | La matriz habilita presentar documentación propia; escritura, edición y presentación quedan en PA-1.2                                   |
+| 2026-12-08 | La impresión usa `CredencialDetalle` sin DNI, sin vencimiento y sin estado de habilitación    | La habilitación se verifica en vivo por QR y la credencial impresa minimiza datos                                                       |
+| 2026-12-09 | Se elimina el rol `comision` por decisión del responsable                                     | Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público |
 
 ## 2. Dentro / fuera de alcance
 
@@ -46,7 +47,6 @@ Criterios de la propuesta:
 | presidencia | Todo el ciclo de legajo, documentación y credencial                                              | Matriz: legajos, documentación y credencial en Sí                                                |
 | secretaria  | Todo el ciclo de legajo, documentación y credencial                                              | Matriz: legajos, documentación y credencial en Sí                                                |
 | tesoreria   | Lee legajos; registra y edita documentación; lista faltantes. No crea legajo ni emite credencial | Matriz: legajos/documentación en Sí; credencial A definir                                        |
-| comision    | Sin acceso a legajos                                                                             | A definir; deny by default                                                                       |
 | profesional | Propio, solo lectura: su legajo resumido, sus faltantes y su credencial                          | Matriz: presentar documentación propia en Sí, que presupone ver faltantes; decisión de esta spec |
 | paciente    | Sin acceso                                                                                       | Matriz: No                                                                                       |
 | público     | Solo verificación del token del QR                                                               | Matriz: verificar QR en Sí                                                                       |
@@ -60,8 +60,8 @@ Traza a CA-1.1.
 **Dado** una usuaria con membresía `presidencia` en el tenant activo y legajos cargados.  
 **Cuando** envía `GET /v1/profesionales?limite=50` con Bearer.  
 **Entonces** recibe `200` con `Pagina<Profesional>` y solo filas del tenant.  
-**Y dado** una usuaria con rol `comision`, **cuando** repite la request, **entonces** recibe `403 SIN_PERMISO`.  
-**Y dado** una request sin token, **cuando** repite la ruta, **entonces** recibe `401 NO_AUTENTICADO`.
+**Y dado** una request sin token, **cuando** repite la ruta, **entonces** recibe `401 NO_AUTENTICADO`.  
+**Y dado** una usuaria con rol `paciente`, **cuando** repite la request, **entonces** recibe `403 SIN_PERMISO`.
 
 ### HU-1.2 — Alta de legajo
 
