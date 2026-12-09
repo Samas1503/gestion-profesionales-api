@@ -302,25 +302,32 @@ sequenceDiagram
 sequenceDiagram
   autonumber
   actor AP as Administrador de plataforma
-  actor TES as Tesorería del tenant
+  actor TES as Presidencia, secretaría o tesorería
+  participant W as Worker (sistema)
   participant API as API NestJS
   participant DB as Neon Postgres
   participant MP as Mercado Pago
 
+  W->>DB: corrida de conteo entre el día 1 y el 7 (zona horaria del tenant)
+  DB-->>W: usuarios con acceso y validación vigente en ese momento
+  W->>DB: guardar foto y contado_en, y auditar la corrida
   AP->>API: emitir factura mensual de un contrato vigente
-  API->>DB: leer asociados activos del tenant (acceso y validación por la institución)
+  API->>DB: app.es_administrador_plataforma() sobre roles_plataforma
   API->>DB: INSERT factura_plataforma y una línea por asociado activo (foto del mes)
-  API->>DB: registrar auditoría sin valores de arancel
+  API->>DB: INSERT auditoria_plataforma sin valores de arancel
   API-->>AP: factura emitida con sus líneas
   TES->>API: consultar facturas mensuales propias
-  API->>DB: SELECT con contexto RLS del tenant y rol tesoreria
+  API->>DB: SELECT con contexto RLS del tenant
   alt rol sin permiso
+    API->>DB: INSERT auditoria del tenant (intento rechazado)
     API-->>TES: 403 SIN_PERMISO
-  else tesorería del tenant
+  else presidencia, secretaría o tesorería
     DB-->>API: facturas y líneas solo del tenant
+    API->>DB: INSERT auditoria del tenant (lectura)
     API-->>TES: lista y detalle, solo lectura
   end
   MP-->>API: webhook de pago (firma validada, idempotente)
   API->>DB: INSERT pago_plataforma_eventos si el evento es nuevo
   API->>DB: UPDATE estado_pago de la factura
+  API->>DB: INSERT auditoria_plataforma del cambio de estado
 ```

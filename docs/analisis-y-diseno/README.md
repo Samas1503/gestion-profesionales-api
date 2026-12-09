@@ -66,6 +66,7 @@ Esta carpeta reúne diagramas Mermaid renderizables por GitHub. No reemplaza las
 | D36 | [03](03-secuencias.md)               | `sequenceDiagram` | Factura mensual y consulta del tenant (etapa 6, planificada) |
 | D37 | [04](04-modelo-de-datos-er.md)       | `erDiagram`       | Comisión por uso (etapa 6, planificada)                      |
 | D38 | [07](07-estados-y-actividades.md)    | `stateDiagram-v2` | Estados de la factura de plataforma (etapa 6, planificada)   |
+| D39 | [07](07-estados-y-actividades.md)    | `flowchart TD`    | Conteo mensual de asociados activos (etapa 6, planificada)   |
 
 ## Convenciones
 

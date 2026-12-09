@@ -94,3 +94,12 @@ Se creó `docs/analisis-y-diseno/` con 34 diagramas Mermaid validados con mermai
 - PA-6.7 resuelta: la institución ve sus contratos y sus facturas mensuales con el detalle de cada asociado por el que paga. Dentro del tenant se propone `tesoreria`, en solo lectura y bajo RLS del tenant. Solo `administrador_plataforma` crea y edita contratos y facturas y ve el reporte entre instituciones.
 - Esbozo de modelo planificado: `contrato_plataforma`, `factura_plataforma`, `factura_plataforma_lineas` (foto de los asociados activos del mes) y `pago_plataforma_eventos`. Sin tablas ni endpoints.
 - Siguen abiertas PA-6.6 y PA-6.8. La etapa 5 (cuotas del Colegio) no cambia.
+
+### 2026-12-08 — Etapa 6: rol de plataforma, auditoría, validación de usuarios y conteo
+
+- PA-6.6 resuelta: el administrador de la plataforma se identifica con roles en la base de datos. Tabla `roles_plataforma` (planificada), sin `tenant_id`, fuera de `membresias`; función `app.es_administrador_plataforma()` SECURITY DEFINER. RLS forzada en las tablas de plataforma con políticas para ese rol, sin `BYPASSRLS`.
+- PA-6.8 resuelta: sus acciones se auditan igual que las de todos los roles. Tabla aparte `auditoria_plataforma` (planificada), misma estructura que `auditoria`, `tenant_id` opcional y `alcance`. `auditoria` no cambia. Las lecturas de contratos y facturas por roles del tenant van a la `auditoria` de su tenant.
+- Validación del registro: la hace un administrador de la institución (`administrador_institucion`, rol de tenant planificado porque no existe) o un secretario/encargado (`secretaria`, existente). Registro en `validaciones_registro_usuario` (quién, rol, cuándo, historial), separado de la habilitación de la etapa 1.
+- Conteo: corrida entre el día 1 y el día 7 de cada mes, en la zona horaria del tenant, con el estado en el momento de la corrida. Altas posteriores: mes siguiente. Bajas posteriores: siguen en la factura del mes.
+- Visibilidad: `presidencia`, `secretaria` y `tesoreria` ven contratos y facturas de su institución, solo lectura; toda vista auditada.
+- Quedan detalles menores para la aprobación: quién asigna `administrador_plataforma`, si presidencia lee `auditoria_plataforma` y qué pasa si no hubo corrida en los días 1 a 7. Etapa 5 sin cambios.

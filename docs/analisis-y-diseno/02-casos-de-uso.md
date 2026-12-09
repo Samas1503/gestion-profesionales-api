@@ -354,13 +354,17 @@ flowchart LR
     CU64([Ver contratos propios, solo lectura])
     CU65([Ver facturas mensuales propias y su detalle por asociado, solo lectura])
     CU66([Registrar pago informado por Mercado Pago])
+    CU67([Validar o revocar el registro de un usuario])
+    CU68([Corrida de conteo de asociados activos, días 1 a 7])
   end
   AP[/Administrador de plataforma/] --> CU61
   AP --> CU62
   AP --> CU63
-  TES[/Tesorería del tenant/] --> CU64
-  TES --> CU65
+  INS[/Presidencia, secretaría o tesorería/] --> CU64
+  INS --> CU65
   MP[/Mercado Pago/] --> CU66
+  VAL[/Administrador de la institución o secretaría/] --> CU67
+  SIS[/Sistema, worker/] --> CU68
 ```
 
 ### CU-6.1 — Crear o editar contrato de plataforma (planificado)
@@ -375,13 +379,26 @@ flowchart LR
 
 - **Actores:** administrador de plataforma.
 - **Precondiciones:** contrato de plataforma vigente para el mes.
-- **Postcondiciones:** factura del mes con una línea por cada asociado activo (usuario con acceso al sistema y validado por su institución), como foto del mes.
+- **Postcondiciones:** factura del mes con una línea por cada asociado activo (usuario con acceso al sistema y validado por su institución), según la foto de la corrida de conteo de los días 1 a 7; auditoría en `auditoria_plataforma`.
 - **Cubre:** PA-6.3 y PA-6.4 (resueltas el 2026-12-08).
 
 ### CU-6.3 — Ver contratos y facturas propios (planificado)
 
-- **Actores:** tesorería del tenant (rol propuesto para la visibilidad del tenant).
-- **Precondiciones:** sesión con rol `tesoreria` y contexto de tenant.
-- **Postcondiciones:** lista y detalle de los contratos y de las facturas mensuales del propio tenant, con las líneas por asociado; sin escritura.
-- **Flujos alternativos:** otro rol del tenant o público: `403 SIN_PERMISO`. Otro tenant: sin filas, por RLS.
+- **Actores:** presidencia, secretaría y tesorería del tenant.
+- **Precondiciones:** sesión con rol `presidencia`, `secretaria` o `tesoreria` y contexto de tenant.
+- **Postcondiciones:** lista y detalle de los contratos y de las facturas mensuales del propio tenant, con las líneas por asociado; sin escritura. Cada consulta queda en la `auditoria` del tenant.
+- **Flujos alternativos:** `comision`, `profesional`, `paciente` o público: `403 SIN_PERMISO`, también auditado. Otro tenant: sin filas, por RLS.
 - **Cubre:** PA-6.7 (resuelta el 2026-12-08).
+
+### CU-6.4 — Validar o revocar el registro de un usuario (planificado)
+
+- **Actores:** administrador de la institución (`administrador_institucion`, planificado) o secretaría (`secretaria`).
+- **Precondiciones:** usuario con cuenta en el tenant.
+- **Postcondiciones:** evento en `validaciones_registro_usuario` con quién validó, con qué rol y cuándo; auditoría en la `auditoria` del tenant. Solo los usuarios con validación vigente cuentan como activos.
+- **Cubre:** respuesta del responsable del 2026-12-08 sobre la validación del registro.
+
+### CU-6.5 — Corrida de conteo de asociados activos (planificado)
+
+- **Actores:** sistema (worker); el administrador de la plataforma puede dispararla dentro de la ventana.
+- **Precondiciones:** día 1 a 7 del mes, zona horaria del tenant; factura del mes no emitida.
+- **Postcondiciones:** foto de los usuarios con acceso y validación vigente en el momento de la corrida; `contado_en` guardado; corrida auditada. Altas posteriores: mes siguiente. Bajas posteriores: siguen en la factura del mes.

@@ -16,6 +16,11 @@ Respuestas del responsable del mismo día:
 - **PA-6.4 resuelta.** El período de facturación se fija en un contrato semestral o anual entre el responsable y cada institución. El contrato deja muy claro y de manera detallada el monto que se pagará mensualmente por cada asociado de la institución. La facturación es mensual, bajo ese contrato.
 - **PA-6.5 resuelta.** El medio de cobro es Mercado Pago, con destino a la cuenta del responsable. La integración se configura más adelante; acá solo queda planificada.
 - **PA-6.7 resuelta.** La institución tiene que poder ver los contratos y las facturas que va a pagar mes a mes, con el detalle de cada asociado por el que paga.
+- **PA-6.6 resuelta.** Al administrador de la plataforma se lo identifica con roles en la base de datos: una asignación de rol a nivel plataforma, en una tabla propia sin `tenant_id`, fuera de `membresias` (sección 3.1).
+- **PA-6.8 resuelta.** Las acciones del administrador de la plataforma se auditan igual que las de todos los roles. Los eventos de plataforma van a una tabla `auditoria_plataforma` con la misma estructura que `auditoria`, y `tenant_id` opcional (sección 3.3).
+- **Validación del registro (2026-12-08).** La validación del registro de un usuario la hace un administrador o un secretario/encargado de la institución. Solo los usuarios validados así cuentan como activos (sección 2.1).
+- **Momento del conteo (2026-12-08).** Los asociados activos se cuentan siempre dentro de la primera semana de cada mes, con el estado en el momento del conteo (sección 2.3).
+- **Visibilidad (2026-12-08).** Presidencia y secretaría también ven los contratos y las facturas de su institución, en solo lectura, además de tesorería. Toda consulta queda auditada (sección 3.2).
 
 Este documento es solo un plan funcional. No hay código, tablas, endpoints, migraciones, seeds ni tareas de implementación. No se documentan porcentajes, importes, precios ni condiciones contractuales: los montos son campos configurables, sin valor en este repositorio.
 
@@ -24,8 +29,46 @@ Este documento es solo un plan funcional. No hay código, tablas, endpoints, mig
 ### 2.1 Usuario activo
 
 - Un usuario activo es cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece.
-- En el modelo actual, «tener acceso» se corresponde con tener una cuenta vinculada al tenant por una membresía (`membresias`). Cómo se registra que la institución validó a ese usuario todavía no tiene columna ni flujo propios; se define al aprobar la etapa. El estado de habilitación del legajo (`habilitado`, `no_habilitado`, `pendiente`) es de la etapa 1 y no se toma como equivalente sin una decisión.
-- También queda para la aprobación si cuentan los usuarios de la institución que no son asociados (por ejemplo, personal administrativo) o solo los asociados. Hasta entonces, la spec usa «asociado activo» con la definición de PA-6.3.
+
+#### Acceso al sistema
+
+- En el modelo actual, «tener acceso» se corresponde con tener una cuenta vinculada al tenant por una membresía (`membresias`).
+
+#### Validación del registro por la institución
+
+Decisión del responsable (2026-12-08): la validación del registro de un usuario la hace un administrador o un secretario/encargado de la institución, que es un rol. Solo los usuarios validados así cuentan como activos.
+
+Roles que validan:
+
+- **Secretario/encargado → `secretaria`.** El rol ya existe en el CHECK de `membresias`. Se usa ese código; no se crea un rol `encargado` aparte.
+- **Administrador de la institución → `administrador_institucion` (planificado).** Hoy no existe un rol de administrador dentro del tenant: «admin del colegio», en la conversación, agrupa a presidencia, secretaría y tesorería, y no tiene código propio. Se agrega como rol planificado de `membresias`, distinto de `administrador_plataforma`.
+- Ningún otro rol valida registros.
+
+Registro de la validación (planificado): tabla `validaciones_registro_usuario`, con historial. Cada fila es un evento:
+
+- qué usuario y qué tenant (`tenant_id`, `user_id`);
+- qué pasó (`accion`: `validado` o `revocado`) y el estado resultante (`pendiente`, `validado`, `revocado`);
+- quién lo hizo (`validado_por_user_id`) y con qué rol (`validado_por_rol`: `administrador_institucion` o `secretaria`);
+- cuándo (`ocurrido_en`).
+
+El estado vigente de un usuario es el último evento. Un usuario está validado si ese evento es `validado`. La revocación no borra el historial. Cada validación o revocación se audita en la misma transacción, sin datos personales en `detalle`.
+
+#### Separación de la habilitación (etapa 1)
+
+La validación del registro y la habilitación del legajo (`profesionales.estado_habilitacion`: `habilitado`, `no_habilitado`, `pendiente`) quedan separadas:
+
+| Aspecto        | Habilitación del legajo (etapa 1)                                    | Validación del registro (etapa 6)                         |
+| -------------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| Qué habilita   | El ejercicio profesional y la presencia en el padrón público y el QR | El uso del sistema por una cuenta de usuario              |
+| Sobre qué      | El legajo del profesional (`profesionales`)                          | La cuenta del usuario en el tenant (`membresias.user_id`) |
+| Quién          | Presidencia (HU-1.3 de la etapa 1)                                   | `administrador_institucion` o `secretaria`                |
+| A quién aplica | Solo profesionales matriculados                                      | Cualquier usuario con cuenta en la institución            |
+
+No encajan limpiamente porque no son lo mismo: un matriculado puede estar habilitado y no tener cuenta, y una cuenta de personal administrativo no tiene legajo. Unirlas obligaría a cambiar la etapa 1 y dejaría fuera a usuarios sin legajo. Por eso la etapa 6 tiene su propio registro y la etapa 1 no cambia.
+
+#### Quién cuenta
+
+- Cuenta cada usuario con acceso y con validación vigente, sea o no profesional matriculado. Los usuarios de la institución que no son asociados (por ejemplo, personal administrativo) cuentan si tienen acceso y fueron validados. La unidad de conteo es el usuario.
 
 ### 2.2 Contrato de plataforma
 
@@ -39,7 +82,14 @@ Este documento es solo un plan funcional. No hay código, tablas, endpoints, mig
 - Bajo el contrato vigente, cada mes se emite una factura de plataforma por institución.
 - Cada factura tiene una línea por cada asociado activo del mes. Las líneas son una foto (snapshot) de qué asociados estaban activos ese mes: si después cambia el acceso o la validación de un asociado, la factura ya emitida no cambia.
 - El total de la factura es la cantidad de líneas por el monto mensual por asociado del contrato. Es una operación aritmética; los valores viven fuera del repositorio.
-- Qué momento del mes define la foto (por ejemplo, el primer día, el último o cualquier día del mes) y qué pasa con altas y bajas dentro del mes no está dicho. Se define al aprobar la etapa.
+- **Momento de la foto (decidido el 2026-12-08):** los asociados activos se cuentan siempre dentro de la primera semana de cada mes.
+  - **Corrida de conteo:** una vez por tenant y por mes, entre el día 1 y el día 7 inclusive, en la zona horaria del tenant. La ejecuta un proceso del sistema (el worker propio, contexto `sistema`) o, si hace falta, el administrador de la plataforma dentro de esa ventana.
+  - **Regla de la foto:** cuenta el estado en el momento exacto de la corrida. Es asociado activo del mes quien, en ese momento, tiene acceso al sistema y una validación vigente de su institución.
+  - **Altas dentro del mes:** un usuario que obtiene acceso o es validado después de la corrida no entra en la factura de ese mes. Entra en la del mes siguiente si en esa corrida sigue activo.
+  - **Bajas dentro del mes:** un usuario que pierde el acceso o cuya validación se revoca después de la corrida sigue en la factura de ese mes, porque estaba activo al contar. No entra en la del mes siguiente.
+  - **Repetición:** la corrida se puede repetir dentro de los días 1 a 7 mientras la factura de ese mes no esté emitida; la última corrida reemplaza a la anterior. Emitida la factura, la foto no cambia.
+  - **Si no hubo corrida en los días 1 a 7:** no se cuenta fuera de la ventana. El administrador de la plataforma decide cómo emitir esa factura y queda registrado en auditoría.
+  - Cada corrida guarda cuándo se hizo (`contado_en`) y queda auditada.
 - Solo `administrador_plataforma` crea y edita facturas.
 
 ### 2.4 Concepto de arancel configurable
@@ -49,14 +99,14 @@ Este documento es solo un plan funcional. No hay código, tablas, endpoints, mig
 
 ### 2.5 Diferencia con las cuotas del Colegio (etapa 5)
 
-| Tema             | Cuotas del Colegio (etapa 5)                               | Comisión por uso (etapa 6, planificada)                                              |
-| ---------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Quién paga       | El asociado, al Colegio                                    | El tenant (por ejemplo, el Colegio), al desarrollador de la plataforma               |
-| Por qué concepto | La cuota social o profesional del Colegio                  | El derecho a usar el sistema, por asociado activo                                    |
-| Instrumento      | Registro de cuota por matriculado y período                | Contrato semestral o anual y facturas mensuales de plataforma                        |
-| Quién registra   | Tesorería del tenant                                       | Solo el administrador de la plataforma                                               |
-| Quién ve         | Tesorería del tenant                                       | El administrador de la plataforma; tesorería del tenant, solo lo suyo (solo lectura) |
-| Dónde vive       | Tabla `cuotas` y pantallas de tesorería, dentro del tenant | Tablas de plataforma planificadas, fuera de la etapa 5                               |
+| Tema             | Cuotas del Colegio (etapa 5)                               | Comisión por uso (etapa 6, planificada)                                                                        |
+| ---------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Quién paga       | El asociado, al Colegio                                    | El tenant (por ejemplo, el Colegio), al desarrollador de la plataforma                                         |
+| Por qué concepto | La cuota social o profesional del Colegio                  | El derecho a usar el sistema, por asociado activo                                                              |
+| Instrumento      | Registro de cuota por matriculado y período                | Contrato semestral o anual y facturas mensuales de plataforma                                                  |
+| Quién registra   | Tesorería del tenant                                       | Solo el administrador de la plataforma                                                                         |
+| Quién ve         | Tesorería del tenant                                       | El administrador de la plataforma; presidencia, secretaría y tesorería del tenant, solo lo suyo (solo lectura) |
+| Dónde vive       | Tabla `cuotas` y pantallas de tesorería, dentro del tenant | Tablas de plataforma planificadas, fuera de la etapa 5                                                         |
 
 Las dos cosas usan la palabra «cuota» en el lenguaje cotidiano. Para evitar confusión, en esta spec la etapa 6 se llama «comisión por uso» y la cuota del Colegio sigue siendo la de la etapa 5. Ninguna de las dos depende de la otra, y registrar una no crea ni modifica la otra. La etapa 5 no cambia por esta etapa.
 
@@ -69,34 +119,68 @@ Las dos cosas usan la palabra «cuota» en el lenguaje cotidiano. Para evitar co
 
 ## 3. Acceso
 
-### 3.1 Rol de plataforma
+### 3.1 Rol de plataforma (PA-6.6 resuelta)
 
-- Hoy no existe un rol de administrador de plataforma. La pregunta abierta «Quién crea tenants en la plataforma» ya lo señala: «No hay rol de administrador de plataforma».
-- Los roles de `membresias` (`presidencia`, `secretaria`, `tesoreria`, `comision`, `profesional`, `paciente`) son todos roles dentro de un tenant. El administrador de la plataforma no es uno de ellos, porque un rol de tenant no debe poder ver datos de otros tenants.
-- Se propone un rol nuevo, `administrador_plataforma`, fuera del alcance de la RLS por tenant. Su forma de identificarse (tabla propia de administradores de plataforma, claim de servidor o lista de usuarios) se decide al aprobar la etapa (PA-6.6). No se agrega al CHECK de `membresias`.
-- `sistema` ya existe como contexto de ejecución interno y tampoco es un rol de `membresias`. El rol de plataforma es distinto: es una persona que consulta y administra, no un proceso interno.
+Decisión del responsable (2026-12-08): para identificar al administrador de la plataforma se usan roles en la base de datos.
+
+**Decisión de modelado:**
+
+- **Tabla de roles de plataforma `roles_plataforma` (planificada).** Guarda asignaciones de rol a nivel plataforma: `user_id`, `rol` (por ahora solo `administrador_plataforma`), quién la asignó (`asignado_por`), cuándo (`asignado_en`) y, si se revoca, `revocado_en`. No tiene `tenant_id`, porque no pertenece a ninguna institución.
+- **No va en `membresias`.** `membresias` exige `tenant_id NOT NULL` y su CHECK solo admite roles de tenant (`presidencia`, `secretaria`, `tesoreria`, `comision`, `profesional`, `paciente`). Agregar ahí un rol de plataforma obligaría a atarlo a un tenant. Tampoco se usa una marca en un catálogo de roles: lo que hace falta es la asignación a una persona, no la lista de roles posibles.
+- **No es un rol de Postgres por persona ni un claim del token.** Es una fila de la base. Si en el futuro se copiara a un claim, iría en `app_metadata`, nunca en `user_metadata`, y la base seguiría siendo la fuente.
+- **Cómo se consulta:** una función `app.es_administrador_plataforma()` (planificada), SECURITY DEFINER en el schema `app`, `search_path = ''`, que mira `roles_plataforma` para `app.current_user_id()` y descarta asignaciones revocadas. `REVOKE ALL FROM PUBLIC, anon, authenticated`; `GRANT EXECUTE TO app_user`. Así `app_user` no necesita leer la tabla.
+- **Cómo queda fuera de la RLS por tenant:**
+  - Las tablas de plataforma (`contrato_plataforma`, `factura_plataforma`, `factura_plataforma_lineas`, `pago_plataforma_eventos`, `roles_plataforma`, `auditoria_plataforma`) tienen RLS habilitada y forzada.
+  - Sus políticas permiten al administrador de plataforma cuando `app.es_administrador_plataforma()` es verdadero.
+  - Las de tenant permiten a los roles del tenant solo las filas de su propio tenant, para lectura (sección 3.2).
+  - No se usa `BYPASSRLS`: el rol de Postgres sigue siendo `app_user`.
+- **Contexto:** la API no fija un tenant para las operaciones de plataforma que abarcan varias instituciones. Las que son sobre una institución fijan su `tenant_id` en la fila y en la auditoría.
+- **Asignación:** quién asigna o revoca `administrador_plataforma` y por qué vía (por ejemplo, el rol dueño de la base, como hoy el alta de membresías en PA-1.5) se define al aprobar la etapa. Cada asignación o revocación se audita.
+- `sistema` sigue siendo un contexto de ejecución interno, no un rol asignado a una persona.
 
 ### 3.2 Qué puede hacer cada uno
 
-| Acción                                                               | `administrador_plataforma` | `tesoreria` del tenant | Otros roles del tenant | Público |
-| -------------------------------------------------------------------- | -------------------------- | ---------------------- | ---------------------- | ------- |
-| Crear y editar contratos de plataforma                               | Sí                         | No                     | No                     | No      |
-| Crear y editar facturas mensuales de plataforma                      | Sí                         | No                     | No                     | No      |
-| Consultar el reporte entre instituciones                             | Sí                         | No                     | No                     | No      |
-| Ver contratos de su institución (solo lectura)                       | Sí                         | Sí                     | No                     | No      |
-| Ver facturas mensuales de su institución y sus líneas (solo lectura) | Sí                         | Sí                     | No                     | No      |
+| Acción                                                               | `administrador_plataforma` | `administrador_institucion` (planificado) | `presidencia` | `secretaria` | `tesoreria` | `comision`, `profesional`, `paciente` | Público |
+| -------------------------------------------------------------------- | -------------------------- | ----------------------------------------- | ------------- | ------------ | ----------- | ------------------------------------- | ------- |
+| Crear y editar contratos de plataforma                               | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
+| Crear y editar facturas mensuales de plataforma                      | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
+| Consultar el reporte entre instituciones                             | Sí                         | No                                        | No            | No           | No          | No                                    | No      |
+| Ver contratos de su institución (solo lectura)                       | Sí                         | No                                        | Sí            | Sí           | Sí          | No                                    | No      |
+| Ver facturas mensuales de su institución y sus líneas (solo lectura) | Sí                         | No                                        | Sí            | Sí           | Sí          | No                                    | No      |
+| Validar o revocar el registro de un usuario de su institución        | No                         | Sí                                        | No            | Sí           | No          | No                                    | No      |
 
-- **Rol elegido para la visibilidad del tenant: `tesoreria`.** Es el rol que la propuesta y la etapa 5 asignan a fondos, recaudación, gastos y estado de cuotas; no existe un rol «administrador del Colegio» en la base, y en la conversación ese nombre agrupa a presidencia, secretaría y tesorería. Si presidencia también debe ver contratos y facturas, se decide al aprobar la etapa.
-- Lectura del tenant siempre con la RLS por tenant: tesorería de una institución nunca ve contratos ni facturas de otra.
-- Tesorería no puede crear, editar, anular ni marcar como pagadas las facturas de plataforma.
-- Cualquier otro rol del tenant y el público reciben `403 SIN_PERMISO`. La respuesta no revela si el recurso existe.
-- El rol de plataforma no se obtiene por membresía de un tenant ni por `user_metadata`. Si se usara un claim, va en datos que solo escribe el servidor.
+- **Visibilidad del tenant (decidido el 2026-12-08):** `presidencia`, `secretaria` y `tesoreria` ven los contratos y las facturas mensuales de su institución, en solo lectura. Antes se proponía solo `tesoreria`.
+- `administrador_institucion` es un rol planificado para validar registros (sección 2.1). No se le da acceso a contratos ni facturas porque el responsable nombró a presidencia, secretaría y tesorería.
+- Lectura del tenant siempre con la RLS por tenant: nadie de una institución ve contratos ni facturas de otra.
+- Los roles del tenant no pueden crear, editar, anular ni marcar como pagadas las facturas de plataforma.
+- `comision`, `profesional`, `paciente` y el público reciben `403 SIN_PERMISO`. La respuesta no revela si el recurso existe.
+- Toda consulta a contratos y facturas, por cualquier rol, queda auditada (sección 3.3).
 
-### 3.3 Auditoría
+### 3.3 Auditoría (PA-6.8 resuelta)
 
-- Cada consulta al reporte entre instituciones, cada alta o edición de contrato o factura y cada intento rechazado queda registrado: quién, cuándo, qué tenant, contrato o factura se consultó o modificó y el resultado (permitido o denegado). También las lecturas de tesorería de sus propios contratos y facturas.
-- El registro no guarda valores de arancel ni importes. Sigue RN-0.21: solo nombres de campos y datos de contexto.
-- La tabla `auditoria` de la etapa 0 exige `tenant_id NOT NULL` y RLS por tenant. Un evento de plataforma puede no pertenecer a un tenant, o abarcar varios. Al aprobar la etapa se decide si esa tabla admite eventos sin tenant o si se crea un registro de auditoría de plataforma aparte (PA-6.8). No se modifica nada ahora.
+Decisión del responsable (2026-12-08): las acciones del administrador de la plataforma se auditan igual que las de todos los roles de la plataforma.
+
+**Decisión de almacenamiento: tabla aparte `auditoria_plataforma` (planificada).**
+
+- Tiene la misma estructura que `auditoria` (`id`, `actor_user_id`, `actor_roles`, `accion`, `recurso_tipo`, `recurso_id`, `request_id`, `detalle`, `ocurrido_en`), con estas diferencias:
+  - `tenant_id` es **opcional**: se completa cuando el evento es sobre una institución (por ejemplo, un contrato o una factura de ese tenant) y queda nulo cuando el evento no es de ninguna o abarca varias (por ejemplo, el reporte entre instituciones o una asignación de rol de plataforma).
+  - `alcance` (`plataforma` o `tenant`) indica si el evento es de plataforma o de una institución.
+- **Por qué no volver `tenant_id` nullable en `auditoria`:** esa tabla es de la etapa 0, con RLS por tenant (`tenant_id = app.current_tenant_id()`) y SELECT solo para presidencia. Hacer `tenant_id` nullable obligaría a cambiar su restricción y sus políticas, y abriría la pregunta de quién lee las filas sin tenant. Una tabla aparte deja `auditoria` intacta y permite una lectura propia: solo `administrador_plataforma`.
+- Mismas garantías que `auditoria`: se escribe en la misma transacción que la operación, es append-only (`app_user` sin UPDATE ni DELETE), RLS habilitada y forzada, y cumple RN-0.21: `detalle` solo con nombres de campos y datos de contexto, nunca valores de arancel, importes ni datos personales. Las acciones siguen el formato `^[a-z_]+\.[a-z_]+$`.
+
+**Qué se audita:**
+
+| Evento                                                                                                                                           | Dónde                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| Acciones del administrador de plataforma (contratos, facturas, conteo, roles de plataforma, reporte entre instituciones), permitidas o denegadas | `auditoria_plataforma` |
+| Asignación o revocación de `administrador_plataforma`                                                                                            | `auditoria_plataforma` |
+| Lecturas de contratos y facturas por `presidencia`, `secretaria` o `tesoreria`                                                                   | `auditoria` del tenant |
+| Intentos rechazados de roles del tenant                                                                                                          | `auditoria` del tenant |
+| Validación o revocación del registro de un usuario                                                                                               | `auditoria` del tenant |
+| Eventos del webhook de Mercado Pago que cambian el estado de pago                                                                                | `auditoria_plataforma` |
+
+- Las lecturas se auditan aunque sean de solo lectura: cada vista de la lista o del detalle de contratos y facturas deja un registro con quién, cuándo, qué recurso y el resultado.
+- `administrador_plataforma` puede leer `auditoria_plataforma`. Si presidencia lee los eventos de su tenant que están en `auditoria_plataforma`, se define al aprobar la etapa; mientras tanto, presidencia lee la `auditoria` de su tenant como en la etapa 0 (PA-0.5).
 
 ## 4. Medio de cobro: Mercado Pago (planificado)
 
@@ -119,6 +203,8 @@ erDiagram
   FACTURA_PLATAFORMA ||--o{ FACTURA_PLATAFORMA_LINEAS : "detalla (planificado etapa 6)"
   FACTURA_PLATAFORMA ||--o{ PAGO_PLATAFORMA_EVENTOS : "registra pagos (planificado etapa 6)"
   PROFESIONALES |o--o{ FACTURA_PLATAFORMA_LINEAS : "asociado activo (planificado etapa 6)"
+  TENANTS ||--o{ VALIDACIONES_REGISTRO_USUARIO : "valida usuarios (planificado etapa 6)"
+  TENANTS |o--o{ AUDITORIA_PLATAFORMA : "eventos sobre un tenant (planificado etapa 6)"
   TENANTS {
     uuid id PK
   }
@@ -144,6 +230,7 @@ erDiagram
     uuid contrato_plataforma_id FK
     text periodo "mes facturado"
     integer asociados_activos "cantidad de líneas"
+    timestamptz contado_en "corrida de conteo, días 1 a 7"
     text estado_pago "pendiente, en_proceso, pagada, rechazada, vencida, anulada"
     timestamptz emitida_en
   }
@@ -165,13 +252,47 @@ erDiagram
     text estado_informado
     timestamptz recibido_en
   }
+  VALIDACIONES_REGISTRO_USUARIO {
+    uuid id PK
+    uuid tenant_id FK
+    uuid user_id "usuario validado"
+    text accion "validado o revocado"
+    text estado_resultante "pendiente, validado, revocado"
+    uuid validado_por_user_id "quién validó"
+    text validado_por_rol "administrador_institucion o secretaria"
+    timestamptz ocurrido_en
+  }
+  ROLES_PLATAFORMA {
+    uuid id PK
+    uuid user_id "persona con rol de plataforma"
+    text rol "administrador_plataforma"
+    uuid asignado_por
+    timestamptz asignado_en
+    timestamptz revocado_en "nulo si sigue vigente"
+  }
+  AUDITORIA_PLATAFORMA {
+    uuid id PK
+    uuid tenant_id FK "opcional"
+    text alcance "plataforma o tenant"
+    uuid actor_user_id
+    text actor_roles "array de roles"
+    text accion
+    text recurso_tipo
+    uuid recurso_id
+    uuid request_id
+    jsonb detalle "solo nombres de campos, RN-0.21"
+    timestamptz ocurrido_en
+  }
 ```
 
 - `CONTRATO_PLATAFORMA`: un contrato por institución, semestral o anual, con vigencia y el monto mensual por asociado como campo configurable. El valor no se documenta.
-- `FACTURA_PLATAFORMA`: una factura por contrato y mes. No guarda el monto unitario repetido si se puede leer del contrato; si se guarda una foto del monto para que la factura no cambie al editar el contrato, se decide al aprobar la etapa.
+- `FACTURA_PLATAFORMA`: una factura por contrato y mes. `contado_en` guarda el momento de la corrida de conteo de los días 1 a 7, que define la foto. No guarda el monto unitario repetido si se puede leer del contrato; si se guarda una foto del monto para que la factura no cambie al editar el contrato, se decide al aprobar la etapa.
 - `FACTURA_PLATAFORMA_LINEAS`: una línea por asociado activo del mes, como foto. Muestra el nombre y, si corresponde, la matrícula; no lleva DNI, contacto ni datos clínicos.
 - `PAGO_PLATAFORMA_EVENTOS`: eventos del webhook de Mercado Pago, idempotentes por `id_evento_proveedor`. No guarda credenciales ni datos de la tarjeta.
-- Acceso previsto: `administrador_plataforma` lee y escribe todas; tesorería del tenant solo lee contratos, facturas y líneas de su propio tenant, por RLS. La forma técnica del acceso de plataforma (rol de base propio, función DEFINER) se decide al aprobar la etapa.
+- `VALIDACIONES_REGISTRO_USUARIO`: historial de validaciones y revocaciones del registro de usuarios, con quién validó, con qué rol y cuándo. Separada de `profesionales.estado_habilitacion` (etapa 1).
+- `ROLES_PLATAFORMA`: asignaciones de rol a nivel plataforma, sin `tenant_id`. Se consulta con `app.es_administrador_plataforma()` (sección 3.1).
+- `AUDITORIA_PLATAFORMA`: misma estructura que `auditoria`, con `tenant_id` opcional y `alcance` (sección 3.3).
+- Acceso previsto: `administrador_plataforma`, identificado por `roles_plataforma`, lee y escribe las tablas de plataforma y lee `auditoria_plataforma`. `presidencia`, `secretaria` y `tesoreria` del tenant solo leen contratos, facturas y líneas de su propio tenant, por RLS, y cada lectura se audita en `auditoria`.
 
 ## 6. Fuera de alcance
 
@@ -183,10 +304,10 @@ erDiagram
 ## 7. Condiciones para empezar
 
 1. Aprobación explícita del responsable y del Colegio.
-2. Las preguntas PA-6.6 y PA-6.8 cerradas, y los detalles que quedan para la aprobación (secciones 2.1 y 2.3).
+2. Definir los detalles menores que quedan para la aprobación: quién asigna el rol `administrador_plataforma` y si presidencia lee los eventos de su tenant en `auditoria_plataforma`.
 3. Una spec completa con historias, criterios, modelo y contrato, escrita en ese momento.
 
 ## 8. Preguntas abiertas
 
-- PA-6.1 a PA-6.5 y PA-6.7: resueltas (ver sección 1).
-- PA-6.6 (identificación del administrador de plataforma) y PA-6.8 (auditoría de plataforma): abiertas. Ver [preguntas abiertas](../preguntas-abiertas.md), sección «Comisión por uso (etapa 6, planificada)».
+- PA-6.1 a PA-6.8: resueltas (ver sección 1). Ver [preguntas abiertas](../preguntas-abiertas.md), sección «Comisión por uso (etapa 6, planificada)».
+- Detalles menores para la aprobación, sin número de pregunta: quién asigna `administrador_plataforma`; lectura por presidencia de `auditoria_plataforma`; qué hacer si no hubo corrida de conteo en los días 1 a 7.

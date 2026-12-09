@@ -70,13 +70,17 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Bitácora.** Sección de [CEREBRO.md](CEREBRO.md) donde cada sesión deja una entrada corta.
 
-**Administrador de plataforma.** Rol propuesto (código `administrador_plataforma`) fuera de la RLS por tenant y fuera de `membresias`. Consulta el reporte de comisión por uso entre instituciones y es el único que crea y edita contratos y facturas de plataforma de la etapa 6. Hoy no existe. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
+**Administrador de plataforma.** Rol propuesto (código `administrador_plataforma`) fuera de la RLS por tenant y fuera de `membresias`. Consulta el reporte de comisión por uso entre instituciones y es el único que crea y edita contratos y facturas de plataforma de la etapa 6. Se identifica con roles en la base de datos: tabla `roles_plataforma` (planificada), sin `tenant_id`, fuera de `membresias`. Sus acciones se auditan en `auditoria_plataforma`. Hoy no existe. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
 
 **Comisión por uso.** Etapa 6, planificada. Suscripción de plataforma por asociado activo, cobrada a cada institución (tenant) mediante un contrato semestral o anual y facturas mensuales con una línea por asociado activo del mes. Se cobra por Mercado Pago, con destino a la cuenta del responsable (integración planificada). Es distinta de la cuota del Colegio (etapa 5): la paga el tenant al desarrollador de la plataforma. Sin valores en el repositorio.
 
-**Usuario activo.** Para la comisión por uso (etapa 6), cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece.
+**Usuario activo.** Para la comisión por uso (etapa 6), cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece. La validación del registro la hace `administrador_institucion` (planificado) o `secretaria`, y queda en `validaciones_registro_usuario` con quién, con qué rol y cuándo. Se cuenta en la corrida de conteo de los días 1 a 7 de cada mes.
 
-**Contrato de plataforma.** Etapa 6, planificada. Acuerdo semestral o anual entre el responsable y una institución, con vigencia y un monto mensual por asociado como campo configurable. Lo crea y edita solo `administrador_plataforma`; la tesorería de la institución lo ve en solo lectura.
+**Administrador de la institución.** Rol de tenant planificado (código `administrador_institucion`) en `membresias`. Valida el registro de los usuarios de su institución, junto con `secretaria`. Distinto de `administrador_plataforma`.
+
+**Auditoría de plataforma.** Tabla planificada `auditoria_plataforma`, con la misma estructura que `auditoria`, `tenant_id` opcional y `alcance` (`plataforma` o `tenant`). Registra las acciones del administrador de la plataforma sin cambiar `auditoria`, que exige `tenant_id NOT NULL`.
+
+**Contrato de plataforma.** Etapa 6, planificada. Acuerdo semestral o anual entre el responsable y una institución, con vigencia y un monto mensual por asociado como campo configurable. Lo crea y edita solo `administrador_plataforma`; presidencia, secretaría y tesorería de la institución lo ven en solo lectura.
 
 **Factura de plataforma.** Etapa 6, planificada. Factura mensual emitida bajo un contrato de plataforma, con una línea por cada asociado activo del mes (foto del mes). Distinta de las cuotas del Colegio (etapa 5).
 

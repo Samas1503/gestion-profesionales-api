@@ -164,3 +164,19 @@ stateDiagram-v2
   pagada --> [*]
   anulada --> [*]
 ```
+
+## Actividad: conteo mensual de asociados activos (planificada, etapa 6)
+
+> **Planificada — no implementar hasta su aprobación (~1 año).** Decidido el 2026-12-08: el conteo se hace siempre dentro de la primera semana de cada mes, con el estado en el momento de la corrida.
+
+```mermaid
+flowchart TD
+  A["Día 1 a 7 del mes, zona horaria del tenant"] --> B{"¿Factura del mes ya emitida?"}
+  B -->|"sí"| C["No se vuelve a contar: la foto no cambia"]
+  B -->|"no"| D["Leer usuarios con acceso al sistema"]
+  D --> E["Quedarse con los que tienen validación vigente (administrador de la institución o secretaría)"]
+  E --> F["Guardar foto del mes y contado_en"]
+  F --> G["Auditar la corrida"]
+  G --> H["Altas después de la corrida: entran el mes siguiente"]
+  G --> I["Bajas después de la corrida: siguen en la factura del mes"]
+```

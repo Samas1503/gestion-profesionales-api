@@ -878,6 +878,8 @@ erDiagram
   FACTURA_PLATAFORMA ||--o{ FACTURA_PLATAFORMA_LINEAS : "detalla (planificado etapa 6)"
   FACTURA_PLATAFORMA ||--o{ PAGO_PLATAFORMA_EVENTOS : "registra pagos (planificado etapa 6)"
   PROFESIONALES |o--o{ FACTURA_PLATAFORMA_LINEAS : "asociado activo (planificado etapa 6)"
+  TENANTS ||--o{ VALIDACIONES_REGISTRO_USUARIO : "valida usuarios (planificado etapa 6)"
+  TENANTS |o--o{ AUDITORIA_PLATAFORMA : "eventos sobre un tenant (planificado etapa 6)"
   TENANTS {
     uuid id PK
   }
@@ -903,6 +905,7 @@ erDiagram
     uuid contrato_plataforma_id FK
     text periodo "mes facturado"
     integer asociados_activos "cantidad de líneas"
+    timestamptz contado_en "corrida de conteo, días 1 a 7"
     text estado_pago "pendiente, en_proceso, pagada, rechazada, vencida, anulada"
     timestamptz emitida_en
   }
@@ -924,7 +927,42 @@ erDiagram
     text estado_informado
     timestamptz recibido_en
   }
+  VALIDACIONES_REGISTRO_USUARIO {
+    uuid id PK
+    uuid tenant_id FK
+    uuid user_id "usuario validado"
+    text accion "validado o revocado"
+    text estado_resultante "pendiente, validado, revocado"
+    uuid validado_por_user_id "quién validó"
+    text validado_por_rol "administrador_institucion o secretaria"
+    timestamptz ocurrido_en
+  }
+  ROLES_PLATAFORMA {
+    uuid id PK
+    uuid user_id "persona con rol de plataforma"
+    text rol "administrador_plataforma"
+    uuid asignado_por
+    timestamptz asignado_en
+    timestamptz revocado_en "nulo si sigue vigente"
+  }
+  AUDITORIA_PLATAFORMA {
+    uuid id PK
+    uuid tenant_id FK "opcional"
+    text alcance "plataforma o tenant"
+    uuid actor_user_id
+    text actor_roles "array de roles"
+    text accion
+    text recurso_tipo
+    uuid recurso_id
+    uuid request_id
+    jsonb detalle "solo nombres de campos, RN-0.21"
+    timestamptz ocurrido_en
+  }
 ```
 
-- Acceso previsto: `administrador_plataforma` lee y escribe las cuatro tablas; `tesoreria` del tenant solo lee contratos, facturas y líneas de su propio tenant, por RLS. La forma técnica del acceso de plataforma se decide al aprobar la etapa (PA-6.6).
+- `validaciones_registro_usuario`: historial de validaciones y revocaciones del registro de usuarios por `administrador_institucion` (planificado) o `secretaria`, con quién, con qué rol y cuándo. Separada de la habilitación de la etapa 1.
+- `roles_plataforma`: asignaciones de `administrador_plataforma` a nivel plataforma, sin `tenant_id` (PA-6.6).
+- `auditoria_plataforma`: misma estructura que `auditoria`, con `tenant_id` opcional y `alcance` (PA-6.8). `auditoria` no cambia.
+- `factura_plataforma.contado_en`: momento de la corrida de conteo de los días 1 a 7 del mes.
+- Acceso previsto: `administrador_plataforma` lee y escribe las tablas de plataforma y lee `auditoria_plataforma`; `presidencia`, `secretaria` y `tesoreria` del tenant solo leen contratos, facturas y líneas de su propio tenant, por RLS, y cada lectura se audita en `auditoria`.
 - `cuotas` y `movimientos` de la etapa 5 no se relacionan con estas tablas.
