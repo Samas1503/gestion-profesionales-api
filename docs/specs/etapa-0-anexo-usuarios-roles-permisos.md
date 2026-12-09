@@ -1,0 +1,331 @@
+# Anexo de etapa 0 — Usuarios, roles y permisos
+
+Fecha: 2026-12-09. Complementa la [spec de etapa 0](etapa-0-fundacion-arquitectura.md) y no la reemplaza. La matriz completa de permisos está en [docs/roles-y-permisos.md](../roles-y-permisos.md); la decisión de modelo, en el [ADR 0015](../adr/0015-usuarios-roles-permisos.md).
+
+**2026-12-09: Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.**
+
+## 1. Objetivo
+
+Fundación completa de usuarios y roles: identidad sin contraseñas propias, membresía validada por la institución, roles por tenant y uno de plataforma, permisos `recurso.accion` cargados como datos y aplicados en tres capas (guard, RLS, filtrado de campos), con garantía de no escalamiento y todo auditado. Las etapas 1–6 **solo reciben filas de permisos y relaciones** en el seed de `rol_permiso`; este anexo no habilita su funcionalidad.
+
+## 2. Requisito transversal ampliado
+
+**RT-0.1 (ampliado).** Solo personas autorizadas acceden. Ampliado: la autorización se define por permisos `recurso.accion` asignados a roles y cargados como datos (`rol_permiso`); se aplica en tres capas (decorador por endpoint, RLS por tenant y alcance Propio, filtrado de campos en el mapper); toda cuenta de usuario requiere validación de la institución para operar; nadie se asigna roles a sí mismo ni asigna roles fuera de su conjunto asignable.
+
+## 3. Reglas de negocio
+
+- **RN-0.R1** La tabla `usuarios` guarda identidad solamente: `id` es el `sub` (UUID) del proveedor externo (Supabase Auth o el driver `dev`), `proveedor` y `estado`. Nunca contraseñas ni hashes propios. Borrado lógico.
+- **RN-0.R2** `membresias` es la membresía usuario × tenant (`usuario_institucion`). Una fila por usuario y tenant, con `estado_validacion` (`pendiente`, `validada`, `rechazada`, `suspendida`), `validada_por` y `validada_en`. Un usuario puede tener membresías en varios tenants. Solo una membresía `validada` habilita endpoints de negocio; `pendiente` permite solo `/v1/auth/me` (que informa el estado); `rechazada` y `suspendida` no habilitan nada.
+- **RN-0.R3** Los roles viven en `usuario_rol (tenant_id, membresia_id, rol_codigo)`. `membresias.rol` queda deprecada (solo la lee la migración de transición) y se retira en una migración posterior. Los códigos válidos de tenant son `presidencia`, `secretaria`, `tesoreria`, `administrador_institucion`, `profesional`, `paciente`.
+- **RN-0.R4** `administrador_plataforma` no es rol de tenant: vive en `roles_plataforma` (sin `tenant_id`) y se consulta con `app.es_administrador_plataforma()` SECURITY DEFINER en el schema `app` (`search_path = ''`, `REVOKE` de PUBLIC/anon/authenticated, `GRANT EXECUTE` solo a `app_user`), como planifica la etapa 6.
+- **RN-0.R5** Los permisos son datos: catálogo `permisos` con código `^[a-z_]+\.[a-z_]+$` (el formato de `auditoria.accion`) y `rol_permiso (rol_codigo, permiso_codigo, alcance)` con alcance `total` o `propio`. La ausencia de fila es denegación. Las celdas «A definir» de la matriz **no se cargan**: denegadas por defecto.
+- **RN-0.R6** Vínculos de propiedad: `profesionales.user_id` vincula el legajo propio (un usuario sin esa fila y con rol profesional recibe `403 PROFESIONAL_NO_VINCULADO` en los endpoints Propio); `pacientes.user_id` vincula al paciente dentro del tenant (columna nullable, no tabla aparte, porque la reserva pública crea pacientes sin cuenta y dentro de un tenant una persona es a lo sumo un paciente).
+- **RN-0.R7** `validaciones_registro_usuario` es append-only: cada decisión de validación o rechazo es una fila nueva con quién decidió, con qué rol, cuándo y el motivo. Nunca se actualiza ni se borra.
+- **RN-0.R8** Toda tabla de este anexo lleva `eliminado_en`, `eliminado_por` y `motivo_eliminacion` (convención del ADR 0014) salvo `validaciones_registro_usuario` y las de auditoría, que son append-only. Toda operación queda en `public.auditoria` (o `auditoria_plataforma` si es de plataforma) en la misma transacción.
+- **RN-0.R9** No escalamiento. Nadie se asigna ni se retira roles a sí mismo. Conjuntos asignables: `administrador_plataforma` → `administrador_institucion`; `administrador_institucion` → `presidencia`, `secretaria`, `tesoreria`, `profesional`, `paciente` y designaciones de personal; `secretaria` → `profesional` y `paciente`. Fuera del conjunto: `403 ROL_NO_ASIGNABLE`. El retiro de un rol surte efecto inmediato (no se cachean membresías, RN-0.8 de la spec principal).
+- **RN-0.R10** La designación de personal administrativo es la asignación de un rol de personal (`secretaria`, `tesoreria`, u otro rol administrativo del tenant) hecha por `administrador_institucion`, registrada en `designaciones_personal` y auditada con quién, a quién (identificador, sin datos personales), qué rol y cuándo. No requiere solicitud de alta ni aprobación de plataforma (spec etapa 6, sección 2.8). Las cuentas de personal no cuentan como socios activos.
+- **RN-0.R11** Tres capas, todas obligatorias: (1) `@RequierePermiso('recurso.accion')` en cada handler — una ruta sin decorador ni `@Publico()` falla el test de arquitectura; (2) RLS por tenant y alcance Propio con `app.tiene_permiso` / `app.usuario_actual`; (3) filtrado de campos en el mapper: DNI y datos personales solo para roles autorizados, ningún dato clínico para roles administrativos.
+- **RN-0.R12** El registro de usuario es público y acotado: rate limit del grupo `auth` (RN-0.22). El alta no valida nada por sí sola: la membresía nace `pendiente` y el usuario no accede a negocio hasta la validación.
+
+## 4. Modelo de datos (SQL de referencia)
+
+Referencia para la migración; no es el SQL final.
+
+```sql
+-- Identidad externa, sin contraseñas
+create table usuarios (
+  id uuid primary key,              -- = sub del proveedor externo
+  proveedor text not null,          -- 'supabase' | 'dev'
+  estado text not null default 'activo' check (estado in ('activo', 'inactivo')),
+  creado_en timestamptz not null default now(),
+  eliminado_en timestamptz,
+  eliminado_por uuid,
+  motivo_eliminacion text
+);
+
+-- membresias existente, extendida como usuario_institucion
+alter table membresias
+  add column estado_validacion text not null default 'pendiente'
+    check (estado_validacion in ('pendiente', 'validada', 'rechazada', 'suspendida')),
+  add column validada_por uuid,
+  add column validada_en timestamptz;
+-- membresias.rol queda deprecada; la única pasa a (tenant_id, user_id)
+-- parcial WHERE eliminado_en IS NULL, retirando UNIQUE(tenant_id, user_id, rol)
+
+create table roles (
+  codigo text primary key,
+  nombre text not null,
+  ambito text not null check (ambito in ('tenant', 'plataforma'))
+);
+
+create table permisos (
+  codigo text primary key check (codigo ~ '^[a-z_]+\.[a-z_]+$'),
+  descripcion text not null
+);
+
+create table rol_permiso (
+  rol_codigo text not null references roles(codigo),
+  permiso_codigo text not null references permisos(codigo),
+  alcance text not null check (alcance in ('total', 'propio')),
+  primary key (rol_codigo, permiso_codigo)
+);
+
+create table usuario_rol (
+  tenant_id uuid not null references tenants(id),
+  membresia_id uuid not null,
+  rol_codigo text not null references roles(codigo),
+  asignado_por uuid,
+  asignado_en timestamptz not null default now(),
+  eliminado_en timestamptz,
+  eliminado_por uuid,
+  motivo_eliminacion text,
+  primary key (tenant_id, membresia_id, rol_codigo),
+  foreign key (tenant_id, membresia_id) references membresias(tenant_id, id)
+);
+
+-- roles_plataforma según spec etapa 6 (sin tenant_id)
+create table roles_plataforma (
+  user_id uuid not null,
+  rol text not null check (rol = 'administrador_plataforma'),
+  asignado_por uuid,
+  asignado_en timestamptz not null default now(),
+  revocado_en timestamptz
+);
+
+-- vínculos de propiedad
+alter table profesionales add column user_id uuid;  -- única parcial por tenant
+alter table pacientes add column user_id uuid;      -- única parcial por tenant, nullable
+
+create table designaciones_personal (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references tenants(id),
+  membresia_id uuid not null,
+  rol_codigo text not null references roles(codigo),
+  designado_por uuid not null,
+  designado_en timestamptz not null default now(),
+  revocado_en timestamptz,
+  revocado_por uuid,
+  eliminado_en timestamptz,
+  eliminado_por uuid,
+  motivo_eliminacion text,
+  foreign key (tenant_id, membresia_id) references membresias(tenant_id, id)
+);
+
+-- append-only: sin UPDATE ni DELETE para app_user
+create table validaciones_registro_usuario (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references tenants(id),
+  membresia_id uuid not null,
+  decision text not null check (decision in ('validada', 'rechazada')),
+  validado_por_user_id uuid not null,
+  validado_por_rol text not null check (validado_por_rol in ('administrador_institucion', 'secretaria')),
+  motivo text,
+  creado_en timestamptz not null default now(),
+  foreign key (tenant_id, membresia_id) references membresias(tenant_id, id)
+);
+```
+
+Funciones del schema `app` (SECURITY DEFINER, `search_path = ''`, solo `app_user`): `app.usuario_actual()` (el `sub` del contexto), `app.tiene_permiso(permiso text)` (verdadero si algún rol vigente del usuario en el tenant actual tiene el permiso, o si `app.es_administrador_plataforma()` aplica para permisos de plataforma), `app.es_administrador_plataforma()` (ya planificada en etapa 6).
+
+## 5. Diagrama ER
+
+```mermaid
+erDiagram
+  TENANTS ||--o{ MEMBRESIAS : "tiene"
+  USUARIOS ||--o{ MEMBRESIAS : "pertenece"
+  MEMBRESIAS ||--o{ USUARIO_ROL : "tiene roles"
+  ROLES ||--o{ USUARIO_ROL : "se asigna en"
+  ROLES ||--o{ ROL_PERMISO : "concede"
+  PERMISOS ||--o{ ROL_PERMISO : "se concede en"
+  USUARIOS ||--o{ ROLES_PLATAFORMA : "rol de plataforma"
+  USUARIOS ||--o| PROFESIONALES : "legajo propio (user_id)"
+  USUARIOS ||--o| PACIENTES : "paciente propio (user_id)"
+  MEMBRESIAS ||--o{ VALIDACIONES_REGISTRO_USUARIO : "historial append-only"
+  MEMBRESIAS ||--o{ DESIGNACIONES_PERSONAL : "designación de personal"
+
+  USUARIOS {
+    uuid id PK "sub del proveedor externo"
+    text proveedor "supabase | dev"
+    text estado "activo | inactivo"
+  }
+  MEMBRESIAS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid user_id FK
+    text rol "DEPRECADA, se retira en migración posterior"
+    text estado_validacion "pendiente | validada | rechazada | suspendida"
+    uuid validada_por
+    timestamptz validada_en
+  }
+  USUARIO_ROL {
+    uuid tenant_id PK,FK
+    uuid membresia_id PK,FK
+    text rol_codigo PK,FK
+    uuid asignado_por
+  }
+  ROLES {
+    text codigo PK
+    text ambito "tenant | plataforma"
+  }
+  PERMISOS {
+    text codigo PK "recurso.accion"
+  }
+  ROL_PERMISO {
+    text rol_codigo PK,FK
+    text permiso_codigo PK,FK
+    text alcance "total | propio"
+  }
+```
+
+## 6. Diagramas de secuencia
+
+### GET /v1/auth/me
+
+```mermaid
+sequenceDiagram
+  participant C as Cliente
+  participant G as Guard JWT
+  participant S as Servicio auth
+  participant DB as Postgres (app_user)
+
+  C->>G: GET /v1/auth/me (Bearer, X-Tenant-Slug opcional)
+  G->>G: valida JWT (JWKS, RN-0.7)
+  G->>DB: membresias_de_usuario(sub)
+  DB-->>G: membresías + roles + profesional_id
+  Note over G: slug sin membresía → 403 SIN_PERMISO<br/>varios tenants sin header → 400 TENANT_REQUERIDO
+  G->>S: contexto (tenant, usuario, roles)
+  S->>DB: permisos efectivos (usuario_rol ⨝ rol_permiso)
+  DB-->>S: permisos con alcance
+  S-->>C: 200 { usuario, tenant, membresia(estado), roles, permisos }
+```
+
+### Validación de registro
+
+```mermaid
+sequenceDiagram
+  participant U as Usuario nuevo
+  participant API as API
+  participant S as Secretaría o adm. institución
+  participant DB as Postgres (app_user)
+
+  U->>API: POST /v1/usuarios/registro
+  API->>DB: usuarios + membresia pendiente (misma transacción)
+  API-->>U: 201 (estado pendiente, sin acceso a negocio)
+  S->>API: POST /v1/usuarios/{id}/validacion { decision, motivo }
+  API->>API: @RequierePermiso('usuario.validar')
+  API->>DB: actualiza membresia + inserta validaciones_registro_usuario + auditoria (una transacción)
+  DB-->>API: ok
+  API-->>S: 200 { estado_validacion }
+  Note over U,DB: la validación habilita negocio en el próximo request:<br/>no se cachean membresías
+```
+
+## 7. Endpoints
+
+Todos bajo versión `'1'`, errores en RFC 9457 problem+json (RN-0.18). Salvo el registro, todos exigen Bearer y membresía `validada` en el tenant.
+
+### POST /v1/usuarios/registro — `@Publico()`
+
+Por qué acción y no colección: es un comando público acotado (rate limit `auth`) con efectos distintos de la gestión interna de usuarios; separarlo deja claro en el guard y en la auditoría que es la única escritura sin sesión.
+
+Body: `{ proveedor: 'supabase' | 'dev', datos_minimos }` — los datos personales mínimos se definen en implementación; nunca documento ni datos clínicos.
+Respuesta 201: `{ id, estado_validacion: 'pendiente' }`.
+Errores: `400 VALIDACION` (body inválido), `409 USUARIO_YA_REGISTRADO`, `429` por rate limit.
+
+Justificación del flujo completo: el usuario ya existe en el proveedor externo (se registró en Auth por el frontend); este endpoint crea la fila local `usuarios` y la membresía `pendiente` en el tenant resuelto por slug.
+
+### POST /v1/usuarios/{id}/validacion — `@RequierePermiso('usuario.validar')`
+
+Roles: `secretaria`, `administrador_institucion` (nadie más valida, spec etapa 6).
+Body: `{ decision: 'validada' | 'rechazada', motivo? }`.
+Respuesta 200: `{ id, estado_validacion }`.
+Errores: `401 NO_AUTENTICADO`, `403 SIN_PERMISO`, `404` uniforme (no revela si el usuario existe en otro tenant), `409 VALIDACION_YA_RESUELTA` si la membresía no está pendiente, `422 REFERENCIA_INVALIDA`.
+
+### POST /v1/usuarios/{id}/roles — `@RequierePermiso('rol.asignar')`
+
+Body: `{ rol: '<codigo>' }`. Respuesta 201. Errores: `403 SIN_PERMISO`, `403 ROL_NO_ASIGNABLE` (fuera del conjunto asignable o sobre uno mismo), `404`, `409 ROL_YA_ASIGNADO`.
+
+### DELETE /v1/usuarios/{id}/roles/{rol} — `@RequierePermiso('rol.retirar')`
+
+Respuesta 204. Mismos errores; retirar es borrado lógico (RN-0.R8) con efecto inmediato.
+
+### GET /v1/auth/me — `@RequierePermiso('sesion.leer')`
+
+Respuesta 200: `{ usuario: { id }, tenant: { id, slug, nombre }, membresia: { estado_validacion }, roles: [...], permisos: [{ codigo, alcance }], profesional_id?, paciente_id? }`. Con membresía `pendiente` responde con roles y permisos vacíos y el estado, para que el frontend muestre «cuenta en validación». Es la única fuente de sesión del frontend (ADR 0005 del frontend).
+
+### GET /v1/usuarios — `@RequierePermiso('usuario.leer')`
+
+Lista de usuarios del tenant con estado de validación y roles, paginada. Sin DNI ni datos personales salvo para los roles autorizados por el filtrado de campos.
+
+### POST /v1/designaciones — `@RequierePermiso('designacion.crear')`
+
+Body: `{ usuario_id, rol }` (rol de personal administrativo del tenant). Solo `administrador_institucion`. Respuesta 201. Errores: `403 ROL_NO_ASIGNABLE` si el rol no es de personal, `404`, `409`.
+
+### DELETE /v1/designaciones/{id} — `@RequierePermiso('designacion.retirar')`
+
+Respuesta 204. Registra `revocado_en` / `revocado_por` y audita.
+
+## 8. Las tres capas
+
+1. **Guard/decorador.** `@RequierePermiso('recurso.accion')` por endpoint, deny by default. El guard resuelve JWT → membresía validada → permisos efectivos del tenant; una ruta sin decorador ni `@Publico()` falla el test de arquitectura (igual que hoy RN-0.6 con `@Roles`, que este decorador reemplaza). Las denegaciones 401/403 se auditan (anexo de auditoría).
+2. **RLS.** Políticas por tenant (`tenant_id = app.current_tenant_id()`) más alcance Propio: `app.tiene_permiso('recurso.accion')` evalúa el permiso y, cuando el alcance seedeado es `propio`, la política exige además el vínculo (`profesionales.user_id = app.usuario_actual()` o `pacientes.user_id`). Un bug de la API que olvide el filtro igual no cruza tenant ni ajeno.
+3. **Filtrado de campos en el mapper.** DNI y datos personales solo salen para roles autorizados por el permiso del endpoint; **ningún dato clínico** (historia, ficha, notas) llega a presidencia, secretaria, tesoreria ni administrador_institucion en ningún endpoint; las respuestas públicas no incluyen DNI ni contacto.
+
+## 9. No escalamiento
+
+Tabla de asignación (RN-0.R9) verificada en el servicio **y** en tests:
+
+| Quién asigna                | Puede asignar/retirar                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `administrador_plataforma`  | `administrador_institucion`                                                         |
+| `administrador_institucion` | `presidencia`, `secretaria`, `tesoreria`, `profesional`, `paciente` + designaciones |
+| `secretaria`                | `profesional`, `paciente`                                                           |
+
+Todo intento fuera del conjunto o sobre uno mismo: `403 ROL_NO_ASIGNABLE`, auditado como denegación. Quién asigna el propio `administrador_plataforma` queda **A definir** hasta aprobar la etapa 6 (PA-0.R1).
+
+## 10. Tests
+
+- **e2e dirigido por la matriz:** un test genera los casos endpoint × rol desde la matriz de `docs/roles-y-permisos.md` y verifica permitido / `401` (sin token o membresía no validada) / `403` (sin permiso). Las celdas «A definir» se verifican como denegadas.
+- **Test de arquitectura:** toda ruta registrada tiene `@RequierePermiso` o `@Publico()`; el código de permiso citado existe en el catálogo seedeado.
+- **Test de divergencia:** el seed de `rol_permiso` y la matriz documentada no divergen; el documento generado `docs/seguridad/matriz-roles-permisos.md` es byte a byte el del seed.
+- **RLS entre tenants:** con `app_user`, un usuario del tenant A no lee ni escribe usuarios, roles, membresías ni designaciones del tenant B, aunque la API omita el `WHERE`.
+- **RLS Propio:** un profesional no lee el legajo completo ni la documentación de otro profesional con alcance Propio.
+- **No escalamiento:** secretaria no puede asignar `presidencia` (403 ROL_NO_ASIGNABLE); nadie puede asignarse un rol a sí mismo; administrador_institucion no puede asignar `administrador_institucion` ni nada de plataforma.
+- **Validación:** un usuario pendiente recibe 200 en `/me` con permisos vacíos y 403 en cualquier endpoint de negocio; validado, accede según sus roles; la revocación de rol es inmediata.
+
+## 11. Seeds (ficticios)
+
+Un usuario por rol en cada uno de los 2 tenants `colegio-podologos-jujuy` y `colegio-demo-b`, más un `administrador_plataforma` sin tenant y un usuario con membresía `pendiente` para probar la validación. Nombres ficticios («Ana Ejemplo», «Bruno Ejemplo», «Carla Ejemplo», «Diego Ejemplo», «Elena Ejemplo», «Fabián Ejemplo», «Gabriela Ejemplo»), emails `@ejemplo.invalid`, documentos `00000000`. Ningún dato real. El seed de `rol_permiso` carga todas las filas **Sí** y **Propio** de la matriz de las etapas 0–6 (las de etapas futuras solo como datos, sin funcionalidad).
+
+## 12. Riesgos
+
+| Riesgo                                                                  | Mitigación                                                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Matriz con celdas «A definir» que bloquean operación real               | Se cargan denegadas y se listan en preguntas abiertas; resolverlas es solo agregar filas al seed            |
+| Divergencia entre documento y seed                                      | Documento generado desde el seed con test de no divergencia                                                 |
+| Transición de `membresias.rol` a `usuario_rol` con datos inconsistentes | Migración única que copia y verifica conteos antes de deprecar; retiro de la columna en migración posterior |
+| Escalamiento por error en el conjunto asignable                         | Tabla en código + tests dedicados; denegaciones auditadas                                                   |
+| SECURITY DEFINER mal escrito amplía acceso                              | Funciones en schema `app`, `search_path = ''`, `REVOKE` de PUBLIC, solo `app_user`                          |
+| El registro público se usa para enumerar o crear cuentas masivas        | Rate limit `auth`, respuesta uniforme, auditoría de intentos                                                |
+
+## 13. Preguntas abiertas
+
+- **PA-0.R1** Quién asigna o revoca `administrador_plataforma` y por qué vía (la spec de etapa 6 lo deja para la aprobación de la etapa).
+- **PA-0.R2** ¿`administrador_institucion` accede a legajos, documentación, contenidos y finanzas (celdas «A definir» de las etapas 1, 3 y 5) o su alcance es solo la administración de usuarios y roles?
+- **PA-0.R3** ¿Presidencia accede a la agenda y a la gestión económica (PA-2.8 y la matriz de etapa 5 lo dejan abiertos)?
+- **PA-0.R4** ¿Secretaria y tesorería leen la auditoría del tenant o solo presidencia?
+- **PA-0.R5** ¿Qué datos mínimos pide el registro de usuario (nombre, email, teléfono)? Definir sin documento ni datos clínicos.
+- **PA-0.R6** ¿Una misma persona puede tener roles que se contradigan en el mismo tenant (por ejemplo `profesional` y `secretaria`)? La base lo permite; si no se quiere, es una restricción nueva.
+
+## 14. Tareas
+
+- **T-0.R1** Migración: `usuarios`, extensión de `membresias`, `roles`, `permisos`, `rol_permiso`, `usuario_rol`, `roles_plataforma`, `designaciones_personal`, `validaciones_registro_usuario`, columnas `user_id` en `profesionales` y `pacientes`, con RLS, índices únicos parciales y `GRANT` según convención.
+- **T-0.R2** Migración de datos: copiar `membresias.rol` a `usuario_rol` con verificación de conteos; deprecar la columna.
+- **T-0.R3** Funciones `app.usuario_actual()`, `app.tiene_permiso(text)`, `app.es_administrador_plataforma()` con hardening SECURITY DEFINER.
+- **T-0.R4** Seed del catálogo de permisos y de `rol_permiso` desde la matriz (etapas 0–6), más seeds ficticios de usuarios en los 2 tenants.
+- **T-0.R5** Guard `@RequierePermiso` + resolución de permisos efectivos + test de arquitectura de rutas declaradas.
+- **T-0.R6** Módulo de usuarios: registro, validación, asignación/retiro de roles con conjuntos asignables, `/v1/auth/me` ampliado, designaciones. Endpoints en OpenAPI en el mismo cambio.
+- **T-0.R7** Políticas RLS de alcance Propio para profesional y paciente.
+- **T-0.R8** Filtrado de campos en mappers (DNI, datos personales, datos clínicos) con tests de respuesta por rol.
+- **T-0.R9** Tests e2e dirigidos por la matriz, tests de RLS entre tenants y Propio, tests de no escalamiento.
+- **T-0.R10** Generador de `docs/seguridad/matriz-roles-permisos.md` desde el seed + test de no divergencia.
+- **T-0.R11** Migración posterior que retira `membresias.rol` una vez verificado el camino nuevo.
