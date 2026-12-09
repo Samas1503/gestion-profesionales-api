@@ -39,7 +39,7 @@ El frontend inicia sesión en Supabase Auth y llama a esta API con el JWT. La AP
 | `notificaciones`   | 2         | Cola, reintentos, WhatsApp y email                              |
 | `contenidos`       | 3         | Autoridades, legislación, cursos y eventos                      |
 | `historia-clinica` | 4         | Historia, notas y ficha gráfica                                 |
-| `finanzas`         | 5         | Movimientos y fondos. Las cuotas son de la etapa 6, planificada |
+| `finanzas`         | 5         | Movimientos y cuotas                                            |
 
 Un módulo no importa la base de otro para "adelantar" una etapa. Si necesita un dato, lo pide por la interfaz pública de ese módulo o por una tabla que ya es suya. El contrato HTTP está en [openapi/v1.yaml](openapi/v1.yaml).
 

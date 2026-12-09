@@ -1,10 +1,7 @@
-# Backlog — Etapa 6, cuotas y auditoría de pagos (planificada)
+# Backlog — Etapa 6, comisión por uso del sistema (planificada)
 
-No iniciar hasta la aprobación de la etapa (~1 año después de la puesta en marcha). No hay issues abiertos.
+No iniciar hasta la aprobación de la etapa (~1 año después de la puesta en marcha). No hay issues abiertos ni tareas de implementación.
 
-- [ ] Consultar la cuota de cada matriculado, con el período y los estados que se definan.
-- [ ] Auditar los cambios de cada cuota según lo que decida el Colegio (PA-6.2).
-- [ ] Decidir si el pago de una cuota genera un movimiento de ingreso (PA-6.1).
-- [ ] No hardcodear aranceles. `monto` de la cuota sigue nulo hasta que el Colegio lo fije fuera de este repo.
+- [ ] Definir con el responsable y el Colegio qué se entiende por uso del sistema y cómo se reporta (PA-6.1, PA-6.2).
 
-Criterios: [etapa 6](../roadmap/etapa-6-cuotas-y-auditoria.md).
+Criterios: [etapa 6](../roadmap/etapa-6-comision-por-uso.md).

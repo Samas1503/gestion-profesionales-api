@@ -36,4 +36,4 @@ Google Calendar, en el criterio de la etapa 2, recibe los turnos de esta agenda.
 
 Credenciales viejas, si las hay en un generador offline, no se importan como token: el token del QR se emite en este sistema. El formato visual de esa credencial no está en el repo.
 
-No se migran movimientos ni cuotas en la etapa 1. La etapa 5 pide que tesorería valide los movimientos contra datos reales cargados, no contra un saldo arrastrado sin conciliar. Los pagos de cuotas por asociado no se migran ni se cargan: son de la etapa 6, planificada.
+No se migran movimientos ni cuotas en la etapa 1. La etapa 5 pide que tesorería valide contra datos reales cargados, no contra un saldo arrastrado sin conciliar.

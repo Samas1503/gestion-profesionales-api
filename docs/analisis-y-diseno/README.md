@@ -23,48 +23,45 @@ Esta carpeta reúne diagramas Mermaid renderizables por GitHub. No reemplaza las
 5. [Arquitectura en capas](05-arquitectura-en-capas.md): módulo, imports y pipeline HTTP.
 6. [Componentes y despliegue](06-componentes-y-despliegue.md): Vercel, Neon, Auth, proveedores y branches.
 7. [Estados y actividades](07-estados-y-actividades.md): máquinas de estado y procesos.
-8. [Etapa 6: cuotas y auditoría (planificada)](08-etapa-6-cuotas-planificada.md): diagramas movidos desde la etapa 5; no se implementan hasta su aprobación.
 
 ## Diagramas
 
-| ID  | Archivo                                | Tipo Mermaid      | Qué muestra                                              |
-| --- | -------------------------------------- | ----------------- | -------------------------------------------------------- |
-| D1  | [01](01-analisis.md)                   | `classDiagram`    | Modelo conceptual de dominio                             |
-| D2  | [02](02-casos-de-uso.md)               | `flowchart LR`    | Casos de uso de fundación                                |
-| D3  | [02](02-casos-de-uso.md)               | `flowchart LR`    | Casos de uso de legajos y credencial                     |
-| D4  | [02](02-casos-de-uso.md)               | `flowchart LR`    | Casos de uso de agenda                                   |
-| D5  | [02](02-casos-de-uso.md)               | `flowchart LR`    | Casos de uso del portal                                  |
-| D6  | [02](02-casos-de-uso.md)               | `flowchart LR`    | Casos de uso de historia clínica y anexo 4A              |
-| D7  | [02](02-casos-de-uso.md)               | `flowchart LR`    | Casos de uso de economía (movimientos)                   |
-| D8  | [03](03-secuencias.md)                 | `sequenceDiagram` | Login, sesión y contexto RLS                             |
-| D9  | [03](03-secuencias.md)                 | `sequenceDiagram` | Alta de profesional                                      |
-| D10 | [03](03-secuencias.md)                 | `sequenceDiagram` | Emisión de credencial                                    |
-| D11 | [03](03-secuencias.md)                 | `sequenceDiagram` | Verificación pública con IP no falsificable              |
-| D12 | [03](03-secuencias.md)                 | `sequenceDiagram` | Reserva pública e idempotencia                           |
-| D13 | [03](03-secuencias.md)                 | `sequenceDiagram` | Entrada, afección y SSE                                  |
-| D14 | [03](03-secuencias.md)                 | `sequenceDiagram` | Movimiento y auditoría sin valores                       |
-| D15 | [04](04-modelo-de-datos-er.md)         | `erDiagram`       | Esquema completo                                         |
-| D16 | [04](04-modelo-de-datos-er.md)         | `erDiagram`       | Plataforma, legajos y credenciales                       |
-| D17 | [04](04-modelo-de-datos-er.md)         | `erDiagram`       | Agenda y notificaciones                                  |
-| D18 | [04](04-modelo-de-datos-er.md)         | `erDiagram`       | Portal                                                   |
-| D19 | [04](04-modelo-de-datos-er.md)         | `erDiagram`       | Historia clínica y afecciones                            |
-| D20 | [04](04-modelo-de-datos-er.md)         | `erDiagram`       | Economía (D20 marca `cuotas` como Etapa 6 – planificada) |
-| D21 | [05](05-arquitectura-en-capas.md)      | `classDiagram`    | Capas del módulo profesionales                           |
-| D22 | [05](05-arquitectura-en-capas.md)      | `flowchart LR`    | Imports prohibidos y verificación                        |
-| D23 | [05](05-arquitectura-en-capas.md)      | `flowchart LR`    | Pipeline HTTP                                            |
-| D24 | [06](06-componentes-y-despliegue.md)   | `flowchart LR`    | Componentes y despliegue                                 |
-| D25 | [06](06-componentes-y-despliegue.md)   | `flowchart TD`    | Branches de Neon                                         |
-| D26 | [07](07-estados-y-actividades.md)      | `stateDiagram-v2` | Estados del turno                                        |
-| D27 | [08](08-etapa-6-cuotas-planificada.md) | `stateDiagram-v2` | Estados de la cuota (Etapa 6 – planificada)              |
-| D28 | [07](07-estados-y-actividades.md)      | `stateDiagram-v2` | Estado de habilitación                                   |
-| D29 | [07](07-estados-y-actividades.md)      | `stateDiagram-v2` | Ciclo de credencial                                      |
-| D30 | [07](07-estados-y-actividades.md)      | `stateDiagram-v2` | Estados de notificación                                  |
-| D31 | [07](07-estados-y-actividades.md)      | `stateDiagram-v2` | Linaje de afección                                       |
-| D32 | [07](07-estados-y-actividades.md)      | `flowchart TD`    | Importación conciliada                                   |
-| D33 | [07](07-estados-y-actividades.md)      | `flowchart TD`    | Barrido y reintento de recordatorios                     |
-| D34 | [07](07-estados-y-actividades.md)      | `flowchart TD`    | Cálculo de huecos libres                                 |
-| D35 | [08](08-etapa-6-cuotas-planificada.md) | `sequenceDiagram` | Cuotas y auditoría (Etapa 6 – planificada)               |
-| D36 | [08](08-etapa-6-cuotas-planificada.md) | `flowchart LR`    | Casos de uso de cuotas (Etapa 6 – planificada)           |
+| ID  | Archivo                              | Tipo Mermaid      | Qué muestra                                 |
+| --- | ------------------------------------ | ----------------- | ------------------------------------------- |
+| D1  | [01](01-analisis.md)                 | `classDiagram`    | Modelo conceptual de dominio                |
+| D2  | [02](02-casos-de-uso.md)             | `flowchart LR`    | Casos de uso de fundación                   |
+| D3  | [02](02-casos-de-uso.md)             | `flowchart LR`    | Casos de uso de legajos y credencial        |
+| D4  | [02](02-casos-de-uso.md)             | `flowchart LR`    | Casos de uso de agenda                      |
+| D5  | [02](02-casos-de-uso.md)             | `flowchart LR`    | Casos de uso del portal                     |
+| D6  | [02](02-casos-de-uso.md)             | `flowchart LR`    | Casos de uso de historia clínica y anexo 4A |
+| D7  | [02](02-casos-de-uso.md)             | `flowchart LR`    | Casos de uso de economía                    |
+| D8  | [03](03-secuencias.md)               | `sequenceDiagram` | Login, sesión y contexto RLS                |
+| D9  | [03](03-secuencias.md)               | `sequenceDiagram` | Alta de profesional                         |
+| D10 | [03](03-secuencias.md)               | `sequenceDiagram` | Emisión de credencial                       |
+| D11 | [03](03-secuencias.md)               | `sequenceDiagram` | Verificación pública con IP no falsificable |
+| D12 | [03](03-secuencias.md)               | `sequenceDiagram` | Reserva pública e idempotencia              |
+| D13 | [03](03-secuencias.md)               | `sequenceDiagram` | Entrada, afección y SSE                     |
+| D14 | [03](03-secuencias.md)               | `sequenceDiagram` | Cuotas y auditoría                          |
+| D15 | [04](04-modelo-de-datos-er.md)       | `erDiagram`       | Esquema completo                            |
+| D16 | [04](04-modelo-de-datos-er.md)       | `erDiagram`       | Plataforma, legajos y credenciales          |
+| D17 | [04](04-modelo-de-datos-er.md)       | `erDiagram`       | Agenda y notificaciones                     |
+| D18 | [04](04-modelo-de-datos-er.md)       | `erDiagram`       | Portal                                      |
+| D19 | [04](04-modelo-de-datos-er.md)       | `erDiagram`       | Historia clínica y afecciones               |
+| D20 | [04](04-modelo-de-datos-er.md)       | `erDiagram`       | Economía                                    |
+| D21 | [05](05-arquitectura-en-capas.md)    | `classDiagram`    | Capas del módulo profesionales              |
+| D22 | [05](05-arquitectura-en-capas.md)    | `flowchart LR`    | Imports prohibidos y verificación           |
+| D23 | [05](05-arquitectura-en-capas.md)    | `flowchart LR`    | Pipeline HTTP                               |
+| D24 | [06](06-componentes-y-despliegue.md) | `flowchart LR`    | Componentes y despliegue                    |
+| D25 | [06](06-componentes-y-despliegue.md) | `flowchart TD`    | Branches de Neon                            |
+| D26 | [07](07-estados-y-actividades.md)    | `stateDiagram-v2` | Estados del turno                           |
+| D27 | [07](07-estados-y-actividades.md)    | `stateDiagram-v2` | Estados de la cuota                         |
+| D28 | [07](07-estados-y-actividades.md)    | `stateDiagram-v2` | Estado de habilitación                      |
+| D29 | [07](07-estados-y-actividades.md)    | `stateDiagram-v2` | Ciclo de credencial                         |
+| D30 | [07](07-estados-y-actividades.md)    | `stateDiagram-v2` | Estados de notificación                     |
+| D31 | [07](07-estados-y-actividades.md)    | `stateDiagram-v2` | Linaje de afección                          |
+| D32 | [07](07-estados-y-actividades.md)    | `flowchart TD`    | Importación conciliada                      |
+| D33 | [07](07-estados-y-actividades.md)    | `flowchart TD`    | Barrido y reintento de recordatorios        |
+| D34 | [07](07-estados-y-actividades.md)    | `flowchart TD`    | Cálculo de huecos libres                    |
 
 ## Convenciones
 
@@ -77,7 +74,7 @@ Esta carpeta reúne diagramas Mermaid renderizables por GitHub. No reemplaza las
 ## Notas de coherencia
 
 1. **Proveedores sin elegir.** ADR 0005 deja abierto Twilio o Meta para WhatsApp y Resend o Brevo para email. Los diagramas nombran ambos sin elegir.
-2. **Auditoría sin valores.** RN-0.21 ya no tiene excepción: `auditoria.detalle` lleva solo nombres de campos en las etapas 0 a 5; nunca montos, datos clínicos ni de identificación. Si la etapa 6 audita valores de cuotas lo decide PA-6.2.
+2. **Auditoría con lista blanca.** RN-0.21 y RN-5.10 permiten guardar valores anterior/nuevo solo para `estado` y `monto` de `cuotas`. Para todo lo demás, `auditoria.detalle` lleva solo nombres de campos; nunca datos clínicos ni de identificación.
 3. **Rutas públicas de turnos.** El YAML vigente todavía tiene `GET /v1/turnos/disponibilidad` y `POST /v1/turnos`, y no tiene el listado de profesionales con agenda. Las specs planifican las tres rutas bajo `/v1/publico/{tenantSlug}/turnos…`. Los diagramas usan las rutas planificadas.
 4. **Webhook.** El YAML tiene `POST /v1/webhooks/whatsapp`; la spec de etapa 2 planifica `POST /v1/webhooks/whatsapp/{tenantSlug}` y agrega el GET de verificación de Meta.
 5. **Tenant actual.** El YAML conserva `GET /v1/tenants`; la etapa 0 planifica `GET /v1/tenants/actual`.
@@ -90,5 +87,5 @@ Esta carpeta reúne diagramas Mermaid renderizables por GitHub. No reemplaza las
 12. **Estado `reservado`.** El enum lo admite, pero RN-2.9 dice que no se asigna hasta cerrar la diferencia Nuevo/Reservado.
 13. **`sincronizaciones_calendario`.** No se dibuja: su creación depende de PA-2.7.
 14. **Zonas de mano.** El catálogo las contempla como opcionales hasta PA-4A.2; el modelo de catálogo no cambia por eso.
-15. **Cuotas.** La tabla `cuotas` existe vacía en la migración inicial y el YAML ya no lista rutas de cuotas. Todo lo de cuotas es la etapa 6, planificada, y vive en [08](08-etapa-6-cuotas-planificada.md).
+15. **Cuotas.** El YAML vigente solo lista `GET /v1/finanzas/cuotas`; la etapa 5 planifica el alta y el PATCH usados en la secuencia de tesorería.
 16. **Llamadas del navegador.** Solo verificación, disponibilidad y reserva (RN-0.37). Padrón, contenidos públicos y `turnos/profesionales` los pide el servidor de Next, con caché; los diagramas D11 y D12 son los únicos con llamada directa del navegador.

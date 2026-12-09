@@ -11,21 +11,21 @@ La API es genérica por tenant, pero el primer uso es el Colegio de Podólogos d
 
 ## Actores
 
-| Actor                                      | Código / tipo      | Qué hace                                                                              | Referencia                                             |
-| ------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| [Presidencia](../GLOSARY.md)               | `presidencia`      | Gobierna legajos, contenidos y auditoría según permisos                               | [roles](../roles-y-permisos.md)                        |
-| [Secretaría](../GLOSARY.md)                | `secretaria`       | Opera legajos, documentación, credenciales y contenidos                               | [roles](../roles-y-permisos.md)                        |
-| [Tesorería](../GLOSARY.md)                 | `tesoreria`        | Consulta legajos y administra movimientos (las cuotas son de la etapa 6, planificada) | [roles](../roles-y-permisos.md)                        |
-| [Comisión](../GLOSARY.md)                  | `comision`         | Consulta información; permiso fino abierto                                            | [roles](../roles-y-permisos.md)                        |
-| [Matriculado / profesional](../GLOSARY.md) | `profesional`      | Lee su legajo, opera agenda, pacientes, historias y afecciones                        | [roles](../roles-y-permisos.md)                        |
-| [Paciente](../GLOSARY.md)                  | `paciente`         | Rol de cuenta futuro; la reserva pública no exige cuenta                              | [roles](../roles-y-permisos.md)                        |
-| [Público](../GLOSARY.md)                   | sin código         | Verifica credenciales, consulta padrón/contenidos y reserva turnos                    | [roles](../roles-y-permisos.md)                        |
-| Supabase Auth                              | sistema externo    | Emite JWT; la API valida JWKS                                                         | [ADR 0003](../adr/0003-supabase-auth-y-jwt.md)         |
-| Neon                                       | sistema externo    | Postgres 16 de negocio, branches y restauración                                       | [ADR 0008](../adr/0008-neon-como-base-postgres.md)     |
-| Proveedor de WhatsApp                      | sistema externo    | Envía recordatorios y devuelve eventos por webhook; Twilio o Meta                     | [ADR 0005](../adr/0005-proveedores-de-notificacion.md) |
-| Proveedor de email                         | sistema externo    | Canal de notificaciones; Resend o Brevo                                               | [ADR 0005](../adr/0005-proveedores-de-notificacion.md) |
-| Google Calendar                            | sistema externo    | Sincronización condicional, sin datos personales en el evento                         | PA-2.7                                                 |
-| Vercel                                     | plataforma externa | Aloja frontend y API; su proxy sobrescribe `X-Forwarded-For`                          | RN-0.23, PA-0.2                                        |
+| Actor                                      | Código / tipo      | Qué hace                                                           | Referencia                                             |
+| ------------------------------------------ | ------------------ | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| [Presidencia](../GLOSARY.md)               | `presidencia`      | Gobierna legajos, contenidos y auditoría según permisos            | [roles](../roles-y-permisos.md)                        |
+| [Secretaría](../GLOSARY.md)                | `secretaria`       | Opera legajos, documentación, credenciales y contenidos            | [roles](../roles-y-permisos.md)                        |
+| [Tesorería](../GLOSARY.md)                 | `tesoreria`        | Consulta legajos y administra movimientos y cuotas                 | [roles](../roles-y-permisos.md)                        |
+| [Comisión](../GLOSARY.md)                  | `comision`         | Consulta información; permiso fino abierto                         | [roles](../roles-y-permisos.md)                        |
+| [Matriculado / profesional](../GLOSARY.md) | `profesional`      | Lee su legajo, opera agenda, pacientes, historias y afecciones     | [roles](../roles-y-permisos.md)                        |
+| [Paciente](../GLOSARY.md)                  | `paciente`         | Rol de cuenta futuro; la reserva pública no exige cuenta           | [roles](../roles-y-permisos.md)                        |
+| [Público](../GLOSARY.md)                   | sin código         | Verifica credenciales, consulta padrón/contenidos y reserva turnos | [roles](../roles-y-permisos.md)                        |
+| Supabase Auth                              | sistema externo    | Emite JWT; la API valida JWKS                                      | [ADR 0003](../adr/0003-supabase-auth-y-jwt.md)         |
+| Neon                                       | sistema externo    | Postgres 16 de negocio, branches y restauración                    | [ADR 0008](../adr/0008-neon-como-base-postgres.md)     |
+| Proveedor de WhatsApp                      | sistema externo    | Envía recordatorios y devuelve eventos por webhook; Twilio o Meta  | [ADR 0005](../adr/0005-proveedores-de-notificacion.md) |
+| Proveedor de email                         | sistema externo    | Canal de notificaciones; Resend o Brevo                            | [ADR 0005](../adr/0005-proveedores-de-notificacion.md) |
+| Google Calendar                            | sistema externo    | Sincronización condicional, sin datos personales en el evento      | PA-2.7                                                 |
+| Vercel                                     | plataforma externa | Aloja frontend y API; su proxy sobrescribe `X-Forwarded-For`       | RN-0.23, PA-0.2                                        |
 
 ## Requisitos funcionales
 
@@ -59,36 +59,36 @@ La API es genérica por tenant, pero el primer uso es el Colegio de Podólogos d
 | RF-4A.4 | Restringir afecciones al profesional dueño y auditar sin contenido clínico                    | 4A    | CA-4A.4; HU-4A.7, HU-4A.9              | [anexo 4A](../specs/etapa-4-anexo-mapa-corporal-y-afecciones.md) |
 | RF-4A.5 | Actualizar, resolver o anular mediante eventos sin editar ni borrar; versionar catálogo       | 4A    | CA-4A.5; HU-4A.6, HU-4A.10, HU-4A.11   | [anexo 4A](../specs/etapa-4-anexo-mapa-corporal-y-afecciones.md) |
 | RF-5.1  | Registrar y listar movimientos append-only y calcular resumen exacto de fondos                | 5     | CA-5.1; HU-5.1 a HU-5.4, HU-5.10       | [etapa 5](../specs/etapa-5-gestion-economica.md)                 |
-| RF-5.2  | _Etapa 6, planificada:_ registrar cuotas por asociado, consultarlas y auditar sus cambios     | 6     | CA-6.1, CA-6.2 (planificados)          | [etapa 6](../specs/etapa-6-cuotas-y-auditoria.md)                |
-| RF-5.3  | Importar movimientos conciliados con validación operativa                                     | 5     | CA-5.3; HU-5.9                         | [etapa 5](../specs/etapa-5-gestion-economica.md)                 |
+| RF-5.2  | Registrar cuotas, consultarlas por período/profesional y cambiar estado/monto con auditoría   | 5     | CA-5.2; HU-5.5 a HU-5.8, HU-5.10       | [etapa 5](../specs/etapa-5-gestion-economica.md)                 |
+| RF-5.3  | Importar movimientos y cuotas conciliados con validación operativa                            | 5     | CA-5.3; HU-5.9                         | [etapa 5](../specs/etapa-5-gestion-economica.md)                 |
 
 ## Requisitos no funcionales
 
-| RNF    | Categoría             | Requisito                                                                                                                                                                                                                 | Fuente                      |
-| ------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| RNF-1  | Seguridad             | RLS por tenant con `FORCE`; en historias además profesional propio; políticas por rol planificadas                                                                                                                        | Migración inicial; specs §6 |
-| RNF-2  | Seguridad             | Todo handler declara `@Publico()` o `@Roles(...)`; deny by default                                                                                                                                                        | RN-0.6                      |
-| RNF-3  | Seguridad             | JWT ES256/RS256 con JWKS, issuer/audience/exp y cache ≤ 10 min; nunca `user_metadata`                                                                                                                                     | RN-0.7                      |
-| RNF-4  | Seguridad             | `TRUST_PROXY` por saltos o CIDR, nunca `true`; Vercel usa 1; solo `req.ip` identifica al cliente                                                                                                                          | RN-0.23                     |
-| RNF-5  | Seguridad             | Solo verificación, disponibilidad y reserva se llaman directo desde el navegador, con CORS por lista, sin credenciales, preflight limitado y control real por throttler; padrón y contenidos los pide el servidor de Next | RN-0.37                     |
-| RNF-6  | Privacidad y legal    | Ley 25.326: finalidad, minimización, seguridad, confidencialidad, transferencia y derechos                                                                                                                                | Specs §9                    |
-| RNF-7  | Privacidad y legal    | Ley 26.529: confidencialidad de historia, copia al paciente y conservación mínima de 10 años                                                                                                                              | Etapa 4 §5/§9               |
-| RNF-8  | Rendimiento           | `GET /v1/auth/me` p95 ≤ 150 ms sin refetch JWKS; `GET /health/ready` p95 ≤ 100 ms                                                                                                                                         | Etapa 0 §10                 |
-| RNF-9  | Rendimiento           | Etapa 1: lecturas p95 ≤ 300 ms, escrituras ≤ 500 ms, verificación pública ≤ 250 ms                                                                                                                                        | Etapa 1 §10                 |
-| RNF-10 | Rendimiento           | Etapa 2: disponibilidad 14 días p95 ≤ 400 ms, reserva ≤ 500 ms, agenda ≤ 300 ms                                                                                                                                           | Etapa 2 §10                 |
-| RNF-11 | Rendimiento           | Etapa 3: padrón y contenidos p95 ≤ 200 ms con cache; etapa 4: historia con 50 entradas ≤ 300 ms y escritura ≤ 500 ms                                                                                                      | Etapas 3 y 4 §10            |
-| RNF-12 | Rendimiento           | Anexo 4A: `GET afecciones` p95 < 200 ms con 500 eventos; catálogos p95 < 100 ms; evento visible en otro cliente < 5 s                                                                                                     | Anexo 4A §13                |
-| RNF-13 | Rendimiento/exactitud | Etapa 5: listados p95 ≤ 300 ms, alta/resumen ≤ 500 ms; resumen exacto con tolerancia cero                                                                                                                                 | Etapa 5 §10                 |
-| RNF-14 | Disponibilidad        | 99,5 % mensual propuesta para API y superficies públicas; valores definitivos en PA-0.9                                                                                                                                   | Specs §10                   |
-| RNF-15 | Auditoría             | 100 % de operaciones sensibles en la misma transacción; detalle solo con nombres de campos, sin valores ni montos                                                                                                         | RN-0.21, RN-5.10            |
-| RNF-16 | Rate limits           | `global` 120/min; `publico` 60/min; `verificacion` 20/min y 300/día; `reserva` 5/min y 20/día; `auth` 30/min; `webhook` 300/min                                                                                           | RN-0.22                     |
-| RNF-17 | Observabilidad        | Una línea JSON por request, sin cuerpos ni datos personales ni montos; errores problem+json                                                                                                                               | RN-0.20                     |
-| RNF-18 | Backups               | Ventana de restauración de Neon, respaldo lógico cifrado externo y prueba trimestral                                                                                                                                      | Etapa 0 §10, ADR 0008       |
-| RNF-19 | Cadena de suministro  | Lockfile, edad mínima, revisión, auditoría en CI, actions por SHA y colector de riesgo                                                                                                                                    | Etapa 0 §9                  |
-| RNF-20 | Mantenibilidad        | Módulos por capas controller/service/repository con verificación de imports                                                                                                                                               | ADR 0007                    |
-| RNF-21 | Contrato              | OpenAPI contract-first; Swagger y Scalar generan documento equivalente verificado en CI                                                                                                                                   | ADR 0009                    |
-| RNF-22 | Concurrencia          | N reservas del mismo hueco producen exactamente 1 éxito                                                                                                                                                                   | Etapa 2 §10                 |
-| RNF-23 | Tiempo real           | SSE sin datos clínicos: sondeo cada 2 s, heartbeat 25 s, máximo 3 streams por usuario y vida 15 min                                                                                                                       | ADR 0011, anexo 4A          |
+| RNF    | Categoría             | Requisito                                                                                                                                 | Fuente                      |
+| ------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| RNF-1  | Seguridad             | RLS por tenant con `FORCE`; en historias además profesional propio; políticas por rol planificadas                                        | Migración inicial; specs §6 |
+| RNF-2  | Seguridad             | Todo handler declara `@Publico()` o `@Roles(...)`; deny by default                                                                        | RN-0.6                      |
+| RNF-3  | Seguridad             | JWT ES256/RS256 con JWKS, issuer/audience/exp y cache ≤ 10 min; nunca `user_metadata`                                                     | RN-0.7                      |
+| RNF-4  | Seguridad             | `TRUST_PROXY` por saltos o CIDR, nunca `true`; Vercel usa 1; solo `req.ip` identifica al cliente                                          | RN-0.23                     |
+| RNF-5  | Seguridad             | Rutas públicas directas con CORS por lista, sin credenciales, preflight limitado y control real por throttler                             | RN-0.37                     |
+| RNF-6  | Privacidad y legal    | Ley 25.326: finalidad, minimización, seguridad, confidencialidad, transferencia y derechos                                                | Specs §9                    |
+| RNF-7  | Privacidad y legal    | Ley 26.529: confidencialidad de historia, copia al paciente y conservación mínima de 10 años                                              | Etapa 4 §5/§9               |
+| RNF-8  | Rendimiento           | `GET /v1/auth/me` p95 ≤ 150 ms sin refetch JWKS; `GET /health/ready` p95 ≤ 100 ms                                                         | Etapa 0 §10                 |
+| RNF-9  | Rendimiento           | Etapa 1: lecturas p95 ≤ 300 ms, escrituras ≤ 500 ms, verificación pública ≤ 250 ms                                                        | Etapa 1 §10                 |
+| RNF-10 | Rendimiento           | Etapa 2: disponibilidad 14 días p95 ≤ 400 ms, reserva ≤ 500 ms, agenda ≤ 300 ms                                                           | Etapa 2 §10                 |
+| RNF-11 | Rendimiento           | Etapa 3: padrón y contenidos p95 ≤ 200 ms con cache; etapa 4: historia con 50 entradas ≤ 300 ms y escritura ≤ 500 ms                      | Etapas 3 y 4 §10            |
+| RNF-12 | Rendimiento           | Anexo 4A: `GET afecciones` p95 < 200 ms con 500 eventos; catálogos p95 < 100 ms; evento visible en otro cliente < 5 s                     | Anexo 4A §13                |
+| RNF-13 | Rendimiento/exactitud | Etapa 5: listados p95 ≤ 300 ms, alta/resumen ≤ 500 ms; resumen exacto con tolerancia cero                                                 | Etapa 5 §10                 |
+| RNF-14 | Disponibilidad        | 99,5 % mensual propuesta para API y superficies públicas; valores definitivos en PA-0.9                                                   | Specs §10                   |
+| RNF-15 | Auditoría             | 100 % de operaciones sensibles en la misma transacción; detalle con nombres de campos y lista blanca solo para `estado`/`monto` de cuotas | RN-0.21, RN-5.10            |
+| RNF-16 | Rate limits           | `global` 120/min; `publico` 60/min; `verificacion` 20/min y 300/día; `reserva` 5/min y 20/día; `auth` 30/min; `webhook` 300/min           | RN-0.22                     |
+| RNF-17 | Observabilidad        | Una línea JSON por request, sin cuerpos ni datos personales ni montos; errores problem+json                                               | RN-0.20                     |
+| RNF-18 | Backups               | Ventana de restauración de Neon, respaldo lógico cifrado externo y prueba trimestral                                                      | Etapa 0 §10, ADR 0008       |
+| RNF-19 | Cadena de suministro  | Lockfile, edad mínima, revisión, auditoría en CI, actions por SHA y colector de riesgo                                                    | Etapa 0 §9                  |
+| RNF-20 | Mantenibilidad        | Módulos por capas controller/service/repository con verificación de imports                                                               | ADR 0007                    |
+| RNF-21 | Contrato              | OpenAPI contract-first; Swagger y Scalar generan documento equivalente verificado en CI                                                   | ADR 0009                    |
+| RNF-22 | Concurrencia          | N reservas del mismo hueco producen exactamente 1 éxito                                                                                   | Etapa 2 §10                 |
+| RNF-23 | Tiempo real           | SSE sin datos clínicos: sondeo cada 2 s, heartbeat 25 s, máximo 3 streams por usuario y vida 15 min                                       | ADR 0011, anexo 4A          |
 
 ## Modelo de dominio
 
@@ -183,7 +183,6 @@ class Movimiento {
   fecha
 }
 class Cuota {
-  <<Etapa 6 – planificada>>
   periodo
   estado
 }
@@ -218,12 +217,12 @@ HistoriaClinica "1" -- "0..*" Afeccion : registra
 CatalogoVersion "1" -- "1..*" CatalogoCodigo : publica
 CatalogoCodigo "1" -- "0..*" Afeccion : clasifica
 CatalogoZona "1" -- "0..*" Afeccion : ubica
-Profesional "1" -- "0..*" Cuota : debe (etapa 6)
+Profesional "1" -- "0..*" Cuota : debe
 ```
 
 Notas conceptuales:
 
 - `Libre` no aparece como clase persistida: es el resultado de horario menos ocupaciones (RN-2.1).
 - Una afección conceptual es el linaje de eventos; el almacenamiento es append-only en `afecciones_eventos`.
-- No se dibuja relación `Movimiento` ↔ `Cuota`: la vinculación es una posibilidad abierta por PA-6.1 (etapa 6, planificada), no una FK aplicada. `Cuota` está dibujada como clase de la etapa 6: no se implementa ni tiene registros.
+- No se dibuja relación `Movimiento` ↔ `Cuota`: la vinculación es una posibilidad abierta por PA-5.3, no una FK aplicada.
 - La multiplicidad de credencial vigente es como máximo 1 por profesional, aunque el historial puede tener muchas revocadas.

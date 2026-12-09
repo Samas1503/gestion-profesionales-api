@@ -19,8 +19,8 @@ Los diagramas de análisis y diseño están en [analisis-y-diseno](../analisis-y
 4. [Etapa 3 — Portal público](etapa-3-portal-publico.md): padrón, autoridades, legislación, cursos y eventos.
 5. [Etapa 4 — Historia clínica](etapa-4-historia-clinica.md): pacientes, historias, entradas, fichas e inalterabilidad.
    - [Anexo A — Mapa corporal y afecciones (CIE-10)](etapa-4-anexo-mapa-corporal-y-afecciones.md): catálogo versionado de códigos y zonas, registro append-only de afecciones y tiempo real por SSE.
-6. [Etapa 5 — Gestión económica](etapa-5-gestion-economica.md): movimientos, resumen de fondos e importación de movimientos.
-7. [Etapa 6 — Cuotas y auditoría de pagos](etapa-6-cuotas-y-auditoria.md): **planificada, no implementar hasta su aprobación (~1 año)**. Registro de cuotas por asociado y su auditoría; hoy solo un plan.
+6. [Etapa 5 — Gestión económica](etapa-5-gestion-economica.md): movimientos, resumen de fondos, cuotas e importación.
+7. [Etapa 6 — Comisión por uso del sistema](etapa-6-comision-por-uso.md): **planificada, no implementar hasta su aprobación (~1 año)**. Posible cálculo o reporte del uso del sistema para cobrar el servicio; hoy solo un plan.
 
 ## Cómo se lee una spec
 
@@ -62,9 +62,7 @@ flowchart LR
   E0[Etapa 0 Fundación] --> E1[Etapa 1 Legajos]
   E1 --> E2[Etapa 2 Turnos]
   E1 --> E3[Etapa 3 Portal]
-  E0 --> E5[Etapa 5 Economía]
-  E5 -. planificada ~1 año .-> E6[Etapa 6 Cuotas y auditoría]
-  E1 -. planificada .-> E6
+  E1 --> E5[Etapa 5 Economía]
   E1 --> E4[Etapa 4 Historia clínica]
   E2 --> E4
   SA[Supabase Auth] --> E0
@@ -110,7 +108,7 @@ Etapa 3 puede avanzar en paralelo con etapa 2 una vez cerrada etapa 1.
 | CA-4.2    | HU-4.5, HU-4.6                           | `POST /v1/historias-clinicas/{id}/entradas`                            | `test/e2e/fichas.e2e-spec.ts`                                                    |
 | CA-4.3    | HU-4.7, HU-4.9                           | `/v1/historias-clinicas*`                                              | `test/rls/historias.rls-spec.ts`                                                 |
 | CA-5.1    | HU-5.1 a HU-5.4, HU-5.10                 | `/v1/finanzas/movimientos`, `/v1/finanzas/resumen`                     | `test/e2e/movimientos.e2e-spec.ts`                                               |
-| CA-6.1    | _(etapa 6, planificada)_                 | `/v1/finanzas/cuotas*` (no están en `v1`)                              | _(sin tests hasta su aprobación)_                                                |
+| CA-5.2    | HU-5.5 a HU-5.8, HU-5.10                 | `/v1/finanzas/cuotas*`                                                 | `test/e2e/cuotas.e2e-spec.ts`                                                    |
 | CA-5.3    | HU-5.9                                   | importador CLI                                                         | `test/integration/importador-finanzas.spec.ts`                                   |
 
 ## Resumen de cambios al contrato
@@ -123,7 +121,7 @@ Por etapa:
 - Etapa 2: rutas públicas con slug, reserva idempotente, agenda, bloqueos, notificaciones y webhook con slug. Ver [sección 7](etapa-2-agenda-de-turnos.md#7-endpoints-de-la-api).
 - Etapa 3: padrón paginado y minimizado, contenidos públicos y administración. Ver [sección 7](etapa-3-portal-publico.md#7-endpoints-de-la-api).
 - Etapa 4: pacientes, historias, detalle y entradas; se quita ficha independiente por historia. Ver [sección 7](etapa-4-historia-clinica.md#7-endpoints-de-la-api).
-- Etapa 5: movimientos idempotentes y resumen de fondos; las cuotas se retiraron de `v1` y son de la etapa 6, planificada. Ver [sección 7](etapa-5-gestion-economica.md#7-endpoints-de-la-api).
+- Etapa 5: movimientos idempotentes, resumen y cuotas. Ver [sección 7](etapa-5-gestion-economica.md#7-endpoints-de-la-api).
 
 ## Contrato consolidado
 
@@ -187,17 +185,19 @@ Es la fuente única para el frontend. Deriva de las secciones 7 de cada etapa; a
 | 5     | GET    | `/v1/finanzas/movimientos`                             | tesoreria                          | —                      | `Pagina<Movimiento>`          | `listMovimientos`          |
 | 5     | POST   | `/v1/finanzas/movimientos`                             | tesoreria                          | `MovimientoAlta`       | `Movimiento`                  | `createMovimiento`         |
 | 5     | GET    | `/v1/finanzas/resumen`                                 | tesoreria                          | —                      | `ResumenFondos`               | `getResumenFondos`         |
+| 5     | GET    | `/v1/finanzas/cuotas`                                  | tesoreria                          | —                      | `Pagina<Cuota>`               | `listCuotas`               |
+| 5     | POST   | `/v1/finanzas/cuotas`                                  | tesoreria                          | `CuotaAlta`            | `Cuota`                       | `createCuota`              |
+| 5     | PATCH  | `/v1/finanzas/cuotas/{cuotaId}`                        | tesoreria                          | `CuotaCambios`         | `Cuota`                       | `updateCuota`              |
 
 Los endpoints de Google Calendar `POST /v1/agenda/calendario/conexion` y `DELETE /v1/agenda/calendario/conexion` no entran al contrato consolidado hasta cerrar PA-2.7.
 
 ## Decisiones de alcance
 
-| Fecha      | Decisión                                                                                                                                                                                                                                                                                      | Link                                                                                      |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 2026-12-08 | El profesional tiene lectura propia de legajo resumido, faltantes y credencial; no ve `datos`. Escritura, edición y presentación documental quedan en PA-1.2.                                                                                                                                 | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones) |
-| 2026-12-08 | `CredencialDetalle` para impresión no incluye DNI, vencimiento ni estado de habilitación; la verificación viva se hace por QR.                                                                                                                                                                | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones) |
-| 2026-12-08 | Cuotas por asociado y su auditoría salen de la etapa 5 y pasan a la etapa 6, planificada para ~1 año después de la puesta en marcha; no se implementan ni se cargan registros hasta su aprobación. RN-0.21 queda sin excepción: la auditoría no guarda valores ni montos en las etapas 0 a 5. | [etapa 6](etapa-6-cuotas-y-auditoria.md)                                                  |
-| 2026-12-08 | Solo verificación, disponibilidad y reserva se llaman desde el navegador. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next, con caché de 60 s o 300 s.                                                                                                 | [etapa 0, RN-0.37](etapa-0-fundacion-arquitectura.md)                                     |
+| Fecha      | Decisión                                                                                                                                                                                      | Link                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 2026-12-08 | El profesional tiene lectura propia de legajo resumido, faltantes y credencial; no ve `datos`. Escritura, edición y presentación documental quedan en PA-1.2.                                 | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones) |
+| 2026-12-08 | `CredencialDetalle` para impresión no incluye DNI, vencimiento ni estado de habilitación; la verificación viva se hace por QR.                                                                | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones) |
+| 2026-12-08 | Solo verificación, disponibilidad y reserva se llaman desde el navegador. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next, con caché de 60 s o 300 s. | [etapa 0, RN-0.37](etapa-0-fundacion-arquitectura.md)                                     |
 
 ## Inconsistencias con el frontend
 
@@ -214,7 +214,7 @@ Los endpoints de Google Calendar `POST /v1/agenda/calendario/conexion` y `DELETE
 | Documentación pendiente  | `/v1/documentacion/pendiente`             | `/v1/documentos/faltantes`                         | ajustar cliente                                                |
 | Disponibilidad           | `/v1/disponibilidad` por prestación       | `/v1/publico/{slug}/turnos/disponibilidad`         | PA-2.1                                                         |
 | Cursos/eventos           | `/v1/cursos`, `/v1/eventos`               | `/v1/contenidos?tipo=`                             | ajustar cliente                                                |
-| Finanzas                 | `/v1/movimientos`, `/v1/cuotas`           | `/v1/finanzas/movimientos` (cuotas: etapa 6)       | ajustar cliente; el frontend no usa cuotas hasta la etapa 6    |
+| Finanzas                 | `/v1/movimientos`, `/v1/cuotas`           | `/v1/finanzas/movimientos`, `/v1/finanzas/cuotas`  | ajustar cliente                                                |
 | Rol                      | `matriculado`                             | código `profesional`                               | docs y specs del frontend alineados; su código queda en T-0.01 |
 | Tiempo real              | Supabase Realtime                         | no aplica con Neon; refresco y 409                 | PA-2.4                                                         |
 | Agenda del panel         | `/panel/agenda` para roles del panel      | backend solo profesional propio                    | PA-2.8                                                         |
@@ -228,6 +228,6 @@ Los endpoints de Google Calendar `POST /v1/agenda/calendario/conexion` y `DELETE
 | Listados                 | no definidos                              | `Pagina<T>`                                        | ajustar cliente                                                |
 | Origen de sesión         | pregunta abierta                          | Supabase Auth emite; API valida                    | ADR 0003 y ADR 0008                                            |
 
-## Fuera de las etapas
+## Fuera de las cinco etapas
 
-Videoconsultas, campañas y otras funciones mencionadas como futuras quedan fuera de estas specs. La etapa 6 (cuotas y auditoría de pagos) está planificada pero tampoco se implementa hasta su aprobación. Ver [vision-y-alcance.md](../vision-y-alcance.md).
+Videoconsultas, campañas y otras funciones mencionadas como futuras quedan fuera de estas specs. Ver [vision-y-alcance.md](../vision-y-alcance.md).

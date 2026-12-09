@@ -10,18 +10,18 @@ Quien implementa las etapas es el responsable del repositorio. Una sesión de ag
 
 ## Límites de los módulos
 
-| Carpeta                        | Toca                                | No adelanta                                                         |
-| ------------------------------ | ----------------------------------- | ------------------------------------------------------------------- |
-| `src/modules/tenants`          | Alta operativa y lectura del tenant | Reglas de un colegio en particular                                  |
-| `src/modules/auth`             | JWT, membresía, guard               | Contraseñas propias                                                 |
-| `src/modules/profesionales`    | Legajo y habilitación               | Historia clínica                                                    |
-| `src/modules/documentos`       | Presentado / faltante               | El padrón público                                                   |
-| `src/modules/credenciales`     | Token y verificación mínima         | Datos del legajo en la respuesta pública                            |
-| `src/modules/turnos`           | Agenda, reserva, estados            | El envío en sí                                                      |
-| `src/modules/notificaciones`   | Cola, proveedores, webhook          | Decidir el texto clínico                                            |
-| `src/modules/contenidos`       | Portal, cursos, eventos             | Inscripciones, que no están pedidas                                 |
-| `src/modules/historia-clinica` | Historia y ficha                    | Finanzas                                                            |
-| `src/modules/finanzas`         | Movimientos y fondos (etapa 5)      | Aranceles inventados, cuotas por asociado (etapa 6, no implementar) |
+| Carpeta                        | Toca                                | No adelanta                              |
+| ------------------------------ | ----------------------------------- | ---------------------------------------- |
+| `src/modules/tenants`          | Alta operativa y lectura del tenant | Reglas de un colegio en particular       |
+| `src/modules/auth`             | JWT, membresía, guard               | Contraseñas propias                      |
+| `src/modules/profesionales`    | Legajo y habilitación               | Historia clínica                         |
+| `src/modules/documentos`       | Presentado / faltante               | El padrón público                        |
+| `src/modules/credenciales`     | Token y verificación mínima         | Datos del legajo en la respuesta pública |
+| `src/modules/turnos`           | Agenda, reserva, estados            | El envío en sí                           |
+| `src/modules/notificaciones`   | Cola, proveedores, webhook          | Decidir el texto clínico                 |
+| `src/modules/contenidos`       | Portal, cursos, eventos             | Inscripciones, que no están pedidas      |
+| `src/modules/historia-clinica` | Historia y ficha                    | Finanzas                                 |
+| `src/modules/finanzas`         | Movimientos y cuotas                | Aranceles inventados                     |
 
 ## Reglas de tenant
 

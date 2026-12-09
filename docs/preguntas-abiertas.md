@@ -98,24 +98,19 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 
 ## Economía
 
-Etapa 5: ingresos, gastos y estado de fondos del Colegio. El registro de pagos de cuotas por asociado no está en esta etapa (ver más abajo, etapa 6).
-
-- Qué fondos y gastos se controlan, y de qué manera.
+- Qué cuotas, fondos y gastos se controlan, y de qué manera.
+- Formato del período de la cuota.
 - Si un movimiento se corrige con otro asiento o se edita. `app_user` hoy no puede editar ni borrar movimientos.
+- Si el profesional ve el estado de su propia cuota.
 - **PA-5.1** Corrección de movimientos: contra-asiento con referencia o edición. La propuesta compatible con permisos actuales es contra-asiento. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
 - **PA-5.2** Catálogo de conceptos de ingreso/gasto o texto libre. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
+- **PA-5.3** Si el pago de una cuota genera automáticamente un movimiento de ingreso. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
 - **PA-5.4** Si se permiten movimientos con fecha futura. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
 
-## Cuotas y auditoría (etapa 6, planificada)
+## Comisión por uso (etapa 6, planificada)
 
-Decisión del responsable del 2026-12-08: el registro de los pagos de cuotas de cada asociado y su auditoría quedan para una sexta etapa, unos 12 meses después de la puesta en marcha. Solo está planificada: no se implementa ni se cargan registros hasta su aprobación. Ver [spec etapa 6](specs/etapa-6-cuotas-y-auditoria.md).
-
-- Qué cuotas se controlan y de qué manera (antes, pregunta de economía).
-- Formato del período de la cuota (antes, pregunta de economía).
-- Si el profesional ve el estado de su propia cuota (antes, pregunta de economía).
-- **PA-6.1** Si el pago de una cuota genera automáticamente un movimiento de ingreso (antes PA-5.3). Ver [spec etapa 6](specs/etapa-6-cuotas-y-auditoria.md).
-- **PA-6.2** Qué se audita de una cuota y si la auditoría puede guardar valores anterior/nuevo de `estado` y `monto` (reabre RN-0.21, hoy sin excepción). Ver [spec etapa 6](specs/etapa-6-cuotas-y-auditoria.md).
-- **PA-6.3** Fecha de aprobación y de inicio de la etapa 6, y qué se hace con la tabla `cuotas` vacía de la migración inicial. Ver [spec etapa 6](specs/etapa-6-cuotas-y-auditoria.md).
+- **PA-6.1** Qué se entiende por uso del sistema y con qué se mediría, sin definir importes ni porcentajes en este repositorio. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
+- **PA-6.2** Si hará falta algún cálculo o reporte del uso y quién lo consultaría. La etapa 6 no crea tablas ni endpoints hasta su aprobación (~1 año).
 
 ## Migración
 

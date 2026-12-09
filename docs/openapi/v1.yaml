@@ -408,9 +408,9 @@ paths:
     get:
       tags: [contenidos]
       operationId: getPadronPublico
-      summary: Padrón público de habilitados
       x-llamada-desde-servidor: true
       description: Se pide desde el servidor de Next, con caché de hasta 60 s. No se llama desde el navegador.
+      summary: Padrón público de habilitados
       parameters:
         - $ref: '#/components/parameters/TenantSlug'
       responses:
@@ -428,9 +428,9 @@ paths:
     get:
       tags: [contenidos]
       operationId: listContenidosPublicos
-      summary: Autoridades, legislación, cursos y eventos publicados
       x-llamada-desde-servidor: true
       description: Se pide desde el servidor de Next, con caché de hasta 300 s. No se llama desde el navegador.
+      summary: Autoridades, legislación, cursos y eventos publicados
       parameters:
         - $ref: '#/components/parameters/TenantSlug'
         - in: query
@@ -537,6 +537,18 @@ paths:
       responses:
         '200':
           description: Resumen
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/finanzas/cuotas:
+    get:
+      tags: [finanzas]
+      operationId: listCuotas
+      summary: Estado de cuotas de los matriculados
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Cuotas
         '501':
           $ref: '#/components/responses/NotImplemented'
 components:

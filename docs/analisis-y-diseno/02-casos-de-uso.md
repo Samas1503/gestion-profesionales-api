@@ -102,10 +102,14 @@ flowchart LR
   subgraph S["Sistema"]
     CU51([Registrar movimiento])
     CU52([Consultar resumen de fondos])
-    CU55([Importar movimientos])
+    CU53([Registrar cuota])
+    CU54([Cambiar estado o monto de cuota])
+    CU55([Importar movimientos y cuotas])
   end
   TES[/Tesorería/] --> CU51
   TES --> CU52
+  TES --> CU53
+  TES --> CU54
   TES --> CU55
 ```
 
@@ -321,6 +325,18 @@ flowchart LR
   3. Otro rol: `403 SIN_PERMISO`.
 - **Cubre:** HU-5.1 a HU-5.4; RN-5.1, RN-5.2, RN-5.9 a RN-5.11.
 
-### CU-5.2 — Registrar o cambiar estado de cuota (movido a la etapa 6)
+### CU-5.2 — Registrar o cambiar estado de cuota
 
-Etapa 6 – planificada. Este caso de uso salió de la etapa 5 y no se implementa hasta su aprobación (~1 año). Ver [etapa 6](../specs/etapa-6-cuotas-y-auditoria.md) y [08](08-etapa-6-cuotas-planificada.md).
+- **Actores:** tesorería.
+- **Precondiciones:** profesional existente y período válido.
+- **Postcondiciones:** cuota registrada o actualizada; auditoría contiene solo campos cambiados permitidos.
+- **Flujo principal:**
+  1. `POST /v1/finanzas/cuotas` con `monto` cargado o `null`.
+  2. Responder `201 Cuota`.
+  3. Luego `PATCH /v1/finanzas/cuotas/{cuotaId}` con estado y/o monto.
+  4. Actualizar cuota e insertar auditoría en la misma transacción.
+- **Flujos alternativos:**
+  1. Cuota repetida: `409 CUOTA_EXISTENTE`.
+  2. Estado inválido o transición no admitida: `400`/`422` según validación.
+  3. Otro rol: `403 SIN_PERMISO`.
+- **Cubre:** HU-5.5 a HU-5.8; RN-5.6 a RN-5.11.

@@ -18,7 +18,7 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Credencial.** Identificación del matriculado con un QR. El QR lleva un token opaco, no la matrícula.
 
-**Cuota.** Obligación de un matriculado en un período. El valor y el formato del período no están definidos. `monto` puede ser nulo. Su registro y auditoría son de la etapa 6, planificada: no se implementa ni se cargan pagos hasta su aprobación.
+**Cuota.** Obligación de un matriculado en un período. El valor y el formato del período no están definidos. `monto` puede ser nulo.
 
 **DNI.** Documento con el que el paciente pide el turno, según la propuesta. La columna admite otro `documento_tipo`.
 
@@ -58,7 +58,7 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Servicio.** Tenant de tipo `servicio`: un prestador que no es un colegio, si más adelante se suma uno.
 
-**Tesorería.** Quien lleva fondos, ingresos y gastos (etapa 5) y, cuando se apruebe la etapa 6, el estado de las cuotas. También accede a legajos según la propuesta. Código: `tesoreria`.
+**Tesorería.** Quien lleva fondos, recaudación, gastos y, en la etapa 5, el estado de las cuotas. También accede a legajos según la propuesta. Código: `tesoreria`.
 
 **Turno.** Reserva de un paciente con un profesional, con inicio y fin. No puede solaparse con otra ocupación activa de ese profesional.
 

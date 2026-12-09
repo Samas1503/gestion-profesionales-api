@@ -14,8 +14,8 @@ El orden es el de la propuesta acordada. El detalle, con objetivo, alcance, hist
 2. **Agenda de turnos.** Reemplaza el uso de Geblix y de Google Calendar: reserva por DNI, sin superposiciones, recordatorios y chatbot por WhatsApp.
 3. **Portal público.** Cursos, eventos y padrón de habilitados, abierto a otras provincias.
 4. **Historia clínica digital.** Con ficha gráfica.
-5. **Gestión económica.** Fondos, recaudación y gastos.
-6. **Cuotas y auditoría de pagos (planificada).** Estado de la cuota de cada asociado y su auditoría; unos 12 meses después de la puesta en marcha. Solo está planificada: no se implementa ni se cargan registros hasta su aprobación. Ver [spec](docs/specs/etapa-6-cuotas-y-auditoria.md).
+5. **Gestión económica.** Fondos, recaudación, gastos y cuotas.
+6. **Comisión por uso del sistema (planificada).** Posible cálculo o reporte del uso del sistema para cobrar el servicio; unos 12 meses después de la puesta en marcha. Solo está planificada: no se implementa hasta su aprobación. Ver [spec](docs/specs/etapa-6-comision-por-uso.md).
 
 Ninguna etapa está implementada.
 
@@ -134,7 +134,7 @@ docs/                   Especificación en español
   - [Etapa 3 — Portal público](docs/roadmap/etapa-3-portal-publico.md)
   - [Etapa 4 — Historia clínica](docs/roadmap/etapa-4-historia-clinica.md)
   - [Etapa 5 — Gestión económica](docs/roadmap/etapa-5-gestion-economica.md)
-  - [Etapa 6 — Cuotas y auditoría de pagos (planificada)](docs/roadmap/etapa-6-cuotas-y-auditoria.md)
+  - [Etapa 6 — Comisión por uso del sistema (planificada)](docs/roadmap/etapa-6-comision-por-uso.md)
 - [Módulo de turnos](docs/modulos/turnos.md)
 - [Migración de datos](docs/migracion-de-datos.md)
 - [Preguntas abiertas](docs/preguntas-abiertas.md)

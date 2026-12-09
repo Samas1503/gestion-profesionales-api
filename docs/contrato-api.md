@@ -35,4 +35,4 @@ No está definida. Los listados del borrador son un arreglo. Cuando haga falta u
 
 ## Qué no viaja
 
-La verificación y el padrón no incluyen documento, teléfono, mail ni el JSON del legajo. Ningún monto tiene un valor por defecto en el contrato. Las rutas de cuotas no están en `v1`: son de la etapa 6, planificada.
+La verificación y el padrón no incluyen documento, teléfono, mail ni el JSON del legajo. Los montos de cuotas no tienen un valor por defecto en el contrato.
