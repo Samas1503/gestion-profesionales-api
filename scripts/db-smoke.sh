@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Comprueba RLS, el padrón mínimo y que dos turnos no pueden superponerse.
+# Las altas de legajos corren con el rol secretaria: la política RESTRICTIVE de la
+# etapa 1 (profesionales_roles_alta) solo admite presidencia, secretaria y sistema.
 set -euo pipefail
 
 PSQL_ADMIN=(psql -v ON_ERROR_STOP=1 -X -q)
@@ -29,20 +31,20 @@ fi
 
 "${PSQL_APP[@]}" <<SQL
 SELECT set_config('app.current_tenant_id', '${TENANT_ID}', false);
+SELECT set_config('app.current_roles', 'secretaria', false);
 INSERT INTO public.profesionales (tenant_id, nombre_completo, matricula, estado_habilitacion)
 VALUES ('${TENANT_ID}', 'Profesional de prueba', 'DEV-1', 'habilitado');
 SQL
 
 PROF_ID="$("${PSQL_ADMIN[@]}" -tA -c "SELECT id FROM public.profesionales WHERE matricula = 'DEV-1' AND tenant_id = '${TENANT_ID}'")"
 
-OTRO_ID="$("${PSQL_ADMIN[@]}" -tA -c "INSERT INTO public.tenants (slug, nombre, tipo, zona_horaria) VALUES ('otro', 'Otro tenant', 'servicio', 'UTC') ON CONFLICT (slug) DO UPDATE SET nombre = EXCLUDED.nombre RETURNING id")"
-"${PSQL_ADMIN[@]}" -c "INSERT INTO public.profesionales (tenant_id, nombre_completo, matricula) VALUES ('${OTRO_ID}', 'Profesional de otro tenant', 'DEV-X') ON CONFLICT (tenant_id, matricula) DO NOTHING"
+OTRO_ID="$("${PSQL_ADMIN[@]}" -tA -c "INSERT INTO public.tenants (slug, nombre, tipo, zona_horaria) VALUES ('otro', 'Otro tenant', 'servicio', 'UTC') ON CONFLICT (slug) WHERE eliminado_en IS NULL DO UPDATE SET nombre = EXCLUDED.nombre RETURNING id")"
+"${PSQL_ADMIN[@]}" -c "INSERT INTO public.profesionales (tenant_id, nombre_completo, matricula) VALUES ('${OTRO_ID}', 'Profesional de otro tenant', 'DEV-X') ON CONFLICT (tenant_id, matricula) WHERE eliminado_en IS NULL DO NOTHING"
 
-VISIBLES="$("${PSQL_APP[@]}" -tA -c "SELECT set_config('app.current_tenant_id', '${TENANT_ID}', false); SELECT count(*) FROM public.profesionales")"
-# set_config y el SELECT comparten la sesión, pero -c manda un solo statement string
-# que psql puede partir. Usamos un bloque para contar en la misma sesión.
+# set_config y el SELECT tienen que compartir la sesión: se usa un bloque.
 VISIBLES="$("${PSQL_APP[@]}" -tA <<SQL
 SELECT set_config('app.current_tenant_id', '${TENANT_ID}', false);
+SELECT set_config('app.current_roles', 'secretaria', false);
 SELECT count(*) FROM public.profesionales;
 SQL
 )"
@@ -62,6 +64,7 @@ fi
 set +e
 "${PSQL_APP[@]}" <<SQL
 SELECT set_config('app.current_tenant_id', '${TENANT_ID}', false);
+SELECT set_config('app.current_roles', 'secretaria', false);
 INSERT INTO public.profesionales (tenant_id, nombre_completo, matricula)
 VALUES ('${OTRO_ID}', 'No deberia entrar', 'DEV-2');
 SQL
@@ -129,9 +132,11 @@ if [[ "${HISTORIAS_AJENAS}" != "0" ]]; then
   exit 1
 fi
 
-"${PSQL_ADMIN[@]}" -c "INSERT INTO public.credenciales (tenant_id, profesional_id, token_verificacion) VALUES ('${TENANT_ID}', '${PROF_ID}', 'token-de-prueba') ON CONFLICT (token_verificacion) DO NOTHING"
+# Token de prueba generado en cada corrida (43 caracteres base64url), nunca un literal.
+TOKEN="$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' | cut -c1-43)"
+"${PSQL_ADMIN[@]}" -c "INSERT INTO public.credenciales (tenant_id, profesional_id, token_verificacion) VALUES ('${TENANT_ID}', '${PROF_ID}', '${TOKEN}') ON CONFLICT (token_verificacion) DO NOTHING"
 
-VERIFICACION="$("${PSQL_APP[@]}" -tA -c "SELECT habilitado FROM app.verificar_credencial('token-de-prueba')")"
+VERIFICACION="$("${PSQL_APP[@]}" -tA -c "SELECT habilitado FROM app.verificar_credencial('${TOKEN}')")"
 VERIFICACION="$(echo "${VERIFICACION}" | tr -d '[:space:]')"
 if [[ "${VERIFICACION}" != "t" ]]; then
   echo "La verificación pública no devolvió habilitado (obtuve '${VERIFICACION}')" >&2
