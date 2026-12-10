@@ -14,13 +14,12 @@ Todo por HTTP con una sesión de un rol autorizado de la institución (secretar�
    ```
    POST /v1/usuarios/registro
    Authorization: Bearer <token de la persona>
-   X-Tenant-Slug: <slug del tenant>
    content-type: application/json
 
    { "tenantSlug": "<slug del tenant>", "nombreVisible": "<nombre visible>" }
    ```
 
-   Esto crea su fila en `usuarios` (estado `pendiente`) y la ata a la institución en `usuario_institucion` con `estado_validacion = pendiente`.
+   El tenant destino viaja en el cuerpo; la ruta no usa `X-Tenant-Slug` (se ignora si se envía). Esto crea su fila en `usuarios` (estado `pendiente`) y la ata a la institución en `usuario_institucion` con `estado_validacion = pendiente`.
 
 3. **Validar o rechazar el registro** (rol con permiso `usuario.validar`: secretaría o administrador de la institución):
 
@@ -65,7 +64,7 @@ Cuando la API no alcanza (carga inicial, incidente). Correr con la **URL directa
    COMMIT;
    ```
 
-3. La validación también se puede hacer por SQL si la persona que opera es quien valida: actualizar `usuario_institucion` a `estado_validacion = 'validado'`, `validado_por` y `validado_en`, pasar `usuarios.estado` a `activo` y asentar la fila en `validaciones_registro_usuario`. Preferir siempre el camino de la API, que audita solo.
+3. La validación también se puede hacer por SQL si la persona que opera es quien valida: actualizar `usuario_institucion` a `estado_validacion = 'validado'`, `validado_por` y `validado_en`, pasar `usuarios.estado` de `pendiente` a `activo` (nunca reactivar un `suspendido` por plataforma: esa es una decisión de administración de plataforma, no de contingencia) y asentar la fila en `validaciones_registro_usuario`, que vive en el schema del tenant (`tenant_<slug_seguro>_<uuid12>.validaciones_registro_usuario`, ADR 0020/0021), no en `public`. Preferir siempre el camino de la API, que audita solo.
 
 ## Notas
 

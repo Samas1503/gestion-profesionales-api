@@ -19,6 +19,8 @@ import {
   PROFESIONAL_SEMILLA,
   resolverRuta,
 } from './util-matriz';
+import { nombreSchemaTenant } from '../../../src/database/provisionamiento/schema-nombre';
+import { TENANT_DEMO_ID, TENANT_DEMO_SLUG } from '../../../src/modules/auth/drivers/usuarios-dev';
 
 /**
  * Matriz e2e endpoint × actor (WI-R). Recorre todas las operaciones del
@@ -284,15 +286,26 @@ describe('matriz endpoint × rol e2e', () => {
         ip: string | null;
         ocurrido_en: string | null;
       };
-      const encontradas = await esperar(
-        () =>
+      // ADR 0020: las solicitudes con tenant van a <schema>.auditoria y las
+      // que no resolvieron tenant (401 sin token, verificación sin ruteo) a
+      // public.auditoria_plataforma. La muestra se reparte entre ambas.
+      const schemaDemo = nombreSchemaTenant(TENANT_DEMO_ID, TENANT_DEMO_SLUG);
+      const consultar = async (): Promise<Fila[]> => {
+        const columnas = 'request_id, origen, status, ip, ocurrido_en';
+        const filtro = `origen = 'solicitud' and request_id = any($1)`;
+        const [tenant, plataforma] = await Promise.all([
           driver.consultarComoAdministrador<Fila>(
-            `select request_id, origen, status, ip, ocurrido_en from public.auditoria
-             where origen = 'solicitud' and request_id = any($1)`,
+            `select ${columnas} from ${schemaDemo}.auditoria where ${filtro}`,
             [ids],
           ),
-        (filas) => filas.length >= ids.length,
-      );
+          driver.consultarComoAdministrador<Fila>(
+            `select ${columnas} from public.auditoria_plataforma where ${filtro}`,
+            [ids],
+          ),
+        ]);
+        return [...tenant, ...plataforma];
+      };
+      const encontradas = await esperar(consultar, (filas) => filas.length >= ids.length);
       const porId = new Map(encontradas.map((f) => [f.request_id, f]));
       const faltantes = ids.filter((id) => !porId.has(id));
       expect(faltantes).toEqual([]);
