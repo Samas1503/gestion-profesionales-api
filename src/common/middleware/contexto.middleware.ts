@@ -26,8 +26,10 @@ type ResponseHttp = {
 type NextFunction = () => void;
 
 /**
- * RN-0.25: POST/PATCH/PUT con cuerpo solo admiten application/json.
- * El webhook de la etapa 2 podrá declarar una excepción con body crudo (TODO(etapa-2)).
+ * RN-0.25: POST/PATCH/PUT con cuerpo admiten application/json.
+ * Excepción explícita: POST /v1/archivos acepta multipart/form-data porque es
+ * la única forma estándar de subir binarios. El webhook de la etapa 2 podrá
+ * declarar otra excepción con body crudo (TODO(etapa-2)).
  */
 function tipoDeContenidoInvalido(req: RequestHttp): boolean {
   if (!METODOS_CON_CUERPO.has(req.method)) return false;
@@ -37,7 +39,15 @@ function tipoDeContenidoInvalido(req: RequestHttp): boolean {
   if (!tieneCuerpo) return false;
   const contentType = req.headers['content-type'];
   const valor = Array.isArray(contentType) ? contentType[0] : contentType;
-  return typeof valor !== 'string' || !valor.toLowerCase().startsWith('application/json');
+  if (typeof valor !== 'string') return true;
+  const normalizado = valor.toLowerCase();
+  const ruta = req.originalUrl.split('?')[0];
+  const esSubidaArchivos =
+    req.method === 'POST' &&
+    ruta === '/v1/archivos' &&
+    normalizado.startsWith('multipart/form-data; boundary=');
+  if (esSubidaArchivos) return false;
+  return !normalizado.startsWith('application/json');
 }
 
 /** Ruta plantilla de Express, nunca la URL cruda: en la URL pueden viajar tokens (RN-0.20). */

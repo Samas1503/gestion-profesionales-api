@@ -17,6 +17,8 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `usuario.asignar_rol` | Asignar o quitar roles de tenant a un usuario validado | Sí | No | No | Sí | No | No | No | No |
 | `personal.designar` | Designar personal administrativo (secretaria o tesoreria) de la institución | No | No | No | Sí | No | No | No | No |
 | `auditoria.leer` | Consultar la auditoría del tenant | Sí | No | No | Sí | No | No | No | No |
+| `archivo.leer` | Ver metadata y contenido de archivos subidos del tenant | Sí | Sí | Sí | Sí | Propio | No | No | No |
+| `archivo.crear` | Subir imágenes y documentos del tenant al almacenamiento institucional | Sí | Sí | No | Sí | Propio | No | No | No |
 
 ## Etapa 1 — Legajos y credencial
 

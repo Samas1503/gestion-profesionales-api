@@ -16,6 +16,7 @@ tags:
   - name: auth
   - name: profesionales
   - name: documentos
+  - name: archivos
   - name: credenciales
   - name: turnos
   - name: notificaciones
@@ -303,6 +304,184 @@ paths:
           description: NO_ENCONTRADO uniforme
         '429':
           description: DEMASIADAS_SOLICITUDES
+  /v1/archivos:
+    get:
+      tags: [archivos]
+      operationId: listArchivos
+      summary: Lista metadata de archivos subidos
+      description: Requiere archivo.leer. El alcance propio limita el listado a archivos propios y contenidos.
+      security:
+        - bearerAuth: []
+      x-implementado: true
+      parameters:
+        - in: query
+          name: contexto
+          schema:
+            type: string
+            enum:
+              [
+                usuarios/foto,
+                profesionales/foto,
+                documentos/legajo,
+                historias-clinicas/imagen,
+                contenidos/curso,
+                contenidos/evento,
+                contenidos/general,
+              ]
+        - in: query
+          name: entidadTipo
+          schema:
+            type: string
+        - in: query
+          name: entidadId
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: limite
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Metadata de archivos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [datos]
+                properties:
+                  datos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Archivo'
+        '400':
+          description: SOLICITUD_INVALIDA
+        '401':
+          description: NO_AUTENTICADO
+        '403':
+          description: SIN_PERMISO
+    post:
+      tags: [archivos]
+      operationId: uploadArchivo
+      summary: Sube una imagen o documento
+      description: >
+        Multipart con campo binario `archivo` y campo `contexto`. El binario se guarda
+        en UPLOADS_DIR por tenant/contexto/año/mes; la base conserva metadata, hash y
+        ruta relativa. Requiere archivo.crear. Tipos permitidos: imágenes comunes,
+        PDF, texto plano y documentos Word. Tamaño por defecto: 10 MiB.
+      security:
+        - bearerAuth: []
+      x-implementado: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo, contexto]
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+                contexto:
+                  type: string
+                  enum:
+                    [
+                      usuarios/foto,
+                      profesionales/foto,
+                      documentos/legajo,
+                      historias-clinicas/imagen,
+                      contenidos/curso,
+                      contenidos/evento,
+                      contenidos/general,
+                    ]
+                entidadTipo:
+                  type: string
+                entidadId:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Archivo registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Archivo'
+        '400':
+          description: SOLICITUD_INVALIDA
+        '401':
+          description: NO_AUTENTICADO
+        '403':
+          description: SIN_PERMISO
+        '413':
+          description: Archivo demasiado grande
+        '415':
+          description: TIPO_DE_CONTENIDO_NO_SOPORTADO fuera de multipart/form-data
+  /v1/archivos/{archivoId}:
+    get:
+      tags: [archivos]
+      operationId: getArchivo
+      summary: Metadata de un archivo
+      security:
+        - bearerAuth: []
+      x-implementado: true
+      parameters:
+        - in: path
+          name: archivoId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Archivo'
+        '401':
+          description: NO_AUTENTICADO
+        '403':
+          description: SIN_PERMISO
+        '404':
+          description: NO_ENCONTRADO
+  /v1/archivos/{archivoId}/contenido:
+    get:
+      tags: [archivos]
+      operationId: downloadArchivo
+      summary: Descarga autenticada del binario
+      description: No usa URL pública. Responde inline con el MIME original y Cache-Control private, no-store.
+      security:
+        - bearerAuth: []
+      x-implementado: true
+      parameters:
+        - in: path
+          name: archivoId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Binario del archivo
+          content:
+            image/jpeg: {}
+            image/png: {}
+            image/webp: {}
+            image/gif: {}
+            application/pdf: {}
+            text/plain: {}
+            application/msword: {}
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document: {}
+        '401':
+          description: NO_AUTENTICADO
+        '403':
+          description: SIN_PERMISO
+        '404':
+          description: NO_ENCONTRADO
   /v1/documentos:
     get:
       tags: [documentos]
@@ -835,6 +1014,66 @@ components:
         estadoHabilitacion:
           type: string
           enum: [habilitado, no_habilitado, pendiente]
+    Archivo:
+      type: object
+      required:
+        [
+          id,
+          contexto,
+          entidadTipo,
+          entidadId,
+          nombreOriginal,
+          mimeType,
+          extension,
+          tamanoBytes,
+          sha256,
+          urlContenido,
+          creadoEn,
+          actualizadoEn,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        contexto:
+          type: string
+          enum:
+            [
+              usuarios/foto,
+              profesionales/foto,
+              documentos/legajo,
+              historias-clinicas/imagen,
+              contenidos/curso,
+              contenidos/evento,
+              contenidos/general,
+            ]
+        entidadTipo:
+          type: string
+          nullable: true
+        entidadId:
+          type: string
+          format: uuid
+          nullable: true
+        nombreOriginal:
+          type: string
+        mimeType:
+          type: string
+        extension:
+          type: string
+        tamanoBytes:
+          type: integer
+        sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+        urlContenido:
+          type: string
+          description: Ruta autenticada de descarga, no una URL pública
+        creadoEn:
+          type: string
+          format: date-time
+        actualizadoEn:
+          type: string
+          format: date-time
     Documento:
       type: object
       properties:

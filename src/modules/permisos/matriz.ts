@@ -100,6 +100,24 @@ export const MATRIZ: FilaMatriz[] = [
     presidencia: 'si',
     administrador_institucion: 'si',
   }),
+  fila('archivo.leer', 0, 'Ver metadata y contenido de archivos subidos del tenant', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    administrador_institucion: 'si',
+    profesional: 'propio',
+  }),
+  fila(
+    'archivo.crear',
+    0,
+    'Subir imágenes y documentos del tenant al almacenamiento institucional',
+    {
+      presidencia: 'si',
+      secretaria: 'si',
+      administrador_institucion: 'si',
+      profesional: 'propio',
+    },
+  ),
 
   // ── Etapa 1: legajos y credencial ─────────────────────────────────────
   fila('profesional.leer', 1, 'Ver legajos del colegio', {

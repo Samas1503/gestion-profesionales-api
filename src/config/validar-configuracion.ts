@@ -116,6 +116,11 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     error('API_DOCS_ENABLED=true en producción exige API_DOCS_USER y API_DOCS_PASSWORD');
   }
 
+  const uploadsMaxBytes = numero(env, 'UPLOADS_MAX_BYTES', 10 * 1024 * 1024);
+  if (!Number.isInteger(uploadsMaxBytes) || uploadsMaxBytes < 65536 || uploadsMaxBytes > 52428800) {
+    error('UPLOADS_MAX_BYTES debe ser un entero entre 65536 y 52428800');
+  }
+
   const auditoriaRetencionDias = numero(env, 'AUDITORIA_RETENCION_DIAS', 3650);
   if (!Number.isInteger(auditoriaRetencionDias) || auditoriaRetencionDias < 3650) {
     error('AUDITORIA_RETENCION_DIAS debe ser un entero mayor o igual a 3650');
@@ -146,6 +151,8 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     throttleVerificacionPorDia: numero(env, 'THROTTLE_VERIFICACION_POR_DIA', 300),
     auditoriaRetencionDias,
     auditoriaCadenaHash: bool(env, 'AUDITORIA_CADENA_HASH', true),
+    uploadsDir: texto(env, 'UPLOADS_DIR', 'uploads'),
+    uploadsMaxBytes,
   };
 }
 

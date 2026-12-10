@@ -109,7 +109,10 @@ describe('renombre de schemas tenant (ADR 0021)', () => {
         tenantId,
         schemaNombre: schemaNuevo,
       });
-      expect(aplicadas).toEqual(['20261210124000_reescribir_funciones_schema_legible.sql']);
+      expect(aplicadas).toEqual([
+        '20261210124000_reescribir_funciones_schema_legible.sql',
+        '20261210125000_archivos.sql',
+      ]);
 
       const despues = await driver.consultarComoAdministrador<{ nombre_completo: string }>(
         `select * from ${schemaNuevo}.padron_publico('${tenantId}'::uuid)`,

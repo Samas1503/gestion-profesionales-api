@@ -13,6 +13,7 @@ supabase/.temp
 .vscode
 
 .data/
+uploads/
 data-local/
 importaciones/
 *.csv

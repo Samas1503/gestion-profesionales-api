@@ -27,6 +27,8 @@ export interface Configuracion {
   throttleVerificacionPorDia: number;
   auditoriaRetencionDias: number;
   auditoriaCadenaHash: boolean;
+  uploadsDir: string;
+  uploadsMaxBytes: number;
 }
 
 export type ConfiguracionOperacion = Configuracion & {

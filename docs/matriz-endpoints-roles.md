@@ -24,6 +24,10 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 
 | Endpoint | Operación | Permiso | presidencia | secretaria | tesoreria | administrador institucion | profesional | paciente | administrador plataforma | publico | Sin token o inválido |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `GET /v1/archivos` | `listArchivos` | `archivo.leer` | Sí | Sí | Sí | Sí | Propio | No | No | No | 401 |
+| `POST /v1/archivos` | `uploadArchivo` | `archivo.crear` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
+| `GET /v1/archivos/{archivoId}` | `getArchivo` | `archivo.leer` | Sí | Sí | Sí | Sí | Propio | No | No | No | 401 |
+| `GET /v1/archivos/{archivoId}/contenido` | `downloadArchivo` | `archivo.leer` | Sí | Sí | Sí | Sí | Propio | No | No | No | 401 |
 | `GET /v1/auditoria` | `listAuditoria` | `auditoria.leer` | Sí | No | No | Sí | No | No | No | No | 401 |
 | `POST /v1/auth/cerrar-sesion` | `cerrarSesion` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `POST /v1/auth/dev/sesion` | `iniciarSesionDev` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |

@@ -17,6 +17,7 @@ import { PermisosModule } from './modules/permisos/permisos.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { PortalPublicoModule } from './modules/portal-publico/portal-publico.module';
 import { FormacionModule } from './modules/formacion/formacion.module';
+import { ArchivosModule } from './modules/archivos/archivos.module';
 import { FinanzasModule } from './modules/finanzas/finanzas.module';
 import { validarConfiguracion } from './config/validar-configuracion';
 import { Configuracion } from './config/configuracion';
@@ -64,6 +65,7 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
     UsuariosModule,
     PortalPublicoModule,
     FormacionModule,
+    ArchivosModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
