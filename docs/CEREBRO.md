@@ -20,15 +20,15 @@ La orden de trabajo vigente está en [plan-fase-1.md](plan-fase-1.md): fase 1 = 
 
 Estado de la rama `dev` al 2026-12-10. «En local» significa implementado sobre PGlite y cubierto por tests, sin producción.
 
-| #   | Etapa                        | Estado                                                                                                            |
-| --- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| 0   | Fundación técnica            | ADR 0020 implementado (schema por institución); driver Neon y branch cloud `dev`; pendiente producción y contrato |
-| 1   | Legajos y credencial QR      | Núcleo implementado en local sobre schemas tenant; no cerrada                                                     |
-| 2   | Agenda de turnos             | No iniciada; diseño de Google Calendar cerrado, implementación después                                            |
-| 3   | Portal público               | Implementación inicial en local sobre schemas tenant; no cerrada                                                  |
-| 4   | Historia clínica             | No iniciada; specs y anexos actualizados                                                                          |
-| 5   | Gestión económica            | No iniciada                                                                                                       |
-| 6   | Comisión por uso del sistema | Planificada (~1 año); no implementar hasta su aprobación                                                          |
+| #   | Etapa                        | Estado                                                                                                                                |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Fundación técnica            | ADR 0020 implementado (schema por institución); driver Neon y branch cloud `dev`; contrato OpenAPI sincronizado; pendiente producción |
+| 1   | Legajos y credencial QR      | Núcleo implementado en local sobre schemas tenant; no cerrada                                                                         |
+| 2   | Agenda de turnos             | No iniciada; diseño de Google Calendar cerrado, implementación después                                                                |
+| 3   | Portal público               | Implementación inicial en local sobre schemas tenant; no cerrada                                                                      |
+| 4   | Historia clínica             | No iniciada; specs y anexos actualizados                                                                                              |
+| 5   | Gestión económica            | No iniciada                                                                                                                           |
+| 6   | Comisión por uso del sistema | Planificada (~1 año); no implementar hasta su aprobación                                                                              |
 
 Specs verificables por etapa en [specs/README.md](specs/README.md). Diagramas de análisis y diseño en [analisis-y-diseno](analisis-y-diseno/README.md). Las specs son la referencia de alcance; el código y esta sección dicen qué ya existe.
 
@@ -79,6 +79,7 @@ Implementado en local sobre PGlite:
 - Tests de arquitectura (`test/architecture/adr-0020-schemas.spec.ts`) prohíben referencias `public.<tabla tenant>` y `public.auditoria` en `src/`.
 - Driver Neon implementado con `pg`: pool runtime/directo, migraciones administrativas transaccionales, traducción de errores, `statement_timeout` de 5 segundos y verificación endurecida del rol. Neon cloud `dev` ya fue reprovisionado con la línea ADR 0020, la cuarentena legacy, el endurecimiento de usuarios y el renombre ADR 0021. La API real verificó credencial válida 200, inválida 404, padrón público 200 y bloqueo de escrituras directas de `app_user` en control plane y schema tenant.
 - Autenticación y autorización: auth dev con JWT local, selección de tenant por membresías, `GET /v1/auth/me`, `GET /v1/tenants/actual`, usuarios, validación, roles, permisos y matriz sincronizada. La matriz ya contiene el permiso planificado `integracion.conectar` como propio del profesional, sin endpoints de Calendar implementados.
+- Documentación HTTP y contrato (WI-H/WI-R, mergeados desde `feat/fase-1`): Swagger UI en `/docs`, Scalar en `/reference` y OpenAPI JSON en `/docs/openapi.json`, generados desde el código con CSP limitada para los assets de documentación y carga perezosa de Scalar; test de contrato que verifica equivalencia con `docs/openapi/v1.yaml`; matriz endpoint × rol en `docs/matriz-endpoints-roles.md` con e2e generado que la hace cumplir; runbook de alta de cuentas en `docs/runbooks/alta-de-cuentas.md`. El registro autenticado (`POST /v1/usuarios/registro`, `@SoloAutenticado`) ya no depende de membresía ni del selector `X-Tenant-Slug`: el tenant destino viaja en el cuerpo y duplicar da 409.
 - Etapa 1/adenda: legajos, datos personales por rol, formación, tipos de documento, documentos y faltantes, credenciales QR con emisión idempotente/revocación y verificación pública uniforme. Todo dentro del schema tenant; el alta de credencial escribe el índice `public.ruteo_credenciales` en la misma transacción.
 - Etapa 3: administración de contenidos, contenidos públicos, padrón público sin `id` y perfiles públicos con formación, solo campos públicos.
 - Importador CLI conciliado: resuelve el tenant por slug, lo provisiona si falta y escribe dentro de su schema confiando en el `search_path` del driver; simulación, resoluciones, reporte sin datos personales y mapeo configurable.
@@ -90,9 +91,6 @@ No implementado o no apto para producción:
 - Las migraciones legacy de `supabase/migrations/` **no se copian** automáticamente a los schemas tenant: no hay migración de datos de la línea vieja a la nueva. Como todavía no hay producción ni datos reales, la operación recomendada en desarrollo es descartar la base vieja, reprovisionar con `npm run db:migrate` y volver a sembrar datos ficticios con `npm run db:seed`. Si alguna vez existieran datos reales en la línea compartida, haría falta un plan de copia/verificación como el de la fase 4 del análisis 08.
 - `AUTH_DRIVER=supabase` sigue siendo stub. Supabase ya no existe como driver de base. PGlite y auth dev están prohibidos en producción.
 - No hay despliegue ni proceso listo para datos reales. El proyecto Neon cloud ya existe y la branch `dev` está reprovisionada/sembrada con la línea de schemas y solo datos ficticios. `main` sigue intacta. Falta cerrar alojamiento, JWKS de Supabase, runbooks, transferencia internacional, backups/exportaciones lógicas por tenant y almacén de archivos.
-- Swagger/Scalar no están servidos: `src/docs/documentacion.ts` todavía es el stub de WI-H.
-- `docs/openapi/v1.yaml` sigue describiendo el borrador inicial con 501 y no refleja todos los endpoints implementados. Hasta WI-H no es contrato fiel de lo implementado.
-- No existe todavía la matriz endpoint × rol de WI-R (`docs/matriz-endpoints-roles.md` ni su e2e completo). Sí existe la matriz de permisos como datos y `docs/seguridad/matriz-roles-permisos.md` generada.
 - `npm ci` reportó 21 vulnerabilidades moderadas en dependencias transitivas; la revisión de cadena de suministro sigue pendiente (T-0.23/T-0.24).
 
 ## Documentación de referencia y deuda conocida
@@ -100,9 +98,9 @@ No implementado o no apto para producción:
 - Verdad operativa corta: este archivo, [AGENT.md](AGENT.md) y [plan-fase-1.md](plan-fase-1.md).
 - Specs de alcance: [specs/README.md](specs/README.md). Los encabezados de etapas 0, 1 y 3 ya distinguen implementación local de etapa cerrada; el detalle interno sigue siendo requisito/alcance, no estado.
 - Backlog operativo por etapa: [backlog/etapa-0.md](backlog/etapa-0.md) a [backlog/etapa-6.md](backlog/etapa-6.md). Actualizado el 2026-12-09 para separar hecho en local, cierre de demo y producción; no amplía las etapas 2, 4, 5 ni 6.
-- [arquitectura.md](arquitectura.md) y [modelo-de-datos.md](modelo-de-datos.md) ya reflejan la separación control plane/data plane en sus partes operativas; el detalle de columnas sigue siendo diseño histórico de la línea compartida y los packs no implementados. [contrato-api.md](contrato-api.md) conserva partes del borrador inicial (rutas 501). Los diagramas de [analisis-y-diseno](analisis-y-diseno/README.md) describen tablas sin importar el schema físico y no son inventario completo del schema actual; verificar contra `db/migrations/`.
+- [arquitectura.md](arquitectura.md) y [modelo-de-datos.md](modelo-de-datos.md) ya reflejan la separación control plane/data plane en sus partes operativas; el detalle de columnas sigue siendo diseño histórico de la línea compartida y los packs no implementados. Los diagramas de [analisis-y-diseno](analisis-y-diseno/README.md) describen tablas sin importar el schema físico y no son inventario completo del schema actual; verificar contra `db/migrations/`.
 - [roles-y-permisos.md](roles-y-permisos.md) es conceptual; para guards y código manda `src/modules/permisos/matriz.ts` y [seguridad/matriz-roles-permisos.md](seguridad/matriz-roles-permisos.md), porque algunos nombres conceptuales todavía difieren de la matriz implementada.
-- El OpenAPI y las docs HTTP son deuda activa de WI-H; no asumir que el YAML publicado ya es el contrato implementado.
+- El OpenAPI y las docs HTTP ya están sincronizados con lo implementado (WI-H cerrado el 2026-12-09/10 en `feat/fase-1`). Mantener el YAML al día en el mismo PR de cada endpoint, como manda la guía de agentes.
 - Skill de agente: `.devin/skills/cerebro/SKILL.md` es la fuente canónica y `.cursor/skills/cerebro/SKILL.md` una copia sincronizada. Verificado el 2026-12-09: este entorno todavía no descubre la copia `.devin` cuando se oculta `.cursor`; por eso la copia legacy se conserva hasta que el descubridor la reconozca.
 
 ## Próximo paso
@@ -110,11 +108,11 @@ No implementado o no apto para producción:
 Cerrar la fase 1 para la demo, sin adelantar la etapa 2:
 
 1. Usar la branch Neon `dev`, ya reprovisionada con la línea de schemas, como base compartida de desarrollo/demo sin datos reales; mantener `.env` fuera de git. Antes de producción, gobernar `main`, secretos del entorno real, migraciones y runbooks.
-2. WI-H: Swagger `/docs`, Scalar `/reference`, sincronización de `docs/openapi/v1.yaml` y test/diff de contrato.
-3. WI-R: matriz endpoint × rol y e2e que recorra todos los endpoints de etapas 0, 1 y 3.
-4. WI-K: README/demo de punta a punta con seed, usuarios dev y frontend local.
-5. Integración con el frontend y arreglos de demo. Después del congelamiento, solo fixes.
-6. Recién después: Supabase Auth JWKS, runbooks, alojamiento, almacén de archivos y producción. La etapa 2 se implementa solo cuando se pida ese entregable.
+2. WI-K: README/demo de punta a punta con seed, usuarios dev y frontend local (parcialmente cubierto por el README y el runbook mergeados; falta validar la demo de punta a punta).
+3. Integración con el frontend y arreglos de demo. Después del congelamiento, solo fixes.
+4. Recién después: Supabase Auth JWKS, runbooks, alojamiento, almacén de archivos y producción. La etapa 2 se implementa solo cuando se pida ese entregable.
+
+WI-H (Swagger/Scalar/contrato) y WI-R (matriz endpoint × rol) quedaron cerrados por el trabajo mergeado desde `feat/fase-1` (PR #5), verificado en su rama; la re-verificación post-merge contra la arquitectura de schemas se registra en la bitácora.
 
 La arquitectura de schema por institución de ADR 0020 ya está implementada, Neon `dev` está reprovisionado y los schemas ya usan la convención legible de ADR 0021. Lo que queda de ella es endurecimiento operativo posterior a la demo: exportador lógico por tenant con custodia/retención (PA-0.4), evaluación de project-per-institution antes de producción si aparece una exigencia real de restauración/PITR independiente (PA-0.13), runbooks de provisión/suspensión/reactivación/restauración, monitoreo de drift entre schemas, alta operativa real de tenants y una solución completa para la carrera de idempotencia concurrente. El plan de referencia está en [analisis-y-diseno/08-schema-por-institucion.md](analisis-y-diseno/08-schema-por-institucion.md).
 
@@ -147,6 +145,10 @@ Se documentó la propuesta no adoptada de schema por institución en `docs/anali
 ### 2026-12-10 — Cierre documental de Google Calendar y matriz de permisos
 
 Se completó la pasada de consistencia del diseño de Calendar: el anexo y la spec ahora precisan refresh tokens cifrados con envelope encryption, access tokens solo en memoria, revocación acotada, reconexión sin sobrescribir secretos, limpieza de cuenta/email al desconectar, manejo de KMS, outbox idempotente con leases y tablas planificadas en el modelo ER. Se agregó `integracion.conectar` a la matriz ejecutable y al documento generado como permiso propio del profesional; no habilita ningún endpoint. `openapi/v1.yaml` sigue sin cambios porque el contrato se actualizará junto con la implementación de la etapa 2. Verificado: `docs:matriz`, tests de permisos 5/5 suites y 41/41 tests, suite completa 47/47 suites y 682/682 tests, lint, formato, typecheck, build, `git diff --check` y enlaces locales. Pendiente: PA-2.10, configuración/verificación real de Google Cloud y la implementación de etapa 2.
+
+### 2026-12-09 — Revisión de documentación y matriz endpoint × rol (mergeada desde feat/fase-1)
+
+Se dejó en verde la matriz e2e endpoint × rol, con expectativas acotadas al alcance propio real de la etapa 1; la carga de Scalar quedó perezosa para Jest y producción, con CSP limitada a jsDelivr en `/docs` y `/reference` porque el paquete instalado no trae un asset local autosuficiente. Se agregó el test de contrato de OpenAPI y se corrigieron README/contrato/runbook para que solo describan comportamiento implementado. `POST /v1/usuarios/registro` (`@SoloAutenticado`) ahora pasa con token válido aunque la persona ya tenga membresía o no mande `X-Tenant-Slug`; el tenant destino va en el cuerpo y duplicar da 409. Trabajo de la rama `feat/fase-1`, mergeado a `dev` en el PR #5 (`fda4c25`); la integración con la arquitectura de schemas de ADR 0020/0021 se verificó en el merge posterior.
 
 ### 2026-12-09 — Diseño documental de Google Calendar por profesional
 

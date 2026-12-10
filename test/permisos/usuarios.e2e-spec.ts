@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { crearAppDePrueba } from '../helpers';
 import { tokenDev } from '../helpers';
+import { secretoAleatorio } from '../helpers/secretos-de-prueba';
 import { PgliteDriver } from '../../src/database/drivers/pglite.driver';
 import { TENANT_DEMO_ID, USUARIOS_DEV } from '../../src/modules/auth/drivers/usuarios-dev';
 import { insertarUsuario, prepararDatosPermisos } from './datos';
@@ -50,11 +51,48 @@ describe('usuarios, roles y permisos (e2e)', () => {
       expect(res.status).toBe(409);
     });
 
+    it('una persona con membresía registra en otro tenant sin X-Tenant-Slug (201)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/v1/usuarios/registro')
+        .set('Authorization', `Bearer ${tokenDev('tesoreria')}`)
+        .send({ tenantSlug: 'colegio-demo-b', nombreVisible: 'Carla Ejemplo' });
+      expect(res.status).toBe(201);
+      expect(res.body.estadoValidacion).toBe('pendiente');
+    });
+
+    it('la misma persona registrando en su propio tenant recibe 409', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/v1/usuarios/registro')
+        .set('Authorization', `Bearer ${tokenDev('tesoreria')}`)
+        .send({ tenantSlug: 'colegio-podologos-jujuy', nombreVisible: 'Carla Ejemplo' });
+      expect(res.status).toBe(409);
+    });
+
     it('sin token da 401', async () => {
       const res = await request(app.getHttpServer())
         .post('/v1/usuarios/registro')
         .send({ tenantSlug: 'colegio-podologos-jujuy', nombreVisible: 'Juan Ejemplo' });
       expect(res.status).toBe(401);
+    });
+
+    it('token inválido da 401', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/v1/usuarios/registro')
+        .set('Authorization', `Bearer ${secretoAleatorio()}`)
+        .send({ tenantSlug: 'colegio-podologos-jujuy', nombreVisible: 'Juan Ejemplo' });
+      expect(res.status).toBe(401);
+    });
+
+    // En registro el guard retorna apenas verifica el token: el header ya no se
+    // valida ni se usa como selector; el tenant destino es exclusivamente el del cuerpo.
+    it('X-Tenant-Slug inválido se ignora en registro y manda el tenantSlug del cuerpo', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/v1/usuarios/registro')
+        .set('Authorization', `Bearer ${tokenDev('paciente')}`)
+        .set('X-Tenant-Slug', 'Slug_Invalido!')
+        .send({ tenantSlug: 'colegio-demo-b', nombreVisible: 'Fabio Ejemplo' });
+      expect(res.status).toBe(201);
+      expect(res.body.estadoValidacion).toBe('pendiente');
     });
 
     it('tenant inexistente da 404', async () => {

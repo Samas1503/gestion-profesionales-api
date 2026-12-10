@@ -73,6 +73,14 @@ export class AutenticacionGuard implements CanActivate {
       throw new ErrorDeDominio('NO_AUTENTICADO');
     }
 
+    // Ruta @SoloAutenticado() (registro): alcanza con el token válido, tenga o
+    // no membresía; el tenant destino viaja en el cuerpo, no en el selector.
+    if (soloAutenticado) {
+      const actual = contextoRequest.obtener();
+      if (actual) actual.userIdAutenticado = userId;
+      return true;
+    }
+
     const filas = await this.runner.runSinTenant((trx) =>
       trx.query<MembresiaFila>('select * from app.membresias_de_usuario($1)', [userId]),
     );
@@ -85,21 +93,14 @@ export class AutenticacionGuard implements CanActivate {
     let elegida: MembresiaAgrupada | undefined;
     if (slug) {
       elegida = membresias.find((m) => m.slug === slug);
-      if (!elegida && !soloAutenticado) throw new ErrorDeDominio('SIN_PERMISO');
+      if (!elegida) throw new ErrorDeDominio('SIN_PERMISO');
     } else {
       if (membresias.length > 1) throw new ErrorDeDominio('TENANT_REQUERIDO');
       elegida = membresias[0];
     }
 
     const actual = contextoRequest.obtener();
-    if (!elegida) {
-      // Ruta @SoloAutenticado(): alcanza con el token válido, sin membresía.
-      if (soloAutenticado) {
-        if (actual) actual.userIdAutenticado = userId;
-        return true;
-      }
-      throw new ErrorDeDominio('SIN_PERMISO');
-    }
+    if (!elegida) throw new ErrorDeDominio('SIN_PERMISO');
 
     if (actual) {
       actual.sesion = {
