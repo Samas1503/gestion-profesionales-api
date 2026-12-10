@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
 import { tokenDev } from '../../helpers';
-import { crearAppProfesionales, PROF_A1 } from './helpers-profesionales';
+import { crearAppProfesionales, PROF_A1, SCHEMA_A } from './helpers-profesionales';
 
 let app: INestApplication;
 let driver: PgliteDriver;
@@ -81,7 +81,7 @@ describe('datosPersonales por rol y auditoría (D21)', () => {
       detalle: Record<string, unknown>;
       diff: Record<string, unknown> | null;
     }>(
-      `select detalle, diff from public.auditoria
+      `select detalle, diff from ${SCHEMA_A}.auditoria
        where origen='dominio' and accion='datos_personales.editar' and recurso_id=$1
        order by ocurrido_en desc limit 1`,
       [PROF_A1],
@@ -98,7 +98,7 @@ describe('datosPersonales por rol y auditoría (D21)', () => {
       diff: Record<string, unknown> | null;
       actor_roles: string[];
     }>(
-      `select detalle, diff, actor_roles from public.auditoria
+      `select detalle, diff, actor_roles from ${SCHEMA_A}.auditoria
        where origen='dominio' and accion='datos_personales.leer' and recurso_id=$1`,
       [PROF_A1],
     );

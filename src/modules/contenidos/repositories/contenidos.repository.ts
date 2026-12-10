@@ -80,7 +80,7 @@ export class ContenidosRepository {
     },
   ): Promise<ContenidoEntidad> {
     const filas = await trx.query<FilaContenido>(
-      `insert into public.contenidos(tenant_id, tipo, titulo, cuerpo, inicio, fin, abierto_otras_provincias, publicado)
+      `insert into contenidos(tenant_id, tipo, titulo, cuerpo, inicio, fin, abierto_otras_provincias, publicado)
        values($1,$2,$3,$4,$5,$6,$7,$8)
        returning ${CAMPOS}`,
       [
@@ -99,7 +99,7 @@ export class ContenidosRepository {
 
   async buscarPorId(trx: Trx, tenantId: string, id: string): Promise<ContenidoEntidad | null> {
     const filas = await trx.query<FilaContenido>(
-      `select ${CAMPOS} from public.contenidos
+      `select ${CAMPOS} from contenidos
        where tenant_id = $1 and id = $2`,
       [tenantId, id],
     );
@@ -118,7 +118,7 @@ export class ContenidosRepository {
     },
   ): Promise<ContenidoEntidad[]> {
     const filas = await trx.query<FilaContenido>(
-      `select ${CAMPOS} from public.contenidos
+      `select ${CAMPOS} from contenidos
        where tenant_id = $1
          and ($2::text is null or tipo = $2)
          and ($3::boolean is null or publicado = $3)
@@ -155,7 +155,7 @@ export class ContenidosRepository {
     },
   ): Promise<ContenidoEntidad> {
     const filas = await trx.query<FilaContenido>(
-      `update public.contenidos set
+      `update contenidos set
          tipo = coalesce($3, tipo),
          titulo = coalesce($4, titulo),
          cuerpo = coalesce($5, cuerpo),
@@ -181,7 +181,7 @@ export class ContenidosRepository {
     return mapearFila(filas[0]);
   }
 
-  /** Listado público vía la función SECURITY DEFINER de la etapa 3. */
+  /** Listado público vía la función SECURITY DEFINER tenant-local (ADR 0020). */
   async listarPublicos(
     trx: Trx,
     e: {
@@ -195,7 +195,7 @@ export class ContenidosRepository {
     },
   ): Promise<ContenidoPublicoEntidad[]> {
     const filas = await trx.query<FilaPublica>(
-      `select * from app.contenidos_publicos($1,$2,$3,$4,$5,$6,$7)`,
+      `select * from contenidos_publicos($1,$2,$3,$4,$5,$6,$7)`,
       [e.tenantId, e.tipo, e.abierto, e.vigentes, e.limite, e.despuesInicio, e.despuesId],
     );
     return filas.map(mapearFilaPublica);
@@ -207,7 +207,7 @@ export class ContenidosRepository {
     tenantId: string,
     id: string,
   ): Promise<ContenidoPublicoEntidad | null> {
-    const filas = await trx.query<FilaPublica>(`select * from app.contenido_publico($1,$2)`, [
+    const filas = await trx.query<FilaPublica>(`select * from contenido_publico($1,$2)`, [
       tenantId,
       id,
     ]);

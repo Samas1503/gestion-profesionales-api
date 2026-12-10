@@ -19,19 +19,19 @@ flowchart LR
   API --> EMAIL["Proveedor de email Resend o Brevo ADR 0005"]
   API --> WA["Proveedor WhatsApp Twilio o Meta ADR 0005"]
   WA -->|"webhook entrante"| API
-  API -. "condicional PA-2.7" .-> GCAL["Google Calendar"]
+  API -. "opcional por profesional, diseño cerrado sin implementar" .-> GCAL["Google Calendar"]
   CRON["Cron de la plataforma PA-0.2"] -->|"endpoint interno protegido"| API
   OPS["Operación o migraciones"] --> NEOND["Neon endpoint directo DATABASE_URL_UNPOOLED"]
-  NEONP --> NEON["Neon Postgres 16"]
+  NEONP --> NEON["Neon Postgres 18"]
   NEOND --> NEON
-  CI["GitHub Actions CI"] --> PGS["Postgres 16 service container"]
+  CI["GitHub Actions CI"] --> PGS["Postgres 16/18 service containers"]
   CI --> API
 
   subgraph NOTAS["Consecuencias abiertas de serverless"]
     N1["NestJS usa runtime Node, no Edge"]
     N2["El rate limit necesita store compartido"]
     N3["El worker de larga vida pasa a cron"]
-    N4["Pool pg y driver Neon se reevalúan"]
+    N4["Ajuste serverless del pool pg sigue abierto"]
   end
   API -. "PA-0.2" .-> NOTAS
 ```

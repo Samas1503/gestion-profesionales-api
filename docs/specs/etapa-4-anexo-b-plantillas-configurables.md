@@ -179,7 +179,7 @@ Traza a CA-4B.4.
 
 ## 6. Modelo de datos
 
-Migración sugerida: `supabase/migrations/<timestamp>_etapa4b_plantillas.sql`. Convenciones heredadas: FK compuestas `(tenant_id, id)` entre tablas del tenant; `ENABLE ROW LEVEL SECURITY` y `FORCE ROW LEVEL SECURITY` en todas; `GRANT` explícito a `app_user` y ninguno a `anon`/`authenticated`; columnas de borrado lógico salvo donde se indique; índices únicos parciales `WHERE eliminado_en IS NULL`. La excepción deliberada a «tenant NOT NULL» es esta: `tenant_id` **nullable solo en las tablas de plataforma** (`plantillas_hc` base, `catalogos_hc`, `catalogo_hc_items`), cuya política permite **leer base y escribir solo lo propio** (RN-4B.7).
+Migración sugerida: `db/migrations/tenant/<timestamp>_etapa4b_plantillas.sql` como pack tenant del template, más `db/migrations/global/` para lo que se decida como catálogo de plataforma (desde ADR 0020 las tablas operativas viven en el schema tenant; la ubicación final de las tablas «base de plataforma» de este anexo se define al implementar la etapa). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica. Convenciones heredadas: FK compuestas `(tenant_id, id)` entre tablas del tenant; `ENABLE ROW LEVEL SECURITY` y `FORCE ROW LEVEL SECURITY` en todas; `GRANT` explícito a `app_user` y ninguno a `anon`/`authenticated`; columnas de borrado lógico salvo donde se indique; índices únicos parciales `WHERE eliminado_en IS NULL`. La excepción deliberada a «tenant NOT NULL» es esta: `tenant_id` **nullable solo en las tablas de plataforma** (`plantillas_hc` base, `catalogos_hc`, `catalogo_hc_items`), cuya política permite **leer base y escribir solo lo propio** (RN-4B.7).
 
 ```sql
 -- ============ Plantillas ============

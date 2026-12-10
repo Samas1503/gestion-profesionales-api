@@ -4,6 +4,8 @@ Fecha: 2026-12-09. Complementa la [spec de etapa 0](etapa-0-fundacion-arquitectu
 
 **2026-12-09: Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.**
 
+**2026-12-10 — Nota de arquitectura.** ADR 0020 confirmó que catálogos y asignaciones de roles quedan en `public` como control plane, y ya está implementado. En la implementación: el estado de validación vigente vive en `public.usuario_institucion` (lo mínimo para resolver acceso) y el historial en `validaciones_registro_usuario` del schema tenant; `profesional_id` se resuelve en una consulta separada dentro del schema tenant (no en `membresias_de_usuario`); y la auditoría operativa va a `<schema>.auditoria`, no a `public.auditoria`. Las referencias de este anexo a tablas de negocio en `public` se interpretan corregidas por esa separación.
+
 ## 1. Objetivo
 
 Fundación completa de usuarios y roles: identidad sin contraseñas propias, membresía validada por la institución, roles por tenant y uno de plataforma, permisos `recurso.accion` cargados como datos y aplicados en tres capas (guard, RLS, filtrado de campos), con garantía de no escalamiento y todo auditado. Las etapas 1–6 **solo reciben filas de permisos y relaciones** en el seed de `rol_permiso`; este anexo no habilita su funcionalidad.

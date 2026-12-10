@@ -1,5 +1,6 @@
 import {
   validarConfiguracion,
+  validarConfiguracionOperacion,
   esTrustProxyValido,
 } from '../../../src/config/validar-configuracion';
 import { secretoAleatorio } from '../../helpers/secretos-de-prueba';
@@ -10,7 +11,8 @@ function baseProduccion(): Record<string, string> {
   return {
     NODE_ENV: 'production',
     DB_DRIVER: 'neon',
-    DATABASE_URL: 'postgresql://usuario@host.invalid/base?sslmode=require',
+    DATABASE_URL:
+      'postgresql://usuario@host.invalid/base?sslmode=verify-full&channel_binding=require',
     AUTH_DRIVER: 'supabase',
     SUPABASE_URL: 'https://proyecto.ejemplo.invalid',
     CURSOR_SECRET: SECRETO_FICTICIO,
@@ -77,6 +79,84 @@ describe('validarConfiguracion', () => {
     void envComodin;
     const mensajeTrust = esperarError({ ...baseProduccion(), TRUST_PROXY: valorDistintivo });
     expect(mensajeTrust).not.toContain(valorDistintivo);
+  });
+
+  it('DB_DRIVER=neon exige DATABASE_URL aunque no sea producción', () => {
+    expect(() =>
+      validarConfiguracion({
+        NODE_ENV: 'development',
+        DB_DRIVER: 'neon',
+        DEV_AUTH_SECRET: SECRETO_FICTICIO,
+      }),
+    ).toThrow(/DATABASE_URL/);
+  });
+
+  it('DB_DRIVER=neon rechaza sslmode inválido y DB_POOL_MAX inválido', () => {
+    const env = {
+      NODE_ENV: 'development',
+      DB_DRIVER: 'neon',
+      DATABASE_URL: 'postgresql://usuario@host.invalid/base?sslmode=disable',
+      DEV_AUTH_SECRET: SECRETO_FICTICIO,
+    };
+    expect(() => validarConfiguracion(env)).toThrow(/sslmode/);
+    expect(() =>
+      validarConfiguracion({
+        ...env,
+        DATABASE_URL: 'postgresql://usuario@host.invalid/base?sslmode=verify-full',
+        DB_POOL_MAX: '0',
+      }),
+    ).toThrow(/DB_POOL_MAX/);
+  });
+
+  it('la configuración de la API no declara DATABASE_URL_UNPOOLED', () => {
+    const config = validarConfiguracion({
+      ...baseProduccion(),
+      DATABASE_URL_UNPOOLED:
+        'postgresql://owner@host.invalid/base?sslmode=verify-full&channel_binding=require',
+    });
+    expect('databaseUrlUnpooled' in config).toBe(false);
+  });
+
+  it('la configuración operativa exige y valida DATABASE_URL_UNPOOLED para Neon', () => {
+    const base = {
+      NODE_ENV: 'development',
+      DB_DRIVER: 'neon',
+      DATABASE_URL: 'postgresql://usuario@host.invalid/base?sslmode=verify-full',
+      DEV_AUTH_SECRET: SECRETO_FICTICIO,
+    };
+    expect(() => validarConfiguracionOperacion(base)).toThrow(/DATABASE_URL_UNPOOLED/);
+    expect(() =>
+      validarConfiguracionOperacion({
+        ...base,
+        DATABASE_URL_UNPOOLED: 'postgresql://owner@host.invalid/base?sslmode=disable',
+      }),
+    ).toThrow(/sslmode/);
+    const operacion = validarConfiguracionOperacion({
+      ...base,
+      DATABASE_URL_UNPOOLED: 'postgresql://owner@host.invalid/base?sslmode=verify-full',
+    });
+    expect(operacion.databaseUrlUnpooled).toContain('sslmode=verify-full');
+  });
+
+  it('la configuración operativa acepta DATABASE_MIGRATION_URL como alias transitorio', () => {
+    const operacion = validarConfiguracionOperacion({
+      NODE_ENV: 'development',
+      DB_DRIVER: 'neon',
+      DATABASE_URL: 'postgresql://usuario@host.invalid/base?sslmode=verify-full',
+      DATABASE_MIGRATION_URL: 'postgresql://owner@host.invalid/base?sslmode=verify-full',
+      DEV_AUTH_SECRET: SECRETO_FICTICIO,
+    });
+    expect(operacion.databaseUrlUnpooled).toContain('owner');
+  });
+
+  it('DB_DRIVER=supabase ya no es un valor válido de base de datos', () => {
+    expect(() =>
+      validarConfiguracion({
+        NODE_ENV: 'development',
+        DB_DRIVER: 'supabase',
+        DEV_AUTH_SECRET: SECRETO_FICTICIO,
+      }),
+    ).toThrow(/DB_DRIVER inválido/);
   });
 
   it('CORS_ORIGINS con comodín está rechazado incluso fuera de producción', () => {

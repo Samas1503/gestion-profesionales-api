@@ -12,6 +12,14 @@ type FilaCredencial = {
   foto_url: string | null;
 };
 
+/** Columnas públicas que devuelve la función tenant-local `verificar_credencial`. */
+export type FilaVerificacionCredencial = {
+  nombre_completo: string;
+  matricula: string;
+  habilitado: boolean;
+  tenant_nombre: string;
+};
+
 function mapearFila(fila: FilaCredencial): CredencialConLegajo {
   return {
     id: fila.id,
@@ -28,6 +36,11 @@ function mapearFila(fila: FilaCredencial): CredencialConLegajo {
  * SQL plano sobre Trx (D2). Las consultas de negocio corren con el tenant
  * del contexto y RLS; los datos del legajo salen del JOIN con profesionales,
  * sin importar repositories de otros módulos.
+ *
+ * ADR 0020: `credenciales`, `profesionales` y `configuracion` son tablas del
+ * schema tenant y van sin calificar (las resuelve el search_path de la
+ * transacción). `public.ruteo_credenciales` es control plane —el índice
+ * opaco hash(token) → tenant/credencial— y va calificado explícito.
  */
 @Injectable()
 export class CredencialesRepository {
@@ -39,8 +52,8 @@ export class CredencialesRepository {
     const filas = await trx.query<FilaCredencial>(
       `select c.id, c.profesional_id, c.token_verificacion, c.emitida_en,
               p.nombre_completo, p.matricula, p.foto_url
-       from public.credenciales c
-       join public.profesionales p
+       from credenciales c
+       join profesionales p
          on p.tenant_id = c.tenant_id and p.id = c.profesional_id
        where c.profesional_id = $1 and c.revocada_en is null`,
       [profesionalId],
@@ -49,26 +62,29 @@ export class CredencialesRepository {
   }
 
   async existeProfesional(trx: Trx, profesionalId: string): Promise<boolean> {
-    const filas = await trx.query<{ id: string }>(
-      'select id from public.profesionales where id = $1',
-      [profesionalId],
-    );
+    const filas = await trx.query<{ id: string }>('select id from profesionales where id = $1', [
+      profesionalId,
+    ]);
     return filas.length > 0;
   }
 
-  /** Configuración del tenant del contexto (RLS limita al tenant actual). */
+  /**
+   * Preferencias del tenant (URL base de verificación, etc.). La
+   * configuración vive en la tabla tenant `configuracion`, una sola fila
+   * con `datos jsonb` (ADR 0020).
+   */
   async configuracionTenant(trx: Trx, tenantId: string): Promise<Record<string, unknown>> {
-    const filas = await trx.query<{ configuracion: Record<string, unknown> }>(
-      'select configuracion from public.tenants where id = $1',
+    const filas = await trx.query<{ datos: Record<string, unknown> }>(
+      'select datos from configuracion where tenant_id = $1',
       [tenantId],
     );
-    return filas[0]?.configuracion ?? {};
+    return filas[0]?.datos ?? {};
   }
 
   /** Revoca la credencial vigente del profesional; devuelve su id si existía. */
   async revocarVigente(trx: Trx, profesionalId: string): Promise<string | null> {
     const filas = await trx.query<{ id: string }>(
-      `update public.credenciales
+      `update credenciales
        set revocada_en = now()
        where profesional_id = $1 and revocada_en is null
        returning id`,
@@ -83,7 +99,7 @@ export class CredencialesRepository {
     e: { profesionalId: string; token: string },
   ): Promise<CredencialConLegajo> {
     const filas = await trx.query<FilaCredencial>(
-      `insert into public.credenciales(tenant_id, profesional_id, token_verificacion)
+      `insert into credenciales(tenant_id, profesional_id, token_verificacion)
        values ((select app.current_tenant_id())::uuid, $1, $2)
        returning id, profesional_id, token_verificacion, emitida_en`,
       [e.profesionalId, e.token],
@@ -92,12 +108,71 @@ export class CredencialesRepository {
     const conLegajo = await trx.query<FilaCredencial>(
       `select c.id, c.profesional_id, c.token_verificacion, c.emitida_en,
               p.nombre_completo, p.matricula, p.foto_url
-       from public.credenciales c
-       join public.profesionales p
+       from credenciales c
+       join profesionales p
          on p.tenant_id = c.tenant_id and p.id = c.profesional_id
        where c.id = $1`,
       [base.id],
     );
     return mapearFila(conLegajo[0]);
+  }
+
+  /**
+   * Índice público de ruteo (ADR 0020, control plane): registra
+   * hash(token) → tenant/credencial dentro de la misma transacción tenant
+   * que emite la credencial. Nunca guarda el token en claro.
+   */
+  async insertarRuteo(
+    trx: Trx,
+    e: { tokenHash: string; tenantId: string; credencialId: string },
+  ): Promise<void> {
+    await trx.query(
+      `insert into public.ruteo_credenciales(token_hash, tenant_id, credencial_id)
+       values ($1, $2, $3)`,
+      [e.tokenHash, e.tenantId, e.credencialId],
+    );
+  }
+
+  /**
+   * Marca la entrada del índice como revocada al revocar la credencial, en
+   * la misma transacción. La fila queda (no se borra): `revocado_en`
+   * inhabilita el ruteo y conserva la unicidad global del hash.
+   */
+  async marcarRuteoRevocado(trx: Trx, credencialId: string): Promise<void> {
+    await trx.query(
+      `update public.ruteo_credenciales
+       set revocado_en = now()
+       where credencial_id = $1 and revocado_en is null`,
+      [credencialId],
+    );
+  }
+
+  /**
+   * Lookup del índice público por hash de token (control plane, corre con
+   * `runSinTenant`). Devuelve el tenant solo si la entrada existe y no está
+   * revocada; inexistente y revocada son indistinguibles a propósito.
+   */
+  async tenantIdPorTokenHash(trx: Trx, tokenHash: string): Promise<string | null> {
+    const filas = await trx.query<{ tenant_id: string }>(
+      `select tenant_id from public.ruteo_credenciales
+       where token_hash = $1 and revocado_en is null`,
+      [tokenHash],
+    );
+    return filas[0]?.tenant_id ?? null;
+  }
+
+  /**
+   * Verificación pública dentro del schema tenant: la función
+   * `verificar_credencial` (SECURITY DEFINER del template tenant, llamada
+   * sin calificar) devuelve las mismas columnas públicas minimizadas de
+   * siempre; cero filas si la credencial está revocada/eliminada o el
+   * legajo no está visible.
+   */
+  async verificarPorToken(trx: Trx, token: string): Promise<FilaVerificacionCredencial | null> {
+    const filas = await trx.query<FilaVerificacionCredencial>(
+      'select * from verificar_credencial($1)',
+      [token],
+    );
+    return filas[0] ?? null;
   }
 }

@@ -68,9 +68,12 @@ function empiezaPor(valor: string, prefijo: string): boolean {
 }
 
 /**
- * Lecturas públicas: siempre a través de las funciones SECURITY DEFINER del
- * schema `app` (D20). Jamás un SELECT directo a `profesionales` ni a
- * `profesionales_datos_personales` desde este módulo.
+ * Lecturas públicas: siempre a través de funciones SECURITY DEFINER
+ * (ADR 0020). Las funciones de lectura son tenant-local: viven en el schema
+ * del tenant y se llaman sin calificar porque el search_path ya apunta ahí.
+ * La resolución slug→tenant sigue en control plane: `app.tenant_id_por_slug`.
+ * Jamás un SELECT directo a `profesionales` ni a `profesionales_datos_personales`
+ * desde este módulo.
  */
 @Injectable()
 export class PortalPublicoRepository {
@@ -83,7 +86,7 @@ export class PortalPublicoRepository {
   }
 
   /**
-   * app.padron_publico no admite filtros ni paginación (solo devuelve el
+   * padron_publico no admite filtros ni paginación (solo devuelve el
    * padrón completo ordenado por nombre): como es un padrón chico, el filtro
    * por q/matrícula, el cursor y el límite se aplican acá en memoria.
    */
@@ -97,7 +100,7 @@ export class PortalPublicoRepository {
       limite: number;
     },
   ): Promise<PadronItemEntidad[]> {
-    const filas = await trx.query<FilaPadron>('select * from app.padron_publico($1)', [tenantId]);
+    const filas = await trx.query<FilaPadron>('select * from padron_publico($1)', [tenantId]);
     let items = filas.map((f) => ({ nombreCompleto: f.nombre_completo, matricula: f.matricula }));
     if (filtro.matricula) {
       const buscada = normalizarMatricula(filtro.matricula);
@@ -135,7 +138,7 @@ export class PortalPublicoRepository {
     },
   ): Promise<PerfilPublicoResumenEntidad[]> {
     const filas = await trx.query<FilaPerfil>(
-      'select * from app.perfiles_publicos($1, $2, $3, $4, $5)',
+      'select * from perfiles_publicos($1, $2, $3, $4, $5)',
       [tenantId, e.q, e.limite, e.despuesNombre, e.despuesId],
     );
     return filas.map(mapearPerfil);
@@ -146,7 +149,7 @@ export class PortalPublicoRepository {
     tenantId: string,
     profesionalId: string,
   ): Promise<PerfilPublicoResumenEntidad | null> {
-    const filas = await trx.query<FilaPerfil>('select * from app.perfil_publico($1, $2)', [
+    const filas = await trx.query<FilaPerfil>('select * from perfil_publico($1, $2)', [
       tenantId,
       profesionalId,
     ]);
@@ -158,7 +161,7 @@ export class PortalPublicoRepository {
     tenantId: string,
     profesionalId: string,
   ): Promise<FormacionPublicaEntidad[]> {
-    const filas = await trx.query<FilaFormacion>('select * from app.formaciones_publicas($1, $2)', [
+    const filas = await trx.query<FilaFormacion>('select * from formaciones_publicas($1, $2)', [
       tenantId,
       profesionalId,
     ]);

@@ -66,19 +66,19 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **app_metadata.** Datos de autorización que solo escribe el servidor de Auth. Si algún claim viaja en el JWT, va acá, nunca en `user_metadata`. Puede quedar desactualizado hasta renovar el token.
 
-**app_user.** Rol de Postgres con el que corre la API. No saltea RLS.
+**app_user.** Rol lógico de Postgres con el que corre la API. No saltea RLS. En PGlite se asume con `SET LOCAL ROLE` dentro de cada transacción; en Neon la conexión pooled de runtime usa ese rol login y además cada transacción ejecuta `SET LOCAL ROLE app_user` como defensa en profundidad.
 
 **Bitácora.** Sección de [CEREBRO.md](CEREBRO.md) donde cada sesión deja una entrada corta.
 
-**Administrador de plataforma.** Rol propuesto (código `administrador_plataforma`) fuera de la RLS por tenant y fuera de `membresias`. Consulta el reporte de comisión por uso entre instituciones y es el único que crea y edita contratos y facturas de plataforma de la etapa 6. Se identifica con roles en la base de datos: tabla `roles_plataforma` (planificada), sin `tenant_id`, fuera de `membresias`. Sus acciones se auditan en `auditoria_plataforma`. Hoy no existe. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
+**Administrador de plataforma.** Rol fuera de la RLS por tenant y fuera de `membresias`, con código `administrador_plataforma`. La tabla `roles_plataforma` ya existe en la base de fase 1 y hay un usuario ficticio de desarrollo, pero no hay endpoints ni funciones de la etapa 6. En el diseño, consulta el reporte de comisión por uso entre instituciones y es el único que crea y edita contratos y facturas de plataforma. Sus acciones se auditan en `public.auditoria_plataforma`. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
 
 **Comisión por uso.** Etapa 6, planificada. Suscripción de plataforma por asociado activo, cobrada a cada institución (tenant) mediante un contrato semestral o anual y facturas mensuales con una línea por asociado activo del mes. Se cobra por Mercado Pago, con destino a la cuenta del responsable (integración planificada). Es distinta de la cuota del Colegio (etapa 5): la paga el tenant al desarrollador de la plataforma. Sin valores en el repositorio.
 
-**Usuario activo.** Para la comisión por uso (etapa 6), cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece. La validación del registro la hace `administrador_institucion` (planificado) o `secretaria`, y queda en `validaciones_registro_usuario` con quién, con qué rol y cuándo. Para contar y facturar también hace falta una solicitud de alta de socio aprobada (2026-12-08); ver **Socio activo**. Se cuenta en la corrida de conteo de los días 1 a 7 de cada mes.
+**Usuario activo.** Para la comisión por uso (etapa 6), cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece. La validación del registro la hace `administrador_institucion` o `secretaria`, y queda en `validaciones_registro_usuario` con quién, con qué rol y cuándo. Para contar y facturar también hace falta una solicitud de alta de socio aprobada (2026-12-08); ver **Socio activo**. Se cuenta en la corrida de conteo de los días 1 a 7 de cada mes.
 
-**Administrador de la institución.** Rol de tenant planificado (código `administrador_institucion`) en `membresias`. Valida el registro de los usuarios de su institución, junto con `secretaria`. También ve los contratos y las facturas de su institución, en solo lectura y auditado, y pide altas de socios que resuelve `administrador_plataforma`. También designa directamente al personal administrativo de su institución. Distinto de `administrador_plataforma`.
+**Administrador de la institución.** Rol de tenant (código `administrador_institucion`) en `membresias`. Ya existe en la matriz y en el seed: valida registros junto con `secretaria` y designa personal administrativo. Sus funciones de la etapa 6 (ver contratos/facturas de plataforma y pedir altas de socios) siguen planificadas. Distinto de `administrador_plataforma`.
 
-**Auditoría de plataforma.** Tabla planificada `auditoria_plataforma`, con la misma estructura que `auditoria`, `tenant_id` opcional y `alcance` (`plataforma` o `tenant`). Registra las acciones del administrador de la plataforma sin cambiar `auditoria`, que exige `tenant_id NOT NULL`.
+**Auditoría de plataforma.** Tabla `public.auditoria_plataforma`, ya implementada con ADR 0020: registra los eventos sin tenant, cross-tenant, de autenticación inicial y de administración de plataforma. La auditoría operativa de cada institución queda aparte, en la tabla `auditoria` de su schema tenant.
 
 **Contrato de plataforma.** Etapa 6, planificada. Acuerdo semestral o anual entre el responsable y una institución, con vigencia y un monto mensual por asociado como campo configurable. Lo crea y edita solo `administrador_plataforma`; presidencia, secretaría, tesorería y el administrador de la institución lo ven en solo lectura.
 
@@ -90,21 +90,45 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Solicitud de alta de socio.** Etapa 6, planificada. Pedido de `administrador_institucion` para agregar un socio al sistema o al contrato, que `administrador_plataforma` aprueba o rechaza respetando las fechas acordadas (vigencia del contrato, ventana de conteo de los días 1 a 7 y día de corte de las altas fuera de fecha, `dia_corte_altas`, por defecto 15). El socio obtiene acceso al aprobarse. Tabla planificada `solicitudes_alta_socio`.
 
-**Membresía.** Vínculo entre un `user_id` de Auth, un tenant y un rol.
+**Membresía.** Vínculo entre un `user_id` de Auth, un tenant y un rol. La pertenencia y validación de la persona en la institución está aparte, en `usuario_institucion`: una membresía solo habilita acceso si el usuario está activo y validado.
 
 **RLS.** Row Level Security. Postgres filtra las filas según la política, además de lo que haga la API. En esta base la política compara `tenant_id` con `app.current_tenant_id()`.
 
 **service_role.** Clave de Supabase que saltea RLS. No se usa en esta API ni en el frontend.
 
-**Tenant.** Institución dentro de la plataforma. Toda fila de negocio lleva `tenant_id`.
+**Fase 1.** Entregable activo definido en [plan-fase-1.md](plan-fase-1.md): etapa 0, etapa 1 con la adenda de legajo y etapa 3. La etapa 2 queda para el próximo entregable.
+
+**PGlite.** Postgres embebido en WASM usado para desarrollo local y tests de la fase 1. Corre las migraciones y la RLS sin Docker ni servicios externos. Prohibido en producción.
+
+**DbDriver.** Interfaz de acceso a base elegida por `DB_DRIVER`. Implementados: `pglite` para desarrollo/tests y `neon` para Postgres administrado. Supabase ya no es driver de base; solo queda como camino pendiente de autenticación.
+
+**AuthDriver.** Interfaz de verificación de tokens elegida por `AUTH_DRIVER`. Implementado: `dev`. `supabase` es stub hasta la verificación JWKS.
+
+**Auth dev.** Autenticación local de desarrollo: JWT HS256 firmado con `DEV_AUTH_SECRET`, `sub` igual al UUID de un usuario ficticio y vencimiento de 8 horas. Prohibida en producción.
+
+**Cifrado envelope.** Esquema en el que cada secreto se cifra con una clave aleatoria de datos (DEK) y esa DEK se cifra o envuelve con una clave maestra (KEK) custodiada fuera de la base, idealmente en un KMS o secret manager. Es el esquema elegido para refresh tokens de Google Calendar en la etapa 2. Ver [ADR 0019](adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md).
+
+**Calendario de aplicación.** Calendario secundario que la aplicación crea dentro de la cuenta de Google de un profesional para reflejar turnos. No es el calendario principal ni un calendario compartido del Colegio; la base sigue siendo la fuente de verdad. Ver [anexo Google Calendar](specs/etapa-2-anexo-google-calendar.md).
+
+**Matriz de permisos.** Fuente única en `src/modules/permisos/matriz.ts`: permiso `recurso.accion` × actor con alcance `si`, `propio`, `no` o `a_definir`. Se sincroniza a `permisos` y `rol_permiso`. Sin fila o `a_definir` significa denegado.
+
+**Seed de demo.** Datos ficticios e idempotentes cargados con `npm run db:seed` en la base configurada (PGlite por defecto): dos tenants registrados en control plane, provisionados y sembrados en sus schemas tenant con usuarios dev por rol, legajos y contenidos inventados. Distinto del seed mínimo de CI —un único tenant `dev` de UUID fijo, embebido en `scripts/apply-migrations.sh`— que solo sirve para verificar la línea de migraciones.
+
+**WI-H, WI-R y WI-K.** Work items pendientes de cierre de la fase 1 en [plan-fase-1.md](plan-fase-1.md): contrato y documentación HTTP, matriz endpoint × rol, y README/demo de punta a punta, respectivamente.
+
+**Tenant.** Institución dentro de la plataforma. Con ADR 0020 implementado, cada tenant tiene un schema propio `tenant_<slug_seguro>_<uuid12>` para sus datos operativos; además toda tabla tenant conserva `tenant_id` con CHECK fijo y RLS como defensa en profundidad.
+
+**Control plane.** Parte global de la plataforma: identidad, tenants, membresías, roles, catálogos, ruteo y auditoría de plataforma en `public`/`app`. No contiene datos operativos de una institución.
+
+**Schema tenant o data plane.** Schema `tenant_<slug_seguro>_<uuid12>` con los datos operativos y la auditoría de una sola institución, según ADR 0020 y la convención de nombre de ADR 0021. `slug_seguro` es el slug con `-` convertido en `_` y `uuid12` son los últimos 12 hex del UUID interno. No es una frontera física ni reemplaza RLS. Solo contiene los packs de los módulos implementados (hoy núcleo, legajos y portal); no se crean tablas de etapas futuras por adelantado.
 
 **user_metadata.** Datos que el usuario puede editar en Supabase. No se usan para autorizar.
 
-**Auditoría global.** Registro append-only de toda acción del sistema en `auditoria`: acción `recurso.accion`, usuario, hora con zona, IP, resultado. No guarda datos personales ni clínicos. Ver [ADR 0013](adr/0013-auditoria-global.md).
+**Auditoría global.** Cobertura append-only de toda acción del sistema: acción `recurso.accion`, usuario, hora con zona, IP y resultado, sin datos personales ni clínicos. Con ADR 0020 implementado, las acciones de una institución van a `<schema>.auditoria` de su schema tenant y los eventos sin tenant o de plataforma a `public.auditoria_plataforma`; no existe una tabla `public.auditoria` compartida. Ver [ADR 0013](adr/0013-auditoria-global.md) y [ADR 0020](adr/0020-schema-por-institucion-con-control-plane-en-public.md).
 
 **Borrado lógico.** Eliminar marca la fila con `eliminado_en`, `eliminado_por` y un motivo opcional; la fila no se borra y se puede restaurar. Ver [ADR 0014](adr/0014-borrado-logico.md).
 
-**Permiso.** Código `recurso.accion` que un rol tiene con alcance total o propio. Sin fila, denegado. Ver [roles y permisos](roles-y-permisos.md).
+**Permiso.** Código `recurso.accion` que un rol tiene con alcance `si` o `propio`. Sin fila, con `no` o con `a_definir`, denegado. Ver [roles y permisos](roles-y-permisos.md) y **Matriz de permisos**.
 
 **Plantilla de historia clínica.** Definición versionada de secciones y campos que cada institución adapta. Una versión publicada no cambia. Ver [anexo B de la etapa 4](specs/etapa-4-anexo-b-plantillas-configurables.md).
 

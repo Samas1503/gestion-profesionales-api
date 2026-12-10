@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { DbDriver } from '../../database/db-driver';
+import { DbDriverAdministrador, ErrorTenantSinSchema } from '../../database/db-driver';
+import { provisionarTenant } from '../../database/provisionamiento/provisionar-tenant';
 import { escribirLegajos } from './aplicar';
 import { cargarMapeo, ErrorDeMapeo } from './mapeo/cargar-mapeo';
 import { parsearCsv } from './csv';
@@ -20,12 +21,9 @@ export const SALIDA = {
   errorLectura: 5,
 } as const;
 
-export type DriverImportador = DbDriver & {
-  consultarComoAdministrador<T = Record<string, unknown>>(
-    sql: string,
-    params?: unknown[],
-  ): Promise<T[]>;
-};
+// ADR 0020: el importador necesita el driver administrador porque resuelve el
+// tenant en control plane y provisiona su schema antes de escribir.
+export type DriverImportador = DbDriverAdministrador;
 
 export type FuenteEntrada = { nombre: string; ruta: string };
 
@@ -112,16 +110,26 @@ export async function ejecutarImportacion(
     throw error;
   }
 
-  // 3. Tenant por slug.
-  const tenants = await opciones.driver.consultarComoAdministrador<{ id: string }>(
-    'select id from public.tenants where slug = $1 and eliminado_en is null',
+  // 3. Tenant por slug (control plane). El schema del data plane se resuelve
+  // por schema_nombre/estado_provisionamiento (ADR 0020).
+  const tenants = await opciones.driver.consultarComoAdministrador<{
+    id: string;
+    schema_nombre: string | null;
+    estado_provisionamiento: string | null;
+  }>(
+    'select id, schema_nombre, estado_provisionamiento from public.tenants where slug = $1 and eliminado_en is null',
     [opciones.tenantSlug],
   );
   if (tenants.length === 0) {
     salida('No existe un tenant con ese slug');
     return { codigo: SALIDA.tenantInexistente };
   }
-  const tenantId = tenants[0].id;
+  const tenant = tenants[0];
+  const tenantId = tenant.id;
+  const tenantProvisionado =
+    typeof tenant.schema_nombre === 'string' &&
+    tenant.schema_nombre !== '' &&
+    tenant.estado_provisionamiento === 'activo';
 
   // 4. Lectura y normalización de fuentes.
   const separador = mapeo.separador ?? ',';
@@ -206,7 +214,34 @@ export async function ejecutarImportacion(
 
   // 7. Una sola transacción con rol de contexto sistema (D22). Si falla,
   // no queda nada escrito.
-  const conteosEscritura = await escribirLegajos(opciones.driver, tenantId, registros);
+  //
+  // ADR 0020: la escritura exige el schema del tenant activo. Se provisiona
+  // antes de escribir (idempotente: crea el schema si falta y aplica las
+  // migraciones tenant pendientes); si la provisión falla, la corrida termina
+  // claro y sin escribir.
+  if (!tenantProvisionado) salida('El tenant no tenía schema activo: se provisiona ahora');
+  try {
+    await provisionarTenant(opciones.driver, tenantId);
+  } catch (error) {
+    salida(
+      `El tenant existe pero no tiene schema activo y no se pudo provisionar: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+    return { codigo: SALIDA.errorInesperado };
+  }
+  let conteosEscritura: Awaited<ReturnType<typeof escribirLegajos>>;
+  try {
+    conteosEscritura = await escribirLegajos(opciones.driver, tenantId, registros);
+  } catch (error) {
+    if (error instanceof ErrorTenantSinSchema) {
+      // Caso típico: el tenant fue suspendido o quedó sin schema activo entre
+      // la validación inicial y la escritura. No es un crash del importador.
+      salida('El tenant existe pero no está activo: no se escribió nada');
+      return { codigo: SALIDA.errorInesperado };
+    }
+    throw error;
+  }
   reporte.conteos.legajosInsertados = conteosEscritura.legajosInsertados;
   reporte.conteos.legajosActualizados = conteosEscritura.legajosActualizados;
   reporte.conteos.documentosEscritos = conteosEscritura.documentosEscritos;

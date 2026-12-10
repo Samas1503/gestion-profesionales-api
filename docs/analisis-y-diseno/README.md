@@ -3,11 +3,11 @@
 Estado: documentación de análisis, sin implementar por sí sola.  
 Fecha: 2026-12-08.
 
-Esta carpeta reúne diagramas Mermaid renderizables por GitHub. No reemplaza las fuentes: primero manda la migración aplicada; después las specs de etapa, los ADR y el contrato borrador. Si un diagrama y una fuente difieren, se corrige el diagrama.
+Esta carpeta reúne diagramas Mermaid renderizables por GitHub. No reemplaza las fuentes: primero mandan las migraciones aplicadas (`db/migrations/global/` y `db/migrations/tenant/` desde ADR 0020); después las specs de etapa, los ADR y el contrato borrador. Si un diagrama y una fuente difieren, se corrige el diagrama.
 
 ## Cómo leerla
 
-- **Aplicado**: existe en `supabase/migrations/20261208120000_init_multitenant.sql`.
+- **Aplicado**: existe en las migraciones. Hasta el 2026-12-10 la línea activa era `supabase/migrations/` (hoy solo referencia legacy); desde la implementación de ADR 0020 son `db/migrations/global/` y `db/migrations/tenant/`. Los diagramas de tablas no distinguen el schema físico: las tablas operativas de una institución viven en su schema `tenant_<slug_seguro>_<uuid12>` y las de control plane en `public`.
 - **Planificado**: sale de una spec y todavía no está migrado ni implementado.
 - `RF-<etapa>.<n>`: requisito funcional.
 - `RNF-<n>`: requisito no funcional.
@@ -23,6 +23,7 @@ Esta carpeta reúne diagramas Mermaid renderizables por GitHub. No reemplaza las
 5. [Arquitectura en capas](05-arquitectura-en-capas.md): módulo, imports y pipeline HTTP.
 6. [Componentes y despliegue](06-componentes-y-despliegue.md): Vercel, Neon, Auth, proveedores y branches.
 7. [Estados y actividades](07-estados-y-actividades.md): máquinas de estado y procesos.
+8. [Schema por institución](08-schema-por-institucion.md): distribución control plane/data plane adoptada por ADR 0020, con `public` vs schemas tenant, riesgos y plan de migración. Implementada el 2026-12-10; ver sus notas de implementación.
 
 ## Diagramas
 
@@ -70,6 +71,7 @@ Esta carpeta reúne diagramas Mermaid renderizables por GitHub. No reemplaza las
 | D40 | [07](07-estados-y-actividades.md)    | `stateDiagram-v2` | Estados de la solicitud de alta de socio (etapa 6, planificada)                       |
 | D41 | [07](07-estados-y-actividades.md)    | `flowchart TD`    | Alta de socio, resolución y conteo (etapa 6, planificada)                             |
 | D42 | [07](07-estados-y-actividades.md)    | `flowchart TD`    | Qué usuarios cuentan como socios activos, incluido el personal (etapa 6, planificada) |
+| D43 | [08](08-schema-por-institucion.md)   | `flowchart TD`    | Arquitectura destino de `public` como control plane y schemas tenant por institución  |
 
 ## Convenciones
 
@@ -93,7 +95,8 @@ Esta carpeta reúne diagramas Mermaid renderizables por GitHub. No reemplaza las
 10. **RLS aplicada y planificada.** La migración inicial aísla por tenant y restringe historias al profesional. Las políticas RESTRICTIVE por rol de legajos, agenda, portal, pacientes y finanzas son planificadas en specs.
 11. **Vistas.** `padron_publico` existe en la migración inicial pero se elimina en etapa 1 y se reemplaza por una función DEFINER. `afecciones_vigentes` es planificada. Ninguna se dibuja como tabla.
 12. **Estado `reservado`.** El enum lo admite, pero RN-2.9 dice que no se asigna hasta cerrar la diferencia Nuevo/Reservado.
-13. **`sincronizaciones_calendario`.** No se dibuja: su creación depende de PA-2.7.
+13. **Integración Google Calendar.** PA-2.7 ya está resuelta y el anexo define `conexiones_calendario`, `conexiones_calendario_secretos`, `oauth_inicios_calendario` y `sincronizaciones_calendario`. Se dibujan como tablas planificadas de la etapa 2; el anexo manda en columnas, invariantes y manejo de secretos.
 14. **Zonas de mano.** El catálogo las contempla como opcionales hasta PA-4A.2; el modelo de catálogo no cambia por eso.
 15. **Cuotas.** El YAML vigente solo lista `GET /v1/finanzas/cuotas`; la etapa 5 planifica el alta y el PATCH usados en la secuencia de tesorería.
 16. **Llamadas del navegador.** Solo verificación, disponibilidad y reserva (RN-0.37). Padrón, contenidos públicos y `turnos/profesionales` los pide el servidor de Next, con caché; los diagramas D11 y D12 son los únicos con llamada directa del navegador.
+17. **Schema por institución.** ADR 0020 adoptó el documento 08 y se implementó el 2026-12-10. Los diagramas de tablas no cambian: describen el modelo lógico sin importar el schema físico. Donde una tabla dibujada es operativa, vive en el schema `tenant_<slug_seguro>_<uuid12>` de cada institución; las tablas de identidad, autorización, ruteo y auditoría de plataforma viven en `public`. Los diagramas anteriores a la implementación que dibujen todo en un solo schema se leen con esa corrección.

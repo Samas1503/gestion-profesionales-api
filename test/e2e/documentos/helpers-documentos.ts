@@ -1,13 +1,16 @@
 import { INestApplication } from '@nestjs/common';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
+import { nombreSchemaTenant } from '../../../src/database/provisionamiento/schema-nombre';
 import { sincronizarPermisos } from '../../../src/modules/permisos/sincronizar-permisos';
 import {
   TENANT_DEMO_B_ID,
+  TENANT_DEMO_B_SLUG,
   TENANT_DEMO_ID,
+  TENANT_DEMO_SLUG,
   USUARIOS_DEV,
   type ClaveUsuarioDev,
 } from '../../../src/modules/auth/drivers/usuarios-dev';
-import { crearBaseDePrueba } from '../../helpers/base-de-prueba';
+import { crearBaseDePrueba, insertarTenantFicticio } from '../../helpers/base-de-prueba';
 import { crearAppDePrueba } from '../../helpers/app-de-prueba';
 
 // UUIDs ficticios del escenario de documentos.
@@ -21,6 +24,17 @@ export const TIPO_CERTIFICADO = '41000000-0000-4000-8000-000000000003';
 export const TIPO_B_TITULO = '41000000-0000-4000-8000-000000000101';
 export const DOC_A1_TITULO = '51000000-0000-4000-8000-000000000001';
 export const DOC_A1_IDENTIDAD_FALTANTE = '51000000-0000-4000-8000-000000000002';
+
+// ADR 0020: las tablas de negocio viven en el schema del tenant
+// (`tenant_<slug_seguro>_<uuid12>`); el control plane queda en public.*.
+export const SCHEMA_A = nombreSchemaTenant(TENANT_DEMO_ID, TENANT_DEMO_SLUG);
+export const SCHEMA_B = nombreSchemaTenant(TENANT_DEMO_B_ID, TENANT_DEMO_B_SLUG);
+
+function schemaDeTenant(tenantId: string): string {
+  if (tenantId === TENANT_DEMO_ID) return SCHEMA_A;
+  if (tenantId === TENANT_DEMO_B_ID) return SCHEMA_B;
+  throw new Error('Tenant desconocido en el fixture: no se puede derivar el schema sin slug');
+}
 
 async function q(driver: PgliteDriver, sql: string, params: unknown[] = []): Promise<void> {
   await driver.consultarComoAdministrador(sql, params);
@@ -56,16 +70,13 @@ async function insertarUsuarioValidado(
  */
 export async function prepararEscenarioDocumentos(driver: PgliteDriver): Promise<void> {
   await sincronizarPermisos(driver);
+  // ADR 0020: insertarTenantFicticio crea el tenant en public.tenants (control
+  // plane) y provisiona su schema tenant_<slug_seguro>_<uuid12> con las migraciones.
   for (const tenant of [
     { id: TENANT_DEMO_ID, slug: 'colegio-podologos-jujuy', nombre: 'Colegio Demo' },
     { id: TENANT_DEMO_B_ID, slug: 'colegio-demo-b', nombre: 'Colegio Demo B' },
   ]) {
-    await q(
-      driver,
-      `insert into public.tenants(id,slug,nombre,tipo,zona_horaria,configuracion)
-       values ($1,$2,$3,'colegio','America/Argentina/Jujuy','{}'::jsonb)`,
-      [tenant.id, tenant.slug, tenant.nombre],
-    );
+    await insertarTenantFicticio(driver, tenant);
   }
 
   const delDemo: [ClaveUsuarioDev, string][] = [
@@ -108,10 +119,13 @@ export async function prepararEscenarioDocumentos(driver: PgliteDriver): Promise
     [PROF_B1, TENANT_DEMO_B_ID, 'Dario Ejemplo', 'MP-0101', 'habilitado'],
   ];
   for (const [id, tenantId, nombreCompleto, matricula, estado] of profesionales) {
+    // `profesionales` es tabla del schema tenant (ADR 0020); el nombre lo da
+    // schemaDeTenant(tenantId), validado y seguro para interpolar.
     await q(
       driver,
-      `insert into public.profesionales(id, tenant_id, nombre_completo, matricula, estado_habilitacion, datos)
-       values ($1,$2,$3,$4,$5,'{}'::jsonb)`,
+      `insert into ${schemaDeTenant(tenantId)}.profesionales(
+         id, tenant_id, nombre_completo, matricula, estado_habilitacion, datos
+       ) values ($1,$2,$3,$4,$5,'{}'::jsonb)`,
       [id, tenantId, nombreCompleto, matricula, estado],
     );
   }
@@ -131,14 +145,16 @@ export async function prepararEscenarioDocumentos(driver: PgliteDriver): Promise
   for (const [id, tenantId, codigo, nombre, obligatorio] of tipos) {
     await q(
       driver,
-      'insert into public.tipos_documento(id,tenant_id,codigo,nombre,obligatorio) values($1,$2,$3,$4,$5)',
+      `insert into ${schemaDeTenant(tenantId)}.tipos_documento(
+         id, tenant_id, codigo, nombre, obligatorio
+       ) values($1,$2,$3,$4,$5)`,
       [id, tenantId, codigo, nombre, obligatorio],
     );
   }
 
   await q(
     driver,
-    `insert into public.documentos(id,tenant_id,profesional_id,tipo_documento_id,estado,anio,presentado_en)
+    `insert into ${SCHEMA_A}.documentos(id,tenant_id,profesional_id,tipo_documento_id,estado,anio,presentado_en)
      values
        ($1,$2,$3,$4,'presentado',2025,'2025-03-01T12:00:00Z'),
        ($5,$2,$3,$6,'faltante',2025,null),

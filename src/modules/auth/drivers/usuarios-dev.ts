@@ -1,5 +1,7 @@
 export const TENANT_DEMO_ID = '10000000-0000-4000-8000-000000000001';
 export const TENANT_DEMO_B_ID = '10000000-0000-4000-8000-000000000002';
+export const TENANT_DEMO_SLUG = 'colegio-podologos-jujuy';
+export const TENANT_DEMO_B_SLUG = 'colegio-demo-b';
 export const USUARIOS_DEV = {
   presidencia: '20000000-0000-4000-8000-000000000001',
   secretaria: '20000000-0000-4000-8000-000000000002',

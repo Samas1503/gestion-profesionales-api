@@ -28,6 +28,17 @@ export class PortalPublicoService {
     return tenantId;
   }
 
+  /**
+   * Rutas públicas por slug (ADR 0020): primero se resuelve slug → tenant
+   * en control plane (`runSinTenant` + `app.tenant_id_por_slug`); después
+   * `runEnTenantId` abre la transacción del schema tenant y las funciones
+   * SECURITY DEFINER tenant-local se llaman sin calificar. Tenant
+   * inexistente o no provisionado responde el mismo 404 uniforme.
+   */
+  private tenantIdResuelto(slug: string): Promise<string> {
+    return this.runner.runSinTenant((trx) => this.tenantIdPublico(trx, slug));
+  }
+
   async padron(e: {
     tenantSlug: string;
     q?: string;
@@ -35,8 +46,8 @@ export class PortalPublicoService {
     limite: number;
     cursor?: string;
   }): Promise<Pagina<PadronItemEntidad>> {
-    return this.runner.runSinTenant(async (trx) => {
-      const tenantId = await this.tenantIdPublico(trx, e.tenantSlug);
+    const tenantId = await this.tenantIdResuelto(e.tenantSlug);
+    return this.runner.runEnTenantId(tenantId, async (trx) => {
       const decodificado = e.cursor ? this.cursor.decodificar(e.cursor) : null;
       const filas = await this.repo.padron(trx, tenantId, {
         q: e.q,
@@ -62,8 +73,8 @@ export class PortalPublicoService {
     limite: number;
     cursor?: string;
   }): Promise<Pagina<PerfilPublicoResumenEntidad>> {
-    return this.runner.runSinTenant(async (trx) => {
-      const tenantId = await this.tenantIdPublico(trx, e.tenantSlug);
+    const tenantId = await this.tenantIdResuelto(e.tenantSlug);
+    return this.runner.runEnTenantId(tenantId, async (trx) => {
       const decodificado = e.cursor ? this.cursor.decodificar(e.cursor) : null;
       const filas = await this.repo.perfiles(trx, tenantId, {
         q: e.q ?? null,
@@ -86,8 +97,8 @@ export class PortalPublicoService {
     tenantSlug: string;
     profesionalId: string;
   }): Promise<{ resumen: PerfilPublicoResumenEntidad; formacion: FormacionPublicaEntidad[] }> {
-    return this.runner.runSinTenant(async (trx) => {
-      const tenantId = await this.tenantIdPublico(trx, e.tenantSlug);
+    const tenantId = await this.tenantIdResuelto(e.tenantSlug);
+    return this.runner.runEnTenantId(tenantId, async (trx) => {
       // D19: no habilitado, inexistente, eliminado o de otro tenant → mismo 404.
       const resumen = await this.repo.perfil(trx, tenantId, e.profesionalId);
       if (!resumen) throw new ErrorDeDominio('NO_ENCONTRADO');

@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { contextoRequest, Sesion } from '../../../common/contexto/contexto-request';
 import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
 import { Configuracion } from '../../../config/configuracion';
+import { ErrorTenantSinSchema } from '../../../database/db-driver';
 import { TransactionRunner } from '../../../database/transaction-runner';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import { PermisosService } from '../../permisos/permisos.service';
@@ -21,6 +22,15 @@ export const FORMATO_TOKEN = /^[A-Za-z0-9_-]{43}$/;
  */
 export function generarTokenVerificacion(): string {
   return randomBytes(32).toString('base64url');
+}
+
+/**
+ * Hash SHA-256 del token, en hex. Es lo único que se guarda en el índice
+ * público `public.ruteo_credenciales` (ADR 0020): el token en claro jamás
+ * sale del schema tenant.
+ */
+export function hashTokenVerificacion(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
 }
 
 type ConfiguracionTenant = Record<string, unknown> & {
@@ -78,8 +88,12 @@ export class CredencialesService {
    * Alcance propio (matriz: profesional): solo puede operar sobre su propio
    * legajo. Con otro profesionalId se niega como en el resto del módulo.
    */
-  private verificarAlcance(sesion: Sesion, profesionalId: string): void {
-    const alcance = this.permisos.alcanceDe(sesion.roles, 'credencial.leer');
+  private verificarAlcance(
+    sesion: Sesion,
+    profesionalId: string,
+    permiso: 'credencial.leer' | 'credencial.emitir' | 'credencial.revocar',
+  ): void {
+    const alcance = this.permisos.alcanceDe(sesion.roles, permiso);
     if (alcance === 'propio' && sesion.profesionalId !== profesionalId) {
       throw new ErrorDeDominio('SIN_PERMISO');
     }
@@ -88,7 +102,7 @@ export class CredencialesService {
   /** HU-1.13: datos para imprimir la credencial vigente de un legajo. */
   async obtener(profesionalId: string): Promise<CredencialDetalleDto> {
     const sesion = contextoRequest.requerirSesion();
-    this.verificarAlcance(sesion, profesionalId);
+    this.verificarAlcance(sesion, profesionalId, 'credencial.leer');
     return this.runner.runEnTenant(async (trx) => {
       const vigente = await this.repo.buscarVigenteConLegajo(trx, profesionalId);
       if (!vigente) throw new ErrorDeDominio('NO_ENCONTRADO');
@@ -121,10 +135,12 @@ export class CredencialesService {
   /**
    * HU-1.7 y RN-1.5: la emisión revoca la vigente y crea la nueva en la
    * misma transacción. Auditoría de ambos eventos, nunca con el token.
+   * En la misma transacción se actualiza el índice público de ruteo:
+   * revoca la entrada anterior e inserta hash(token) → tenant/credencial.
    */
   async emitir(profesionalId: string): Promise<CredencialDetalleDto> {
     const sesion = contextoRequest.requerirSesion();
-    this.verificarAlcance(sesion, profesionalId);
+    this.verificarAlcance(sesion, profesionalId, 'credencial.emitir');
     return this.runner.runEnTenant(async (trx) => {
       const existe = await this.repo.existeProfesional(trx, profesionalId);
       if (!existe) throw new ErrorDeDominio('NO_ENCONTRADO');
@@ -136,6 +152,7 @@ export class CredencialesService {
 
       const anteriorId = await this.repo.revocarVigente(trx, profesionalId);
       if (anteriorId) {
+        await this.repo.marcarRuteoRevocado(trx, anteriorId);
         await this.auditoria.registrar(trx, {
           accion: 'credencial.revocar',
           recursoTipo: 'credencial',
@@ -144,6 +161,11 @@ export class CredencialesService {
       }
       const token = generarTokenVerificacion();
       const nueva = await this.repo.insertar(trx, { profesionalId, token });
+      await this.repo.insertarRuteo(trx, {
+        tokenHash: hashTokenVerificacion(token),
+        tenantId: sesion.tenant.id,
+        credencialId: nueva.id,
+      });
       await this.auditoria.registrar(trx, {
         accion: 'credencial.emitir',
         recursoTipo: 'credencial',
@@ -156,12 +178,13 @@ export class CredencialesService {
   /** Revocación explícita (RN-1.14: auditada). */
   async revocar(profesionalId: string): Promise<void> {
     const sesion = contextoRequest.requerirSesion();
-    this.verificarAlcance(sesion, profesionalId);
+    this.verificarAlcance(sesion, profesionalId, 'credencial.revocar');
     await this.runner.runEnTenant(async (trx) => {
       const existe = await this.repo.existeProfesional(trx, profesionalId);
       if (!existe) throw new ErrorDeDominio('NO_ENCONTRADO');
       const revocadaId = await this.repo.revocarVigente(trx, profesionalId);
       if (!revocadaId) throw new ErrorDeDominio('NO_ENCONTRADO');
+      await this.repo.marcarRuteoRevocado(trx, revocadaId);
       await this.auditoria.registrar(trx, {
         accion: 'credencial.revocar',
         recursoTipo: 'credencial',
@@ -173,26 +196,35 @@ export class CredencialesService {
   /**
    * HU-1.8 y RN-1.8: formato inválido, desconocido y revocado responden el
    * mismo 404 con cuerpo uniforme. El formato se valida antes de ir a la
-   * base; la consulta usa la función SECURITY DEFINER en runSinTenant, que
-   * devuelve solo las cuatro columnas públicas minimizadas.
+   * base; el índice público de ruteo (`public.ruteo_credenciales`, control
+   * plane) ubica el tenant por hash del token sin exponerlo; recién
+   * entonces la función `verificar_credencial` del schema tenant devuelve
+   * las cuatro columnas públicas minimizadas.
    */
   async verificar(token: string): Promise<VerificacionDto> {
     if (!FORMATO_TOKEN.test(token)) throw new ErrorDeDominio('NO_ENCONTRADO');
-    return this.runner.runSinTenant(async (trx) => {
-      const filas = await trx.query<{
-        nombre_completo: string;
-        matricula: string;
-        habilitado: boolean;
-        tenant_nombre: string;
-      }>('select * from app.verificar_credencial($1)', [token]);
-      const fila = filas[0];
-      if (!fila) throw new ErrorDeDominio('NO_ENCONTRADO');
-      return {
-        nombreCompleto: fila.nombre_completo,
-        matricula: fila.matricula,
-        habilitado: fila.habilitado,
-        tenantNombre: fila.tenant_nombre,
-      };
-    });
+    const tokenHash = hashTokenVerificacion(token);
+    const tenantId = await this.runner.runSinTenant((trx) =>
+      this.repo.tenantIdPorTokenHash(trx, tokenHash),
+    );
+    // Inexistente y revocada se responden igual: no se revela cuál fue.
+    if (!tenantId) throw new ErrorDeDominio('NO_ENCONTRADO');
+    try {
+      return await this.runner.runEnTenantId(tenantId, async (trx) => {
+        const fila = await this.repo.verificarPorToken(trx, token);
+        if (!fila) throw new ErrorDeDominio('NO_ENCONTRADO');
+        return {
+          nombreCompleto: fila.nombre_completo,
+          matricula: fila.matricula,
+          habilitado: fila.habilitado,
+          tenantNombre: fila.tenant_nombre,
+        };
+      });
+    } catch (error) {
+      // Si el tenant está suspendido o sin schema activo, el token existente no
+      // puede delatarse con un 503 distinto: RN-1.8 exige el mismo 404 uniforme.
+      if (error instanceof ErrorTenantSinSchema) throw new ErrorDeDominio('NO_ENCONTRADO');
+      throw error;
+    }
   }
 }

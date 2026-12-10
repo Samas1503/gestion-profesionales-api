@@ -1,18 +1,37 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { crearAppDePrueba, insertarTenantFicticio, tokenDev } from '../helpers';
+import { crearAppDePrueba, insertarMembresia, insertarTenantFicticio, tokenDev } from '../helpers';
 import { PgliteDriver } from '../../src/database/drivers/pglite.driver';
+import { nombreSchemaTenant } from '../../src/database/provisionamiento/schema-nombre';
 import { AuditoriaService } from '../../src/modules/auditoria/auditoria.service';
 import { ENMASCARADO } from '../../src/modules/auditoria/campos-auditables';
 import {
   TENANT_DEMO_ID,
+  TENANT_DEMO_SLUG,
   TENANT_DEMO_B_ID,
+  TENANT_DEMO_B_SLUG,
   USUARIOS_DEV,
 } from '../../src/modules/auth/drivers/usuarios-dev';
 
 /**
+ * ADR 0020 §10: la auditoría se separa en dos líneas.
+ * - Las acciones y requests resueltas a una institución van a
+ *   `<tenant_<slug_seguro>_<uuid12>>.auditoria`, con cadena de hash propia por schema.
+ * - Los eventos sin tenant (401 sin sesión, 404 sin ruta, slug inexistente,
+ *   administración de plataforma) van a `public.auditoria_plataforma`.
+ * La tabla compartida legacy `public.auditoria` ya no existe.
+ */
+const SCHEMA_A = nombreSchemaTenant(TENANT_DEMO_ID, TENANT_DEMO_SLUG);
+const SCHEMA_B = nombreSchemaTenant(TENANT_DEMO_B_ID, TENANT_DEMO_B_SLUG);
+const TABLA_A = `${SCHEMA_A}.auditoria`;
+const TABLA_B = `${SCHEMA_B}.auditoria`;
+const TABLA_PLATAFORMA = 'public.auditoria_plataforma';
+
+/**
  * Seed ficticio de usuarios validados. No usa insertarDatosAuthDePrueba porque
  * la membresía exige usuario_institucion validado y usuario activo (WI-U).
+ * Usuarios/membresías quedan en control plane (public.*, ADR 0020); los datos
+ * de cada institución van a su schema.
  */
 async function insertarDatosDePrueba(driver: PgliteDriver): Promise<void> {
   await insertarTenantFicticio(driver, {
@@ -43,6 +62,13 @@ async function insertarDatosDePrueba(driver: PgliteDriver): Promise<void> {
       `insert into public.membresias(tenant_id, user_id, rol) values('${TENANT_DEMO_ID}', '${userId}', '${rol}')`,
     );
   }
+  // Un usuario con membresía solo en el tenant B: sus requests auditadas deben
+  // caer en el schema de B y no en el de A (separación por schema).
+  await insertarMembresia(driver, {
+    tenantId: TENANT_DEMO_B_ID,
+    userId: USUARIOS_DEV['presidencia-b'],
+    rol: 'presidencia',
+  });
 }
 
 type FilaAuditoria = {
@@ -66,12 +92,25 @@ type FilaAuditoria = {
   hash_anterior: string | null;
 };
 
-async function filas(driver: PgliteDriver, donde = '', params: unknown[] = []) {
+/** Lee cualquier línea de auditoría como administrador (saltea RLS). */
+async function filasEn(
+  driver: PgliteDriver,
+  tabla: string,
+  donde = '',
+  params: unknown[] = [],
+): Promise<FilaAuditoria[]> {
   return driver.consultarComoAdministrador<FilaAuditoria>(
-    `select * from public.auditoria ${donde} order by ocurrido_en, id`,
+    `select * from ${tabla} ${donde} order by ocurrido_en, id`,
     params,
   );
 }
+
+const filasTenant = (driver: PgliteDriver, donde = '', params: unknown[] = []) =>
+  filasEn(driver, TABLA_A, donde, params);
+const filasTenantB = (driver: PgliteDriver, donde = '', params: unknown[] = []) =>
+  filasEn(driver, TABLA_B, donde, params);
+const filasPlataforma = (driver: PgliteDriver, donde = '', params: unknown[] = []) =>
+  filasEn(driver, TABLA_PLATAFORMA, donde, params);
 
 /** Las filas de solicitud se escriben en res.on('finish'), después de la respuesta. */
 async function esperar<T>(
@@ -106,20 +145,49 @@ const CANONICO = `concat_ws('|',
   coalesce(diff::text, '')
 )`;
 
-async function contarAlteracionesDeCadena(driver: PgliteDriver): Promise<number> {
+/** Filas cuya huella no coincide con hash_anterior || fila canónica, por línea. */
+async function contarAlteracionesDeCadena(driver: PgliteDriver, tabla: string): Promise<number> {
   const rows = await driver.consultarComoAdministrador<{ cantidad: string }>(
     `select count(*)::text as cantidad
-       from public.auditoria
+       from ${tabla}
       where hash is not null
         and hash <> encode(digest(coalesce(hash_anterior, '') || ${CANONICO}, 'sha256'), 'hex')`,
   );
   return Number(rows[0].cantidad);
 }
 
-describe('auditoría global e2e', () => {
+/**
+ * Enlaces de la cadena que no cuelgan de una fila de la misma tabla: si el
+ * hash_anterior de una fila no existe como hash en su propia línea, la cadena
+ * estaría continuando en otro schema (la cadena es por schema, ADR 0020).
+ */
+async function enlacesQueCuelganDeOtraLinea(driver: PgliteDriver, tabla: string): Promise<number> {
+  const rows = await driver.consultarComoAdministrador<{ cantidad: string }>(
+    `select count(*)::text as cantidad
+       from ${tabla} actual
+      where actual.hash_anterior is not null
+        and not exists (select 1 from ${tabla} prev where prev.hash = actual.hash_anterior)`,
+  );
+  return Number(rows[0].cantidad);
+}
+
+describe('auditoría por línea e2e (ADR 0020: tenant y plataforma)', () => {
   let app: INestApplication;
   let driver: PgliteDriver;
   let cerrar: () => Promise<void>;
+
+  const contextoTenantA = {
+    tenantId: TENANT_DEMO_ID,
+    userId: null,
+    roles: ['presidencia'],
+    profesionalId: null,
+  };
+  const contextoSinTenant = {
+    tenantId: null,
+    userId: null,
+    roles: [] as string[],
+    profesionalId: null,
+  };
 
   beforeAll(async () => {
     const prueba = await crearAppDePrueba();
@@ -133,13 +201,24 @@ describe('auditoría global e2e', () => {
     await cerrar();
   });
 
-  it('una request exitosa autenticada genera fila de solicitud completa', async () => {
+  it('la tabla compartida legacy public.auditoria ya no existe', async () => {
+    const filas = await driver.consultarComoAdministrador<{ existe: string | null }>(
+      `select to_regclass('public.auditoria') as existe`,
+    );
+    expect(filas[0].existe).toBeNull();
+    const plataforma = await driver.consultarComoAdministrador<{ existe: string | null }>(
+      `select to_regclass('public.auditoria_plataforma') as existe`,
+    );
+    expect(plataforma[0].existe).not.toBeNull();
+  });
+
+  it('una request exitosa autenticada genera fila en la auditoría del tenant', async () => {
     await request(app.getHttpServer())
       .get('/v1/auditoria')
       .set('Authorization', `Bearer ${tokenDev('presidencia')}`)
       .expect(200);
     const encontradas = await esperar(
-      () => filas(driver, "where origen = 'solicitud' and accion = 'auditoria.listar'"),
+      () => filasTenant(driver, "where origen = 'solicitud' and accion = 'auditoria.listar'"),
       (f) => f.length > 0,
     );
     const fila = encontradas[0];
@@ -155,115 +234,232 @@ describe('auditoría global e2e', () => {
     expect(fila.request_id).toMatch(/^[0-9a-f-]{36}$/);
     // timestamptz con zona: texto parseable a fecha.
     expect(Number.isNaN(new Date(fila.ocurrido_en).getTime())).toBe(false);
+    // Separación: un evento resuelto al tenant no cae en la línea de plataforma.
+    expect(await filasPlataforma(driver, "where accion = 'auditoria.listar'")).toHaveLength(0);
   });
 
-  it('401 sin token genera fila denegado con auth.token_invalido', async () => {
+  it('una request autenticada del tenant B audita en el schema de B, no en el de A', async () => {
+    await request(app.getHttpServer())
+      .get('/v1/auditoria')
+      .set('Authorization', `Bearer ${tokenDev('presidencia-b')}`)
+      .expect(200);
+    const encontradas = await esperar(
+      () =>
+        filasTenantB(
+          driver,
+          "where origen = 'solicitud' and accion = 'auditoria.listar' and actor_user_id = $1",
+          [USUARIOS_DEV['presidencia-b']],
+        ),
+      (f) => f.length > 0,
+    );
+    expect(encontradas[0].tenant_id).toBe(TENANT_DEMO_B_ID);
+    // La separación es por schema: nada del tenant B quedó en la tabla de A.
+    expect(await filasTenant(driver, 'where tenant_id = $1', [TENANT_DEMO_B_ID])).toHaveLength(0);
+    expect(await filasTenantB(driver, 'where tenant_id = $1', [TENANT_DEMO_ID])).toHaveLength(0);
+  });
+
+  it('401 sin token genera fila denegado en auditoria_plataforma, sin tenant', async () => {
     await request(app.getHttpServer()).get('/v1/profesionales').expect(401);
     const encontradas = await esperar(
-      () => filas(driver, "where accion = 'auth.token_invalido'"),
+      () => filasPlataforma(driver, "where accion = 'auth.token_invalido'"),
       (f) => f.length > 0,
     );
     expect(encontradas[0].resultado).toBe('denegado');
     expect(encontradas[0].status).toBe(401);
     expect(encontradas[0].origen).toBe('solicitud');
+    expect(encontradas[0].tenant_id).toBeNull();
+    // Separación inversa: el evento sin tenant no cae en la auditoría del tenant.
+    expect(await filasTenant(driver, "where accion = 'auth.token_invalido'")).toHaveLength(0);
   });
 
-  it('403 por deny-by-default genera fila denegado con auth.acceso_denegado', async () => {
+  it('403 por deny-by-default con sesión queda en la auditoría del tenant', async () => {
     await request(app.getHttpServer())
       .get('/v1/turnos')
       .set('Authorization', `Bearer ${tokenDev('secretaria')}`)
       .expect(403);
     const encontradas = await esperar(
-      () => filas(driver, "where accion = 'auth.acceso_denegado'"),
+      () => filasTenant(driver, "where accion = 'auth.acceso_denegado'"),
       (f) => f.length > 0,
     );
     expect(encontradas[0].resultado).toBe('denegado');
     expect(encontradas[0].status).toBe(403);
+    expect(encontradas[0].tenant_id).toBe(TENANT_DEMO_ID);
   });
 
-  it('404 de ruta inexistente genera fila con ruta (sin ruta)', async () => {
+  it('una request pública resuelta por slug audita en el schema del tenant', async () => {
+    await request(app.getHttpServer())
+      .get('/v1/publico/colegio-podologos-jujuy/padron')
+      .expect(200);
+    const encontradas = await esperar(
+      () => filasTenant(driver, "where accion = 'padron.consultar'"),
+      (f) => f.length > 0,
+    );
+    // Resuelta al tenant aunque no haya sesión: actor null, tenant fijo.
+    expect(encontradas[0].tenant_id).toBe(TENANT_DEMO_ID);
+    expect(encontradas[0].actor_user_id).toBeNull();
+    expect(await filasPlataforma(driver, "where accion = 'padron.consultar'")).toHaveLength(0);
+  });
+
+  it('una request pública con slug inexistente audita en plataforma con tenant NULL', async () => {
+    await request(app.getHttpServer()).get('/v1/publico/slug-que-no-existe/padron').expect(404);
+    const encontradas = await esperar(
+      () => filasPlataforma(driver, "where accion = 'padron.consultar' and status = 404"),
+      (f) => f.length > 0,
+    );
+    // Tenant inexistente: el servidor no resuelve institución, va a plataforma.
+    expect(encontradas[0].tenant_id).toBeNull();
+    expect(encontradas[0].resultado).toBe('fallido');
+  });
+
+  it('404 de ruta inexistente genera fila en plataforma con ruta (sin ruta)', async () => {
     await request(app.getHttpServer()).get('/v1/ruta-que-no-existe').expect(404);
     const encontradas = await esperar(
-      () => filas(driver, "where ruta = '(sin ruta)'"),
+      () => filasPlataforma(driver, "where ruta = '(sin ruta)'"),
       (f) => f.length > 0,
     );
     expect(encontradas[0].status).toBe(404);
     expect(encontradas[0].resultado).toBe('fallido');
+    expect(encontradas[0].tenant_id).toBeNull();
   });
 
-  it('/health no genera fila de solicitud', async () => {
+  it('/health no genera fila de solicitud en ninguna línea', async () => {
     await request(app.getHttpServer()).get('/health').expect(200);
     // Se espera un poco por si hubiera una escritura errónea.
     await new Promise((r) => setTimeout(r, 400));
-    const encontradas = await filas(driver, "where ruta like '%health%'");
-    expect(encontradas).toHaveLength(0);
+    expect(await filasTenant(driver, "where ruta like '%health%'")).toHaveLength(0);
+    expect(await filasTenantB(driver, "where ruta like '%health%'")).toHaveLength(0);
+    expect(await filasPlataforma(driver, "where ruta like '%health%'")).toHaveLength(0);
   });
 
-  it('UPDATE y DELETE sobre auditoria como app_user dan 42501', async () => {
+  it('UPDATE y DELETE como app_user dan 42501 en ambas líneas (append-only)', async () => {
+    // Línea tenant: la tabla vive en el schema del tenant.
     await expect(
-      driver.transaccion(
-        { tenantId: TENANT_DEMO_ID, userId: null, roles: ['presidencia'], profesionalId: null },
-        (trx) => trx.query("update public.auditoria set accion = 'x.y'"),
+      driver.transaccion(contextoTenantA, (trx) =>
+        trx.query(`update ${TABLA_A} set accion = 'x.y'`),
       ),
     ).rejects.toMatchObject({ codigo: '42501' });
     await expect(
-      driver.transaccion(
-        { tenantId: TENANT_DEMO_ID, userId: null, roles: ['presidencia'], profesionalId: null },
-        (trx) => trx.query('delete from public.auditoria'),
+      driver.transaccion(contextoTenantA, (trx) => trx.query(`delete from ${TABLA_A}`)),
+    ).rejects.toMatchObject({ codigo: '42501' });
+    // Línea plataforma: transacción sin tenant (search_path app,public).
+    await expect(
+      driver.transaccion(contextoSinTenant, (trx) =>
+        trx.query(`update ${TABLA_PLATAFORMA} set accion = 'x.y'`),
+      ),
+    ).rejects.toMatchObject({ codigo: '42501' });
+    await expect(
+      driver.transaccion(contextoSinTenant, (trx) => trx.query(`delete from ${TABLA_PLATAFORMA}`)),
+    ).rejects.toMatchObject({ codigo: '42501' });
+  });
+
+  it('INSERT directo como app_user falla en ambas líneas: la escritura es solo por la función', async () => {
+    await expect(
+      driver.transaccion(contextoTenantA, (trx) =>
+        trx.query(
+          `insert into ${TABLA_A}(tenant_id, accion, recurso_tipo)
+           values($1, 'profesional.crear', 'profesional')`,
+          [TENANT_DEMO_ID],
+        ),
+      ),
+    ).rejects.toMatchObject({ codigo: '42501' });
+    await expect(
+      driver.transaccion(contextoSinTenant, (trx) =>
+        trx.query(
+          `insert into ${TABLA_PLATAFORMA}(accion, recurso_tipo)
+           values('profesional.crear', 'profesional')`,
+        ),
       ),
     ).rejects.toMatchObject({ codigo: '42501' });
   });
 
-  it('INSERT directo como app_user falla: la escritura es solo por la función', async () => {
-    await expect(
+  it('la cadena de hash es por schema: íntegra en cada línea y detecta filas alteradas', async () => {
+    // Filas nuevas por línea, dentro de la transacción que corresponde:
+    // A y B escriben en su schema; sin tenant escribe en plataforma.
+    const service = app.get(AuditoriaService);
+    const escribirEn = (tenantId: string | null) =>
       driver.transaccion(
-        { tenantId: TENANT_DEMO_ID, userId: null, roles: ['presidencia'], profesionalId: null },
+        {
+          tenantId,
+          userId: null,
+          roles: tenantId ? ['sistema'] : [],
+          profesionalId: null,
+        },
         (trx) =>
-          trx.query(
-            `insert into public.auditoria(tenant_id, accion, recurso_tipo)
-             values($1, 'profesional.crear', 'profesional')`,
-            [TENANT_DEMO_ID],
-          ),
-      ),
-    ).rejects.toMatchObject({ codigo: '42501' });
-  });
+          service.registrar(trx, {
+            accion: 'legajo.importar',
+            recursoTipo: 'legajo',
+            recursoId: null,
+          }),
+      );
+    await escribirEn(TENANT_DEMO_ID);
+    await escribirEn(TENANT_DEMO_ID);
+    await escribirEn(TENANT_DEMO_B_ID);
+    await escribirEn(TENANT_DEMO_B_ID);
+    await escribirEn(null);
 
-  it('la cadena de hash es íntegra y detecta una fila alterada', async () => {
-    // Hay filas con hash de los tests anteriores (cadena activada por defecto).
-    const conHash = await esperar(
-      () => filas(driver, 'where hash is not null'),
-      (f) => f.length > 0,
+    // Cada línea verifica su propia cadena.
+    expect(await contarAlteracionesDeCadena(driver, TABLA_A)).toBe(0);
+    expect(await contarAlteracionesDeCadena(driver, TABLA_B)).toBe(0);
+    expect(await contarAlteracionesDeCadena(driver, TABLA_PLATAFORMA)).toBe(0);
+
+    // La cadena arranca en cada schema: la fila encadenada más vieja no cuelga
+    // de ninguna línea y cada enlace apunta a un hash de la misma tabla.
+    for (const tabla of [TABLA_A, TABLA_B, TABLA_PLATAFORMA]) {
+      const conHash = await filasEn(driver, tabla, 'where hash is not null');
+      expect(conHash.length).toBeGreaterThan(0);
+      expect(conHash[0].hash_anterior).toBeNull();
+      expect(await enlacesQueCuelganDeOtraLinea(driver, tabla)).toBe(0);
+    }
+    // Y encadena: hay filas posteriores con hash_anterior en cada línea.
+    expect((await filasTenant(driver, 'where hash_anterior is not null')).length).toBeGreaterThan(
+      0,
     );
-    expect(conHash.length).toBeGreaterThan(0);
-    expect(await contarAlteracionesDeCadena(driver)).toBe(0);
-    // La cadena encadena: alguna fila posterior tiene hash_anterior.
-    const encadenadas = await filas(driver, 'where hash_anterior is not null');
-    expect(encadenadas.length).toBeGreaterThan(0);
+    expect((await filasTenantB(driver, 'where hash_anterior is not null')).length).toBeGreaterThan(
+      0,
+    );
 
     // Se altera una fila como administrador (saltea RLS por ser superuser).
-    const victima = conHash[0];
+    const victima = (await filasTenant(driver, 'where hash is not null'))[0];
     await driver.ejecutarComoAdministrador(
-      `update public.auditoria set accion = 'padron.alterado' where id = '${victima.id}'`,
+      `update ${TABLA_A} set accion = 'padron.alterado' where id = '${victima.id}'`,
     );
-    expect(await contarAlteracionesDeCadena(driver)).toBeGreaterThan(0);
+    // Solo la línea alterada detecta la ruptura; las otras siguen íntegras.
+    expect(await contarAlteracionesDeCadena(driver, TABLA_A)).toBeGreaterThan(0);
+    expect(await contarAlteracionesDeCadena(driver, TABLA_B)).toBe(0);
+    expect(await contarAlteracionesDeCadena(driver, TABLA_PLATAFORMA)).toBe(0);
+    // Se restaura la fila para dejar la línea íntegra para los demás tests.
+    await driver.ejecutarComoAdministrador(
+      `update ${TABLA_A} set accion = '${victima.accion}' where id = '${victima.id}'`,
+    );
+    expect(await contarAlteracionesDeCadena(driver, TABLA_A)).toBe(0);
   });
 
-  it('el diff enmascara campos fuera de la lista blanca', async () => {
+  it('el diff enmascara campos fuera de la lista blanca (línea tenant)', async () => {
     const service = app.get(AuditoriaService);
-    await driver.transaccion(
-      { tenantId: TENANT_DEMO_ID, userId: null, roles: ['sistema'], profesionalId: null },
-      (trx) =>
-        service.registrar(trx, {
-          accion: 'profesional.actualizar',
-          recursoTipo: 'profesional',
-          recursoId: '30000000-0000-4000-8000-000000000099',
-          antes: { estadoHabilitacion: 'en_tramite', dni: '00000000' },
-          despues: { estadoHabilitacion: 'habilitado', dni: '00000000' },
-        }),
+    const registrar = (
+      recursoId: string,
+      antes: Record<string, unknown>,
+      despues: Record<string, unknown>,
+    ) =>
+      driver.transaccion(
+        { tenantId: TENANT_DEMO_ID, userId: null, roles: ['sistema'], profesionalId: null },
+        (trx) =>
+          service.registrar(trx, {
+            accion: 'profesional.actualizar',
+            recursoTipo: 'profesional',
+            recursoId,
+            antes,
+            despues,
+          }),
+      );
+    await registrar(
+      '30000000-0000-4000-8000-000000000099',
+      { estadoHabilitacion: 'en_tramite', dni: '00000000' },
+      { estadoHabilitacion: 'habilitado', dni: '00000000' },
     );
     const encontradas = await esperar(
       () =>
-        filas(
+        filasTenant(
           driver,
           "where origen = 'dominio' and accion = 'profesional.actualizar' and recurso_id = '30000000-0000-4000-8000-000000000099'",
         ),
@@ -274,20 +470,14 @@ describe('auditoría global e2e', () => {
     // dni no cambió: ni siquiera figura. Un campo prohibido cambiado se enmascara.
     expect(diff.dni).toBeUndefined();
 
-    await driver.transaccion(
-      { tenantId: TENANT_DEMO_ID, userId: null, roles: ['sistema'], profesionalId: null },
-      (trx) =>
-        service.registrar(trx, {
-          accion: 'profesional.actualizar',
-          recursoTipo: 'profesional',
-          recursoId: '30000000-0000-4000-8000-000000000098',
-          antes: { telefono: '+540000000000', campoInterno: 'a' },
-          despues: { telefono: '+540000000001', campoInterno: 'b' },
-        }),
+    await registrar(
+      '30000000-0000-4000-8000-000000000098',
+      { telefono: '+540000000000', campoInterno: 'a' },
+      { telefono: '+540000000001', campoInterno: 'b' },
     );
     const enmascaradas = await esperar(
       () =>
-        filas(
+        filasTenant(
           driver,
           "where origen = 'dominio' and recurso_id = '30000000-0000-4000-8000-000000000098'",
         ),
@@ -297,10 +487,14 @@ describe('auditoría global e2e', () => {
     expect(diff2.telefono).toBe(ENMASCARADO);
     expect(diff2.campoInterno).toBe(ENMASCARADO);
     expect(JSON.stringify(diff2)).not.toContain('+540000000001');
+    // El evento de dominio del tenant tampoco aparece en plataforma.
+    expect(await filasPlataforma(driver, "where accion = 'profesional.actualizar'")).toHaveLength(
+      0,
+    );
   });
 
   describe('GET /v1/auditoria', () => {
-    it('presidencia lee 200 y la lectura queda auditada', async () => {
+    it('presidencia lee 200 y la lectura queda auditada en el schema del tenant', async () => {
       const res = await request(app.getHttpServer())
         .get('/v1/auditoria')
         .set('Authorization', `Bearer ${tokenDev('presidencia')}`)
@@ -310,7 +504,7 @@ describe('auditoría global e2e', () => {
       expect(fila).toMatchObject({ accion: expect.any(String), ocurridoEn: expect.any(String) });
       expect(fila.detalle).toBeUndefined();
       await esperar(
-        () => filas(driver, "where accion = 'auditoria.listar' and resultado = 'exito'"),
+        () => filasTenant(driver, "where accion = 'auditoria.listar' and resultado = 'exito'"),
         (f) => f.length > 0,
       );
     });

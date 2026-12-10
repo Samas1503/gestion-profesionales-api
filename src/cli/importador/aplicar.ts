@@ -18,6 +18,13 @@ function vacio(v: string | undefined): boolean {
  * vigente. Si algo falla, la transacción entera se revierte y no queda nada
  * escrito. Cierra con una fila de auditoría `legajo.importar` con conteos
  * (RN-1.14), sin datos personales.
+ *
+ * ADR 0020: al abrir la transacción el driver resuelve el schema del tenant
+ * desde public.tenants y fija `search_path = <schema>,app,public`. Por eso las
+ * tablas de negocio van sin calificar (resuelven al schema tenant) y la
+ * auditoría llama `registrar_auditoria` sin calificar, según el contrato: en
+ * una transacción de tenant resuelve a la función homónima del schema tenant;
+ * si no existe, cae a `app.registrar_auditoria` (plataforma).
  */
 export async function escribirLegajos(
   driver: DbDriver,
@@ -36,7 +43,7 @@ export async function escribirLegajos(
 
       for (const registro of registros) {
         const vigentes = await trx.query<{ id: string }>(
-          `select id from public.profesionales
+          `select id from profesionales
            where tenant_id = $1 and matricula = $2 and eliminado_en is null`,
           [tenantId, registro.matricula],
         );
@@ -44,7 +51,7 @@ export async function escribirLegajos(
         if (vigentes.length > 0) {
           profesionalId = vigentes[0].id;
           await trx.query(
-            `update public.profesionales
+            `update profesionales
              set nombre_completo = $3, nombre = $4, apellido = $5, estado_habilitacion = $6,
                  fecha_alta_matricula = $7, especialidades = $8::text[], lugar_atencion = $9, datos = $10::jsonb
              where tenant_id = $1 and id = $2`,
@@ -64,7 +71,7 @@ export async function escribirLegajos(
           conteos.legajosActualizados += 1;
         } else {
           const insertado = await trx.query<{ id: string }>(
-            `insert into public.profesionales
+            `insert into profesionales
                (tenant_id, nombre_completo, nombre, apellido, matricula, estado_habilitacion,
                 fecha_alta_matricula, especialidades, lugar_atencion, datos)
              values ($1, $2, $3, $4, $5, $6, $7, $8::text[], $9, $10::jsonb)
@@ -97,7 +104,7 @@ export async function escribirLegajos(
         ].some((v) => !vacio(v));
         if (tieneDatosPersonales) {
           await trx.query(
-            `insert into public.profesionales_datos_personales
+            `insert into profesionales_datos_personales
                (tenant_id, profesional_id, dni, fecha_nacimiento, telefono, email, domicilio)
              values ($1, $2, $3, $4, $5, $6, $7)
              on conflict (tenant_id, profesional_id) do update
@@ -118,7 +125,7 @@ export async function escribirLegajos(
         // Documentos por tipo. El tipo se crea si no existe (upsert por código).
         for (const [codigo, doc] of Object.entries(registro.documentos)) {
           const tipos = await trx.query<{ id: string }>(
-            `select id from public.tipos_documento
+            `select id from tipos_documento
              where tenant_id = $1 and codigo = $2 and eliminado_en is null`,
             [tenantId, codigo],
           );
@@ -127,7 +134,7 @@ export async function escribirLegajos(
             tipoId = tipos[0].id;
           } else {
             const nuevo = await trx.query<{ id: string }>(
-              `insert into public.tipos_documento (tenant_id, codigo, nombre, obligatorio)
+              `insert into tipos_documento (tenant_id, codigo, nombre, obligatorio)
                values ($1, $2, $2, false) returning id`,
               [tenantId, codigo],
             );
@@ -135,14 +142,14 @@ export async function escribirLegajos(
             conteos.tiposDocumentoNuevos += 1;
           }
           const existentes = await trx.query<{ id: string }>(
-            `select id from public.documentos
+            `select id from documentos
              where tenant_id = $1 and profesional_id = $2 and tipo_documento_id = $3
                and eliminado_en is null`,
             [tenantId, profesionalId, tipoId],
           );
           if (existentes.length > 0) {
             await trx.query(
-              `update public.documentos
+              `update documentos
                set estado = $4, anio = $5,
                    presentado_en = case when $4 = 'presentado' then now() else null end
                where tenant_id = $1 and id = $2`,
@@ -150,7 +157,7 @@ export async function escribirLegajos(
             );
           } else {
             await trx.query(
-              `insert into public.documentos
+              `insert into documentos
                  (tenant_id, profesional_id, tipo_documento_id, estado, anio, presentado_en)
                values ($1, $2, $3, $4, $5, case when $4 = 'presentado' then now() else null end)`,
               [tenantId, profesionalId, tipoId, doc.estado, doc.anio],
@@ -161,8 +168,9 @@ export async function escribirLegajos(
       }
 
       // Auditoría de la importación con conteos, dentro de la misma transacción
-      // (RN-1.14). El detalle no lleva datos personales.
-      await trx.query('select app.registrar_auditoria($1::jsonb)', [
+      // (RN-1.14). El detalle no lleva datos personales. Sin calificar: en una
+      // transacción de tenant resuelve a la función homónima del schema tenant.
+      await trx.query('select registrar_auditoria($1::jsonb)', [
         JSON.stringify({
           cadena_hash: process.env.AUDITORIA_CADENA_HASH === 'false' ? 'false' : 'true',
           origen: 'dominio',

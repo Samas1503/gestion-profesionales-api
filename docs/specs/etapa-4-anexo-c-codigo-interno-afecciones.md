@@ -201,7 +201,7 @@ Traza a CA-4C.5.
 
 ## 7. Modelo de datos
 
-Migración sugerida: `supabase/migrations/<timestamp>_etapa4c_afecciones_internas.sql`. El catálogo es global sin `tenant_id` (misma excepción que los catálogos del anexo A): sin datos personales, RLS con `SELECT USING (true)` solo para `app_user`, sin escritura para `app_user`.
+Migración sugerida: catálogo global en `db/migrations/global/<timestamp>_etapa4c_catalogo_interno.sql` y marcas del tenant en `db/migrations/tenant/<timestamp>_etapa4c_afecciones_internas.sql` (desde ADR 0020 el catálogo es control plane y las marcas son datos operativos del schema tenant). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica. El catálogo es global sin `tenant_id` (misma excepción que los catálogos del anexo A): sin datos personales, RLS con `SELECT USING (true)` solo para `app_user`, sin escritura para `app_user`.
 
 ```sql
 CREATE TABLE public.catalogo_afecciones_internas (

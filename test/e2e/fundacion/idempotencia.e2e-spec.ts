@@ -8,6 +8,8 @@ import { Idempotente } from '../../../src/common/decorators/idempotente.decorato
 import { Roles } from '../../../src/common/decorators/roles.decorator';
 import { crearBaseDePrueba, tokenDev } from '../../helpers';
 import { insertarDatosAuthCompletos } from './datos-auth-completos';
+import { nombreSchemaTenant } from '../../../src/database/provisionamiento/schema-nombre';
+import { TENANT_DEMO_ID, TENANT_DEMO_SLUG } from '../../../src/modules/auth/drivers/usuarios-dev';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
 
 let contadorEjecuciones = 0;
@@ -94,8 +96,11 @@ describe('idempotencia (RN-0.26)', () => {
       .set('Idempotency-Key', OTRA_CLAVE)
       .send({ valor: 'beta' })
       .expect(201);
+    // ADR 0020: idempotencia vive en el schema del tenant que resolvió el
+    // request (secretaria → TENANT_DEMO_ID), no más en public.
     await driver.ejecutarComoAdministrador(
-      `update public.idempotencia set expira_en = now() - interval '1 hour' where clave = '${OTRA_CLAVE}'`,
+      `update "${nombreSchemaTenant(TENANT_DEMO_ID, TENANT_DEMO_SLUG)}".idempotencia
+       set expira_en = now() - interval '1 hour' where clave = '${OTRA_CLAVE}'`,
     );
     const segunda = await autenticado(request(app.getHttpServer()).post('/v1/prueba-idempotencia'))
       .set('Idempotency-Key', OTRA_CLAVE)

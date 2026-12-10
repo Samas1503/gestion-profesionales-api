@@ -1,7 +1,8 @@
 # Specs por etapa
 
-Estado: especificadas, sin implementar.  
-Fecha: 2026-12-08.
+**Estado:** especificadas; implementación de las etapas 0, 1 y 3 en curso sobre PGlite.
+
+**Actualizado:** 2026-12-09. El estado real y los pendientes están en [../CEREBRO.md](../CEREBRO.md).
 
 ## Qué es esta carpeta
 
@@ -19,6 +20,7 @@ Los diagramas de análisis y diseño están en [analisis-y-diseno](../analisis-y
    - [Anexo — Usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md): modelo, matriz en [roles-y-permisos](../roles-y-permisos.md), tres capas.
 2. [Etapa 1 — Legajos y credencial](etapa-1-legajos-y-credencial.md): legajos, documentación, credencial QR, verificación e importación.
 3. [Etapa 2 — Agenda de turnos](etapa-2-agenda-de-turnos.md): disponibilidad, reserva, agenda, recordatorios y webhook.
+   - [Anexo — Google Calendar](etapa-2-anexo-google-calendar.md): OAuth por profesional, calendario secundario, cifrado envelope de tokens, sincronización unidireccional y operación.
 4. [Etapa 3 — Portal público](etapa-3-portal-publico.md): padrón, autoridades, legislación, cursos y eventos.
 5. [Etapa 4 — Historia clínica](etapa-4-historia-clinica.md): pacientes, historias, entradas, fichas e inalterabilidad.
    - [Anexo A — Mapa corporal y afecciones (CIE-10)](etapa-4-anexo-mapa-corporal-y-afecciones.md): catálogo versionado de códigos y zonas, registro append-only de afecciones y tiempo real por SSE.
@@ -59,7 +61,7 @@ Convenciones:
 - `T-x.y`: tarea de implementación.
 - **Dado / Cuando / Entonces** describe un caso convertible en test: actor, estado inicial, request concreto, status y cuerpo esperado.
 - Una celda **A definir** de la matriz de roles significa sin acceso hasta que se cierre la pregunta.
-- “Cambios al contrato” indica el trabajo pendiente sobre `docs/openapi/v1.yaml`; esta entrega no modifica ese archivo.
+- “Cambios al contrato” indica trabajo que debe aplicarse a `docs/openapi/v1.yaml` en el mismo PR que implementa cada endpoint. La sincronización pendiente se registra en [../CEREBRO.md](../CEREBRO.md).
 - Ejemplos ficticios oficiales: matrícula `MP-0000`; nombre `Ana Ejemplo` o `Profesional de prueba`; DNI `00000000`; teléfono `+540000000000`; email `persona@ejemplo.invalid`. Nunca se documenta un monto concreto: se usa el placeholder `<monto>` o `null`.
 
 ## Mapa de dependencias
@@ -75,7 +77,7 @@ flowchart LR
   SA[Supabase Auth] --> E0
   NE[Neon] --> E0
   WA[Proveedor WhatsApp] --> E2
-  GO[Google Calendar] -. condicional .-> E2
+  GO[Google Calendar] -. opcional por profesional .-> E2
   ST[Almacén de archivos] -. bloquea partes .-> E1
   ST -. bloquea partes .-> E3
   ST -. bloquea partes .-> E4
@@ -105,8 +107,8 @@ Etapa 3 puede avanzar en paralelo con etapa 2 una vez cerrada etapa 1.
 | CA-2.2    | HU-2.4, HU-2.5, HU-2.8                   | `POST /v1/publico/{slug}/turnos`, reprogramar                          | `test/e2e/turnos-concurrencia.e2e-spec.ts`                                       |
 | CA-2.3    | HU-2.6, HU-2.9                           | `GET /v1/turnos`, `GET /v1/pacientes/{id}/turnos`                      | `test/e2e/agenda.e2e-spec.ts`                                                    |
 | CA-2.4    | HU-2.10, HU-2.11                         | worker, webhook WhatsApp                                               | `test/e2e/whatsapp-webhook.e2e-spec.ts`                                          |
-| CA-2.5    | HU-2.12                                  | integración Calendar condicionada                                      | `test/integration/google-calendar.spec.ts`                                       |
-| CA-2.6    | HU-2.13                                  | flujo público de tres llamadas                                         | `test/e2e/reserva-movil.e2e-spec.ts`                                             |
+| CA-2.5    | HU-2.12, HU-2.13                         | `/v1/agenda/calendario/*`                                              | `test/integration/google-calendar.spec.ts`                                       |
+| CA-2.6    | HU-2.14                                  | flujo público de tres llamadas                                         | `test/e2e/reserva-movil.e2e-spec.ts`                                             |
 | CA-3.1    | HU-3.1 a HU-3.3, HU-3.7                  | `/v1/publico/{slug}/padron`, `/v1/publico/{slug}/contenidos*`          | `test/e2e/portal-publico.e2e-spec.ts`                                            |
 | CA-3.2    | HU-3.4, HU-3.5                           | `/v1/contenidos*`                                                      | `test/e2e/contenidos-admin.e2e-spec.ts`                                          |
 | CA-3.3    | HU-3.6                                   | `GET /v1/publico/{slug}/contenidos`                                    | `test/e2e/contenidos-publicos.e2e-spec.ts`                                       |
@@ -134,80 +136,85 @@ Por etapa:
 
 Es la fuente única para el frontend. Deriva de las secciones 7 de cada etapa; ante una diferencia manda la sección 7 de la etapa, que se corrige junto con esta tabla. Los parámetros de query no van en esta tabla.
 
-| Etapa | Método | Ruta                                                   | Acceso (rol o público)             | Request DTO            | Response DTO                  | operationId                |
-| ----- | ------ | ------------------------------------------------------ | ---------------------------------- | ---------------------- | ----------------------------- | -------------------------- |
-| 0     | GET    | `/health`                                              | público                            | —                      | `{status}`                    | `getHealth`                |
-| 0     | GET    | `/health/ready`                                        | público                            | —                      | `{status}`                    | `getReadiness`             |
-| 0     | GET    | `/v1/auth/me`                                          | cualquier membresía                | —                      | `Sesion`                      | `getMe`                    |
-| 0     | GET    | `/v1/tenants/actual`                                   | cualquier membresía                | —                      | `Tenant`                      | `getCurrentTenant`         |
-| 1     | GET    | `/v1/profesionales`                                    | presidencia, secretaria, tesoreria | —                      | `Pagina<Profesional>`         | `listProfesionales`        |
-| 1     | POST   | `/v1/profesionales`                                    | presidencia, secretaria            | `ProfesionalAlta`      | `ProfesionalDetalle`          | `createProfesional`        |
-| 1     | GET    | `/v1/profesionales/yo`                                 | profesional                        | —                      | `LegajoPropio`                | `getMiLegajo`              |
-| 1     | GET    | `/v1/profesionales/yo/credencial`                      | profesional                        | —                      | `CredencialDetalle`           | `getMiCredencial`          |
-| 1     | GET    | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria, tesoreria | —                      | `ProfesionalDetalle`          | `getProfesional`           |
-| 1     | PATCH  | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria            | `ProfesionalCambios`   | `ProfesionalDetalle`          | `updateProfesional`        |
-| 1     | GET    | `/v1/tipos-documento`                                  | presidencia, secretaria, tesoreria | —                      | `Pagina<TipoDocumento>`       | `listTiposDocumento`       |
-| 1     | POST   | `/v1/tipos-documento`                                  | presidencia, secretaria            | `TipoDocumentoAlta`    | `TipoDocumento`               | `createTipoDocumento`      |
-| 1     | PATCH  | `/v1/tipos-documento/{tipoDocumentoId}`                | presidencia, secretaria            | `TipoDocumentoCambios` | `TipoDocumento`               | `updateTipoDocumento`      |
-| 1     | GET    | `/v1/documentos`                                       | presidencia, secretaria, tesoreria | —                      | `Pagina<Documento>`           | `listDocumentos`           |
-| 1     | POST   | `/v1/documentos`                                       | presidencia, secretaria, tesoreria | `DocumentoAlta`        | `Documento`                   | `createDocumento`          |
-| 1     | PATCH  | `/v1/documentos/{documentoId}`                         | presidencia, secretaria, tesoreria | `DocumentoCambios`     | `Documento`                   | `updateDocumento`          |
-| 1     | GET    | `/v1/documentos/faltantes`                             | presidencia, secretaria, tesoreria | —                      | `Pagina<FaltanteProfesional>` | `listDocumentosFaltantes`  |
-| 1     | GET    | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria            | —                      | `CredencialDetalle`           | `getCredencial`            |
-| 1     | POST   | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria            | —                      | `CredencialDetalle`           | `issueCredencial`          |
-| 1     | POST   | `/v1/profesionales/{profesionalId}/credencial/revocar` | presidencia, secretaria            | —                      | `204 —`                       | `revokeCredencial`         |
-| 1     | GET    | `/v1/verificacion/{token}`                             | público                            | —                      | `Verificacion`                | `verifyCredencial`         |
-| 2     | GET    | `/v1/publico/{tenantSlug}/turnos/profesionales`        | público                            | —                      | `Pagina<ProfesionalAgenda>`   | `listProfesionalesAgenda`  |
-| 2     | GET    | `/v1/publico/{tenantSlug}/turnos/disponibilidad`       | público                            | —                      | `Disponibilidad`              | `getDisponibilidadPublica` |
-| 2     | POST   | `/v1/publico/{tenantSlug}/turnos`                      | público                            | `Reserva`              | `ReservaConfirmada`           | `createReservaPublica`     |
-| 2     | POST   | `/v1/webhooks/whatsapp/{tenantSlug}`                   | público proveedor                  | payload del proveedor  | `200/202 —`                   | `receiveWhatsappWebhook`   |
-| 2     | GET    | `/v1/webhooks/whatsapp/{tenantSlug}`                   | público proveedor Meta             | —                      | `200 texto plano`             | `verifyWhatsappWebhook`    |
-| 2     | GET    | `/v1/turnos`                                           | profesional propio                 | —                      | `Pagina<TurnoAgenda>`         | `listTurnos`               |
-| 2     | GET    | `/v1/turnos/{turnoId}`                                 | profesional propio                 | —                      | `TurnoAgenda`                 | `getTurno`                 |
-| 2     | POST   | `/v1/turnos/{turnoId}/confirmar`                       | profesional propio                 | —                      | `TurnoAgenda`                 | `confirmTurno`             |
-| 2     | POST   | `/v1/turnos/{turnoId}/cancelar`                        | profesional propio                 | —                      | `TurnoAgenda`                 | `cancelTurno`              |
-| 2     | POST   | `/v1/turnos/{turnoId}/reprogramar`                     | profesional propio                 | `ReprogramacionTurno`  | `TurnoAgenda`                 | `rescheduleTurno`          |
-| 2     | GET    | `/v1/pacientes/{pacienteId}/turnos`                    | profesional propio                 | —                      | `Pagina<TurnoAgenda>`         | `listTurnosPaciente`       |
-| 2     | GET    | `/v1/agenda/horarios`                                  | profesional propio                 | —                      | `HorarioSemanal`              | `listHorarios`             |
-| 2     | PUT    | `/v1/agenda/horarios`                                  | profesional propio                 | `HorarioSemanal`       | `HorarioSemanal`              | `replaceHorarios`          |
-| 2     | GET    | `/v1/agenda/bloqueos`                                  | profesional propio                 | —                      | `Pagina<Bloqueo>`             | `listBloqueos`             |
-| 2     | POST   | `/v1/agenda/bloqueos`                                  | profesional propio                 | `BloqueoAlta`          | `Bloqueo`                     | `createBloqueo`            |
-| 2     | DELETE | `/v1/agenda/bloqueos/{bloqueoId}`                      | profesional propio                 | —                      | `204 —`                       | `deleteBloqueo`            |
-| 2     | GET    | `/v1/notificaciones`                                   | profesional propio                 | —                      | `Pagina<Notificacion>`        | `listNotificaciones`       |
-| 3     | GET    | `/v1/publico/{tenantSlug}/padron`                      | público                            | —                      | `Pagina<PadronItem>`          | `getPadronPublico`         |
-| 3     | GET    | `/v1/publico/{tenantSlug}/contenidos`                  | público                            | —                      | `Pagina<ContenidoPublico>`    | `listContenidosPublicos`   |
-| 3     | GET    | `/v1/publico/{tenantSlug}/contenidos/{contenidoId}`    | público                            | —                      | `ContenidoPublico`            | `getContenidoPublico`      |
-| 3     | GET    | `/v1/contenidos`                                       | presidencia, secretaria            | —                      | `Pagina<Contenido>`           | `listContenidos`           |
-| 3     | POST   | `/v1/contenidos`                                       | presidencia, secretaria            | `ContenidoAlta`        | `Contenido`                   | `createContenido`          |
-| 3     | GET    | `/v1/contenidos/{contenidoId}`                         | presidencia, secretaria            | —                      | `Contenido`                   | `getContenido`             |
-| 3     | PATCH  | `/v1/contenidos/{contenidoId}`                         | presidencia, secretaria            | `ContenidoCambios`     | `Contenido`                   | `updateContenido`          |
-| 3     | DELETE | `/v1/contenidos/{contenidoId}`                         | presidencia, secretaria            | —                      | `204 —`                       | `deleteContenido`          |
-| 4     | GET    | `/v1/pacientes`                                        | profesional                        | —                      | `Pagina<PacienteResumen>`     | `listPacientes`            |
-| 4     | POST   | `/v1/pacientes`                                        | profesional                        | `PacienteAlta`         | `PacienteResumen`             | `createPaciente`           |
-| 4     | PATCH  | `/v1/pacientes/{pacienteId}`                           | profesional                        | `PacienteCambios`      | `PacienteResumen`             | `updatePaciente`           |
-| 4     | GET    | `/v1/historias-clinicas`                               | profesional                        | —                      | `Pagina<HistoriaResumen>`     | `listHistorias`            |
-| 4     | POST   | `/v1/historias-clinicas`                               | profesional                        | `HistoriaAlta`         | `HistoriaResumen`             | `createHistoria`           |
-| 4     | GET    | `/v1/historias-clinicas/{historiaId}`                  | profesional                        | —                      | `HistoriaDetalle`             | `getHistoria`              |
-| 4     | POST   | `/v1/historias-clinicas/{historiaId}/entradas`         | profesional                        | `EntradaAlta`          | `Entrada`                     | `createEntrada`            |
-| 5     | GET    | `/v1/finanzas/movimientos`                             | tesoreria                          | —                      | `Pagina<Movimiento>`          | `listMovimientos`          |
-| 5     | POST   | `/v1/finanzas/movimientos`                             | tesoreria                          | `MovimientoAlta`       | `Movimiento`                  | `createMovimiento`         |
-| 5     | GET    | `/v1/finanzas/resumen`                                 | tesoreria                          | —                      | `ResumenFondos`               | `getResumenFondos`         |
-| 5     | GET    | `/v1/finanzas/cuotas`                                  | tesoreria                          | —                      | `Pagina<Cuota>`               | `listCuotas`               |
-| 5     | POST   | `/v1/finanzas/cuotas`                                  | tesoreria                          | `CuotaAlta`            | `Cuota`                       | `createCuota`              |
-| 5     | PATCH  | `/v1/finanzas/cuotas/{cuotaId}`                        | tesoreria                          | `CuotaCambios`         | `Cuota`                       | `updateCuota`              |
+| Etapa | Método | Ruta                                                   | Acceso (rol o público)             | Request DTO            | Response DTO                  | operationId                    |
+| ----- | ------ | ------------------------------------------------------ | ---------------------------------- | ---------------------- | ----------------------------- | ------------------------------ |
+| 0     | GET    | `/health`                                              | público                            | —                      | `{status}`                    | `getHealth`                    |
+| 0     | GET    | `/health/ready`                                        | público                            | —                      | `{status}`                    | `getReadiness`                 |
+| 0     | GET    | `/v1/auth/me`                                          | cualquier membresía                | —                      | `Sesion`                      | `getMe`                        |
+| 0     | GET    | `/v1/tenants/actual`                                   | cualquier membresía                | —                      | `Tenant`                      | `getCurrentTenant`             |
+| 1     | GET    | `/v1/profesionales`                                    | presidencia, secretaria, tesoreria | —                      | `Pagina<Profesional>`         | `listProfesionales`            |
+| 1     | POST   | `/v1/profesionales`                                    | presidencia, secretaria            | `ProfesionalAlta`      | `ProfesionalDetalle`          | `createProfesional`            |
+| 1     | GET    | `/v1/profesionales/yo`                                 | profesional                        | —                      | `LegajoPropio`                | `getMiLegajo`                  |
+| 1     | GET    | `/v1/profesionales/yo/credencial`                      | profesional                        | —                      | `CredencialDetalle`           | `getMiCredencial`              |
+| 1     | GET    | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria, tesoreria | —                      | `ProfesionalDetalle`          | `getProfesional`               |
+| 1     | PATCH  | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria            | `ProfesionalCambios`   | `ProfesionalDetalle`          | `updateProfesional`            |
+| 1     | GET    | `/v1/tipos-documento`                                  | presidencia, secretaria, tesoreria | —                      | `Pagina<TipoDocumento>`       | `listTiposDocumento`           |
+| 1     | POST   | `/v1/tipos-documento`                                  | presidencia, secretaria            | `TipoDocumentoAlta`    | `TipoDocumento`               | `createTipoDocumento`          |
+| 1     | PATCH  | `/v1/tipos-documento/{tipoDocumentoId}`                | presidencia, secretaria            | `TipoDocumentoCambios` | `TipoDocumento`               | `updateTipoDocumento`          |
+| 1     | GET    | `/v1/documentos`                                       | presidencia, secretaria, tesoreria | —                      | `Pagina<Documento>`           | `listDocumentos`               |
+| 1     | POST   | `/v1/documentos`                                       | presidencia, secretaria, tesoreria | `DocumentoAlta`        | `Documento`                   | `createDocumento`              |
+| 1     | PATCH  | `/v1/documentos/{documentoId}`                         | presidencia, secretaria, tesoreria | `DocumentoCambios`     | `Documento`                   | `updateDocumento`              |
+| 1     | GET    | `/v1/documentos/faltantes`                             | presidencia, secretaria, tesoreria | —                      | `Pagina<FaltanteProfesional>` | `listDocumentosFaltantes`      |
+| 1     | GET    | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria            | —                      | `CredencialDetalle`           | `getCredencial`                |
+| 1     | POST   | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria            | —                      | `CredencialDetalle`           | `issueCredencial`              |
+| 1     | POST   | `/v1/profesionales/{profesionalId}/credencial/revocar` | presidencia, secretaria            | —                      | `204 —`                       | `revokeCredencial`             |
+| 1     | GET    | `/v1/verificacion/{token}`                             | público                            | —                      | `Verificacion`                | `verifyCredencial`             |
+| 2     | GET    | `/v1/publico/{tenantSlug}/turnos/profesionales`        | público                            | —                      | `Pagina<ProfesionalAgenda>`   | `listProfesionalesAgenda`      |
+| 2     | GET    | `/v1/publico/{tenantSlug}/turnos/disponibilidad`       | público                            | —                      | `Disponibilidad`              | `getDisponibilidadPublica`     |
+| 2     | POST   | `/v1/publico/{tenantSlug}/turnos`                      | público                            | `Reserva`              | `ReservaConfirmada`           | `createReservaPublica`         |
+| 2     | POST   | `/v1/webhooks/whatsapp/{tenantSlug}`                   | público proveedor                  | payload del proveedor  | `200/202 —`                   | `receiveWhatsappWebhook`       |
+| 2     | GET    | `/v1/webhooks/whatsapp/{tenantSlug}`                   | público proveedor Meta             | —                      | `200 texto plano`             | `verifyWhatsappWebhook`        |
+| 2     | GET    | `/v1/turnos`                                           | profesional propio                 | —                      | `Pagina<TurnoAgenda>`         | `listTurnos`                   |
+| 2     | GET    | `/v1/turnos/{turnoId}`                                 | profesional propio                 | —                      | `TurnoAgenda`                 | `getTurno`                     |
+| 2     | POST   | `/v1/turnos/{turnoId}/confirmar`                       | profesional propio                 | —                      | `TurnoAgenda`                 | `confirmTurno`                 |
+| 2     | POST   | `/v1/turnos/{turnoId}/cancelar`                        | profesional propio                 | —                      | `TurnoAgenda`                 | `cancelTurno`                  |
+| 2     | POST   | `/v1/turnos/{turnoId}/reprogramar`                     | profesional propio                 | `ReprogramacionTurno`  | `TurnoAgenda`                 | `rescheduleTurno`              |
+| 2     | GET    | `/v1/pacientes/{pacienteId}/turnos`                    | profesional propio                 | —                      | `Pagina<TurnoAgenda>`         | `listTurnosPaciente`           |
+| 2     | GET    | `/v1/agenda/calendario/conexion`                       | profesional propio                 | —                      | `ConexionCalendario`          | `getCalendarConnection`        |
+| 2     | POST   | `/v1/agenda/calendario/conexion`                       | profesional propio                 | —                      | `InicioConexionCalendario`    | `startCalendarConnection`      |
+| 2     | DELETE | `/v1/agenda/calendario/conexion`                       | profesional propio                 | —                      | `204 —`                       | `deleteCalendarConnection`     |
+| 2     | GET    | `/v1/agenda/calendario/google/callback`                | público desde Google               | —                      | `302 redirect`                | `finishGoogleCalendarCallback` |
+| 2     | GET    | `/v1/agenda/horarios`                                  | profesional propio                 | —                      | `HorarioSemanal`              | `listHorarios`                 |
+| 2     | PUT    | `/v1/agenda/horarios`                                  | profesional propio                 | `HorarioSemanal`       | `HorarioSemanal`              | `replaceHorarios`              |
+| 2     | GET    | `/v1/agenda/bloqueos`                                  | profesional propio                 | —                      | `Pagina<Bloqueo>`             | `listBloqueos`                 |
+| 2     | POST   | `/v1/agenda/bloqueos`                                  | profesional propio                 | `BloqueoAlta`          | `Bloqueo`                     | `createBloqueo`                |
+| 2     | DELETE | `/v1/agenda/bloqueos/{bloqueoId}`                      | profesional propio                 | —                      | `204 —`                       | `deleteBloqueo`                |
+| 2     | GET    | `/v1/notificaciones`                                   | profesional propio                 | —                      | `Pagina<Notificacion>`        | `listNotificaciones`           |
+| 3     | GET    | `/v1/publico/{tenantSlug}/padron`                      | público                            | —                      | `Pagina<PadronItem>`          | `getPadronPublico`             |
+| 3     | GET    | `/v1/publico/{tenantSlug}/contenidos`                  | público                            | —                      | `Pagina<ContenidoPublico>`    | `listContenidosPublicos`       |
+| 3     | GET    | `/v1/publico/{tenantSlug}/contenidos/{contenidoId}`    | público                            | —                      | `ContenidoPublico`            | `getContenidoPublico`          |
+| 3     | GET    | `/v1/contenidos`                                       | presidencia, secretaria            | —                      | `Pagina<Contenido>`           | `listContenidos`               |
+| 3     | POST   | `/v1/contenidos`                                       | presidencia, secretaria            | `ContenidoAlta`        | `Contenido`                   | `createContenido`              |
+| 3     | GET    | `/v1/contenidos/{contenidoId}`                         | presidencia, secretaria            | —                      | `Contenido`                   | `getContenido`                 |
+| 3     | PATCH  | `/v1/contenidos/{contenidoId}`                         | presidencia, secretaria            | `ContenidoCambios`     | `Contenido`                   | `updateContenido`              |
+| 3     | DELETE | `/v1/contenidos/{contenidoId}`                         | presidencia, secretaria            | —                      | `204 —`                       | `deleteContenido`              |
+| 4     | GET    | `/v1/pacientes`                                        | profesional                        | —                      | `Pagina<PacienteResumen>`     | `listPacientes`                |
+| 4     | POST   | `/v1/pacientes`                                        | profesional                        | `PacienteAlta`         | `PacienteResumen`             | `createPaciente`               |
+| 4     | PATCH  | `/v1/pacientes/{pacienteId}`                           | profesional                        | `PacienteCambios`      | `PacienteResumen`             | `updatePaciente`               |
+| 4     | GET    | `/v1/historias-clinicas`                               | profesional                        | —                      | `Pagina<HistoriaResumen>`     | `listHistorias`                |
+| 4     | POST   | `/v1/historias-clinicas`                               | profesional                        | `HistoriaAlta`         | `HistoriaResumen`             | `createHistoria`               |
+| 4     | GET    | `/v1/historias-clinicas/{historiaId}`                  | profesional                        | —                      | `HistoriaDetalle`             | `getHistoria`                  |
+| 4     | POST   | `/v1/historias-clinicas/{historiaId}/entradas`         | profesional                        | `EntradaAlta`          | `Entrada`                     | `createEntrada`                |
+| 5     | GET    | `/v1/finanzas/movimientos`                             | tesoreria                          | —                      | `Pagina<Movimiento>`          | `listMovimientos`              |
+| 5     | POST   | `/v1/finanzas/movimientos`                             | tesoreria                          | `MovimientoAlta`       | `Movimiento`                  | `createMovimiento`             |
+| 5     | GET    | `/v1/finanzas/resumen`                                 | tesoreria                          | —                      | `ResumenFondos`               | `getResumenFondos`             |
+| 5     | GET    | `/v1/finanzas/cuotas`                                  | tesoreria                          | —                      | `Pagina<Cuota>`               | `listCuotas`                   |
+| 5     | POST   | `/v1/finanzas/cuotas`                                  | tesoreria                          | `CuotaAlta`            | `Cuota`                       | `createCuota`                  |
+| 5     | PATCH  | `/v1/finanzas/cuotas/{cuotaId}`                        | tesoreria                          | `CuotaCambios`         | `Cuota`                       | `updateCuota`                  |
 
-Los endpoints de Google Calendar `POST /v1/agenda/calendario/conexion` y `DELETE /v1/agenda/calendario/conexion` no entran al contrato consolidado hasta cerrar PA-2.7.
+Los endpoints de Google Calendar ya forman parte del diseño cerrado porque PA-2.7 está resuelta. Como el resto de la etapa 2, se aplican a `docs/openapi/v1.yaml` en el mismo cambio que implemente cada endpoint; mientras tanto el diseño normativo está en [el anexo](etapa-2-anexo-google-calendar.md).
 
 ## Decisiones de alcance
 
-| Fecha      | Decisión                                                                                                                                                                                            | Link                                                                                                                               |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-08 | El profesional tiene lectura propia de legajo resumido, faltantes y credencial; no ve `datos`. Escritura, edición y presentación documental quedan en PA-1.2.                                       | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones)                                          |
-| 2026-12-08 | `CredencialDetalle` para impresión no incluye DNI, vencimiento ni estado de habilitación; la verificación viva se hace por QR.                                                                      | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones)                                          |
-| 2026-12-08 | Solo verificación, disponibilidad y reserva se llaman desde el navegador. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next, con caché de 60 s o 300 s.       | [etapa 0, RN-0.37](etapa-0-fundacion-arquitectura.md)                                                                              |
-| 2026-12-09 | Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público. | [roles y permisos](../roles-y-permisos.md)                                                                                         |
-| 2026-12-09 | Auditoría global, borrado lógico y modelo de usuarios, roles y permisos como base de la etapa 0.                                                                                                    | [ADR 0013](../adr/0013-auditoria-global.md), [0014](../adr/0014-borrado-logico.md), [0015](../adr/0015-usuarios-roles-permisos.md) |
-| 2026-12-09 | La historia clínica es genérica: núcleo fijo más plantillas versionadas por institución.                                                                                                            | [etapa 4](etapa-4-historia-clinica.md), [anexo B](etapa-4-anexo-b-plantillas-configurables.md)                                     |
+| Fecha      | Decisión                                                                                                                                                                                                                    | Link                                                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 | El profesional tiene lectura propia de legajo resumido, faltantes y credencial; no ve `datos`. Escritura, edición y presentación documental quedan en PA-1.2.                                                               | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones)                                          |
+| 2026-12-08 | `CredencialDetalle` para impresión no incluye DNI, vencimiento ni estado de habilitación; la verificación viva se hace por QR.                                                                                              | [etapa 1, registro de decisiones](etapa-1-legajos-y-credencial.md#registro-de-decisiones)                                          |
+| 2026-12-08 | Solo verificación, disponibilidad y reserva se llaman desde el navegador. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next, con caché de 60 s o 300 s.                               | [etapa 0, RN-0.37](etapa-0-fundacion-arquitectura.md)                                                                              |
+| 2026-12-09 | Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.                         | [roles y permisos](../roles-y-permisos.md)                                                                                         |
+| 2026-12-09 | Auditoría global, borrado lógico y modelo de usuarios, roles y permisos como base de la etapa 0.                                                                                                                            | [ADR 0013](../adr/0013-auditoria-global.md), [0014](../adr/0014-borrado-logico.md), [0015](../adr/0015-usuarios-roles-permisos.md) |
+| 2026-12-09 | La historia clínica es genérica: núcleo fijo más plantillas versionadas por institución.                                                                                                                                    | [etapa 4](etapa-4-historia-clinica.md), [anexo B](etapa-4-anexo-b-plantillas-configurables.md)                                     |
+| 2026-12-09 | Google Calendar se integra de forma opcional por profesional, con OAuth, calendario secundario de aplicación, evento mínimo y refresh tokens cifrados con envelope encryption; nunca con claves derivadas de DNI/matrícula. | [anexo Calendar](etapa-2-anexo-google-calendar.md), [ADR 0019](../adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md) |
 
 ## Inconsistencias con el frontend
 

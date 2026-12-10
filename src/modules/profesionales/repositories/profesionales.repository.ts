@@ -141,7 +141,7 @@ export class ProfesionalesRepository {
       estado_habilitacion: EstadoHabilitacion;
     }>(
       `select id, nombre_completo, matricula, estado_habilitacion
-       from public.profesionales
+       from profesionales
        where tenant_id = $1
          and eliminado_en is null
          and ($2::text is null or estado_habilitacion = $2)
@@ -177,7 +177,7 @@ export class ProfesionalesRepository {
   async insertar(trx: Trx, tenantId: string, e: ProfesionalInsert): Promise<ProfesionalEntity> {
     try {
       const filas = await trx.query<FilaProfesional>(
-        `insert into public.profesionales (
+        `insert into profesionales (
            tenant_id, nombre_completo, matricula, estado_habilitacion, datos,
            nombre, apellido, fecha_alta_matricula, foto_url, especialidades, lugar_atencion
          ) values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10::text[],$11)
@@ -205,7 +205,7 @@ export class ProfesionalesRepository {
   async obtenerPorId(trx: Trx, tenantId: string, id: string): Promise<ProfesionalEntity | null> {
     const filas = await trx.query<FilaProfesional>(
       `select ${COLUMNAS}
-       from public.profesionales
+       from profesionales
        where tenant_id = $1 and id = $2 and eliminado_en is null`,
       [tenantId, id],
     );
@@ -244,7 +244,7 @@ export class ProfesionalesRepository {
     if (!partes.length) return;
     try {
       await trx.query(
-        `update public.profesionales
+        `update profesionales
          set ${partes.join(', ')}
          where tenant_id = $1 and id = $2 and eliminado_en is null`,
         params,
@@ -275,7 +275,7 @@ export class ProfesionalesRepository {
       ? `do update set ${presentes.map((campo) => `${columnas[campo]} = excluded.${columnas[campo]}`).join(', ')}`
       : 'do nothing';
     await trx.query(
-      `insert into public.profesionales_datos_personales (
+      `insert into profesionales_datos_personales (
          tenant_id, profesional_id, dni, fecha_nacimiento, telefono, email, domicilio
        ) values ($1,$2,$3,$4,$5,$6,$7)
        on conflict (tenant_id, profesional_id) ${accionConflicto}`,
@@ -304,7 +304,7 @@ export class ProfesionalesRepository {
       domicilio: string | null;
     }>(
       `select dni, fecha_nacimiento, telefono, email, domicilio
-       from public.profesionales_datos_personales
+       from profesionales_datos_personales
        where tenant_id = $1 and profesional_id = $2 and eliminado_en is null`,
       [tenantId, profesionalId],
     );
@@ -325,7 +325,7 @@ export class ProfesionalesRepository {
   ): Promise<TipoDocumentoFaltanteEntity[]> {
     return trx.query<TipoDocumentoFaltanteEntity & { obligatorio?: boolean }>(
       `select id, codigo, nombre
-       from public.tipos_documento
+       from tipos_documento
        where tenant_id = $1 and obligatorio = true and eliminado_en is null
        order by codigo`,
       [tenantId],
@@ -343,7 +343,7 @@ export class ProfesionalesRepository {
       anio: number | null;
     }>(
       `select tipo_documento_id, estado, anio
-       from public.documentos
+       from documentos
        where tenant_id = $1 and profesional_id = $2 and eliminado_en is null`,
       [tenantId, profesionalId],
     );
@@ -357,7 +357,7 @@ export class ProfesionalesRepository {
   async contarPresentados(trx: Trx, tenantId: string, profesionalId: string): Promise<number> {
     const filas = await trx.query<{ total: number | string }>(
       `select count(*)::int as total
-       from public.documentos
+       from documentos
        where tenant_id = $1 and profesional_id = $2 and estado = 'presentado'
          and eliminado_en is null`,
       [tenantId, profesionalId],
@@ -387,7 +387,7 @@ export class ProfesionalesRepository {
               (
                 f.documento_id is not null
                 and exists (
-                  select 1 from public.documentos d
+                  select 1 from documentos d
                   where d.tenant_id = f.tenant_id
                     and d.profesional_id = f.profesional_id
                     and d.id = f.documento_id
@@ -395,7 +395,7 @@ export class ProfesionalesRepository {
                     and d.eliminado_en is null
                 )
               ) as tiene_respaldo
-       from public.formaciones f
+       from formaciones f
        where f.tenant_id = $1 and f.profesional_id = $2 and f.eliminado_en is null
        order by coalesce(f.fecha, make_date(coalesce(f.anio, 1), 1, 1)) desc nulls last, f.created_at, f.id`,
       [tenantId, profesionalId],
@@ -421,7 +421,7 @@ export class ProfesionalesRepository {
   ): Promise<CredencialResumenEntity | null> {
     const filas = await trx.query<{ id: string; emitida_en: unknown }>(
       `select id, emitida_en
-       from public.credenciales
+       from credenciales
        where tenant_id = $1 and profesional_id = $2 and revocada_en is null
          and eliminado_en is null
        order by emitida_en desc

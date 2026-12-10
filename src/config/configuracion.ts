@@ -1,4 +1,4 @@
-export type DbDriverNombre = 'pglite' | 'neon' | 'supabase';
+export type DbDriverNombre = 'pglite' | 'neon';
 export type AuthDriverNombre = 'dev' | 'supabase';
 export type NodeEnv = 'development' | 'test' | 'production';
 
@@ -9,7 +9,7 @@ export interface Configuracion {
   dbDriver: DbDriverNombre;
   pgliteDataDir: string;
   databaseUrl?: string;
-  databaseUrlUnpooled?: string;
+  dbPoolMax: number;
   authDriver: AuthDriverNombre;
   devAuthSecret?: string;
   supabaseUrl?: string;
@@ -28,3 +28,7 @@ export interface Configuracion {
   auditoriaRetencionDias: number;
   auditoriaCadenaHash: boolean;
 }
+
+export type ConfiguracionOperacion = Configuracion & {
+  databaseUrlUnpooled?: string;
+};

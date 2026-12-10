@@ -8,6 +8,7 @@ import {
   PROF_A1,
   PROF_A2,
   PROF_B1,
+  SCHEMA_A,
   TIPO_B_TITULO,
   TIPO_CERTIFICADO,
   TIPO_IDENTIDAD,
@@ -271,7 +272,7 @@ describe('listado y edición de documentos', () => {
       accion: string;
       diff: Record<string, { antes: unknown; despues: unknown }> | null;
     }>(
-      `select accion, diff from public.auditoria
+      `select accion, diff from ${SCHEMA_A}.auditoria
        where origen = 'dominio' and recurso_tipo = 'documento' and recurso_id = $1
        order by ocurrido_en`,
       [creado.body.id],

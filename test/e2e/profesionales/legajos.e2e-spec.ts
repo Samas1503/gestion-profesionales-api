@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
 import { tokenDev } from '../../helpers';
-import { crearAppProfesionales, PROF_A1, PROF_A2 } from './helpers-profesionales';
+import { crearAppProfesionales, PROF_A1, PROF_A2, SCHEMA_A } from './helpers-profesionales';
 
 let app: INestApplication;
 let driver: PgliteDriver;
@@ -148,7 +148,7 @@ describe('HU-1.3: cambio de habilitación y edición', () => {
       detalle: Record<string, unknown>;
       diff: Record<string, unknown> | null;
     }>(
-      `select accion, recurso_id, detalle, diff from public.auditoria
+      `select accion, recurso_id, detalle, diff from ${SCHEMA_A}.auditoria
        where origen='dominio' and recurso_id=$1 and accion in ('profesional.actualizar','profesional.cambiar_habilitacion')
        order by ocurrido_en`,
       [PROF_A2],
@@ -248,7 +248,7 @@ describe('HU-1.14: legajo propio', () => {
       detalle: Record<string, unknown>;
       actor_user_id: string;
     }>(
-      `select detalle, actor_user_id from public.auditoria
+      `select detalle, actor_user_id from ${SCHEMA_A}.auditoria
        where origen='dominio' and accion='datos_personales.leer' and recurso_id=$1
          and actor_user_id='20000000-0000-4000-8000-000000000005'`,
       [PROF_A1],

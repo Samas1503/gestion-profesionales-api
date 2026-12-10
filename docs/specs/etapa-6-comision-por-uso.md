@@ -4,6 +4,8 @@
 
 Estado: planificada, sin implementar. Fecha: 2026-12-08.
 
+**2026-12-10 — Nota de arquitectura.** ADR 0020 adoptó schemas por institución y ya está implementado. Las tablas comerciales de plataforma siguen en control plane, pero el conteo cross-tenant de socios activos y cualquier reporte que necesite datos operativos tendrá que iterar schemas tenant o usar control plane validado; no debe asumir tablas de negocio compartidas. `public.auditoria_plataforma` ya existe en control plane, alineada con esa decisión.
+
 ## 1. Qué es esta etapa
 
 Decisión del responsable (2026-12-08): lo que queda para unos 12 meses después de la puesta en marcha es el cobro al que tiene derecho el desarrollador por el uso del sistema, es decir, la comisión comercial por el servicio.

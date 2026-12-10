@@ -2,7 +2,7 @@
 
 ## Qué es
 
-API de gestión para colegios profesionales y prestadores de salud. Es genérica y multi-tenant: cada institución es un tenant, con su propia configuración, y comparte el mismo código y el mismo schema.
+API de gestión para colegios profesionales y prestadores de salud. Es genérica y multi-tenant: cada institución es un tenant, con su propia configuración, y comparte el mismo código y la misma base, con un schema propio por institución dentro de esa base ([ADR 0020](adr/0020-schema-por-institucion-con-control-plane-en-public.md)).
 
 El primer tenant previsto es el Colegio de Podólogos de la Provincia de Jujuy. El frontend de ese Colegio vive en [colegio-podologos-jujuy-web](https://github.com/Samas1503/colegio-podologos-jujuy-web) y consume esta API bajo `/v1`. Su contexto propio está en el cerebro de ese repositorio (`docs/CEREBRO.md`). Este backend no lo copia.
 
@@ -10,7 +10,7 @@ El primer tenant previsto es el Colegio de Podólogos de la Provincia de Jujuy. 
 
 Concentrar en un solo sistema la información de los matriculados, la verificación de la habilitación, la difusión de capacitaciones, la agenda de turnos, la historia clínica y el control de fondos. La herramienta tiene que poder usarla también una comisión que venga después, y otro colegio o servicio que no sea este.
 
-El orden de construcción es el de la propuesta: cada etapa se entrega probada, con una capacitación breve a quien la vaya a usar. El ritmo se adapta con el Colegio. Esta fundación no entrega ninguna de las cinco etapas: deja el esqueleto, el schema y el contrato borrador.
+El orden de construcción es el de la propuesta: cada etapa se entrega probada, con una capacitación breve a quien la vaya a usar. El ritmo se adapta con el Colegio. La orden vigente y el estado real ya no son los de la fundación inicial: ver [plan-fase-1.md](plan-fase-1.md) y [CEREBRO.md](CEREBRO.md).
 
 ## Qué entra en el sistema completo
 
@@ -43,6 +43,8 @@ La agenda que se quiere reemplazar está en Geblix más Google Calendar. No se s
 
 ## Dónde seguir
 
+- [Cerebro](CEREBRO.md)
+- [Plan de la fase 1](plan-fase-1.md)
 - [Arquitectura](arquitectura.md)
 - [Roadmap](roadmap.md)
 - [Preguntas abiertas](preguntas-abiertas.md)

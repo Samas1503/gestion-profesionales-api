@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { crearBaseDePrueba, insertarTenantFicticio } from '../helpers';
 import { ejecutarImportacion, SALIDA } from '../../src/cli/importador/importador';
+import { nombreSchemaTenant } from '../../src/database/provisionamiento/schema-nombre';
 import type { PgliteDriver } from '../../src/database/drivers/pglite.driver';
 import type { ReporteImportacion, Resolucion } from '../../src/cli/importador/modelo';
 
@@ -17,6 +18,12 @@ const TENANT = {
   slug: 'colegio-ejemplo',
   nombre: 'Colegio Ejemplo',
 };
+
+// ADR 0020: las tablas de negocio del importador (profesionales, documentos,
+// tipos_documento, datos personales) y la auditoría legajo.importar viven en el
+// schema del tenant, provisionado por insertarTenantFicticio o por el propio
+// importador. En public no hay tablas de negocio: solo control plane.
+const SCHEMA_TENANT = nombreSchemaTenant(TENANT.id, TENANT.slug);
 
 const VALORES_PROHIBIDOS_EN_CONSOLA = [
   'Ana',
@@ -75,10 +82,20 @@ describe('importador CLI conciliado', () => {
     };
   }
 
-  async function conteosEnBase() {
+  /** Resolución completa del reporte de simulación (misma regla en todos los tests). */
+  function resolucionesCompletas(reporte: ReporteImportacion): Record<string, Resolucion> {
+    const completas: Record<string, Resolucion> = {};
+    for (const conflicto of reporte.conflictos) {
+      completas[conflicto.id] =
+        conflicto.tipo === 'matricula_repetida' ? { fila: 3 } : { fuente: 'padron-a' };
+    }
+    return completas;
+  }
+
+  async function conteosEnBase(schema = SCHEMA_TENANT) {
     const contar = async (tabla: string) => {
       const filas = await driver.consultarComoAdministrador<{ cantidad: string }>(
-        `select count(*)::text as cantidad from public.${tabla}`,
+        `select count(*)::text as cantidad from ${schema}.${tabla}`,
       );
       return Number(filas[0].cantidad);
     };
@@ -104,12 +121,13 @@ describe('importador CLI conciliado', () => {
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'importador-test-'));
     lineasConsola = [];
+    // Limpieza en el schema del tenant: en public ya no hay tablas de negocio.
     await driver.ejecutarComoAdministrador(
-      `delete from public.documentos;
-       delete from public.profesionales_datos_personales;
-       delete from public.profesionales;
-       delete from public.tipos_documento;
-       delete from public.auditoria;`,
+      `delete from ${SCHEMA_TENANT}.documentos;
+       delete from ${SCHEMA_TENANT}.profesionales_datos_personales;
+       delete from ${SCHEMA_TENANT}.profesionales;
+       delete from ${SCHEMA_TENANT}.tipos_documento;
+       delete from ${SCHEMA_TENANT}.auditoria;`,
     );
   });
 
@@ -214,13 +232,26 @@ describe('importador CLI conciliado', () => {
     expect(enBase.documentos).toBe(reporte.conteos.documentosEscritos);
     expect(enBase.tiposDocumento).toBe(reporte.conteos.tiposDocumentoNuevos);
 
-    // Auditoría de la importación con conteos (RN-1.14).
+    // Auditoría de la importación con conteos (RN-1.14): va a la línea del
+    // tenant (<schema>.auditoria), no a public.auditoria_plataforma (ADR 0020).
     const auditoria = await driver.consultarComoAdministrador<{
       accion: string;
+      tenant_id: string;
       detalle: Record<string, number>;
-    }>(`select accion, detalle from public.auditoria where accion = 'legajo.importar'`);
+    }>(
+      `select accion, tenant_id, detalle from ${SCHEMA_TENANT}.auditoria
+       where accion = 'legajo.importar'`,
+    );
     expect(auditoria).toHaveLength(1);
+    expect(auditoria[0].tenant_id).toBe(TENANT.id);
     expect(auditoria[0].detalle.legajosInsertados).toBe(reporte.conteos.legajosInsertados);
+    expect(await filasDeLegajoEnPlataforma()).toBe(0);
+
+    // Las tablas de negocio ya no existen en public: solo en el schema tenant.
+    const regclass = await driver.consultarComoAdministrador<{ existe: string | null }>(
+      `select to_regclass('public.profesionales') as existe`,
+    );
+    expect(regclass[0].existe).toBeNull();
   });
 
   it('columna no mapeada termina en profesionales.datos y los datos personales en su tabla', async () => {
@@ -242,8 +273,8 @@ describe('importador CLI conciliado', () => {
       datos: Record<string, unknown>;
       estado_habilitacion: string;
     }>(
-      `select p.datos, p.estado_habilitacion from public.profesionales p
-       join public.profesionales_datos_personales dp
+      `select p.datos, p.estado_habilitacion from ${SCHEMA_TENANT}.profesionales p
+       join ${SCHEMA_TENANT}.profesionales_datos_personales dp
          on dp.tenant_id = p.tenant_id and dp.profesional_id = p.id
        where dp.dni = '00.000.001'`,
     );
@@ -264,6 +295,110 @@ describe('importador CLI conciliado', () => {
     const texto = lineasConsola.join('\n');
     for (const prohibido of VALORES_PROHIBIDOS_EN_CONSOLA) {
       expect(texto).not.toContain(prohibido);
+    }
+  });
+
+  it('un tenant sin schema activo se provisiona al aplicar y escribe en su schema', async () => {
+    // ADR 0020: el tenant existe en control plane pero todavía no tiene schema
+    // tenant provisionado (insertarTenantFicticio provisiona; acá se siembra a
+    // mano solo la fila de public.tenants). El importador debe provisionarlo
+    // antes de escribir.
+    const TENANT_NUEVO = {
+      id: '90000000-0000-4000-8000-0000000000bb',
+      slug: 'colegio-sin-schema',
+      nombre: 'Colegio Sin Schema',
+    };
+    await driver.ejecutarComoAdministrador(
+      `insert into public.tenants(id, slug, nombre, tipo, zona_horaria)
+       values('${TENANT_NUEVO.id}', '${TENANT_NUEVO.slug}', '${TENANT_NUEVO.nombre}', 'colegio', 'America/Argentina/Jujuy')`,
+    );
+    const rutas = await prepararArchivos();
+    const simulacion = await ejecutarImportacion({
+      ...opcionesBase(rutas),
+      tenantSlug: TENANT_NUEVO.slug,
+      modo: 'simular',
+    });
+    expect(simulacion.codigo).toBe(0);
+    await writeFile(
+      rutas.resoluciones,
+      JSON.stringify({
+        resoluciones: resolucionesCompletas(simulacion.reporte as ReporteImportacion),
+      }),
+    );
+
+    const resultado = await ejecutarImportacion({
+      ...opcionesBase(rutas),
+      tenantSlug: TENANT_NUEVO.slug,
+      modo: 'aplicar',
+      rutaResoluciones: rutas.resoluciones,
+    });
+    expect(resultado.codigo).toBe(0);
+    expect(lineasConsola.join('\n')).toContain('se provisiona ahora');
+
+    // El tenant quedó provisionado: schema determinístico y estado activo.
+    const schemaNuevo = nombreSchemaTenant(TENANT_NUEVO.id, TENANT_NUEVO.slug);
+    const tenant = await driver.consultarComoAdministrador<{
+      schema_nombre: string | null;
+      estado_provisionamiento: string | null;
+    }>(
+      `select schema_nombre, estado_provisionamiento from public.tenants where id = '${TENANT_NUEVO.id}'`,
+    );
+    expect(tenant[0].schema_nombre).toBe(schemaNuevo);
+    expect(tenant[0].estado_provisionamiento).toBe('activo');
+
+    // Los legajos y la auditoría cayeron en el schema recién provisionado.
+    const enBase = await conteosEnBase(schemaNuevo);
+    expect(enBase.profesionales).toBe(3);
+    expect(enBase.documentos).toBe(3);
+    const auditoria = await driver.consultarComoAdministrador<{ tenant_id: string }>(
+      `select tenant_id from ${schemaNuevo}.auditoria where accion = 'legajo.importar'`,
+    );
+    expect(auditoria).toHaveLength(1);
+    expect(auditoria[0].tenant_id).toBe(TENANT_NUEVO.id);
+    // Y nada de la importación del tenant nuevo quedó en la auditoría del otro
+    // tenant ni en la línea de plataforma (separación ADR 0020).
+    const enOtroTenant = await driver.consultarComoAdministrador<{ cantidad: string }>(
+      `select count(*)::text as cantidad from ${SCHEMA_TENANT}.auditoria
+       where accion = 'legajo.importar'`,
+    );
+    expect(Number(enOtroTenant[0].cantidad)).toBe(0);
+    expect(await filasDeLegajoEnPlataforma()).toBe(0);
+  });
+
+  async function filasDeLegajoEnPlataforma(): Promise<number> {
+    const filas = await driver.consultarComoAdministrador<{ cantidad: string }>(
+      `select count(*)::text as cantidad from public.auditoria_plataforma
+       where accion = 'legajo.importar'`,
+    );
+    return Number(filas[0].cantidad);
+  }
+
+  it('un tenant suspendido termina claro y sin escribir', async () => {
+    const rutas = await prepararArchivos();
+    const simulacion = await ejecutarImportacion({ ...opcionesBase(rutas), modo: 'simular' });
+    await writeFile(
+      rutas.resoluciones,
+      JSON.stringify({
+        resoluciones: resolucionesCompletas(simulacion.reporte as ReporteImportacion),
+      }),
+    );
+    await driver.ejecutarComoAdministrador(
+      `update public.tenants set estado_provisionamiento='suspendido' where id='${TENANT.id}'`,
+    );
+    try {
+      const antes = await conteosEnBase();
+      const resultado = await ejecutarImportacion({
+        ...opcionesBase(rutas),
+        modo: 'aplicar',
+        rutaResoluciones: rutas.resoluciones,
+      });
+      expect(resultado.codigo).toBe(SALIDA.errorInesperado);
+      expect(lineasConsola.join('\n')).toContain('no está activo');
+      expect(await conteosEnBase()).toEqual(antes);
+    } finally {
+      await driver.ejecutarComoAdministrador(
+        `update public.tenants set estado_provisionamiento='activo' where id='${TENANT.id}'`,
+      );
     }
   });
 

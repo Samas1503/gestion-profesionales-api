@@ -1,9 +1,11 @@
 # 04 — Modelo de datos ER
 
 Estado: modelo aplicado y planificado documentado.  
-Fecha: 2026-12-08.
+Fecha: 2026-12-08. Nota de ubicación física agregada el 2026-12-10.
 
-Las columnas aplicadas se verificaron contra `supabase/migrations/20261208120000_init_multitenant.sql`. Las marcadas “planificado” salen de specs y todavía no están migradas. Las FK entre tablas del tenant son compuestas `(tenant_id, id)` aunque el diagrama las resuma por la entidad. Las restricciones `UNIQUE (tenant_id, id)` que solo habilitan esas FK compuestas no se repiten como comentario cuando `id` ya está marcado `PK`; sí se comentan las unicidades compuestas de negocio.
+Las columnas aplicadas se verificaron en su momento contra `supabase/migrations/20261208120000_init_multitenant.sql` (línea legacy, hoy solo referencia histórica). Las marcadas “planificado” salen de specs y todavía no están migradas. Las FK entre tablas del tenant son compuestas `(tenant_id, id)` aunque el diagrama las resuma por la entidad. Las restricciones `UNIQUE (tenant_id, id)` que solo habilitan esas FK compuestas no se repiten como comentario cuando `id` ya está marcado `PK`; sí se comentan las unicidades compuestas de negocio.
+
+**2026-12-10 — Ubicación física con ADR 0020.** Los diagramas de este documento describen el modelo lógico, no el schema físico. Desde la implementación de [ADR 0020](../adr/0020-schema-por-institucion-con-control-plane-en-public.md): `tenants`, `membresias`, `usuarios`, `usuario_institucion`, catálogos de roles/permisos, `roles_plataforma`, la auditoría de plataforma y los índices opacos de ruteo viven en `public` (control plane); todas las tablas operativas dibujadas (profesionales, documentos, credenciales, contenidos, configuración, auditoría del tenant, idempotencia, validaciones y las planificadas de agenda/historia/finanzas) viven o vivirán en el schema `tenant_<slug_seguro>_<uuid12>` de cada institución, nunca en `public`. Las tablas de etapas no implementadas (turnos, pacientes, historia clínica, movimientos, cuotas y las de comisión por uso) todavía no existen en ningún schema. La verdad física está en `db/migrations/global/` y `db/migrations/tenant/`.
 
 ## Diagrama completo
 
@@ -236,6 +238,54 @@ erDiagram
     text evento_id PK "PK compuesta"
     timestamptz recibido_en "planificado etapa 2"
   }
+  CONEXIONES_CALENDARIO {
+    uuid id PK "planificado etapa 2"
+    uuid tenant_id FK
+    uuid user_id FK
+    uuid profesional_id FK
+    text proveedor
+    text cuenta_google_id
+    text email_cuenta "solo visible al profesional"
+    text estado
+    text google_calendar_id
+    text scopes_concedidos
+    timestamptz conectada_en
+    timestamptz desconectada_en
+  }
+  CONEXIONES_CALENDARIO_SECRETOS {
+    uuid tenant_id FK "planificado etapa 2"
+    uuid conexion_id PK, FK
+    bytea refresh_token_cifrado "nunca en claro"
+    bytea clave_datos_envuelta
+    text version_clave
+    int version_secreto
+    boolean revocacion_pendiente
+    timestamptz revocacion_limite_en
+  }
+  OAUTH_INICIOS_CALENDARIO {
+    uuid id PK "planificado etapa 2"
+    uuid tenant_id FK
+    uuid user_id FK
+    uuid profesional_id FK
+    text state_hash UK
+    bytea pkce_verifier_cifrado
+    bytea clave_datos_envuelta
+    timestamptz expira_en
+    timestamptz usado_en
+  }
+  SINCRONIZACIONES_CALENDARIO {
+    uuid id PK "planificado etapa 2"
+    uuid tenant_id FK
+    uuid conexion_id FK
+    uuid turno_id FK
+    text estado
+    text google_event_id "propuesto/confirmado"
+    timestamptz turno_actualizado_en
+    timestamptz reclamada_hasta
+    int intentos
+    timestamptz programada_para
+    text ultimo_error_codigo
+  }
   CATALOGO_VERSIONES {
     uuid id PK "planificado anexo 4A"
     text sistema
@@ -313,6 +363,9 @@ erDiagram
   TENANTS ||--o{ AUDITORIA : "audita"
   TENANTS ||--o{ IDEMPOTENCIA : "guarda"
   TENANTS ||--o{ WEBHOOK_EVENTOS : "recibe"
+  TENANTS ||--o{ CONEXIONES_CALENDARIO : "conecta"
+  TENANTS ||--o{ OAUTH_INICIOS_CALENDARIO : "inicia"
+  TENANTS ||--o{ SINCRONIZACIONES_CALENDARIO : "encola"
   PROFESIONALES ||--o{ DOCUMENTOS : "presenta"
   TIPOS_DOCUMENTO ||--o{ DOCUMENTOS : "clasifica"
   PROFESIONALES ||--o{ CREDENCIALES : "recibe"
@@ -325,6 +378,11 @@ erDiagram
   BLOQUEOS |o--o{ OCUPACIONES_AGENDA : "origina"
   TURNOS |o--o{ NOTIFICACIONES : "dispara"
   TURNOS ||--o{ ACCIONES_TURNO : "autoriza"
+  PROFESIONALES ||--o{ CONEXIONES_CALENDARIO : "autoriza"
+  PROFESIONALES ||--o{ OAUTH_INICIOS_CALENDARIO : "inicia"
+  CONEXIONES_CALENDARIO ||--o| CONEXIONES_CALENDARIO_SECRETOS : "protege"
+  CONEXIONES_CALENDARIO ||--o{ SINCRONIZACIONES_CALENDARIO : "usa"
+  TURNOS ||--o{ SINCRONIZACIONES_CALENDARIO : "refleja"
   PACIENTES ||--o{ HISTORIAS_CLINICAS : "tiene"
   PROFESIONALES ||--o{ HISTORIAS_CLINICAS : "atiende"
   HISTORIAS_CLINICAS ||--o{ ENTRADAS_HISTORIA : "contiene"
@@ -550,6 +608,54 @@ erDiagram
     text evento_id PK "PK compuesta"
     timestamptz recibido_en "planificado etapa 2"
   }
+  CONEXIONES_CALENDARIO {
+    uuid id PK "planificado etapa 2"
+    uuid tenant_id FK
+    uuid user_id FK
+    uuid profesional_id FK
+    text proveedor
+    text cuenta_google_id
+    text email_cuenta "solo visible al profesional"
+    text estado
+    text google_calendar_id
+    text scopes_concedidos
+    timestamptz conectada_en
+    timestamptz desconectada_en
+  }
+  CONEXIONES_CALENDARIO_SECRETOS {
+    uuid tenant_id FK "planificado etapa 2"
+    uuid conexion_id PK, FK
+    bytea refresh_token_cifrado "nunca en claro"
+    bytea clave_datos_envuelta
+    text version_clave
+    int version_secreto
+    boolean revocacion_pendiente
+    timestamptz revocacion_limite_en
+  }
+  OAUTH_INICIOS_CALENDARIO {
+    uuid id PK "planificado etapa 2"
+    uuid tenant_id FK
+    uuid user_id FK
+    uuid profesional_id FK
+    text state_hash UK
+    bytea pkce_verifier_cifrado
+    bytea clave_datos_envuelta
+    timestamptz expira_en
+    timestamptz usado_en
+  }
+  SINCRONIZACIONES_CALENDARIO {
+    uuid id PK "planificado etapa 2"
+    uuid tenant_id FK
+    uuid conexion_id FK
+    uuid turno_id FK
+    text estado
+    text google_event_id "propuesto/confirmado"
+    timestamptz turno_actualizado_en
+    timestamptz reclamada_hasta
+    int intentos
+    timestamptz programada_para
+    text ultimo_error_codigo
+  }
   TENANTS ||--o{ PROFESIONALES : "agrupa"
   TENANTS ||--o{ HORARIOS : "contiene"
   TENANTS ||--o{ BLOQUEOS : "contiene"
@@ -559,6 +665,9 @@ erDiagram
   TENANTS ||--o{ ACCIONES_TURNO : "contiene"
   TENANTS ||--o{ PACIENTES : "registra"
   TENANTS ||--o{ WEBHOOK_EVENTOS : "recibe"
+  TENANTS ||--o{ CONEXIONES_CALENDARIO : "conecta"
+  TENANTS ||--o{ OAUTH_INICIOS_CALENDARIO : "inicia"
+  TENANTS ||--o{ SINCRONIZACIONES_CALENDARIO : "encola"
   PROFESIONALES ||--o{ HORARIOS : "define"
   PROFESIONALES ||--o{ BLOQUEOS : "bloquea"
   PROFESIONALES ||--o{ TURNOS : "atiende"
@@ -568,6 +677,11 @@ erDiagram
   BLOQUEOS |o--o{ OCUPACIONES_AGENDA : "origina"
   TURNOS |o--o{ NOTIFICACIONES : "dispara"
   TURNOS ||--o{ ACCIONES_TURNO : "autoriza"
+  PROFESIONALES ||--o{ CONEXIONES_CALENDARIO : "autoriza"
+  PROFESIONALES ||--o{ OAUTH_INICIOS_CALENDARIO : "inicia"
+  CONEXIONES_CALENDARIO ||--o| CONEXIONES_CALENDARIO_SECRETOS : "protege"
+  CONEXIONES_CALENDARIO ||--o{ SINCRONIZACIONES_CALENDARIO : "usa"
+  TURNOS ||--o{ SINCRONIZACIONES_CALENDARIO : "refleja"
 ```
 
 ## Portal
@@ -808,7 +922,7 @@ erDiagram
 
 - `public.padron_publico` es una vista aplicada de la migración inicial. No se dibuja como entidad. Etapa 1 la elimina y la reemplaza por `app.padron_publico(p_tenant_id)` SECURITY DEFINER.
 - `public.afecciones_vigentes` es una vista planificada del anexo 4A: último evento por `afeccion_id`, con estado derivado. No es una tabla.
-- `sincronizaciones_calendario` no se dibuja porque depende de PA-2.7.
+- Las tablas de Google Calendar (`conexiones_calendario`, `conexiones_calendario_secretos`, `oauth_inicios_calendario` y `sincronizaciones_calendario`) se dibujan como planificadas porque PA-2.7 está resuelta. El anexo es la fuente normativa de columnas e invariantes; el diagrama muestra ciphertext solo por nombre de campo y nunca secretos.
 - `catalogo_codigo_zonas_usuales.tipo_zona` no es FK a `catalogo_zonas`: guarda un tipo de zona para advertencias, según la spec.
 
 ## RLS y grants

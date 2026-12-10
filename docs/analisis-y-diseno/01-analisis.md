@@ -11,20 +11,20 @@ La API es genérica por tenant, pero el primer uso es el Colegio de Podólogos d
 
 ## Actores
 
-| Actor                                      | Código / tipo      | Qué hace                                                           | Referencia                                             |
-| ------------------------------------------ | ------------------ | ------------------------------------------------------------------ | ------------------------------------------------------ |
-| [Presidencia](../GLOSARY.md)               | `presidencia`      | Gobierna legajos, contenidos y auditoría según permisos            | [roles](../roles-y-permisos.md)                        |
-| [Secretaría](../GLOSARY.md)                | `secretaria`       | Opera legajos, documentación, credenciales y contenidos            | [roles](../roles-y-permisos.md)                        |
-| [Tesorería](../GLOSARY.md)                 | `tesoreria`        | Consulta legajos y administra movimientos y cuotas                 | [roles](../roles-y-permisos.md)                        |
-| [Matriculado / profesional](../GLOSARY.md) | `profesional`      | Lee su legajo, opera agenda, pacientes, historias y afecciones     | [roles](../roles-y-permisos.md)                        |
-| [Paciente](../GLOSARY.md)                  | `paciente`         | Rol de cuenta futuro; la reserva pública no exige cuenta           | [roles](../roles-y-permisos.md)                        |
-| [Público](../GLOSARY.md)                   | sin código         | Verifica credenciales, consulta padrón/contenidos y reserva turnos | [roles](../roles-y-permisos.md)                        |
-| Supabase Auth                              | sistema externo    | Emite JWT; la API valida JWKS                                      | [ADR 0003](../adr/0003-supabase-auth-y-jwt.md)         |
-| Neon                                       | sistema externo    | Postgres 16 de negocio, branches y restauración                    | [ADR 0008](../adr/0008-neon-como-base-postgres.md)     |
-| Proveedor de WhatsApp                      | sistema externo    | Envía recordatorios y devuelve eventos por webhook; Twilio o Meta  | [ADR 0005](../adr/0005-proveedores-de-notificacion.md) |
-| Proveedor de email                         | sistema externo    | Canal de notificaciones; Resend o Brevo                            | [ADR 0005](../adr/0005-proveedores-de-notificacion.md) |
-| Google Calendar                            | sistema externo    | Sincronización condicional, sin datos personales en el evento      | PA-2.7                                                 |
-| Vercel                                     | plataforma externa | Aloja frontend y API; su proxy sobrescribe `X-Forwarded-For`       | RN-0.23, PA-0.2                                        |
+| Actor                                      | Código / tipo      | Qué hace                                                                                  | Referencia                                                                     |
+| ------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [Presidencia](../GLOSARY.md)               | `presidencia`      | Gobierna legajos, contenidos y auditoría según permisos                                   | [roles](../roles-y-permisos.md)                                                |
+| [Secretaría](../GLOSARY.md)                | `secretaria`       | Opera legajos, documentación, credenciales y contenidos                                   | [roles](../roles-y-permisos.md)                                                |
+| [Tesorería](../GLOSARY.md)                 | `tesoreria`        | Consulta legajos y administra movimientos y cuotas                                        | [roles](../roles-y-permisos.md)                                                |
+| [Matriculado / profesional](../GLOSARY.md) | `profesional`      | Lee su legajo, opera agenda, pacientes, historias y afecciones                            | [roles](../roles-y-permisos.md)                                                |
+| [Paciente](../GLOSARY.md)                  | `paciente`         | Rol de cuenta futuro; la reserva pública no exige cuenta                                  | [roles](../roles-y-permisos.md)                                                |
+| [Público](../GLOSARY.md)                   | sin código         | Verifica credenciales, consulta padrón/contenidos y reserva turnos                        | [roles](../roles-y-permisos.md)                                                |
+| Supabase Auth                              | sistema externo    | Emite JWT; la API valida JWKS                                                             | [ADR 0003](../adr/0003-supabase-auth-y-jwt.md)                                 |
+| Neon                                       | sistema externo    | Postgres 18 de negocio, branches y restauración                                           | [ADR 0008](../adr/0008-neon-como-base-postgres.md)                             |
+| Proveedor de WhatsApp                      | sistema externo    | Envía recordatorios y devuelve eventos por webhook; Twilio o Meta                         | [ADR 0005](../adr/0005-proveedores-de-notificacion.md)                         |
+| Proveedor de email                         | sistema externo    | Canal de notificaciones; Resend o Brevo                                                   | [ADR 0005](../adr/0005-proveedores-de-notificacion.md)                         |
+| Google Calendar                            | sistema externo    | Sincronización unidireccional opcional por profesional, sin datos personales en el evento | [ADR 0019](../adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md) |
+| Vercel                                     | plataforma externa | Aloja frontend y API; su proxy sobrescribe `X-Forwarded-For`                              | RN-0.23, PA-0.2                                                                |
 
 ## Requisitos funcionales
 

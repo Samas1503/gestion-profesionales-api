@@ -1,6 +1,6 @@
 # ADR 0008 — Neon como base Postgres de negocio
 
-- Estado: aceptada
+- Estado: aceptada; versión actualizada por [ADR 0018](0018-postgres-18-en-neon-administrado-por-vercel.md)
 - Fecha: 2026-12-08
 
 ## Contexto

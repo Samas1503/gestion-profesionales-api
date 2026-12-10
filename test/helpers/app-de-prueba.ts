@@ -49,6 +49,9 @@ export async function crearAppDePrueba(
   };
 }
 
+// ADR 0020: insertarTenantFicticio provisiona el schema de cada tenant, así
+// ambos quedan activos antes de insertar cualquier dato del plano de datos.
+// Las membresías siguen siendo control plane (public.*).
 export async function insertarDatosAuthDePrueba(driver: PgliteDriver): Promise<void> {
   const { insertarTenantFicticio, insertarMembresia } = await import('./base-de-prueba');
   const { TENANT_DEMO_ID, TENANT_DEMO_B_ID, USUARIOS_DEV } =

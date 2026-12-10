@@ -1,6 +1,6 @@
 # ADR 0013 — Auditoría global de toda acción
 
-- Estado: aceptada
+- Estado: parcialmente actualizada por [ADR 0020](0020-schema-por-institucion-con-control-plane-en-public.md) en la ubicación de las tablas de auditoría; la cobertura global y las reglas append-only siguen vigentes
 - Fecha: 2026-12-09
 
 ## Contexto

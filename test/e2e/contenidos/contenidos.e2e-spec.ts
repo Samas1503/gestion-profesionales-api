@@ -5,12 +5,15 @@ import { crearAppDePrueba, tokenDev } from '../../helpers';
 import {
   TENANT_DEMO_B_ID,
   TENANT_DEMO_ID,
+  TENANT_DEMO_SLUG,
   USUARIOS_DEV,
 } from '../../../src/modules/auth/drivers/usuarios-dev';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
+import { nombreSchemaTenant } from '../../../src/database/provisionamiento/schema-nombre';
 
 const SLUG = 'colegio-podologos-jujuy';
 const SLUG_B = 'colegio-demo-b';
+const SCHEMA_DEMO = nombreSchemaTenant(TENANT_DEMO_ID, TENANT_DEMO_SLUG);
 
 let app: INestApplication;
 let driver: PgliteDriver;
@@ -385,7 +388,7 @@ describe('contenidos e2e', () => {
             roles: ['secretaria'],
             profesionalId: null,
           },
-          (trx) => trx.query(`delete from public.contenidos where id = '${id}'`),
+          (trx) => trx.query(`delete from contenidos where id = '${id}'`),
         ),
       ).rejects.toMatchObject({ codigo: '42501' });
     });
@@ -495,7 +498,7 @@ describe('contenidos e2e', () => {
   describe('auditoría (RN-3.8)', () => {
     async function accionesDe(id: string): Promise<string[]> {
       const filas = await driver.consultarComoAdministrador<{ accion: string }>(
-        `select accion from public.auditoria where recurso_tipo = 'contenido' and recurso_id = $1`,
+        `select accion from ${SCHEMA_DEMO}.auditoria where recurso_tipo = 'contenido' and recurso_id = $1`,
         [id],
       );
       return filas.map((f) => f.accion);

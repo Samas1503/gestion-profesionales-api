@@ -1,6 +1,6 @@
 # Roles y permisos
 
-Este documento es la **fuente de la matriz de permisos** que se carga como datos en `rol_permiso`. En la implementación, el documento publicado [`docs/seguridad/matriz-roles-permisos.md`](seguridad/matriz-roles-permisos.md) se **genera desde el seed de `rol_permiso`**, con un test que verifica que el seed y este documento no divergen. Detalle del modelo y los endpoints en el [anexo de etapa 0](specs/etapa-0-anexo-usuarios-roles-permisos.md) y en el [ADR 0015](adr/0015-usuarios-roles-permisos.md).
+Este documento reúne el modelo conceptual de roles y permisos. En la implementación vigente, la fuente ejecutable es `src/modules/permisos/matriz.ts`; el documento publicado [`docs/seguridad/matriz-roles-permisos.md`](seguridad/matriz-roles-permisos.md) se **genera desde esa matriz TypeScript** y tiene un test de sincronización. Algunos nombres de permisos de este documento conceptual todavía son anteriores a la matriz implementada: para código, guards y endpoints mandan `matriz.ts` y el documento generado. Detalle del modelo en el [anexo de etapa 0](specs/etapa-0-anexo-usuarios-roles-permisos.md) y en el [ADR 0015](adr/0015-usuarios-roles-permisos.md).
 
 **2026-12-09: Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.** («Etapa 6 — comisión por uso» no es el rol y no cambia.)
 
@@ -76,16 +76,16 @@ Alcance por recurso en el [anexo de borrado lógico](specs/etapa-0-anexo-borrado
 
 ### Etapa 2 — agenda de turnos
 
-| Permiso                | Acción                                                        |
-| ---------------------- | ------------------------------------------------------------- |
-| `agenda.leer`          | Ver agenda y quién reservó                                    |
-| `agenda.configurar`    | Horarios y bloqueos propios                                   |
-| `turno.reservar`       | Reservar turno (público con DNI o paciente)                   |
-| `turno.leer`           | Ver turnos e historial por paciente                           |
-| `turno.cancelar`       | Cancelar o reprogramar                                        |
-| `turno.confirmar`      | Confirmar desde el recordatorio                               |
-| `disponibilidad.leer`  | Consultar disponibilidad y profesionales con agenda (público) |
-| `integracion.conectar` | Conectar Google Calendar                                      |
+| Permiso                | Acción                                                                |
+| ---------------------- | --------------------------------------------------------------------- |
+| `agenda.leer`          | Ver agenda y quién reservó                                            |
+| `agenda.configurar`    | Horarios y bloqueos propios                                           |
+| `turno.reservar`       | Reservar turno (público con DNI o paciente)                           |
+| `turno.leer`           | Ver turnos e historial por paciente                                   |
+| `turno.cancelar`       | Cancelar o reprogramar                                                |
+| `turno.confirmar`      | Confirmar desde el recordatorio                                       |
+| `disponibilidad.leer`  | Consultar disponibilidad y profesionales con agenda (público)         |
+| `integracion.conectar` | Conectar, ver estado, reconectar o desconectar Google Calendar propio |
 
 ### Etapa 3 — portal público
 
@@ -190,16 +190,16 @@ La spec de etapa 1 da a tesorería la documentación (registrar y editar) y los 
 
 ### Etapa 2 — agenda de turnos
 
-| Acción                                                      | P         | S         | T         | AI        | Prof      | Pac    | AP  | Púb |
-| ----------------------------------------------------------- | --------- | --------- | --------- | --------- | --------- | ------ | --- | --- |
-| Configurar horarios y bloqueos (agenda.configurar)          | A definir | A definir | A definir | A definir | Propio    | No     | No  | No  |
-| Ver la agenda y quién reservó (agenda.leer)                 | A definir | A definir | A definir | A definir | Propio    | Propio | No  | No  |
-| Listar profesionales y disponibilidad (disponibilidad.leer) | Sí        | Sí        | Sí        | Sí        | Sí        | Sí     | No  | Sí  |
-| Reservar turno (turno.reservar)                             | A definir | A definir | A definir | A definir | A definir | Sí     | No  | Sí* |
-| Ver turnos e historial por paciente (turno.leer)            | A definir | A definir | A definir | A definir | Propio    | Propio | No  | No  |
-| Cancelar o reprogramar (turno.cancelar)                     | No        | A definir | A definir | No        | Propio    | Propio | No  | No  |
-| Confirmar desde el recordatorio (turno.confirmar)           | No        | No        | No        | No        | No        | Propio | No  | No  |
-| Conectar Google Calendar (integracion.conectar)             | No        | No        | No        | No        | Propio    | No     | No  | No  |
+| Acción                                                        | P         | S         | T         | AI        | Prof      | Pac    | AP  | Púb |
+| ------------------------------------------------------------- | --------- | --------- | --------- | --------- | --------- | ------ | --- | --- |
+| Configurar horarios y bloqueos (agenda.configurar)            | A definir | A definir | A definir | A definir | Propio    | No     | No  | No  |
+| Ver la agenda y quién reservó (agenda.leer)                   | A definir | A definir | A definir | A definir | Propio    | Propio | No  | No  |
+| Listar profesionales y disponibilidad (disponibilidad.leer)   | Sí        | Sí        | Sí        | Sí        | Sí        | Sí     | No  | Sí  |
+| Reservar turno (turno.reservar)                               | A definir | A definir | A definir | A definir | A definir | Sí     | No  | Sí* |
+| Ver turnos e historial por paciente (turno.leer)              | A definir | A definir | A definir | A definir | Propio    | Propio | No  | No  |
+| Cancelar o reprogramar (turno.cancelar)                       | No        | A definir | A definir | No        | Propio    | Propio | No  | No  |
+| Confirmar desde el recordatorio (turno.confirmar)             | No        | No        | No        | No        | No        | Propio | No  | No  |
+| Conectar o desconectar Google Calendar (integracion.conectar) | No        | No        | No        | No        | Propio    | No     | No  | No  |
 
 \* La reserva pública es con DNI y no exige cuenta (criterio de la etapa 2); la ruta es pública y acotada por rate limit. Si secretaría carga turnos en nombre de otra persona está abierto (PA-2.8): las celdas administrativas quedan **A definir** como manda la spec.
 
@@ -281,7 +281,7 @@ Independiente de los permisos de fila:
 - No distingue presidencia de tesorería: eso lo hace el guard con `@RequierePermiso` y después se baja a RLS con `app.tiene_permiso`.
 - `app_user` no puede insertar tenants ni membresías, ni modificar o borrar movimientos, ni borrar historias.
 
-Hasta que el guard esté implementado, ninguna de estas filas se cumple en HTTP: las rutas responden 501 y ni siquiera miran el rol.
+El guard ya está implementado y los endpoints de las etapas 0, 1 y 3 aplican estas filas en HTTP. Los endpoints de etapas aún no implementadas (2, 4, 5 y 6) responden 501 sin mirar el rol.
 
 ## Rol de plataforma (etapa 6, planificada)
 

@@ -1,11 +1,13 @@
 # Etapa 0 — Anexo: auditoría global
 
-Estado: especificado, sin implementar.
-Fecha: 2026-12-09.
+Estado: implementación inicial en local; cobertura de endpoints futuros sigue siendo obligatoria.
+Fecha: 2026-12-09. Detalle operativo en [../CEREBRO.md](../CEREBRO.md).
 
 Referencias: [etapa 0](etapa-0-fundacion-arquitectura.md), [ADR 0013](../adr/0013-auditoria-global.md), [roles y permisos](../roles-y-permisos.md), [etapa 6](etapa-6-comision-por-uso.md), [plan de la rama](plan-specs-etapas.md).
 
 Este anexo **reemplaza y amplía RT-0.5** de la spec de etapa 0, y la lectura de auditoría que la etapa 0 dejaba en PA-0.5.
+
+**2026-12-10 — Nota de arquitectura.** ADR 0020 adoptó auditorías separadas por schema tenant más `auditoria_plataforma` en control plane, y ya está implementado: la auditoría operativa vive en `<schema>.auditoria` de cada institución (escrita por la función `registrar_auditoria` del propio schema) y los eventos sin tenant o de plataforma en `public.auditoria_plataforma` vía `app.registrar_auditoria`. Este anexo describe el diseño inicial compartido en `public.auditoria`: la cobertura global, append-only, minimización, retención y lectura auditada siguen vigentes como requisito, pero la ubicación física y el SQL de referencia de este anexo quedaron reemplazados; no crear ni usar `public.auditoria`.
 
 ## 1. Objetivo
 
@@ -33,7 +35,7 @@ Que **toda acción** realizada en el sistema quede registrada: la **acción** (`
 - **RN-0.A14 Retención.** `AUDITORIA_RETENCION_DIAS` fija la retención global (valor inicial propuesto: 730 días; valor definitivo en PA-0.A2). Un tenant puede tener override en `tenants.configuracion` (`auditoria_retencion_dias`), nunca menor que el mínimo legal por definir en PA-0.A3. La aplicación **nunca** borra: la purga corre por un procedimiento SQL aparte, ejecutado manualmente o por cron de infraestructura con el rol propietario, documentado en runbook.
 - **RN-0.A15 Lectura auditada y por permiso.** `GET /v1/auditoria` exige el permiso `auditoria.leer` (presidencia y `administrador_institucion` del tenant). Cada consulta —lista o exportación— genera a su vez una fila con acción `auditoria.leer`, sin copiar en `detalle` los filtros que contengan datos personales (se registran solo los nombres de los filtros usados).
 - **RN-0.A16 Cadena de hashes opcional.** Con `AUDITORIA_HASH_CHAIN=true`, cada fila lleva `hash = sha256(hash_anterior ‖ campos canónicos)` dentro de su tenant. Es evidencia de manipulación, no requisito de arranque: por defecto está desactivada porque serializa inserciones por tenant. Cuando está activa, la verificación es un procedimiento aparte.
-- **RN-0.A17 Compatibilidad.** La migración es SQL plano que corre en Postgres 16 vanilla, PGlite y Neon: sin extensiones nuevas (`sha256` y `gen_random_uuid` salen de `pgcrypto`, ya admitida).
+- **RN-0.A17 Compatibilidad.** La migración es SQL plano que corre en Postgres 16/18 vanilla, PGlite y Neon: sin extensiones nuevas (`sha256` y `gen_random_uuid` salen de `pgcrypto`, ya admitida).
 - **RN-0.A18 Correlación.** `request_id` vincula la fila del interceptor, las filas de dominio y el `X-Request-Id` que ve el cliente y el frontend. El frontend envía o propaga `X-Request-Id` (UUID v4; si falta o es inválido, el servidor genera uno).
 - **RN-0.A19 Fallo de la auditoría.** Si el insert del interceptor falla, la request **falla cerrado** (500) en escrituras y solo se loguea en lecturas públicas de bajo riesgo (decisión documentada: perder la traza de una escritura es inaceptable; bloquear el padrón público por la auditoría también). La métrica de fallos de auditoría se monitorea.
 
@@ -42,7 +44,7 @@ Que **toda acción** realizada en el sistema quede registrada: la **acción** (`
 Migración nueva: `supabase/migrations/20261210120000_auditoria_global.sql` (el timestamp final lo genera la herramienta al implementar). **No se edita** `20261209120000_plataforma_auth_auditoria.sql`. SQL de referencia:
 
 ```sql
--- Ampliación de auditoría global. Corre en Postgres 16, PGlite y Neon.
+-- Ampliación de auditoría global. Corre en Postgres 16/18, PGlite y Neon.
 ALTER TABLE public.auditoria
   ADD COLUMN alcance text NOT NULL DEFAULT 'tenant'
     CHECK (alcance IN ('tenant', 'plataforma')),
@@ -302,7 +304,7 @@ erDiagram
 
 | Tarea   | Trabajo                                                                      | Terminado cuando                                                                                         |
 | ------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| T-0.A1  | Migración `…_auditoria_global.sql` con columnas, CHECKs, índices y trigger   | Aplica en Postgres 16, PGlite y Neon; UPDATE/DELETE/TRUNCATE como `app_user` fallan                      |
+| T-0.A1  | Migración `…_auditoria_global.sql` con columnas, CHECKs, índices y trigger   | Aplica en Postgres 16/18, PGlite y Neon; UPDATE/DELETE/TRUNCATE como `app_user` fallan                   |
 | T-0.A2  | `AuditoriaService` con enmascarado deny by default y lista blanca            | Test de unidad: campo no clasificado sale enmascarado; DNI/token nunca persisten                         |
 | T-0.A3  | Interceptor global de auditoría en transacción aparte                        | e2e: cada endpoint produce una fila, incluidos 401/403/429 y rutas públicas                              |
 | T-0.A4  | Captura de IP vía `req.ip` y truncado de user agent                          | e2e de IP con `TRUST_PROXY` 0 y 1; user agent largo queda en 300 caracteres                              |

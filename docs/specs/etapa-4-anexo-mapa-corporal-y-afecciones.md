@@ -174,7 +174,7 @@ Traza a CA-4A.5.
 
 ## 6. Cambios al modelo de datos
 
-Migración sugerida: `supabase/migrations/<timestamp>_etapa4a_afecciones.sql`. Todas las tablas nuevas siguen las reglas de etapa 0, con la **excepción explícita** de los catálogos públicos (sin `tenant_id`): sin datos personales, `ENABLE` y `FORCE ROW LEVEL SECURITY`, política `SELECT USING (true)` solo para `app_user`, sin INSERT/UPDATE/DELETE para `app_user`. La carga la hace el rol de migraciones por `DATABASE_URL_UNPOOLED`.
+Migración sugerida: catálogos globales en `db/migrations/global/<timestamp>_etapa4a_catalogos.sql` y tablas del tenant en `db/migrations/tenant/<timestamp>_etapa4a_afecciones.sql` (desde ADR 0020 los catálogos de referencia son control plane y las afecciones son datos operativos del schema tenant). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica. Todas las tablas nuevas siguen las reglas de etapa 0, con la **excepción explícita** de los catálogos públicos (sin `tenant_id`): sin datos personales, `ENABLE` y `FORCE ROW LEVEL SECURITY`, política `SELECT USING (true)` solo para `app_user`, sin INSERT/UPDATE/DELETE para `app_user`. La carga la hace el rol de migraciones por `DATABASE_URL_UNPOOLED`.
 
 ### Catálogos (globales, solo lectura para la API)
 

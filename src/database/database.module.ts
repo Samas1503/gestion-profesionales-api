@@ -1,9 +1,7 @@
 import { Global, Module, OnApplicationShutdown, OnModuleInit, Inject } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DB_DRIVER, DbDriver } from './db-driver';
-import { PgliteDriver } from './drivers/pglite.driver';
-import { NeonDriver } from './drivers/neon.driver';
-import { SupabaseDriver } from './drivers/supabase.driver';
+import { crearDriverBase } from './crear-driver';
 import { TransactionRunner } from './transaction-runner';
 import { Configuracion } from '../config/configuracion';
 import { verificarRolSeguro } from './verificacion-rol';
@@ -15,9 +13,7 @@ import { verificarRolSeguro } from './verificacion-rol';
       provide: DB_DRIVER,
       useFactory: (config: ConfigService): DbDriver => {
         const c = config.get<Configuracion>('configuracion') as Configuracion;
-        if (c.dbDriver === 'pglite') return new PgliteDriver(c.pgliteDataDir);
-        if (c.dbDriver === 'neon') return new NeonDriver();
-        return new SupabaseDriver();
+        return crearDriverBase(c);
       },
       inject: [ConfigService],
     },
@@ -26,10 +22,14 @@ import { verificarRolSeguro } from './verificacion-rol';
   exports: [DB_DRIVER, TransactionRunner],
 })
 export class DatabaseModule implements OnModuleInit, OnApplicationShutdown {
-  constructor(@Inject(DB_DRIVER) private readonly driver: DbDriver) {}
+  constructor(
+    @Inject(DB_DRIVER) private readonly driver: DbDriver,
+    private readonly config: ConfigService,
+  ) {}
   async onModuleInit() {
     await this.driver.iniciar();
-    await verificarRolSeguro(this.driver);
+    const c = this.config.get<Configuracion>('configuracion') as Configuracion;
+    await verificarRolSeguro(this.driver, c.nodeEnv === 'production');
   }
   async onApplicationShutdown() {
     await this.driver.cerrar();

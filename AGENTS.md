@@ -1,6 +1,6 @@
 # Agentes
 
-Al empezar y al cerrar cada sesión en este repositorio, seguí la skill [`.cursor/skills/cerebro/SKILL.md`](.cursor/skills/cerebro/SKILL.md).
+Al empezar y al cerrar cada sesión en este repositorio, seguí la skill [`.devin/skills/cerebro/SKILL.md`](.devin/skills/cerebro/SKILL.md). Si el descubridor de tu entorno todavía no la lista, leé ese archivo igual; la copia legacy [`.cursor/skills/cerebro/SKILL.md`](.cursor/skills/cerebro/SKILL.md) está sincronizada solo por compatibilidad.
 
 - Contexto vivo: [docs/CEREBRO.md](docs/CEREBRO.md)
 - Cómo trabajar: [docs/AGENT.md](docs/AGENT.md)

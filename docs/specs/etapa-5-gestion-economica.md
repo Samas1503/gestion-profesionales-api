@@ -5,6 +5,8 @@ Fecha: 2026-12-08.
 
 Referencias: [roadmap de la etapa](../roadmap/etapa-5-gestion-economica.md), [backlog](../backlog/etapa-5.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md).
 
+**2026-12-10 — Nota de arquitectura.** ADR 0020 ya está implementado: cuando esta etapa se implemente, `movimientos` y `cuotas` pertenecen al schema tenant de cada institución. Las referencias a tablas en `public` de esta spec son del diseño compartido original y se interpretan corregidas por esa separación.
+
 ## 1. Objetivo y alcance
 
 Permitir a tesorería registrar ingresos y gastos, consultar el estado de fondos calculado desde movimientos y controlar el estado de cuotas de cada matriculado, con validación operativa contra datos reales fuera del repo.
@@ -149,7 +151,7 @@ Traza a CA-5.1 y CA-5.2.
 
 ## 6. Cambios al modelo de datos
 
-Migración nueva sugerida: `supabase/migrations/<timestamp>_etapa5_finanzas_roles.sql`.
+Migración nueva sugerida: `db/migrations/tenant/<timestamp>_etapa5_finanzas_roles.sql` como pack tenant del template (las tablas operativas de finanzas viven en el schema de cada institución desde ADR 0020). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica.
 
 Cambios:
 

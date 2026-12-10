@@ -58,7 +58,7 @@ export class TiposDocumentoRepository {
   ): Promise<TipoDocumentoEntity[]> {
     const filas = await trx.query<FilaTipo>(
       `select ${COLUMNAS}
-       from public.tipos_documento
+       from tipos_documento
        where tenant_id = $1
          and eliminado_en is null
          and (
@@ -76,7 +76,7 @@ export class TiposDocumentoRepository {
   async buscarPorId(trx: Trx, tenantId: string, id: string): Promise<TipoDocumentoEntity | null> {
     const filas = await trx.query<FilaTipo>(
       `select ${COLUMNAS}
-       from public.tipos_documento
+       from tipos_documento
        where tenant_id = $1 and id = $2 and eliminado_en is null`,
       [tenantId, id],
     );
@@ -90,7 +90,7 @@ export class TiposDocumentoRepository {
   ): Promise<TipoDocumentoEntity> {
     try {
       const filas = await trx.query<FilaTipo>(
-        `insert into public.tipos_documento (tenant_id, codigo, nombre, obligatorio)
+        `insert into tipos_documento (tenant_id, codigo, nombre, obligatorio)
          values ($1, $2, $3, $4)
          returning ${COLUMNAS}`,
         [tenantId, e.codigo, e.nombre, e.obligatorio],
@@ -119,7 +119,7 @@ export class TiposDocumentoRepository {
     if (!partes.length) return;
     try {
       await trx.query(
-        `update public.tipos_documento
+        `update tipos_documento
          set ${partes.join(', ')}
          where tenant_id = $1 and id = $2 and eliminado_en is null`,
         params,

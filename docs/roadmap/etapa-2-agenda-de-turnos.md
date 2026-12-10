@@ -1,6 +1,6 @@
 # Etapa 2 — Agenda de turnos
 
-Estado: no iniciada. Spec: [módulo de turnos](../modulos/turnos.md).
+Estado: no iniciada. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
 
 ## Objetivo
 
@@ -11,7 +11,7 @@ Reunir en el sistema las funciones de agenda que hoy se resuelven con Geblix y G
 - Agenda de turnos centralizada, con vistas de días y horarios libres.
 - Reserva simple con DNI.
 - Recordatorios por WhatsApp el día anterior y chatbot de WhatsApp para solicitar turnos.
-- Conexión con Google Calendar para recibir avisos en el celular.
+- Conexión opcional de cada profesional con su propia cuenta de Google Calendar para recibir avisos en el celular.
 - Uso cómodo desde teléfonos celulares.
 - Pruebas y capacitación breve.
 
@@ -22,7 +22,7 @@ La referencia de producto suma, como comportamiento a tener en cuenta, recordato
 - Como paciente, quiero pedir un turno con mi DNI eligiendo entre los días y horarios libres, sin que me ofrezcan un hueco ya tomado.
 - Como profesional, quiero ver enseguida la fecha del turno y quién lo pidió.
 - Como paciente, quiero recibir el recordatorio por WhatsApp el día anterior.
-- Como profesional, quiero que el turno aparezca en el Google Calendar configurado.
+- Como profesional, quiero que el turno aparezca en mi Google Calendar si decido conectar mi cuenta.
 - Como paciente o como profesional, quiero usar la agenda desde el celular sin trabarme.
 
 La última historia se prueba en el frontend. La API tiene que responder con un flujo corto: disponibilidad, reserva, confirmación.
@@ -33,9 +33,9 @@ La última historia se prueba en el frontend. La API tiene que responder con un 
 - No se asignan dos turnos en el mismo horario.
 - El profesional ve rápidamente la fecha del turno y quién lo solicitó.
 - Se envía el recordatorio por WhatsApp el día anterior al turno.
-- Los turnos se reflejan en el calendario de Google configurado.
+- Los turnos se reflejan en el calendario secundario de aplicación dentro de la cuenta de Google del profesional que la conectó.
 - La agenda se usa sin dificultad desde un teléfono celular.
 
 ## Notas para esta API
 
-El segundo criterio ya tiene respaldo en la base: `ocupaciones_agenda` rechaza el solape. Falta el caso de uso que inserta el turno y traduce el error a 409. El calendario de Google y el envío de WhatsApp no están conectados.
+El segundo criterio ya tiene respaldo en la base: `ocupaciones_agenda` rechaza el solape. Falta el caso de uso que inserta el turno y traduce el error a 409. El calendario de Google y el envío de WhatsApp no están conectados. La integración de Calendar ya tiene diseño cerrado, pero no implementación.

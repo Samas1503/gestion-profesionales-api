@@ -16,7 +16,7 @@ function sqlTexto(valor: string): string {
  * Vuelca la MATRIZ a permisos y rol_permiso, de forma idempotente (upsert).
  * Corre como administrador porque los catálogos no tienen escritura para app_user.
  * Los valores salen de MATRIZ (código fuente), nunca de la entrada del usuario.
- * TODO(integrador): enganchar en el runner de migraciones después de aplicar los archivos.
+ * `npm run db:migrate` lo ejecuta después de aplicar las migraciones globales.
  */
 export async function sincronizarPermisos(driver: DriverAdmin): Promise<void> {
   const ejecutar = async (sql: string, params: unknown[]): Promise<void> => {

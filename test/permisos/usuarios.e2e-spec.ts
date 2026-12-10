@@ -3,7 +3,7 @@ import request from 'supertest';
 import { crearAppDePrueba } from '../helpers';
 import { tokenDev } from '../helpers';
 import { PgliteDriver } from '../../src/database/drivers/pglite.driver';
-import { USUARIOS_DEV } from '../../src/modules/auth/drivers/usuarios-dev';
+import { TENANT_DEMO_ID, USUARIOS_DEV } from '../../src/modules/auth/drivers/usuarios-dev';
 import { insertarUsuario, prepararDatosPermisos } from './datos';
 
 describe('usuarios, roles y permisos (e2e)', () => {
@@ -127,6 +127,49 @@ describe('usuarios, roles y permisos (e2e)', () => {
 
       const res = await para('/v1/usuarios', 'pendiente-validacion');
       expect(res.status).toBe(200);
+    });
+
+    it('un rol de tenant no puede editar directamente el estado global del usuario', async () => {
+      await expect(
+        driver.transaccion(
+          {
+            tenantId: TENANT_DEMO_ID,
+            userId: USUARIOS_DEV.secretaria,
+            roles: ['secretaria'],
+            profesionalId: null,
+          },
+          (trx) =>
+            trx.query(`update public.usuarios set estado = 'suspendido' where id = $1`, [
+              USUARIOS_DEV.profesional,
+            ]),
+        ),
+      ).rejects.toMatchObject({ codigo: '42501' });
+    });
+
+    it('activar_usuario_validado nunca reactiva un usuario suspendido por plataforma', async () => {
+      const userId = '20000000-0000-4000-8000-0000000000f1';
+      await driver.ejecutarComoAdministrador(
+        `insert into public.usuarios(id,auth_proveedor,email,nombre_visible,estado)
+         values('${userId}','dev','suspendido-global@ejemplo.invalid','Suspendido Global Ejemplo','suspendido')
+         on conflict (id) do update set estado='suspendido';
+         insert into public.usuario_institucion(tenant_id,user_id,estado_validacion)
+         values('${TENANT_DEMO_ID}','${userId}','validado')
+         on conflict (tenant_id,user_id) do update set estado_validacion='validado'`,
+      );
+      await driver.transaccion(
+        {
+          tenantId: TENANT_DEMO_ID,
+          userId: USUARIOS_DEV.secretaria,
+          roles: ['secretaria'],
+          profesionalId: null,
+        },
+        (trx) => trx.query('select app.activar_usuario_validado($1)', [userId]),
+      );
+      const filas = await driver.consultarComoAdministrador<{ estado: string }>(
+        'select estado from public.usuarios where id=$1',
+        [userId],
+      );
+      expect(filas[0].estado).toBe('suspendido');
     });
 
     it('validar un usuario inexistente da 404', async () => {

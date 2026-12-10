@@ -52,11 +52,11 @@ El acceso de quien reserva y el de quien administra son distintos. La reserva po
 
 La propuesta, en el criterio de aceptación, pide el recordatorio por WhatsApp el día anterior. La referencia muestra dos mensajes, 24 h y 2 h antes, con botones Confirmo y Reprogramar, y un reintento si el envío falla.
 
-La tabla `notificaciones` puede guardar los dos (o solo uno): una fila por envío, con `programada_para`. No se sembró ningún offset. El worker previsto en Supabase es `pg_cron`, todavía sin job. Si el envío falla, la fila pasa a `fallida`, guarda `ultimo_error` e incrementa `intentos`. Cuántos reintentos y cada cuánto, no está definido.
+La tabla `notificaciones` puede guardar los dos (o solo uno): una fila por envío, con `programada_para`. No se sembró ningún offset. El procesamiento depende del worker propio/cron de plataforma previsto para la etapa 2, no de `pg_cron` ni Supabase como base. Si el envío falla, la fila pasa a `fallida`, guarda `ultimo_error_codigo` sin datos personales e incrementa `intentos`. Cuántos reintentos y cada cuánto se define con el proveedor.
 
 También se pidió un chatbot de WhatsApp para solicitar turnos. Entra por el mismo webhook. No hay diálogo escrito: no se inventa el guion en el código.
 
-El webhook `POST /v1/webhooks/whatsapp`:
+El webhook `POST /v1/webhooks/whatsapp/{tenantSlug}`:
 
 - valida la firma del proveedor (Twilio o Meta, el que se configure);
 - es idempotente si el proveedor reintenta;
@@ -66,7 +66,11 @@ El webhook `POST /v1/webhooks/whatsapp`:
 
 ## Google Calendar
 
-El criterio de aceptación dice que los turnos se reflejan en el calendario de Google configurado. En la reunión la conexión se mencionó como opcional, para recibir el aviso en el celular. Las dos frases conviven como pregunta abierta. La columna `google_event_id` está para no perder el id externo cuando se implemente. No hay cliente de Google en el esqueleto.
+Decidido el 2026-12-09: la conexión es opcional y por profesional. Cada profesional puede autorizar su propia cuenta de Google con OAuth; no se usa una cuenta del Colegio ni una compartida. La aplicación crea un calendario secundario propio con el scope `calendar.app.created`, sincroniza solo desde la base hacia Google y escribe eventos mínimos (`Turno`, inicio, fin y zona horaria, sin datos del paciente).
+
+Los refresh tokens no se guardan en texto plano ni se hashean: se cifran con envelope encryption; los access tokens no se persisten. DNI y matrícula quedan prohibidos como material criptográfico. El diseño completo de OAuth, cifrado, revocación, modelo de datos, endpoints y reintentos está en [el anexo de Google Calendar de la etapa 2](../specs/etapa-2-anexo-google-calendar.md) y en [ADR 0019](../adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md).
+
+La columna `google_event_id` sigue reservada para guardar el id externo cuando se implemente. No hay cliente de Google ni endpoints de conexión en el código actual.
 
 ## Fuera de este módulo
 

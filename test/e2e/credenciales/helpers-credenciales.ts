@@ -1,13 +1,17 @@
 import { INestApplication } from '@nestjs/common';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
+import { nombreSchemaTenant } from '../../../src/database/provisionamiento/schema-nombre';
+import { hashTokenVerificacion } from '../../../src/modules/credenciales/services/credenciales.service';
 import { sincronizarPermisos } from '../../../src/modules/permisos/sincronizar-permisos';
 import {
   TENANT_DEMO_B_ID,
+  TENANT_DEMO_B_SLUG,
   TENANT_DEMO_ID,
+  TENANT_DEMO_SLUG,
   USUARIOS_DEV,
   type ClaveUsuarioDev,
 } from '../../../src/modules/auth/drivers/usuarios-dev';
-import { crearBaseDePrueba } from '../../helpers/base-de-prueba';
+import { crearBaseDePrueba, insertarTenantFicticio } from '../../helpers/base-de-prueba';
 import { crearAppDePrueba } from '../../helpers/app-de-prueba';
 
 export const PROF_A1 = '31000000-0000-4000-8000-000000000001';
@@ -16,6 +20,17 @@ export const PROF_A3 = '31000000-0000-4000-8000-000000000003';
 export const PROF_B1 = '31000000-0000-4000-8000-000000000101';
 export const CRED_A3 = '61000000-0000-4000-8000-000000000003';
 export const TOKEN_A3 = 't'.repeat(43);
+
+// ADR 0020: las tablas de negocio viven en el schema del tenant
+// (`tenant_<slug_seguro>_<uuid12>`); el control plane queda en public.*.
+export const SCHEMA_A = nombreSchemaTenant(TENANT_DEMO_ID, TENANT_DEMO_SLUG);
+export const SCHEMA_B = nombreSchemaTenant(TENANT_DEMO_B_ID, TENANT_DEMO_B_SLUG);
+
+function schemaDeTenant(tenantId: string): string {
+  if (tenantId === TENANT_DEMO_ID) return SCHEMA_A;
+  if (tenantId === TENANT_DEMO_B_ID) return SCHEMA_B;
+  throw new Error('Tenant desconocido en el fixture: no se puede derivar el schema sin slug');
+}
 
 async function q(driver: PgliteDriver, sql: string, params: unknown[] = []): Promise<void> {
   await driver.consultarComoAdministrador(sql, params);
@@ -62,9 +77,11 @@ async function insertarProfesional(
     fotoUrl?: string | null;
   },
 ): Promise<void> {
+  // `profesionales` es tabla del schema tenant (ADR 0020); el nombre sale del
+  // tenantId validado por nombreSchemaTenant, seguro para interpolar.
   await q(
     driver,
-    `insert into public.profesionales(
+    `insert into ${schemaDeTenant(e.tenantId)}.profesionales(
        id, tenant_id, user_id, nombre_completo, matricula, estado_habilitacion, datos, foto_url
      ) values ($1,$2,$3,$4,$5,$6,'{}'::jsonb,$7)`,
     [
@@ -80,26 +97,51 @@ async function insertarProfesional(
 }
 
 /**
+ * Credencial creada directo por el fixture: inserta la fila en el schema
+ * tenant y el índice público de ruteo (sha256 del token en
+ * public.ruteo_credenciales), igual que hace la emisión real dentro de la
+ * misma transacción (ADR 0020). Sin la entrada de ruteo la verificación
+ * pública no podría ubicar el tenant del token.
+ */
+async function insertarCredencial(
+  driver: PgliteDriver,
+  e: { id: string; tenantId: string; profesionalId: string; token: string },
+): Promise<void> {
+  await q(
+    driver,
+    `insert into ${schemaDeTenant(e.tenantId)}.credenciales(
+       id, tenant_id, profesional_id, token_verificacion
+     ) values ($1,$2,$3,$4)`,
+    [e.id, e.tenantId, e.profesionalId, e.token],
+  );
+  await q(
+    driver,
+    `insert into public.ruteo_credenciales(token_hash, tenant_id, credencial_id)
+     values ($1,$2,$3)`,
+    [hashTokenVerificacion(e.token), e.tenantId, e.id],
+  );
+}
+
+/**
  * Datos ficticios del módulo de credenciales. El tenant demo tiene la base de
  * verificación configurada; el tenant demo-b queda sin ella para el caso 422.
  */
 export async function prepararEscenarioCredenciales(driver: PgliteDriver): Promise<void> {
   await sincronizarPermisos(driver);
-  await q(
-    driver,
-    `insert into public.tenants(id,slug,nombre,tipo,zona_horaria,configuracion)
-     values ($1,'colegio-podologos-jujuy','Colegio Demo','colegio','America/Argentina/Jujuy',$2::jsonb)`,
-    [
-      TENANT_DEMO_ID,
-      JSON.stringify({ credencial: { urlVerificacionBase: 'http://localhost:3000/verificar' } }),
-    ],
-  );
-  await q(
-    driver,
-    `insert into public.tenants(id,slug,nombre,tipo,zona_horaria,configuracion)
-     values ($1,'colegio-demo-b','Colegio Demo B','colegio','America/Argentina/Jujuy','{}'::jsonb)`,
-    [TENANT_DEMO_B_ID],
-  );
+  // ADR 0020: insertarTenantFicticio crea el tenant en public.tenants,
+  // provisiona su schema tenant_<slug_seguro>_<uuid12> y deja la configuración recibida en
+  // <schema>.configuracion.datos (de ahí lee urlVerificacionBase el service).
+  await insertarTenantFicticio(driver, {
+    id: TENANT_DEMO_ID,
+    slug: 'colegio-podologos-jujuy',
+    nombre: 'Colegio Demo',
+    configuracion: { credencial: { urlVerificacionBase: 'http://localhost:3000/verificar' } },
+  });
+  await insertarTenantFicticio(driver, {
+    id: TENANT_DEMO_B_ID,
+    slug: 'colegio-demo-b',
+    nombre: 'Colegio Demo B',
+  });
 
   const delDemo: [ClaveUsuarioDev, string][] = [
     ['presidencia', 'presidencia'],
@@ -163,25 +205,25 @@ export async function prepararEscenarioCredenciales(driver: PgliteDriver): Promi
   });
 
   // Credencial vigente de una profesional no habilitada (HU-1.9) y de PROF_B1 (para el 422).
-  await q(
-    driver,
-    `insert into public.credenciales(id,tenant_id,profesional_id,token_verificacion)
-     values ($1,$2,$3,$4)`,
-    [CRED_A3, TENANT_DEMO_ID, PROF_A3, TOKEN_A3],
-  );
+  await insertarCredencial(driver, {
+    id: CRED_A3,
+    tenantId: TENANT_DEMO_ID,
+    profesionalId: PROF_A3,
+    token: TOKEN_A3,
+  });
   // Credencial vigente de PROF_A1: la ve el profesional en /yo/credencial (HU-1.15).
-  await q(
-    driver,
-    `insert into public.credenciales(id,tenant_id,profesional_id,token_verificacion)
-     values ('61000000-0000-4000-8000-000000000001',$1,$2,$3)`,
-    [TENANT_DEMO_ID, PROF_A1, 'a'.repeat(43)],
-  );
-  await q(
-    driver,
-    `insert into public.credenciales(id,tenant_id,profesional_id,token_verificacion)
-     values ('61000000-0000-4000-8000-000000000101',$1,$2,$3)`,
-    [TENANT_DEMO_B_ID, PROF_B1, 'b'.repeat(43)],
-  );
+  await insertarCredencial(driver, {
+    id: '61000000-0000-4000-8000-000000000001',
+    tenantId: TENANT_DEMO_ID,
+    profesionalId: PROF_A1,
+    token: 'a'.repeat(43),
+  });
+  await insertarCredencial(driver, {
+    id: '61000000-0000-4000-8000-000000000101',
+    tenantId: TENANT_DEMO_B_ID,
+    profesionalId: PROF_B1,
+    token: 'b'.repeat(43),
+  });
 }
 
 export async function crearAppCredenciales(): Promise<{
@@ -210,9 +252,14 @@ export async function crearAppCredenciales(): Promise<{
 }
 
 /** Cantidad de credenciales vigentes de un profesional, leída como administrador. */
-export async function contarVigentes(driver: PgliteDriver, profesionalId: string): Promise<number> {
+export async function contarVigentes(
+  driver: PgliteDriver,
+  profesionalId: string,
+  tenantId: string = TENANT_DEMO_ID,
+): Promise<number> {
   const filas = await driver.consultarComoAdministrador<{ n: string }>(
-    'select count(*)::text as n from public.credenciales where profesional_id = $1 and revocada_en is null',
+    `select count(*)::text as n from ${schemaDeTenant(tenantId)}.credenciales
+     where profesional_id = $1 and revocada_en is null`,
     [profesionalId],
   );
   return Number(filas[0].n);
@@ -221,17 +268,23 @@ export async function contarVigentes(driver: PgliteDriver, profesionalId: string
 export async function contarCredenciales(
   driver: PgliteDriver,
   profesionalId: string,
+  tenantId: string = TENANT_DEMO_ID,
 ): Promise<number> {
   const filas = await driver.consultarComoAdministrador<{ n: string }>(
-    'select count(*)::text as n from public.credenciales where profesional_id = $1',
+    `select count(*)::text as n from ${schemaDeTenant(tenantId)}.credenciales
+     where profesional_id = $1`,
     [profesionalId],
   );
   return Number(filas[0].n);
 }
 
-export async function revocadaEnDe(driver: PgliteDriver, credencialId: string): Promise<unknown> {
+export async function revocadaEnDe(
+  driver: PgliteDriver,
+  credencialId: string,
+  tenantId: string = TENANT_DEMO_ID,
+): Promise<unknown> {
   const filas = await driver.consultarComoAdministrador<{ revocada_en: unknown }>(
-    'select revocada_en from public.credenciales where id = $1',
+    `select revocada_en from ${schemaDeTenant(tenantId)}.credenciales where id = $1`,
     [credencialId],
   );
   return filas[0]?.revocada_en ?? null;

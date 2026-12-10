@@ -62,8 +62,8 @@ const SELECT_DOCUMENTO = `
   select d.id, d.profesional_id, d.tipo_documento_id,
          t.codigo as tipo_codigo, t.nombre as tipo_nombre,
          d.estado, d.anio, d.presentado_en, d.created_at, d.updated_at
-  from public.documentos d
-  join public.tipos_documento t
+  from documentos d
+  join tipos_documento t
     on t.tenant_id = d.tenant_id and t.id = d.tipo_documento_id
 `;
 
@@ -77,7 +77,7 @@ const SELECT_DOCUMENTO = `
 const SQL_TIPO_FALTANTE = `
   (
     not exists (
-      select 1 from public.documentos d
+      select 1 from documentos d
       where d.tenant_id = p.tenant_id
         and d.profesional_id = p.id
         and d.tipo_documento_id = t.id
@@ -86,7 +86,7 @@ const SQL_TIPO_FALTANTE = `
         and ($4::int is null or d.anio = $4)
     )
     or exists (
-      select 1 from public.documentos f
+      select 1 from documentos f
       where f.tenant_id = p.tenant_id
         and f.profesional_id = p.id
         and f.tipo_documento_id = t.id
@@ -94,7 +94,7 @@ const SQL_TIPO_FALTANTE = `
         and f.eliminado_en is null
         and ($4::int is null or f.anio = $4)
         and not exists (
-          select 1 from public.documentos pr
+          select 1 from documentos pr
           where pr.tenant_id = p.tenant_id
             and pr.profesional_id = p.id
             and pr.tipo_documento_id = t.id
@@ -110,7 +110,7 @@ const SQL_TIPO_FALTANTE = `
 // $3 tipoDocumentoId filtro, $4 anio filtro.
 const SQL_TIPOS_OBLIGATORIOS = `
   select t.id, t.codigo, t.nombre
-  from public.tipos_documento t
+  from tipos_documento t
   where t.tenant_id = $1
     and t.obligatorio = true
     and t.eliminado_en is null
@@ -171,7 +171,7 @@ export class DocumentosRepository {
 
   async existeProfesional(trx: Trx, tenantId: string, profesionalId: string): Promise<boolean> {
     const filas = await trx.query<{ id: string }>(
-      `select id from public.profesionales
+      `select id from profesionales
        where tenant_id = $1 and id = $2 and eliminado_en is null`,
       [tenantId, profesionalId],
     );
@@ -180,7 +180,7 @@ export class DocumentosRepository {
 
   async existeTipo(trx: Trx, tenantId: string, tipoDocumentoId: string): Promise<boolean> {
     const filas = await trx.query<{ id: string }>(
-      `select id from public.tipos_documento
+      `select id from tipos_documento
        where tenant_id = $1 and id = $2 and eliminado_en is null`,
       [tenantId, tipoDocumentoId],
     );
@@ -200,7 +200,7 @@ export class DocumentosRepository {
   ): Promise<DocumentoEntity> {
     try {
       const filas = await trx.query<{ id: string }>(
-        `insert into public.documentos (
+        `insert into documentos (
            tenant_id, profesional_id, tipo_documento_id, estado, anio, presentado_en
          ) values ($1, $2, $3, $4, $5, $6)
          returning id`,
@@ -232,7 +232,7 @@ export class DocumentosRepository {
     if (!partes.length) return;
     try {
       await trx.query(
-        `update public.documentos
+        `update documentos
          set ${partes.join(', ')}
          where tenant_id = $1 and id = $2 and eliminado_en is null`,
         params,
@@ -263,7 +263,7 @@ export class DocumentosRepository {
       matricula: string;
     }>(
       `select p.id, p.nombre_completo, p.matricula
-       from public.profesionales p
+       from profesionales p
        where p.tenant_id = $1
          and p.eliminado_en is null
          and ($2::text is null or p.estado_habilitacion = $2)
@@ -305,7 +305,7 @@ export class DocumentosRepository {
   ): Promise<TipoFaltanteEntity[]> {
     return trx.query<TipoFaltanteEntity>(
       `select t.id, t.codigo, t.nombre
-       from public.profesionales p
+       from profesionales p
        cross join (${SQL_TIPOS_OBLIGATORIOS}) t
        where p.tenant_id = $1
          and p.id = $5

@@ -4,6 +4,7 @@ import {
   codigoDeBaseDeDatos,
 } from '../../../src/common/filters/problem-details.filter';
 import { ErrorDeBaseDeDatos } from '../../../src/database/errores-base-de-datos';
+import { ErrorTenantSinSchema } from '../../../src/database/db-driver';
 import { ErrorDeDominio } from '../../../src/common/errors/error-de-dominio';
 import { CATALOGO_ERRORES, CodigoError } from '../../../src/common/errors/catalogo-errores';
 
@@ -68,6 +69,14 @@ describe('ProblemDetailsFilter: mapeo RN-0.19', () => {
     expect(captura.cuerpo?.codigo).toBe(esperado);
     expect(captura.cuerpo?.status).toBe(status);
     expect(captura.contentType).toBe('application/problem+json');
+  });
+
+  it('un tenant sin schema activo responde 503 sin exponer el tenantId', () => {
+    const tenantId = '10000000-0000-4000-8000-000000000099';
+    const captura = ejecutarFiltro(new ErrorTenantSinSchema(tenantId));
+    expect(captura.status).toBe(503);
+    expect(captura.cuerpo?.codigo).toBe('SERVICIO_NO_DISPONIBLE');
+    expect(JSON.stringify(captura.cuerpo)).not.toContain(tenantId);
   });
 
   it('nunca expone SQL, constraint, valor ni mensaje interno', () => {

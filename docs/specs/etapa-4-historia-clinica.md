@@ -8,6 +8,8 @@ Referencias: [roadmap de la etapa](../roadmap/etapa-4-historia-clinica.md), [bac
 
 > Esta spec describe el **núcleo relacional fijo y genérico** de la historia clínica, válido para **cualquier institución y especialidad** del sistema multi-tenant. El Colegio de Podólogos de Jujuy es la **primera instancia configurada**, pero su formulario concreto (secciones, campos, casillas, layout) se define como **datos de configuración** en el [anexo B](etapa-4-anexo-b-plantillas-configurables.md), no en el código ni en este núcleo. Los nombres de tablas, endpoints, tipos y permisos siguen la «interfaz común» fijada en [plan-specs-etapas.md](plan-specs-etapas.md).
 
+**2026-12-10 — Nota de arquitectura.** ADR 0020 ya está implementado: cuando esta etapa se implemente, sus tablas clínicas y de pacientes pertenecen al schema tenant de cada institución y los catálogos globales al control plane. El SQL de referencia de esta spec y sus anexos usa `public.<tabla>` por el diseño compartido original; se interpreta corregido por esa separación y no debe aplicarse tal cual en `public`.
+
 ## 1. Objetivo y alcance
 
 Permitir al profesional crear y consultar historias clínicas de sus pacientes, registrar **encuentros** (evaluación inicial, control, urgencia) con respuestas guiadas por la plantilla vigente, evoluciones append-only, consentimientos firmados, firmas y adjuntos; garantizar la inalterabilidad del registro, el acceso exclusivo del profesional tratante y la trazabilidad completa, cumpliendo la Ley 26.529 y la Ley 25.326.
@@ -230,7 +232,7 @@ Traza a CA-4.3.
 
 ## 6. Cambios al modelo de datos
 
-Migración nueva sugerida: `supabase/migrations/<timestamp>_etapa4_historia_nucleo.sql` (además de la ya prevista `…_etapa4_historia_inalterable.sql` para el endurecimiento append-only original). SQL de referencia, no definitivo. Todas las tablas cumplen: `tenant_id uuid NOT NULL` (salvo catálogos de plataforma), FK compuestas `(tenant_id, id)` entre tablas del tenant, índice de cada FK, `ENABLE` y `FORCE ROW LEVEL SECURITY`, políticas por tenant con `(SELECT app.current_tenant_id())` y alcance Propio del profesional tratante, `GRANT` explícito a `app_user` y nada a `anon` ni `authenticated`.
+Migración nueva sugerida: `db/migrations/tenant/<timestamp>_etapa4_historia_nucleo.sql` como pack tenant del template (las tablas clínicas son operativas de cada institución desde ADR 0020; los catálogos globales irían en `db/migrations/global/`). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica. SQL de referencia, no definitivo. Todas las tablas cumplen: `tenant_id uuid NOT NULL` (salvo catálogos de plataforma), FK compuestas `(tenant_id, id)` entre tablas del tenant, índice de cada FK, `ENABLE` y `FORCE ROW LEVEL SECURITY`, políticas por tenant con `(SELECT app.current_tenant_id())` y alcance Propio del profesional tratante, `GRANT` explícito a `app_user` y nada a `anon` ni `authenticated`.
 
 ### 6.1 Endurecimiento append-only (conservado)
 
@@ -696,26 +698,26 @@ Dentro de esta spec (no se inventan decisiones clínicas):
 
 ## 15. Desglose de tareas
 
-| Tarea  | Trabajo                                                                                                | Terminado cuando                                                           |
-| ------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| T-4.1  | Migración append-only y corrección                                                                     | UPDATE/DELETE fallan por privilegio y FK de corrección aplica              |
-| T-4.2  | Pacientes: búsqueda, alta y edición (+ ampliación de campos)                                           | HU-4.1 y HU-4.2 pasan                                                      |
-| T-4.3  | Historias: alta y listado con `numeroHistoria`                                                         | HU-4.3 y HU-4.4 pasan                                                      |
-| T-4.4  | Entradas de evolución con fichas atómicas                                                              | HU-4.5 pasa                                                                |
-| T-4.5  | Detalle de historia y auditoría de lectura                                                             | HU-4.6 y HU-4.9 pasan                                                      |
-| T-4.6  | Correcciones                                                                                           | HU-4.8 pasa                                                                |
-| T-4.7  | Contrato YAML                                                                                          | `openapi:diff` sin diferencias implementadas                               |
-| T-4.8  | Restricción por no habilitado                                                                          | Bloqueada por PA-4.3                                                       |
-| T-4.9  | Exportación/copia al paciente                                                                          | Bloqueada por PA-4.1                                                       |
-| T-4.10 | Cifrado de columna                                                                                     | Bloqueada por PA-4.2                                                       |
-| T-4.11 | Foto del paciente                                                                                      | Bloqueada por PA-4.4                                                       |
-| T-4.12 | Migración del núcleo: encuentros, hc\_\*, consentimientos, firmas, adjuntos, trigger anti-borrado, RLS | Migración aplica en Postgres 16 local y políticas verificadas en tests RLS |
-| T-4.13 | Contactos de emergencia y responsables                                                                 | CRUD básico dentro de `PATCH /v1/pacientes` con tests                      |
-| T-4.14 | Encuentros: abrir, consultar y cerrar con proyección `nucleo_destino`                                  | HU-4.10, HU-4.11 pasan (coordinado con anexo B)                            |
-| T-4.15 | Evoluciones vinculadas a encuentro                                                                     | HU-4.12 pasa                                                               |
-| T-4.16 | Consentimientos: registro con firma y revocación                                                       | HU-4.13, HU-4.14 y HU-4.15 pasan                                           |
-| T-4.17 | Adjuntos clínicos con validación de autorización de fotos                                              | HU-4.16 pasa; bloqueada por PA-4.6 para almacén real                       |
-| T-4.18 | Acceso del paciente a su historia                                                                      | Bloqueada por PA-4.7                                                       |
+| Tarea  | Trabajo                                                                                                | Terminado cuando                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| T-4.1  | Migración append-only y corrección                                                                     | UPDATE/DELETE fallan por privilegio y FK de corrección aplica                 |
+| T-4.2  | Pacientes: búsqueda, alta y edición (+ ampliación de campos)                                           | HU-4.1 y HU-4.2 pasan                                                         |
+| T-4.3  | Historias: alta y listado con `numeroHistoria`                                                         | HU-4.3 y HU-4.4 pasan                                                         |
+| T-4.4  | Entradas de evolución con fichas atómicas                                                              | HU-4.5 pasa                                                                   |
+| T-4.5  | Detalle de historia y auditoría de lectura                                                             | HU-4.6 y HU-4.9 pasan                                                         |
+| T-4.6  | Correcciones                                                                                           | HU-4.8 pasa                                                                   |
+| T-4.7  | Contrato YAML                                                                                          | `openapi:diff` sin diferencias implementadas                                  |
+| T-4.8  | Restricción por no habilitado                                                                          | Bloqueada por PA-4.3                                                          |
+| T-4.9  | Exportación/copia al paciente                                                                          | Bloqueada por PA-4.1                                                          |
+| T-4.10 | Cifrado de columna                                                                                     | Bloqueada por PA-4.2                                                          |
+| T-4.11 | Foto del paciente                                                                                      | Bloqueada por PA-4.4                                                          |
+| T-4.12 | Migración del núcleo: encuentros, hc\_\*, consentimientos, firmas, adjuntos, trigger anti-borrado, RLS | Migración aplica en Postgres 16/18 local y políticas verificadas en tests RLS |
+| T-4.13 | Contactos de emergencia y responsables                                                                 | CRUD básico dentro de `PATCH /v1/pacientes` con tests                         |
+| T-4.14 | Encuentros: abrir, consultar y cerrar con proyección `nucleo_destino`                                  | HU-4.10, HU-4.11 pasan (coordinado con anexo B)                               |
+| T-4.15 | Evoluciones vinculadas a encuentro                                                                     | HU-4.12 pasa                                                                  |
+| T-4.16 | Consentimientos: registro con firma y revocación                                                       | HU-4.13, HU-4.14 y HU-4.15 pasan                                              |
+| T-4.17 | Adjuntos clínicos con validación de autorización de fotos                                              | HU-4.16 pasa; bloqueada por PA-4.6 para almacén real                          |
+| T-4.18 | Acceso del paciente a su historia                                                                      | Bloqueada por PA-4.7                                                          |
 
 ## Notas de interoperabilidad FHIR
 

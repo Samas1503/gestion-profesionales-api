@@ -1,6 +1,16 @@
 # Modelo de datos
 
-Schema de fundación en `supabase/migrations/20261208120000_init_multitenant.sql`. Cubre las cinco etapas con las columnas que salen de la propuesta y de la referencia de turnos. Donde el documento no precisa un campo, no hay columna suelta: o va en un `jsonb` marcado, o está en [preguntas abiertas](preguntas-abiertas.md).
+> **Estado de sincronización (2026-12-10):** documento parcialmente histórico. Describe el modelo lógico de la fundación compartida original; no cubre las migraciones posteriores de plataforma, borrado lógico, auditoría global, usuarios/roles/permisos, adenda de legajo ni portal, y menciona roles ya eliminados. La ubicación física cambió con [ADR 0020](adr/0020-schema-por-institucion-con-control-plane-en-public.md): lo implementado vive en `db/migrations/global/` (control plane en `public`) y `db/migrations/tenant/` (templates del schema `tenant_<slug_seguro>_<uuid12>` de cada institución); `supabase/migrations/` es solo referencia legacy. El resumen operativo está en [CEREBRO.md](CEREBRO.md).
+
+## Ubicación física actual (ADR 0020)
+
+- **Control plane (`public`):** `tenants` (sin `configuracion` operativa en la línea nueva), `usuarios`, `usuario_institucion`, `membresias`, `roles`, `permisos`, `rol_permiso`, `roles_plataforma`, `auditoria_plataforma` y `ruteo_credenciales`.
+- **Schema tenant (`tenant_<slug_seguro>_<uuid12>`):** `configuracion`, `auditoria`, `idempotencia`, `validaciones_registro_usuario` (pack núcleo); `profesionales`, `profesionales_datos_personales`, `formaciones`, `tipos_documento`, `documentos`, `credenciales` (pack legajos); `contenidos` (pack portal). Las tablas de las secciones de etapas 2, 4 y 5 de este documento **no existen todavía en ningún schema**: son diseño planificado y su pack se agregará al template tenant cuando se implemente cada etapa.
+- Las columnas que este documento asigna a cada tabla siguen siendo la referencia lógica; lo que cambió es dónde vive físicamente cada una y que ninguna tabla operativa está en `public`.
+
+## Modelo lógico de fundación
+
+Schema de fundación de la línea legacy (`supabase/migrations/20261208120000_init_multitenant.sql`, hoy solo referencia histórica). Cubre las cinco etapas con las columnas que salen de la propuesta y de la referencia de turnos. Donde el documento no precisa un campo, no hay columna suelta: o va en un `jsonb` marcado, o está en [preguntas abiertas](preguntas-abiertas.md).
 
 Identificadores `uuid` (`gen_random_uuid()`). Fechas de negocio en `timestamptz`. Montos en `numeric`. Textos en `text`.
 
@@ -31,9 +41,9 @@ erDiagram
 
 ## Plataforma
 
-**tenants.** `slug` público, `nombre`, `tipo` (`colegio` o `servicio`), `zona_horaria` IANA obligatoria, `configuracion` jsonb sin secretos.
+**tenants.** `slug` público, `nombre`, `tipo` (`colegio` o `servicio`), `zona_horaria` IANA obligatoria, `configuracion` jsonb sin secretos. (2026-12-10: con ADR 0020 la configuración operativa pasó a `<schema>.configuracion(datos)` y `tenants` sumó `schema_nombre` y `estado_provisionamiento`.)
 
-**membresias.** `user_id` (el id de Supabase Auth, sin FK), `rol` (`presidencia`, `secretaria`, `tesoreria`, `comision`, `profesional`, `paciente`). Una persona puede tener más de un rol en el mismo tenant. El público no tiene fila.
+**membresias.** `user_id` (el id de Supabase Auth, sin FK), `rol` (`presidencia`, `secretaria`, `tesoreria`, `comision`, `profesional`, `paciente`). Una persona puede tener más de un rol en el mismo tenant. El público no tiene fila. (2026-12-09: el rol `comision` fue eliminado y se sumaron `administrador_institucion` y `administrador_plataforma`; ver [roles y permisos](roles-y-permisos.md).)
 
 ## Etapa 1 — Legajos y credencial
 
@@ -43,9 +53,9 @@ erDiagram
 
 **documentos.** `estado` `presentado` o `faltante`, `anio` opcional (el prontuario es anual; no todo documento tiene que tener año), `storage_path`, `presentado_en`. "Qué falta" es un tipo obligatorio sin presentado, o una fila `faltante`.
 
-**credenciales.** `token_verificacion` único y opaco, `revocada_en`. La función `app.verificar_credencial` devuelve nombre, matrícula, booleano de habilitación y nombre del tenant.
+**credenciales.** `token_verificacion` único y opaco, `revocada_en`. La función de verificación devuelve nombre, matrícula, booleano de habilitación y nombre del tenant. (2026-12-10: la función vive en cada schema tenant y el token se rutea por el índice opaco `public.ruteo_credenciales`.)
 
-**padron_publico.** Vista con `security_invoker`: id, nombre, matrícula y tenant, solo si `habilitado`.
+**padron_publico.** Vista con `security_invoker` en la fundación original: id, nombre, matrícula y tenant, solo si `habilitado`. (2026-12-10: hoy es la función `padron_publico` del schema tenant, sin `id` en la respuesta.)
 
 ## Etapa 2 — Turnos
 

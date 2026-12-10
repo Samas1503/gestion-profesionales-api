@@ -10,6 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validar sintaxis de los scripts de base
+        # bash -n es obligatorio; shellcheck corre cuando está en la imagen
+        # (ubuntu-latest lo incluye) sin romper forks con runners sin él.
+        run: |
+          bash -n scripts/apply-migrations.sh
+          bash -n scripts/db-smoke.sh
+          if command -v shellcheck >/dev/null; then
+            shellcheck scripts/apply-migrations.sh scripts/db-smoke.sh
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -22,9 +31,12 @@ jobs:
 
   migration:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        postgres-version: [16, 18]
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:${{ matrix.postgres-version }}-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -42,12 +54,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Crear el rol de la API
         run: psql -h localhost -U postgres -d gestion -v ON_ERROR_STOP=1 -c "CREATE ROLE app_user LOGIN;"
-      - name: Aplicar migraciones y seed
+      - name: Aplicar migraciones globales y provisionar tenants (ADR 0020)
         env:
           DATABASE_MIGRATION_URL: postgresql://postgres@localhost:5432/gestion
-          APPLY_SEED: '1'
         run: bash scripts/apply-migrations.sh
-      - name: Probar RLS y turnos
+      - name: Smoke de RLS por schema tenant
         env:
           DATABASE_MIGRATION_URL: postgresql://postgres@localhost:5432/gestion
           DATABASE_URL: postgresql://app_user@localhost:5432/gestion

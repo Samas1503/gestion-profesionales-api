@@ -1,7 +1,8 @@
 # Etapa 1 — Legajos digitales y credencial con QR
 
-Estado: especificada, sin implementar.  
-Fecha: 2026-12-08.
+**Estado:** núcleo implementado en local; etapa no cerrada.
+
+**Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 
 Referencias: [roadmap de la etapa](../roadmap/etapa-1-legajos-y-credencial.md), [backlog](../backlog/etapa-1.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [roles y permisos](../roles-y-permisos.md), [modelo de datos](../modelo-de-datos.md).
 
@@ -206,7 +207,9 @@ Traza a CA-1.4.
 
 ## 6. Cambios al modelo de datos
 
-Migración nueva sugerida: `supabase/migrations/<timestamp>_etapa1_legajos_roles.sql`. No se edita la migración inicial.
+(2026-12-10: estas tablas se implementaron primero en la línea legacy y hoy viven en el pack legajos del template tenant `db/migrations/tenant/`, dentro del schema `tenant_<slug_seguro>_<uuid12>` de cada institución; el índice opaco de verificación es `public.ruteo_credenciales`. Las referencias a `public.<tabla>` de esta sección quedaron reemplazadas en lo físico por [ADR 0020](../adr/0020-schema-por-institucion-con-control-plane-en-public.md).)
+
+Migración nueva sugerida en el diseño original: `supabase/migrations/<timestamp>_etapa1_legajos_roles.sql` (línea legacy, ya aplicada y hoy solo referencia).
 
 Cambios:
 

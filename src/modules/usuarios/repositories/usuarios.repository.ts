@@ -118,7 +118,7 @@ export class UsuariosRepository {
     },
   ): Promise<void> {
     await trx.query(
-      `insert into public.validaciones_registro_usuario(
+      `insert into validaciones_registro_usuario(
         tenant_id, user_id, resultado, validado_por, validado_por_rol, motivo
       ) values((select app.current_tenant_id()),$1,$2,$3,$4,$5)`,
       [e.userId, e.resultado, e.validadoPor, e.validadoPorRol, e.motivo],
@@ -137,8 +137,13 @@ export class UsuariosRepository {
     );
   }
 
+  /**
+   * Activa la identidad global solo mediante control plane. La función no
+   * reactiva usuarios suspendidos por plataforma y exige la pertenencia
+   * validada del tenant actual; app_user no puede editar usuarios.estado.
+   */
   async activarUsuario(trx: Trx, userId: string): Promise<void> {
-    await trx.query(`update public.usuarios set estado = 'activo' where id = $1`, [userId]);
+    await trx.query('select app.activar_usuario_validado($1)', [userId]);
   }
 
   async nivelesRoles(trx: Trx): Promise<{ codigo: string; nivel: number; ambito: string }[]> {

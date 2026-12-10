@@ -40,7 +40,8 @@ function rutaPlantilla(req: RequestHttp): string {
 }
 
 /**
- * RN-0.26: idempotencia con Idempotency-Key UUID sobre public.idempotencia.
+ * RN-0.26: idempotencia con Idempotency-Key UUID sobre la tabla `idempotencia`
+ * del schema tenant (ADR 0020): la transacción fija el search_path por tenantId.
  * Misma clave + ruta + hash devuelve la respuesta guardada; cuerpo distinto da 409;
  * si el endpoint la exige (@Idempotente({ requerida: true })) y falta, 428.
  * Las respuestas vencen a las 24 horas y se recalculan.
@@ -74,7 +75,7 @@ export class IdempotenciaInterceptor implements NestInterceptor {
 
     const previa = await this.runner.runEnTenant(async (trx) => {
       const filas = await trx.query<FilaIdempotencia>(
-        'select ruta, hash_cuerpo, status, respuesta, expira_en from public.idempotencia where clave = $1',
+        'select ruta, hash_cuerpo, status, respuesta, expira_en from idempotencia where clave = $1',
         [claveNorm],
       );
       return filas[0];
@@ -93,9 +94,9 @@ export class IdempotenciaInterceptor implements NestInterceptor {
         from(
           this.runner.runEnTenant(async (trx) => {
             // Si había una fila vencida se descarta y se recalcula.
-            await trx.query('delete from public.idempotencia where clave = $1', [claveNorm]);
+            await trx.query('delete from idempotencia where clave = $1', [claveNorm]);
             await trx.query(
-              `insert into public.idempotencia(tenant_id, clave, ruta, hash_cuerpo, status, respuesta, expira_en)
+              `insert into idempotencia(tenant_id, clave, ruta, hash_cuerpo, status, respuesta, expira_en)
                values ((select app.current_tenant_id()), $1, $2, $3, $4, $5::jsonb, now() + interval '${HORAS_VIGENCIA} hours')`,
               [
                 claveNorm,

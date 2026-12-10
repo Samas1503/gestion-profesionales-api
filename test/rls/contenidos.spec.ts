@@ -1,4 +1,6 @@
 // RLS y constraints de contenidos (etapa 3), más las funciones públicas.
+// ADR 0020: la tabla y las funciones públicas son tenant-local; dentro de la
+// transacción del tenant van sin calificar.
 import { PgliteDriver } from '../../src/database/drivers/pglite.driver';
 import {
   comoRol,
@@ -7,6 +9,7 @@ import {
   CONTENIDO_TERMINADO,
   crearBaseRls,
   presidencia,
+  SCHEMA_A,
   secretaria,
   sinRol,
   sistema,
@@ -27,7 +30,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
 
   it('sin rol solo ve contenidos publicados', async () => {
     const filas = await comoRol(driver, sinRol(TENANT_A), (trx) =>
-      trx.query<{ id: string }>('select id from public.contenidos'),
+      trx.query<{ id: string }>('select id from contenidos'),
     );
     const ids = filas.map((f) => f.id);
     expect(ids).toContain(CONTENIDO_PUBLICADO);
@@ -36,7 +39,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
 
   it('presidencia ve también los no publicados', async () => {
     const filas = await comoRol(driver, presidencia(TENANT_A), (trx) =>
-      trx.query<{ id: string }>('select id from public.contenidos'),
+      trx.query<{ id: string }>('select id from contenidos'),
     );
     expect(filas.map((f) => f.id)).toContain(CONTENIDO_BORRADOR);
   });
@@ -45,7 +48,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
     await expect(
       comoRol(driver, tesoreria(TENANT_A), (trx) =>
         trx.query(
-          `insert into public.contenidos (tenant_id, tipo, titulo) values ($1, 'curso', 'Curso prohibido')`,
+          `insert into contenidos (tenant_id, tipo, titulo) values ($1, 'curso', 'Curso prohibido')`,
           [TENANT_A],
         ),
       ),
@@ -55,7 +58,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
   it('tesoreria no edita contenidos (cero filas)', async () => {
     const filas = await comoRol(driver, tesoreria(TENANT_A), (trx) =>
       trx.query<{ id: string }>(
-        `update public.contenidos set titulo = 'Editado' where id = $1 returning id`,
+        `update contenidos set titulo = 'Editado' where id = $1 returning id`,
         [CONTENIDO_PUBLICADO],
       ),
     );
@@ -65,7 +68,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
   it('secretaria inserta y edita contenidos', async () => {
     const filas = await comoRol(driver, secretaria(TENANT_A), (trx) =>
       trx.query<{ id: string }>(
-        `insert into public.contenidos (tenant_id, tipo, titulo, publicado)
+        `insert into contenidos (tenant_id, tipo, titulo, publicado)
          values ($1, 'evento', 'Evento ficticio de secretaría', false) returning id`,
         [TENANT_A],
       ),
@@ -73,7 +76,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
     expect(filas).toHaveLength(1);
     const editadas = await comoRol(driver, secretaria(TENANT_A), (trx) =>
       trx.query<{ id: string }>(
-        `update public.contenidos set publicado = true where id = $1 returning id`,
+        `update contenidos set publicado = true where id = $1 returning id`,
         [filas[0].id],
       ),
     );
@@ -83,7 +86,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
   it('sistema inserta contenidos (importador y seed, D22)', async () => {
     const filas = await comoRol(driver, sistema(TENANT_A), (trx) =>
       trx.query<{ id: string }>(
-        `insert into public.contenidos (tenant_id, tipo, titulo) values ($1, 'legislacion', 'Norma ficticia') returning id`,
+        `insert into contenidos (tenant_id, tipo, titulo) values ($1, 'legislacion', 'Norma ficticia') returning id`,
         [TENANT_A],
       ),
     );
@@ -94,7 +97,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
     await expect(
       comoRol(driver, sistema(TENANT_A), (trx) =>
         trx.query(
-          `insert into public.contenidos (tenant_id, tipo, titulo, abierto_otras_provincias)
+          `insert into contenidos (tenant_id, tipo, titulo, abierto_otras_provincias)
            values ($1, 'autoridad', 'Autoridad ficticia inválida', true)`,
           [TENANT_A],
         ),
@@ -106,7 +109,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
     await expect(
       comoRol(driver, sistema(TENANT_A), (trx) =>
         trx.query(
-          `insert into public.contenidos (tenant_id, tipo, titulo, inicio, fin)
+          `insert into contenidos (tenant_id, tipo, titulo, inicio, fin)
            values ($1, 'curso', 'Curso ficticio invertido', '2027-05-02T09:00:00-03:00', '2027-05-01T09:00:00-03:00')`,
           [TENANT_A],
         ),
@@ -116,7 +119,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
 
   it('contenidos_publicos solo devuelve columnas públicas y publicados vigentes', async () => {
     const filas = await driver.consultarComoAdministrador<Record<string, unknown>>(
-      'select * from app.contenidos_publicos($1, null, null, true, null, null, null)',
+      `select * from ${SCHEMA_A}.contenidos_publicos($1, null, null, true, null, null, null)`,
       [TENANT_A],
     );
     expect(filas.length).toBeGreaterThan(0);
@@ -139,7 +142,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
 
   it('contenidos_publicos con vigentes=false incluye terminados', async () => {
     const filas = await driver.consultarComoAdministrador<{ id: string }>(
-      'select * from app.contenidos_publicos($1, null, null, false, null, null, null)',
+      `select * from ${SCHEMA_A}.contenidos_publicos($1, null, null, false, null, null, null)`,
       [TENANT_A],
     );
     expect(filas.map((f) => f.id)).toContain(CONTENIDO_TERMINADO);
@@ -147,7 +150,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
 
   it('contenidos_publicos filtra por tipo y abierto a otras provincias', async () => {
     const filas = await driver.consultarComoAdministrador<{ id: string }>(
-      `select * from app.contenidos_publicos($1, 'curso', true, true, null, null, null)`,
+      `select * from ${SCHEMA_A}.contenidos_publicos($1, 'curso', true, true, null, null, null)`,
       [TENANT_A],
     );
     expect(filas.map((f) => f.id)).toEqual([CONTENIDO_PUBLICADO]);
@@ -155,7 +158,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
 
   it('contenido_publico de un borrador devuelve cero filas (como inexistente)', async () => {
     const filas = await driver.consultarComoAdministrador<Record<string, unknown>>(
-      'select * from app.contenido_publico($1, $2)',
+      `select * from ${SCHEMA_A}.contenido_publico($1, $2)`,
       [TENANT_A, CONTENIDO_BORRADOR],
     );
     expect(filas).toHaveLength(0);
@@ -163,7 +166,7 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
 
   it('contenido_publico de un publicado devuelve la fila', async () => {
     const filas = await driver.consultarComoAdministrador<Record<string, unknown>>(
-      'select * from app.contenido_publico($1, $2)',
+      `select * from ${SCHEMA_A}.contenido_publico($1, $2)`,
       [TENANT_A, CONTENIDO_PUBLICADO],
     );
     expect(filas).toHaveLength(1);

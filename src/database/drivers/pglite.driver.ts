@@ -2,12 +2,19 @@ import { mkdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
-import { DbDriver, SettingsTransaccion, Trx } from '../db-driver';
+import {
+  DbDriverAdministrador,
+  DestinoMigracion,
+  ErrorTenantSinSchema,
+  SettingsTransaccion,
+  Trx,
+} from '../db-driver';
 import { ErrorDeBaseDeDatos } from '../errores-base-de-datos';
+import { validarNombreSchemaTenant, validarUuid } from '../provisionamiento/schema-nombre';
 
 type ErrorPg = Error & { code?: string; constraint?: string };
 
-export class PgliteDriver implements DbDriver {
+export class PgliteDriver implements DbDriverAdministrador {
   readonly nombre = 'pglite' as const;
   private db?: PGlite;
   constructor(private readonly dataDir: string) {}
@@ -28,7 +35,7 @@ export class PgliteDriver implements DbDriver {
     try {
       await db.exec('SET LOCAL ROLE app_user');
       await db.query(
-        "select set_config('app.current_tenant_id',$1,true), set_config('app.current_user_id',$2,true), set_config('app.current_roles',$3,true), set_config('app.current_profesional_id',$4,true), set_config('app.ver_eliminados',$5,true)",
+        "select set_config('app.current_tenant_id',$1,true), set_config('app.current_user_id',$2,true), set_config('app.current_roles',$3,true), set_config('app.current_profesional_id',$4,true), set_config('app.ver_eliminados',$5,true), set_config('statement_timeout','5s',true)",
         [
           settings.tenantId ?? '',
           settings.userId ?? '',
@@ -37,6 +44,25 @@ export class PgliteDriver implements DbDriver {
           settings.verEliminados ? 'on' : '',
         ],
       );
+      // ADR 0020: el schema lo resuelve el servidor desde public.tenants, nunca
+      // el cliente. Todo va con set_config(..., true): local a esta transacción.
+      if (!settings.tenantId) {
+        await db.query(
+          "select set_config('app.current_tenant_schema','',true), set_config('search_path','app,public',true)",
+        );
+      } else {
+        const filas = await db.query<{ schema_nombre: string | null }>(
+          "select schema_nombre from public.tenants where id=$1 and eliminado_en is null and estado_provisionamiento='activo'",
+          [settings.tenantId],
+        );
+        const schema = filas.rows[0]?.schema_nombre;
+        if (!schema) throw new ErrorTenantSinSchema(settings.tenantId);
+        const schemaNombre = validarNombreSchemaTenant(schema);
+        await db.query(
+          "select set_config('app.current_tenant_schema',$1,true), set_config('search_path',$2,true)",
+          [schemaNombre, `${schemaNombre},app,public`],
+        );
+      }
       const trx: Trx = {
         query: async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) =>
           (await db.query(sql, params)).rows as T[],
@@ -61,12 +87,35 @@ export class PgliteDriver implements DbDriver {
   ): Promise<T[]> {
     return (await this.cliente().query(sql, params)).rows as T[];
   }
-  async ejecutarMigracion(nombre: string, sql: string): Promise<void> {
+  async ejecutarMigracion(
+    nombre: string,
+    sql: string,
+    destino: DestinoMigracion = { tipo: 'global' },
+  ): Promise<void> {
     const db = this.cliente();
     await db.exec('BEGIN');
     try {
+      let tenant: { tenantId: string; schemaNombre: string } | null = null;
+      if (destino.tipo === 'tenant') {
+        tenant = {
+          tenantId: validarUuid(destino.tenantId),
+          schemaNombre: validarNombreSchemaTenant(destino.schemaNombre),
+        };
+        // Contexto de tenant para RLS FORCE y search_path al schema tenant.
+        await db.query(
+          "select set_config('app.current_tenant_id',$1,true), set_config('app.current_tenant_schema',$2,true), set_config('search_path',$3,true)",
+          [tenant.tenantId, tenant.schemaNombre, `${tenant.schemaNombre},app,public`],
+        );
+      }
       await db.exec(sql);
-      await db.query('insert into app.migraciones_aplicadas(nombre) values($1)', [nombre]);
+      if (tenant) {
+        await db.query(
+          'insert into app.migraciones_tenant(tenant_id,schema_nombre,nombre) values($1,$2,$3)',
+          [tenant.tenantId, tenant.schemaNombre, nombre],
+        );
+      } else {
+        await db.query('insert into app.migraciones_globales(nombre) values($1)', [nombre]);
+      }
       await db.exec('COMMIT');
     } catch (error) {
       try {

@@ -2,33 +2,49 @@ import { ErrorDeDominio } from '../common/errors/error-de-dominio';
 import { Trx } from './db-driver';
 
 /**
- * Lista blanca cerrada de tablas con borrado lógico.
- * Nunca sale de la entrada del usuario: solo el código del dominio elige la tabla.
+ * Tablas tenant con borrado lógico (data plane). Se resuelven por el
+ * search_path que fija la transacción del tenant: van sin calificar.
+ * Solo el alcance implementado: las tablas de etapas futuras (agenda,
+ * historia clínica, finanzas) no existen en el template del schema tenant.
  */
-export const TABLAS_CON_BORRADO_LOGICO = [
-  'tenants',
-  'membresias',
+export const TABLAS_TENANT_CON_BORRADO_LOGICO = [
   'profesionales',
+  'profesionales_datos_personales',
+  'formaciones',
   'tipos_documento',
   'documentos',
   'credenciales',
   'contenidos',
-  'pacientes',
-  'formaciones',
-  'profesionales_datos_personales',
-  'historias_clinicas',
-  'entradas_historia',
-  'fichas_graficas',
-  'movimientos',
-  'cuotas',
-  'horarios',
-  'bloqueos',
-  'turnos',
-  'notificaciones',
-  'ocupaciones_agenda',
+] as const;
+
+/**
+ * Tablas del control plane con borrado lógico. Pueden tocarse en
+ * transacciones sin schema tenant, así que van calificadas con `public.`.
+ */
+export const TABLAS_CONTROL_PLANE_CON_BORRADO_LOGICO = ['tenants', 'membresias'] as const;
+
+/**
+ * Lista blanca cerrada de tablas con borrado lógico.
+ * Nunca sale de la entrada del usuario: solo el código del dominio elige la tabla.
+ */
+export const TABLAS_CON_BORRADO_LOGICO = [
+  ...TABLAS_TENANT_CON_BORRADO_LOGICO,
+  ...TABLAS_CONTROL_PLANE_CON_BORRADO_LOGICO,
 ] as const;
 
 export type TablaConBorradoLogico = (typeof TABLAS_CON_BORRADO_LOGICO)[number];
+
+const CONTROL_PLANE: ReadonlySet<string> = new Set(TABLAS_CONTROL_PLANE_CON_BORRADO_LOGICO);
+
+/**
+ * Nombre SQL de la tabla: las tenant quedan sin calificar para que las
+ * resuelva el search_path del schema tenant; las del control plane se
+ * califican con `public.` porque esas operaciones pueden correr sin schema
+ * tenant en la transacción.
+ */
+function nombreTablaSql(tabla: TablaConBorradoLogico): string {
+  return CONTROL_PLANE.has(tabla) ? `public.${tabla}` : tabla;
+}
 
 /**
  * Borrado lógico de una fila vigente del tenant.
@@ -52,8 +68,9 @@ export async function borrarLogico(
     userId: string | null;
   },
 ): Promise<void> {
+  const tabla = nombreTablaSql(p.tabla);
   const vigente = await trx.query<{ id: string }>(
-    `SELECT id FROM public.${p.tabla} WHERE tenant_id = $1 AND id = $2 AND eliminado_en IS NULL FOR UPDATE`,
+    `SELECT id FROM ${tabla} WHERE tenant_id = $1 AND id = $2 AND eliminado_en IS NULL FOR UPDATE`,
     [p.tenantId, p.id],
   );
   if (vigente.length === 0) {
@@ -61,7 +78,7 @@ export async function borrarLogico(
   }
   // Sin RETURNING a propósito: la política de vigentes no admitiría la fila resultante.
   await trx.query(
-    `UPDATE public.${p.tabla}
+    `UPDATE ${tabla}
      SET eliminado_en = now(), eliminado_por = $3, motivo_eliminacion = $4
      WHERE tenant_id = $1 AND id = $2`,
     [p.tenantId, p.id, p.userId, p.motivo ?? null],
@@ -82,8 +99,9 @@ export async function restaurar(
   trx: Trx,
   p: { tabla: TablaConBorradoLogico; id: string; tenantId: string },
 ): Promise<void> {
+  const tabla = nombreTablaSql(p.tabla);
   const filas = await trx.query<{ id: string; eliminado_en: string | null }>(
-    `SELECT id, eliminado_en FROM public.${p.tabla} WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
+    `SELECT id, eliminado_en FROM ${tabla} WHERE tenant_id = $1 AND id = $2 FOR UPDATE`,
     [p.tenantId, p.id],
   );
   if (filas.length === 0) {
@@ -93,7 +111,7 @@ export async function restaurar(
     throw new ErrorDeDominio('NO_ESTA_ELIMINADO', 'La fila no está eliminada');
   }
   await trx.query(
-    `UPDATE public.${p.tabla}
+    `UPDATE ${tabla}
      SET eliminado_en = NULL, eliminado_por = NULL, motivo_eliminacion = NULL
      WHERE tenant_id = $1 AND id = $2`,
     [p.tenantId, p.id],

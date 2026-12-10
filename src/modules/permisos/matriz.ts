@@ -302,6 +302,14 @@ export const MATRIZ: FilaMatriz[] = [
   fila('notificacion.leer', 2, 'Ver notificaciones de turnos', {
     profesional: 'propio',
   }),
+  fila(
+    'integracion.conectar',
+    2,
+    'Conectar, ver estado, reconectar o desconectar Google Calendar propio',
+    {
+      profesional: 'propio',
+    },
+  ),
 
   // ── Etapa 3: portal público ───────────────────────────────────────────
   fila(

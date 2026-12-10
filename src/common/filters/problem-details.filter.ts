@@ -2,6 +2,7 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@n
 import { CATALOGO_ERRORES, CodigoError } from '../errors/catalogo-errores';
 import { ErrorDeDominio } from '../errors/error-de-dominio';
 import { ErrorDeBaseDeDatos } from '../../database/errores-base-de-datos';
+import { ErrorTenantSinSchema } from '../../database/db-driver';
 import { contextoRequest } from '../contexto/contexto-request';
 import { RETRY_AFTER_SEGUNDOS } from '../limites/retry-after';
 
@@ -81,6 +82,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     if (exception instanceof ErrorDeDominio) {
       codigo = exception.codigo;
       detalle = exception.detalle ?? CATALOGO_ERRORES[codigo].titulo;
+    } else if (exception instanceof ErrorTenantSinSchema) {
+      // La institución existe pero su schema no está activo/provisionado: es una
+      // condición operativa transitoria o de administración, no un error del cliente.
+      codigo = 'SERVICIO_NO_DISPONIBLE';
+      detalle = CATALOGO_ERRORES[codigo].titulo;
     } else if (exception instanceof ErrorDeBaseDeDatos) {
       codigo = codigoDeBaseDeDatos(exception.codigo);
       detalle = CATALOGO_ERRORES[codigo].titulo;

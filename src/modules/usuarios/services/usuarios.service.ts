@@ -150,7 +150,10 @@ export class UsuariosService {
           (niveles.find((n) => n.codigo === b)?.nivel ?? 0) -
           (niveles.find((n) => n.codigo === a)?.nivel ?? 0),
       );
-    return ordenados[0] ?? roles[0] ?? 'sistema';
+    // El endpoint ya exige usuario.validar; si esto falla hay una inconsistencia
+    // de autorización y es mejor cerrar que persistir un rol inexistente.
+    if (!ordenados[0]) throw new ErrorDeDominio('SIN_PERMISO');
+    return ordenados[0];
   }
 
   /** No escalamiento: nadie asigna un rol de nivel >= a su nivel máximo, ni se asigna a sí mismo. */

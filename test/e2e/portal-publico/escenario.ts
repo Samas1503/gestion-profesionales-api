@@ -2,18 +2,35 @@
  * Escenario ficticio del portal público (WI-P). Todos los datos son inventados:
  * DNI 00.000.0xx, «Instituto Ejemplo», correos en ejemplo.invalid.
  * Se inserta como administrador porque las tablas tienen RLS FORCE.
+ * ADR 0020: los datos de negocio viven en el schema tenant_<slug_seguro>_<uuid12> de cada
+ * institución (lo provisiona insertarTenantFicticio); usuarios, pertenencias y
+ * membresías quedan en el control plane public.*.
  */
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
+import { nombreSchemaTenant } from '../../../src/database/provisionamiento/schema-nombre';
 import { sincronizarPermisos } from '../../../src/modules/permisos/sincronizar-permisos';
+import { insertarTenantFicticio } from '../../helpers';
 import {
   TENANT_DEMO_B_ID,
+  TENANT_DEMO_B_SLUG,
   TENANT_DEMO_ID,
+  TENANT_DEMO_SLUG,
   USUARIOS_DEV,
   type ClaveUsuarioDev,
 } from '../../../src/modules/auth/drivers/usuarios-dev';
 
 export const SLUG = 'colegio-podologos-jujuy';
 export const SLUG_B = 'colegio-demo-b';
+
+/** Schemas tenant provisionados (ADR 0020): tenant_<slug_seguro>_<uuid12> determinístico. */
+export const SCHEMA_DEMO = nombreSchemaTenant(TENANT_DEMO_ID, TENANT_DEMO_SLUG);
+export const SCHEMA_DEMO_B = nombreSchemaTenant(TENANT_DEMO_B_ID, TENANT_DEMO_B_SLUG);
+
+function schemaDeTenant(tenantId: string): string {
+  if (tenantId === TENANT_DEMO_ID) return SCHEMA_DEMO;
+  if (tenantId === TENANT_DEMO_B_ID) return SCHEMA_DEMO_B;
+  throw new Error('Tenant desconocido en el fixture: no se puede derivar el schema sin slug');
+}
 
 /** Habilitados del tenant demo. */
 export const PROF_ANA = '31000000-0000-4000-8000-000000000001';
@@ -41,9 +58,12 @@ async function insertarProfesional(
     estado: string;
   },
 ): Promise<void> {
+  // El nombre del schema es determinístico y validado (tenant_<slug_seguro>_<uuid12>):
+  // se interpola solo como identificador; los valores van parametrizados.
+  const schema = schemaDeTenant(e.tenantId);
   await q(
     driver,
-    `insert into public.profesionales(
+    `insert into "${schema}".profesionales(
        id, tenant_id, user_id, nombre_completo, matricula, estado_habilitacion, datos,
        nombre, apellido, fecha_alta_matricula, foto_url, especialidades, lugar_atencion
      ) values ($1,$2,null,$3,$4,$5,'{"cohorte":"ficticia"}'::jsonb,$6,$7,'2020-01-15',null,$8::text[],$9)`,
@@ -62,7 +82,7 @@ async function insertarProfesional(
   // Datos personales ficticios: jamás deben aparecer en ninguna respuesta pública.
   await q(
     driver,
-    `insert into public.profesionales_datos_personales(
+    `insert into "${schema}".profesionales_datos_personales(
        tenant_id, profesional_id, dni, fecha_nacimiento, telefono, email, domicilio
      ) values ($1,$2,$3,'1990-01-01','+540000000000',$4,'Calle Ejemplo 1')`,
     [e.tenantId, e.id, `00.000.0${e.matricula.slice(-2)}`, `${e.id}@ejemplo.invalid`],
@@ -111,16 +131,13 @@ async function insertarMembresias(driver: PgliteDriver): Promise<void> {
 
 export async function prepararEscenarioPortalPublico(driver: PgliteDriver): Promise<void> {
   await sincronizarPermisos(driver);
+  // Alta + provisión del schema tenant (ADR 0020): crea tenant_<slug_seguro>_<uuid12>,
+  // aplica las migraciones tenant y marca estado_provisionamiento 'activo'.
   for (const tenant of [
     { id: TENANT_DEMO_ID, slug: SLUG, nombre: 'Colegio Demo' },
     { id: TENANT_DEMO_B_ID, slug: SLUG_B, nombre: 'Colegio Demo B' },
   ]) {
-    await q(
-      driver,
-      `insert into public.tenants(id,slug,nombre,tipo,zona_horaria,configuracion)
-       values ($1,$2,$3,'colegio','America/Argentina/Jujuy','{}'::jsonb)`,
-      [tenant.id, tenant.slug, tenant.nombre],
-    );
+    await insertarTenantFicticio(driver, tenant);
   }
   await insertarMembresias(driver);
 
@@ -160,24 +177,24 @@ export async function prepararEscenarioPortalPublico(driver: PgliteDriver): Prom
   // Formación de Ana: un título con respaldo presentado y un curso sin respaldo.
   await q(
     driver,
-    'insert into public.tipos_documento(id,tenant_id,codigo,nombre,obligatorio) values($1,$2,$3,$4,false)',
+    `insert into "${SCHEMA_DEMO}".tipos_documento(id,tenant_id,codigo,nombre,obligatorio) values($1,$2,$3,$4,false)`,
     [TIPO_TITULO, TENANT_DEMO_ID, 'titulo', 'Título habilitante'],
   );
   await q(
     driver,
-    `insert into public.documentos(id,tenant_id,profesional_id,tipo_documento_id,estado,presentado_en)
+    `insert into "${SCHEMA_DEMO}".documentos(id,tenant_id,profesional_id,tipo_documento_id,estado,presentado_en)
      values ($1,$2,$3,$4,'presentado',now())`,
     [DOC_RESPALDO_ANA, TENANT_DEMO_ID, PROF_ANA, TIPO_TITULO],
   );
   await q(
     driver,
-    `insert into public.formaciones(tenant_id,profesional_id,tipo,titulo,institucion,fecha,anio,detalle,documento_id)
+    `insert into "${SCHEMA_DEMO}".formaciones(tenant_id,profesional_id,tipo,titulo,institucion,fecha,anio,detalle,documento_id)
      values ($1,$2,'titulo','Podóloga Universitaria','Instituto Ejemplo','2015-12-01',2015,null,$3)`,
     [TENANT_DEMO_ID, PROF_ANA, DOC_RESPALDO_ANA],
   );
   await q(
     driver,
-    `insert into public.formaciones(tenant_id,profesional_id,tipo,titulo,institucion,fecha,anio,horas,detalle)
+    `insert into "${SCHEMA_DEMO}".formaciones(tenant_id,profesional_id,tipo,titulo,institucion,fecha,anio,horas,detalle)
      values ($1,$2,'curso','Curso de ejemplo','Instituto Ejemplo','2022-06-01',2022,40,null)`,
     [TENANT_DEMO_ID, PROF_ANA],
   );

@@ -9,19 +9,21 @@ import { CLAVE_SOLO_AUTENTICADO } from '../decorators/solo-autenticado.decorator
 import { ROLES, Rol } from '../../modules/auth/roles';
 
 type RequestHttp = { headers: Record<string, string | string[] | undefined> };
+// ADR 0020: `app.membresias_de_usuario` es control plane: devuelve tenant,
+// rol y schema_nombre, pero ya no `profesional_id` (esa tabla es del schema
+// tenant y se resuelve aparte, una vez elegido el tenant).
 type MembresiaFila = {
   tenant_id: string;
   tenant_slug: string;
   tenant_nombre: string;
   rol: string;
-  profesional_id: string | null;
+  schema_nombre: string;
 };
 type MembresiaAgrupada = {
   tenantId: string;
   slug: string;
   nombre: string;
   roles: Rol[];
-  profesionalId: string | null;
 };
 
 /** Formato de slug de tenant: minúsculas, dígitos y guiones, sin guiones extremos. */
@@ -38,10 +40,8 @@ function agrupar(filas: MembresiaFila[]): MembresiaAgrupada[] {
       slug: fila.tenant_slug,
       nombre: fila.tenant_nombre,
       roles: [],
-      profesionalId: null,
     };
     if (!actual.roles.includes(fila.rol as Rol)) actual.roles.push(fila.rol as Rol);
-    actual.profesionalId ??= fila.profesional_id;
     porTenant.set(fila.tenant_id, actual);
   }
   return [...porTenant.values()];
@@ -106,9 +106,32 @@ export class AutenticacionGuard implements CanActivate {
         userId,
         tenant: { id: elegida.tenantId, slug: elegida.slug, nombre: elegida.nombre },
         roles: elegida.roles,
-        profesionalId: elegida.profesionalId,
+        profesionalId: await this.profesionalIdEnTenant(elegida.tenantId, userId, elegida.roles),
       };
     }
     return true;
+  }
+
+  /**
+   * ADR 0020: `profesionales` vive en el schema del tenant. Se resuelve con
+   * una transacción corta por tenantId (el driver fija el search_path desde
+   * `public.tenants`, nunca desde input del cliente). Sin legajo: null.
+   */
+  private profesionalIdEnTenant(
+    tenantId: string,
+    userId: string,
+    roles: readonly Rol[],
+  ): Promise<string | null> {
+    return this.runner.runEnTenantId(
+      tenantId,
+      async (trx) => {
+        const filas = await trx.query<{ id: string }>(
+          'select id from profesionales where user_id = $1 and eliminado_en is null limit 1',
+          [userId],
+        );
+        return filas[0]?.id ?? null;
+      },
+      { userId, roles },
+    );
   }
 }

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
 import { tokenDev } from '../../helpers';
+import { TENANT_DEMO_ID } from '../../../src/modules/auth/drivers/usuarios-dev';
 import {
   contarCredenciales,
   contarVigentes,
@@ -12,6 +13,7 @@ import {
   PROF_A3,
   PROF_B1,
   revocadaEnDe,
+  SCHEMA_A,
   TOKEN_A3,
 } from './helpers-credenciales';
 
@@ -253,6 +255,33 @@ describe('HU-1.8 y HU-1.9: verificación pública', () => {
     }
   });
 
+  it('un tenant suspendido también responde el mismo 404 uniforme', async () => {
+    const desconocido = await request(app.getHttpServer())
+      .get(`/v1/verificacion/${'x'.repeat(43)}`)
+      .expect(404);
+    await driver.ejecutarComoAdministrador(
+      `update public.tenants set estado_provisionamiento='suspendido' where id='${TENANT_DEMO_ID}'`,
+    );
+    try {
+      const suspendido = await request(app.getHttpServer())
+        .get(`/v1/verificacion/${TOKEN_A3}`)
+        .expect(404);
+      const comparable = (c: Record<string, unknown>) => {
+        const copia = { ...c };
+        delete copia.requestId;
+        delete copia.instance;
+        return copia;
+      };
+      expect(comparable(suspendido.body)).toEqual(comparable(desconocido.body));
+      expect(suspendido.body).not.toHaveProperty('nombreCompleto');
+      expect(suspendido.body).not.toHaveProperty('matricula');
+    } finally {
+      await driver.ejecutarComoAdministrador(
+        `update public.tenants set estado_provisionamiento='activo' where id='${TENANT_DEMO_ID}'`,
+      );
+    }
+  });
+
   it('la verificación no exige sesión', async () => {
     const res = await request(app.getHttpServer()).get(`/v1/verificacion/${TOKEN_A3}`);
     expect(res.status).toBe(200);
@@ -388,7 +417,7 @@ describe('auditoría de emisión y revocación', () => {
       detalle: Record<string, unknown>;
       diff: unknown;
     }>(
-      `select accion, recurso_tipo, detalle, diff from public.auditoria
+      `select accion, recurso_tipo, detalle, diff from ${SCHEMA_A}.auditoria
        where recurso_tipo = 'credencial' and accion in ('credencial.emitir','credencial.revocar')`,
     );
     expect(filas.some((f) => f.accion === 'credencial.emitir')).toBe(true);

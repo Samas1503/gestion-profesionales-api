@@ -1,6 +1,6 @@
 # ADR 0012: Drivers intercambiables de base de datos y de autenticación
 
-Estado: aceptada (2026-12-09)
+Estado: aceptada (2026-12-09); actualizada parcialmente por [ADR 0017](0017-driver-neon-con-pg-y-sin-driver-supabase.md). La ubicación de las migraciones en SQL plano quedó reemplazada por la implementación de [ADR 0020](0020-schema-por-institucion-con-control-plane-en-public.md): la línea activa es `db/migrations/global/` + `db/migrations/tenant/` con registro en `app.migraciones_globales`/`app.migraciones_tenant`; `supabase/migrations/` y `app.migraciones_aplicadas` pertenecen a la línea legacy. Lo demás de esta decisión sigue vigente.
 
 ## Contexto
 

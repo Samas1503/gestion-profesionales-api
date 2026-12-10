@@ -52,10 +52,15 @@ export type FiltrosListado = {
 
 @Injectable()
 export class AuditoriaRepository {
-  /** Única vía de escritura: la función SECURITY DEFINER de la base. */
+  /**
+   * Única vía de escritura: la función SECURITY DEFINER `registrar_auditoria`,
+   * sin calificar (ADR 0020). En transacción de tenant el search_path resuelve
+   * la función tenant-local; sin tenant resuelve `app.registrar_auditoria`
+   * (plataforma) por el search_path `app,public`.
+   */
   async registrar(trx: Trx, e: EntradaRegistrarAuditoria): Promise<string> {
     const filas = await trx.query<{ registrar_auditoria: string }>(
-      'select app.registrar_auditoria($1::jsonb) as registrar_auditoria',
+      'select registrar_auditoria($1::jsonb) as registrar_auditoria',
       [
         JSON.stringify({
           cadena_hash: e.cadenaHash ? 'true' : 'false',
@@ -104,7 +109,7 @@ export class AuditoriaRepository {
     return trx.query<FilaAuditoria>(
       `select id, ocurrido_en, origen, accion, recurso_tipo, recurso_id, actor_user_id,
               actor_roles, request_id, metodo, ruta, status, resultado, ip, user_agent, diff
-         from public.auditoria
+         from auditoria
          ${donde}
          order by ocurrido_en desc, id desc
          limit $${params.length}`,

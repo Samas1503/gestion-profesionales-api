@@ -2,9 +2,15 @@
 // en el tenant demo y 5 en demo-b, con documentos, credenciales, formación y
 // contenidos. Idempotente: usa UUID fijos y ON CONFLICT DO NOTHING.
 // Solo datos ficticios, sin montos ni datos personales reales.
-import { validarConfiguracion } from '../config/validar-configuracion';
-import { PgliteDriver } from '../database/drivers/pglite.driver';
+// ADR 0020: control plane en public.* y datos de negocio en el schema
+// tenant_<slug_seguro>_<uuid12> de cada institución, provisionado antes de sembrar.
+import { validarConfiguracionOperacion } from '../config/validar-configuracion';
+import { cargarEnvCli } from './cargar-env';
+import { DbDriverAdministrador } from '../database/db-driver';
+import { crearDriverBase } from '../database/crear-driver';
+import { provisionarTenant } from '../database/provisionamiento/provisionar-tenant';
 import {
+  CONFIGURACION_TENANT_SEED,
   contenidosDemo,
   contenidosDemoB,
   credencialesDe,
@@ -18,6 +24,7 @@ import {
   TENANT_DEMO_ID,
 } from './seed/datos';
 import {
+  insertarConfiguracionTenant,
   insertarContenidos,
   insertarCredenciales,
   insertarDocumentos,
@@ -31,12 +38,25 @@ import {
   insertarUsuarios,
 } from './seed/insertar';
 
-export async function ejecutarSeed(driver: PgliteDriver): Promise<void> {
+export async function ejecutarSeed(driver: DbDriverAdministrador): Promise<void> {
+  // Control plane (public.*): tenants, usuarios, pertenencia, membresías y
+  // roles de plataforma.
   await insertarTenants(driver);
+
+  // Data plane (ADR 0020): provisiona los schemas tenant_<slug_seguro>_<uuid12> después de
+  // insertar los tenants y antes de cualquier dato de negocio. Idempotente.
+  await provisionarTenant(driver, TENANT_DEMO_ID);
+  await provisionarTenant(driver, TENANT_DEMO_B_ID);
+
   await insertarUsuarios(driver);
   await insertarUsuarioInstitucion(driver);
   await insertarMembresias(driver);
   await insertarRolesPlataforma(driver);
+
+  // Configuración operativa del tenant en <schema>.configuracion(datos):
+  // incluye credencial.urlVerificacionBase.
+  await insertarConfiguracionTenant(driver, TENANT_DEMO_ID, CONFIGURACION_TENANT_SEED);
+  await insertarConfiguracionTenant(driver, TENANT_DEMO_B_ID, CONFIGURACION_TENANT_SEED);
 
   const demo = profesionalesDemo();
   const demoB = profesionalesDemoB();
@@ -60,9 +80,11 @@ export async function ejecutarSeed(driver: PgliteDriver): Promise<void> {
 }
 
 async function main() {
-  const c = validarConfiguracion(process.env);
-  if (c.dbDriver !== 'pglite') throw new Error('db:seed solo implementado para PGlite en fase 1');
-  const d = new PgliteDriver(c.pgliteDataDir);
+  cargarEnvCli();
+  const c = validarConfiguracionOperacion(process.env);
+  if (c.nodeEnv === 'production')
+    throw new Error('db:seed carga datos ficticios y no corre en producción');
+  const d = crearDriverBase(c, c.databaseUrlUnpooled);
   await d.iniciar();
   try {
     await ejecutarSeed(d);

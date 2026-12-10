@@ -1,7 +1,8 @@
 # Etapa 0 — Fundación y arquitectura
 
-Estado: especificada, sin implementar.  
-Fecha: 2026-12-08.
+**Estado:** implementada en local en gran parte; pendiente producción, drivers reales y contrato.
+
+**Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 
 Referencias: [roadmap](../roadmap.md), [backlog](../backlog/), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md), [modelo de datos](../modelo-de-datos.md).
 
@@ -25,6 +26,8 @@ Requisitos transversales:
 - RT-0.10 Borrado lógico en todas las tablas, con restauración auditada. Ver [anexo de borrado lógico](etapa-0-anexo-borrado-logico.md).
 
 Anexos de seguridad del 2026-12-09: [auditoría global](etapa-0-anexo-auditoria.md) ([ADR 0013](../adr/0013-auditoria-global.md)), [borrado lógico](etapa-0-anexo-borrado-logico.md) ([ADR 0014](../adr/0014-borrado-logico.md)) y [usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md) ([ADR 0015](../adr/0015-usuarios-roles-permisos.md)), que amplía RT-0.1. Donde un anexo y esta spec difieren, rige el anexo.
+
+**2026-12-10 — Schema por institución implementado.** [ADR 0020](../adr/0020-schema-por-institucion-con-control-plane-en-public.md) adoptó schema por institución con control plane en `public` y ya está implementado en la rama `dev`. Esta spec y sus anexos describen en varias partes la implementación compartida original: donde una regla mencione tablas operativas o de auditoría en `public`, se interpreta corregida por ADR 0020 (tablas operativas en el schema `tenant_<slug_seguro>_<uuid12>`, auditoría separada, funciones públicas dentro del schema tenant). Las RN corregidas al implementar quedaron anotadas inline; las notas de implementación de la ADR mandan en lo físico.
 
 ## 2. Dentro / fuera de alcance
 
@@ -193,7 +196,7 @@ src/
     pagination/           Pagina<T> y cursor encode/decode
     tenant/               tenant-context.ts con AsyncLocalStorage
   database/
-    database.module.ts    Pool pg + Kysely
+    database.module.ts    Pool pg
     transaction-runner.ts runEnTenant(ctx, fn), runPublico(slug, fn), runSistema(tenantId, fn), runSinTenant(fn)
     db.types.ts           tipos de tablas
   modules/<modulo>/
@@ -213,17 +216,17 @@ Orden del pipeline en `app.setup.ts`: helmet → CORS → límite de body → Re
 - RN-0.1 La arquitectura es feature-first: `src/modules/<modulo>` contiene controllers, services, repositories, dto, entities y mappers. La estructura queda verificada por lint y tests de arquitectura.
 - RN-0.2 Controller: solo HTTP. Recibe un DTO validado, llama a un método del service y devuelve un DTO. No importa repositories, `kysely`, `pg` ni `database/`, y no contiene reglas de negocio.
 - RN-0.3 Service: casos de uso y reglas. Abre transacciones con `TransactionRunner`, pasa `trx` a repositories y lanza `ErrorDeDominio`. No importa `HttpException`, `express`, `kysely` ni `pg`.
-- RN-0.4 Repository: único lugar con SQL/Kysely. Recibe `trx` como primer parámetro, incluye `tenant_id` en el `WHERE` además de RLS y devuelve entities.
+- RN-0.4 Repository: único lugar con SQL parametrizado. Recibe `trx` como primer parámetro, incluye `tenant_id` en el `WHERE` además de RLS y devuelve entities.
 - RN-0.5 Un módulo exporta solo su service. Sin dependencias circulares. Providers singleton; `Scope.REQUEST` está prohibido.
 - RN-0.6 Toda ruta exige Bearer salvo `@Publico()`. Todo handler declara `@Publico()` o `@Roles(...)`; sin ninguno, deny by default.
 - RN-0.7 JWT validado con `jose`, JWKS remoto de Supabase, algoritmos permitidos `ES256` y `RS256`, issuer `${SUPABASE_URL}/auth/v1`, audience `authenticated`, `exp` obligatorio y tolerancia máxima de 30 segundos. `sub` debe ser UUID. JWKS se cachea como máximo 10 minutos; un `kid` desconocido fuerza un refetch con límite de frecuencia. Nunca se autoriza con `user_metadata` ni `app_metadata`.
-- RN-0.8 El tenant sale solo de membresías. `X-Tenant-Slug` es selector, no prueba de identidad. Sin header y un tenant: se usa ese. Sin header y varios: `400 TENANT_REQUERIDO`. Slug sin membresía: `403 SIN_PERMISO` uniforme. `profesionalId` es `profesionales.id` de la fila con `user_id = sub` dentro de ese tenant, obtenido junto con las membresías mediante `app.membresias_de_usuario`. No se cachean membresías: la revocación es inmediata.
-- RN-0.9 `TransactionRunner.runEnTenant` toma el contexto de AsyncLocalStorage, abre transacción y ejecuta en una sola sentencia `set_config('app.current_tenant_id', …, true)`, `set_config('app.current_user_id', …, true)`, `set_config('app.current_roles', …, true)` y `set_config('app.current_profesional_id', …, true)`; luego corre `fn(trx)`. `runPublico(slug, fn)` resuelve el tenant y fija solo tenant con roles vacíos. `runSistema(tenantId, fn)` fija tenant y `app.current_roles = 'sistema'`, sin usuario ni profesional; lo usan solo `worker.ts` y el webhook después de validar la firma y resolver el token de acción. `runSinTenant(fn)` queda para verificación de credencial y barrido del worker. `sistema` nunca sale de membresías: el CHECK de `membresias.rol` no lo admite y el guard descarta cualquier rol fuera del enum `Rol`. La auditoría del contexto sistema usa `actor_user_id` null y `actor_roles = '{sistema}'`. Está prohibido `set_config(..., false)` en `src/`.
-- RN-0.10 Neon usa Postgres 16. `main` es producción. `dev` es desarrollo compartido: se crea como hijo de `main` solo al inicio y después se resetea desde un branch vacío con schema, no desde producción. Los branches `preview/pr-<n>` son hijos de `dev`, nunca de `main`, y se borran al cerrar el PR.
+- RN-0.8 El tenant sale solo de membresías. `X-Tenant-Slug` es selector, no prueba de identidad. Sin header y un tenant: se usa ese. Sin header y varios: `400 TENANT_REQUERIDO`. Slug sin membresía: `403 SIN_PERMISO` uniforme. `profesionalId` es `profesionales.id` de la fila con `user_id = sub` dentro de ese tenant. No se cachean membresías: la revocación es inmediata. (2026-12-10, ADR 0020 implementado: `profesionales` es tabla tenant, así que `app.membresias_de_usuario` ya no la une —devuelve tenant/slug/nombre/schema/rol— y el guard resuelve `profesionalId` en una consulta separada dentro del schema tenant por `user_id`, habilitada por la política bootstrap de la tabla.)
+- RN-0.9 `TransactionRunner.runEnTenant` toma el contexto de AsyncLocalStorage, abre transacción y ejecuta en una sola sentencia `set_config('app.current_tenant_id', …, true)`, `set_config('app.current_user_id', …, true)`, `set_config('app.current_roles', …, true)` y `set_config('app.current_profesional_id', …, true)`; luego corre `fn(trx)`. `runPublico(slug, fn)` resuelve el tenant y fija solo tenant con roles vacíos. `runSistema(tenantId, fn)` fija tenant y `app.current_roles = 'sistema'`, sin usuario ni profesional; lo usan solo `worker.ts` y el webhook después de validar la firma y resolver el token de acción. `runSinTenant(fn)` queda para verificación de credencial y barrido del worker. `sistema` nunca sale de membresías: el CHECK de `membresias.rol` no lo admite y el guard descarta cualquier rol fuera del enum `Rol`. La auditoría del contexto sistema usa `actor_user_id` null y `actor_roles = '{sistema}'`. Está prohibido `set_config(..., false)` en `src/`. (2026-12-10, ADR 0020 implementado: la transacción de tenant además resuelve `schema_nombre` en control plane exigiendo `estado_provisionamiento = 'activo'` —sin schema activo, `ErrorTenantSinSchema` → 503—, ejecuta `SET LOCAL ROLE app_user` y fija `app.current_tenant_schema` y `search_path` transaccional `<schema>,app,public`; sin tenant, `search_path` queda `app,public`.)
+- RN-0.10 Neon usa Postgres 18 en el recurso administrado por Vercel (ADR 0018). El SQL conserva compatibilidad con Postgres 16. `main` es producción. `dev` es desarrollo compartido: se crea como hijo de `main` solo al inicio y después se resetea desde un branch vacío con schema, no desde producción. Los branches `preview/pr-<n>` son hijos de `dev`, nunca de `main`, y se borran al cerrar el PR.
 - RN-0.11 `DATABASE_URL` es pooled y con rol `app_user`. `DATABASE_URL_UNPOOLED` es directa, solo migraciones, `pg_dump` y operación; la API no la declara en su esquema de configuración. Reemplaza a `DATABASE_MIGRATION_URL`; los scripts aceptan ambos durante la transición.
 - RN-0.12 En producción la conexión exige `sslmode=require` o `verify-full` y `channel_binding=require`. El validador rechaza `sslmode=disable`.
-- RN-0.13 Al arrancar, la API consulta el rol actual. Si tiene `rolsuper`, `rolbypassrls` o membresía `neon_superuser`, no arranca. En producción además exige `current_user = 'app_user'`.
-- RN-0.14 El acceso a datos usa `pg` más Kysely. Las migraciones siguen siendo SQL plano en `supabase/migrations/`. No se usa Prisma, TypeORM ni Drizzle en esta etapa.
+- RN-0.13 Al arrancar, la API consulta el rol actual. Si tiene `rolsuper`, `rolbypassrls` o membresía `neon_superuser`, no arranca. En Neon la verificación mira `session_user` antes de cualquier `SET ROLE`; en producción además exige que el rol login sea `app_user`.
+- RN-0.14 El acceso a datos usa `pg` con SQL parametrizado sobre `Trx.query`. Las migraciones siguen siendo SQL plano. No se usa Kysely, Prisma, TypeORM ni Drizzle en esta etapa; el motivo está en ADR 0012 y ADR 0017. (2026-12-10, ADR 0020 implementado: la línea activa es `db/migrations/global/` para control plane y `db/migrations/tenant/` como templates de schema tenant; `supabase/migrations/` quedó como referencia legacy y no se aplica más.)
 - RN-0.15 No se usa `LISTEN/NOTIFY` ni advisory locks de sesión por el pooler. Los prepared statements de protocolo sí están permitidos; `PREPARE` de SQL no.
 - RN-0.16 Supabase se mantiene solo para Auth. No aloja tablas de negocio ni se usa su Data API. El proyecto usa claves asimétricas `ES256` o `RS256`. `SUPABASE_JWT_SECRET` y `SUPABASE_ANON_KEY` se eliminan del entorno de la API.
 - RN-0.17 El worker de notificaciones es un proceso propio (`worker.ts`) que sondea la base. Reemplaza el disparo previsto con `pg_cron` porque un compute suspendido no ejecutaría el cron.
@@ -242,7 +245,7 @@ Orden del pipeline en `app.setup.ts`: helmet → CORS → límite de body → Re
 - RN-0.30 La fuente de verdad del contrato es `docs/openapi/v1.yaml`. El documento generado por Swagger tiene que ser equivalente según el test de contrato. La normalización ignora las claves `x-` del YAML salvo `x-implementado`.
 - RN-0.31 El rol `app_user` se crea por SQL, no desde consola/API/CLI de Neon, porque los roles creados ahí son miembros de `neon_superuser` con `BYPASSRLS`. Habilitar login y clave es paso operativo manual con la URL directa, fuera del repo.
 - RN-0.32 `DB_POOL_MAX` arranca en 10. `statement_timeout` se fija por transacción con `set_config`; valor inicial 5 segundos y 15 para reportes. `idle_in_transaction_session_timeout` se configura en el rol como paso operativo.
-- RN-0.33 Las migraciones corren en Postgres 16 vanilla y Neon: sin `auth.uid()`, sin `pg_cron` y sin extensiones fuera de `pgcrypto` y `btree_gist`.
+- RN-0.33 Las migraciones corren en Postgres 16/18 vanilla y Neon: sin `auth.uid()`, sin `pg_cron` y sin extensiones fuera de `pgcrypto` y `btree_gist`.
 - RN-0.34 La restauración a punto en el tiempo usa la ventana del branch de Neon. Para retención larga se suma `pg_dump` periódico cifrado fuera de Neon; custodia y retención en PA-0.4.
 - RN-0.35 La región se elige por latencia a Jujuy al crear el proyecto. Toda región fuera de Argentina implica transferencia internacional y queda condicionada por PA-0.3.
 - RN-0.36 helmet produce en respuestas JSON CSP `default-src 'none'; frame-ancestors 'none'`, HSTS en producción, `noSniff` y `Referrer-Policy: no-referrer`; `x-powered-by` queda deshabilitado. `/docs` y `/reference` usan la CSP propia definida en ADR 0009.
@@ -250,7 +253,9 @@ Orden del pipeline en `app.setup.ts`: helmet → CORS → límite de body → Re
 
 ## 6. Cambios al modelo de datos
 
-Migración nueva sugerida: `supabase/migrations/<timestamp>_plataforma_auth_auditoria.sql`. El timestamp se genera al implementar. No se edita `20261208120000_init_multitenant.sql`.
+(2026-12-10: esta sección es el registro del diseño de la línea legacy compartida, ya implementada y luego reemplazada en lo físico por ADR 0020. La auditoría operativa vive en `<schema>.auditoria`, la de plataforma en `public.auditoria_plataforma` y las funciones públicas en el schema tenant; ver las notas de implementación de [ADR 0020](../adr/0020-schema-por-institucion-con-control-plane-en-public.md). No usar esta sección como guía de ubicación física.)
+
+Migración aplicada en su momento en la línea legacy: `supabase/migrations/<timestamp>_plataforma_auth_auditoria.sql`.
 
 Funciones nuevas en schema `app`:
 
@@ -449,7 +454,7 @@ El respaldo lógico periódico se hace con la URL directa, se cifra y se guarda 
 ## 11. Estrategia de tests
 
 - Unit: services con repositorios mockeados, reglas, mappers, filtro de errores y validadores de configuración.
-- Integración: repositorios contra Postgres 16 real con migraciones, conexión como `app_user`, `TransactionRunner` real y rollback por test.
+- Integración: repositorios contra Postgres real con migraciones, conexión como `app_user`, `TransactionRunner` real y rollback por test.
 - RLS: migrar `scripts/db-smoke.sh` a Jest y cubrir aislamiento, ausencia de tenant, no filtrado por pooler, matriz rol × tabla × operación, funciones DEFINER y ausencia de `BYPASSRLS`.
 - E2E: app completa contra Postgres de test, JWT ES256 generado al vuelo y JWKS local. Casos de token ausente, vencido, `alg: none`, `HS256`, issuer/audience incorrectos, claims ignorados, slug ajeno, matriz ruta × rol, errores sin stack y 429. Además se verifica que ninguna request HTTP autenticada obtiene el rol `sistema`.
 - Contrato: documento generado por Swagger normalizado contra YAML, con exclusión explícita de operaciones `x-implementado: false`.
@@ -460,7 +465,7 @@ El respaldo lógico periódico se hace con la URL directa, se cifra y se guarda 
 ## 12. Dependencias
 
 - Supabase Auth con claves asimétricas para JWT.
-- Neon Postgres 16 y configuración operativa de branches, roles y backups.
+- Neon Postgres 18 y configuración operativa de branches, roles y backups.
 - Frontend: consume `/v1/auth/me`, `/v1/tenants/actual`, errores problem+json y `Pagina<T>`.
 - Todas las etapas 1 a 5 dependen de esta fundación.
 - Alojamiento del proceso y del worker: PA-0.2.
@@ -504,8 +509,8 @@ Choque de hosting: el responsable indicó despliegue de la API en Vercel, sin re
 | T-0.1  | Configuración y validador de entorno                                     | Arranque falla en las combinaciones prohibidas y los mensajes no muestran valores; `.env.example` queda actualizado sin valores reales, con `DATABASE_URL_UNPOOLED` documentada como “solo migraciones, no la lee la API”, sin `SUPABASE_JWT_SECRET` ni `SUPABASE_ANON_KEY`                                                                                     |
 | T-0.2  | `.gitignore` de planillas (`*.csv`, `*.xlsx`, `*.xls`, `importaciones/`) | Una planilla de prueba dentro del repo queda ignorada y no se puede commitear sin fuerza explícita                                                                                                                                                                                                                                                              |
 | T-0.3  | Scripts aceptan `DATABASE_URL_UNPOOLED` y alias transitorio              | `apply-migrations` y `db-smoke` corren con la variable nueva                                                                                                                                                                                                                                                                                                    |
-| T-0.4  | Migración plataforma con funciones, `auditoria` e `idempotencia`         | Migración aplica en Postgres 16 y tests RLS pasan                                                                                                                                                                                                                                                                                                               |
-| T-0.5  | DatabaseModule con `pg`, Kysely y guardia de rol                         | API no arranca con rol inseguro y sí con `app_user` local                                                                                                                                                                                                                                                                                                       |
+| T-0.4  | Migración plataforma con funciones, `auditoria` e `idempotencia`         | Migración aplica en Postgres 16/18 y tests RLS pasan                                                                                                                                                                                                                                                                                                            |
+| T-0.5  | DatabaseModule con `pg` y guardia de rol                                 | API no arranca con rol inseguro y sí con `app_user` local                                                                                                                                                                                                                                                                                                       |
 | T-0.6  | TransactionRunner y test de no filtrado                                  | Setting no sobrevive al `COMMIT` en conexión reutilizada; `runSistema` fija tenant y rol sistema sin usuario                                                                                                                                                                                                                                                    |
 | T-0.7  | ProblemDetailsFilter, catálogo y mapeo Postgres                          | Tabla de códigos cubierta por tests unitarios                                                                                                                                                                                                                                                                                                                   |
 | T-0.8  | RequestId y logging JSON con enmascarado                                 | Logs de prueba no contienen datos prohibidos                                                                                                                                                                                                                                                                                                                    |

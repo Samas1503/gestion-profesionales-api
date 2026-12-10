@@ -1,7 +1,8 @@
 import './entorno-de-prueba';
 import request from 'supertest';
 import { crearAppDePrueba, insertarTenantFicticio } from '../../helpers';
-import { TENANT_DEMO_ID } from '../../../src/modules/auth/drivers/usuarios-dev';
+import { TENANT_DEMO_ID, TENANT_DEMO_SLUG } from '../../../src/modules/auth/drivers/usuarios-dev';
+import { nombreSchemaTenant } from '../../../src/database/provisionamiento/schema-nombre';
 
 describe('contenidos públicos: paginación con y sin inicio', () => {
   it('recorre todas las páginas, incluido el grupo sin inicio (NULLS LAST)', async () => {
@@ -22,7 +23,7 @@ describe('contenidos públicos: paginación con y sin inicio', () => {
         ),
       ].join(',');
       await prueba.driver.ejecutarComoAdministrador(
-        `insert into public.contenidos(tenant_id,tipo,titulo,publicado,inicio,fin) values ${valores}`,
+        `insert into ${nombreSchemaTenant(TENANT_DEMO_ID, TENANT_DEMO_SLUG)}.contenidos(tenant_id,tipo,titulo,publicado,inicio,fin) values ${valores}`,
       );
       const vistos: string[] = [];
       let cursor: string | null = null;

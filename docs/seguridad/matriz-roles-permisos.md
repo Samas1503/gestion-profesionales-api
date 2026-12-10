@@ -69,6 +69,7 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `paciente.crear` | Registrar pacientes | No | A definir | No | No | Propio | No | No | No |
 | `paciente.actualizar` | Editar pacientes | No | A definir | No | No | Propio | No | No | No |
 | `notificacion.leer` | Ver notificaciones de turnos | No | No | No | No | Propio | No | No | No |
+| `integracion.conectar` | Conectar, ver estado, reconectar o desconectar Google Calendar propio | No | No | No | No | Propio | No | No | No |
 
 ## Etapa 3 — Portal público
 

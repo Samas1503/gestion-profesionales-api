@@ -1,8 +1,22 @@
 // Inserción idempotente del seed: cada fila usa un UUID fijo y
 // ON CONFLICT DO NOTHING, así correr el seed dos veces no duplica nada.
-import type { PgliteDriver } from '../../database/drivers/pglite.driver';
-import { USUARIOS_DEV, type ClaveUsuarioDev } from '../../modules/auth/drivers/usuarios-dev';
+// ADR 0020: control plane (tenants, usuarios, pertenencia, membresías y roles
+// de plataforma) queda en public.* explícito; los datos de negocio van en el
+// schema tenant_<slug_seguro>_<uuid12> de cada institución.
+import { createHash } from 'node:crypto';
+import type { DbDriverAdministrador } from '../../database/db-driver';
 import {
+  nombreSchemaTenant,
+  validarNombreSchemaTenant,
+} from '../../database/provisionamiento/schema-nombre';
+import {
+  TENANT_DEMO_B_SLUG,
+  TENANT_DEMO_SLUG,
+  USUARIOS_DEV,
+  type ClaveUsuarioDev,
+} from '../../modules/auth/drivers/usuarios-dev';
+import {
+  CONFIGURACION_TENANT_SEED,
   ContenidoSeed,
   CredencialSeed,
   DocumentoSeed,
@@ -13,34 +27,63 @@ import {
   TENANT_DEMO_ID,
 } from './datos';
 
-async function q(driver: PgliteDriver, sql: string, params: unknown[]): Promise<void> {
+async function q(driver: DbDriverAdministrador, sql: string, params: unknown[]): Promise<void> {
   await driver.consultarComoAdministrador(sql, params);
 }
 
-export async function insertarTenants(driver: PgliteDriver): Promise<void> {
+// Nombre calificado de una tabla del data plane (ADR 0020/0021). El seed solo
+// conoce los dos tenants ficticios; el schema se deriva de id + slug interno y
+// se valida antes de interpolar: nunca viene del cliente ni del CSV.
+function slugSeedTenant(tenantId: string): string {
+  if (tenantId === TENANT_DEMO_ID) return TENANT_DEMO_SLUG;
+  if (tenantId === TENANT_DEMO_B_ID) return TENANT_DEMO_B_SLUG;
+  throw new Error('El seed ficticio solo puede escribir en los tenants demo conocidos');
+}
+
+function tablaTenant(tenantId: string, tabla: string): string {
+  return `${validarNombreSchemaTenant(nombreSchemaTenant(tenantId, slugSeedTenant(tenantId)))}.${tabla}`;
+}
+
+// sha256 hex del token opaco del QR. Replica hashTokenVerificacion del módulo
+// de credenciales: es el único dato del índice de ruteo público.
+function hashTokenVerificacion(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+export async function insertarTenants(driver: DbDriverAdministrador): Promise<void> {
+  // Control plane mínimo. La configuración operativa se siembra solo en
+  // <schema>.configuracion con insertarConfiguracionTenant.
   await q(
     driver,
-    `insert into public.tenants (id, slug, nombre, tipo, zona_horaria, configuracion)
-     values ($1, 'colegio-podologos-jujuy', 'Colegio de Podólogos de Jujuy (ficticio)', 'colegio', 'America/Argentina/Jujuy', $2::jsonb)
+    `insert into public.tenants (id, slug, nombre, tipo, zona_horaria)
+     values ($1, 'colegio-podologos-jujuy', 'Colegio de Podólogos de Jujuy (ficticio)', 'colegio', 'America/Argentina/Jujuy')
      on conflict do nothing`,
-    [
-      TENANT_DEMO_ID,
-      JSON.stringify({
-        credencial: { urlVerificacionBase: 'http://localhost:3000/verificar' },
-      }),
-    ],
+    [TENANT_DEMO_ID],
   );
   await q(
     driver,
-    `insert into public.tenants (id, slug, nombre, tipo, zona_horaria, configuracion)
-     values ($1, 'colegio-demo-b', 'Colegio Demo B (ficticio)', 'colegio', 'America/Argentina/Jujuy', $2::jsonb)
+    `insert into public.tenants (id, slug, nombre, tipo, zona_horaria)
+     values ($1, 'colegio-demo-b', 'Colegio Demo B (ficticio)', 'colegio', 'America/Argentina/Jujuy')
      on conflict do nothing`,
-    [
-      TENANT_DEMO_B_ID,
-      JSON.stringify({
-        credencial: { urlVerificacionBase: 'http://localhost:3000/verificar' },
-      }),
-    ],
+    [TENANT_DEMO_B_ID],
+  );
+}
+
+// Configuración operativa del tenant en su propio schema (ADR 0020):
+// <schema>.configuracion(tenant_id, datos jsonb). El template ya crea la fila
+// vacía al provisionar, así que el upsert es lo que asegura los datos y el
+// seed sigue siendo idempotente.
+export async function insertarConfiguracionTenant(
+  driver: DbDriverAdministrador,
+  tenantId: string,
+  datos: Record<string, unknown> = CONFIGURACION_TENANT_SEED,
+): Promise<void> {
+  await q(
+    driver,
+    `insert into ${tablaTenant(tenantId, 'configuracion')} (tenant_id, datos)
+     values ($1, $2::jsonb)
+     on conflict (tenant_id) do update set datos = excluded.datos`,
+    [tenantId, JSON.stringify(datos)],
   );
 }
 
@@ -53,7 +96,7 @@ function nombreVisible(clave: string): string {
 }
 
 // Un usuario por clave de USUARIOS_DEV. Todos activos salvo pendiente-validacion.
-export async function insertarUsuarios(driver: PgliteDriver): Promise<void> {
+export async function insertarUsuarios(driver: DbDriverAdministrador): Promise<void> {
   for (const [clave, userId] of Object.entries(USUARIOS_DEV) as [ClaveUsuarioDev, string][]) {
     await q(
       driver,
@@ -72,7 +115,7 @@ export async function insertarUsuarios(driver: PgliteDriver): Promise<void> {
 
 // Pertenencia validada en el tenant de cada clave; pendiente-validacion queda
 // pendiente y administrador-plataforma no pertenece a ningún tenant.
-export async function insertarUsuarioInstitucion(driver: PgliteDriver): Promise<void> {
+export async function insertarUsuarioInstitucion(driver: DbDriverAdministrador): Promise<void> {
   const pares = new Map<string, { tenantId: string; userId: string; estado: string }>();
   for (const m of MEMBRESIAS_DEV) {
     const clave = `${m.clave}|${m.tenantId}`;
@@ -95,7 +138,7 @@ export async function insertarUsuarioInstitucion(driver: PgliteDriver): Promise<
   }
 }
 
-export async function insertarMembresias(driver: PgliteDriver): Promise<void> {
+export async function insertarMembresias(driver: DbDriverAdministrador): Promise<void> {
   for (const m of MEMBRESIAS_DEV) {
     await q(
       driver,
@@ -107,7 +150,7 @@ export async function insertarMembresias(driver: PgliteDriver): Promise<void> {
   }
 }
 
-export async function insertarRolesPlataforma(driver: PgliteDriver): Promise<void> {
+export async function insertarRolesPlataforma(driver: DbDriverAdministrador): Promise<void> {
   await q(
     driver,
     `insert into public.roles_plataforma (user_id, rol)
@@ -118,13 +161,13 @@ export async function insertarRolesPlataforma(driver: PgliteDriver): Promise<voi
 }
 
 export async function insertarProfesionales(
-  driver: PgliteDriver,
+  driver: DbDriverAdministrador,
   profesionales: ProfesionalSeed[],
 ): Promise<void> {
   for (const p of profesionales) {
     await q(
       driver,
-      `insert into public.profesionales (
+      `insert into ${tablaTenant(p.tenantId, 'profesionales')} (
          id, tenant_id, user_id, nombre_completo, matricula, estado_habilitacion, datos,
          nombre, apellido, fecha_alta_matricula, especialidades, lugar_atencion
        ) values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11::text[],$12)
@@ -146,7 +189,7 @@ export async function insertarProfesionales(
     );
     await q(
       driver,
-      `insert into public.profesionales_datos_personales (
+      `insert into ${tablaTenant(p.tenantId, 'profesionales_datos_personales')} (
          tenant_id, profesional_id, dni, fecha_nacimiento, telefono, email, domicilio
        ) values ($1,$2,$3,$4,$5,$6,$7)
        on conflict do nothing`,
@@ -164,14 +207,14 @@ export async function insertarProfesionales(
 }
 
 export async function insertarTiposDocumento(
-  driver: PgliteDriver,
+  driver: DbDriverAdministrador,
   tenantId: string,
   tipos: { id: string; codigo: string; nombre: string; obligatorio: boolean }[],
 ): Promise<void> {
   for (const t of tipos) {
     await q(
       driver,
-      `insert into public.tipos_documento (id, tenant_id, codigo, nombre, obligatorio)
+      `insert into ${tablaTenant(tenantId, 'tipos_documento')} (id, tenant_id, codigo, nombre, obligatorio)
        values ($1,$2,$3,$4,$5)
        on conflict do nothing`,
       [t.id, tenantId, t.codigo, t.nombre, t.obligatorio],
@@ -180,13 +223,13 @@ export async function insertarTiposDocumento(
 }
 
 export async function insertarDocumentos(
-  driver: PgliteDriver,
+  driver: DbDriverAdministrador,
   documentos: DocumentoSeed[],
 ): Promise<void> {
   for (const d of documentos) {
     await q(
       driver,
-      `insert into public.documentos (
+      `insert into ${tablaTenant(d.tenantId, 'documentos')} (
          id, tenant_id, profesional_id, tipo_documento_id, estado, anio, presentado_en
        ) values ($1,$2,$3,$4,$5,$6, case when $5 = 'presentado' then now() else null end)
        on conflict do nothing`,
@@ -196,28 +239,41 @@ export async function insertarDocumentos(
 }
 
 export async function insertarCredenciales(
-  driver: PgliteDriver,
+  driver: DbDriverAdministrador,
   credenciales: CredencialSeed[],
 ): Promise<void> {
   for (const c of credenciales) {
+    const insertada = await driver.consultarComoAdministrador<{ id: string }>(
+      `insert into ${tablaTenant(c.tenantId, 'credenciales')} (id, tenant_id, profesional_id, token_verificacion)
+       values ($1,$2,$3,$4)
+       on conflict do nothing
+       returning id`,
+      [c.id, c.tenantId, c.profesionalId, c.token],
+    );
+    // Índice público de ruteo (control plane, ADR 0020): hash(token) → tenant y
+    // credencial. Es lo que escribe la emisión real para que la verificación
+    // pública del QR encuentre el schema sin exponer el token. Solo si la
+    // credencial se insertó: el token del seed es aleatorio por corrida y un
+    // re-seed no debe acumular rutas de tokens que la tabla no guardó.
+    if (insertada.length === 0) continue;
     await q(
       driver,
-      `insert into public.credenciales (id, tenant_id, profesional_id, token_verificacion)
-       values ($1,$2,$3,$4)
+      `insert into public.ruteo_credenciales (token_hash, tenant_id, credencial_id)
+       values ($1,$2,$3)
        on conflict do nothing`,
-      [c.id, c.tenantId, c.profesionalId, c.token],
+      [hashTokenVerificacion(c.token), c.tenantId, c.id],
     );
   }
 }
 
 export async function insertarFormaciones(
-  driver: PgliteDriver,
+  driver: DbDriverAdministrador,
   formaciones: FormacionSeed[],
 ): Promise<void> {
   for (const f of formaciones) {
     await q(
       driver,
-      `insert into public.formaciones (
+      `insert into ${tablaTenant(f.tenantId, 'formaciones')} (
          id, tenant_id, profesional_id, tipo, titulo, institucion, fecha, anio, horas, detalle, documento_id
        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
        on conflict do nothing`,
@@ -239,13 +295,13 @@ export async function insertarFormaciones(
 }
 
 export async function insertarContenidos(
-  driver: PgliteDriver,
+  driver: DbDriverAdministrador,
   contenidos: ContenidoSeed[],
 ): Promise<void> {
   for (const c of contenidos) {
     await q(
       driver,
-      `insert into public.contenidos (
+      `insert into ${tablaTenant(c.tenantId, 'contenidos')} (
          id, tenant_id, tipo, titulo, cuerpo, publicado, inicio, fin, abierto_otras_provincias
        ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        on conflict do nothing`,

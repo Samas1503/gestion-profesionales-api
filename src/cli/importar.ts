@@ -14,9 +14,11 @@
 //
 // La salida de consola solo muestra conteos, números de fila e ids de
 // conflicto: nunca nombres, documentos ni matrículas.
-import { validarConfiguracion } from '../config/validar-configuracion';
-import { PgliteDriver } from '../database/drivers/pglite.driver';
-import { aplicarMigraciones } from '../database/migraciones/runner';
+import { validarConfiguracionOperacion } from '../config/validar-configuracion';
+import { cargarEnvCli } from './cargar-env';
+import { crearDriverBase } from '../database/crear-driver';
+import { aplicarMigracionesGlobales } from '../database/migraciones/runner';
+import { provisionarTenant } from '../database/provisionamiento/provisionar-tenant';
 import { ejecutarImportacion, FuenteEntrada, SALIDA } from './importador/importador';
 import { basename } from 'node:path';
 
@@ -119,15 +121,24 @@ async function main(): Promise<number> {
     return SALIDA.parametrosInvalidos;
   }
 
-  const configuracion = validarConfiguracion(process.env);
-  if (configuracion.dbDriver !== 'pglite') {
-    console.error('El importador de la fase 1 solo corre con el driver PGlite');
-    return SALIDA.parametrosInvalidos;
-  }
-  const driver = new PgliteDriver(configuracion.pgliteDataDir);
+  cargarEnvCli();
+  const configuracion = validarConfiguracionOperacion(process.env);
+  const driver = crearDriverBase(configuracion, configuracion.databaseUrlUnpooled);
   await driver.iniciar();
   try {
-    await aplicarMigraciones(driver);
+    // ADR 0020: primero las migraciones globales del control plane.
+    await aplicarMigracionesGlobales(driver);
+    // Después el tenant destino tiene que tener schema propio activo: la
+    // provisión es idempotente y aplica las migraciones tenant pendientes.
+    const destino = await driver.consultarComoAdministrador<{ id: string }>(
+      'select id from public.tenants where slug = $1 and eliminado_en is null',
+      [args.tenant],
+    );
+    if (destino.length === 0) {
+      console.error('No existe un tenant con ese slug');
+      return SALIDA.tenantInexistente;
+    }
+    await provisionarTenant(driver, destino[0].id);
     const resultado = await ejecutarImportacion({
       driver,
       tenantSlug: args.tenant,

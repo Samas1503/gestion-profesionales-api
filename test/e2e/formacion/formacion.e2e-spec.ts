@@ -11,6 +11,7 @@ import {
   DOC_TITULO_A1,
   FORM_BASE,
   PROF_A1,
+  SCHEMA_A,
 } from './entorno-formacion';
 
 type Clave = Parameters<typeof tokenDev>[0];
@@ -45,7 +46,7 @@ async function consultarAuditoriaDominio(recursoId: string) {
     diff: Record<string, unknown> | null;
   }>(
     `select accion, diff
-     from public.auditoria
+     from ${SCHEMA_A}.auditoria
      where origen = 'dominio' and recurso_tipo = 'formacion' and recurso_id = $1::uuid
      order by ocurrido_en, id`,
     [recursoId],
@@ -61,7 +62,7 @@ beforeAll(async () => {
   // Filas independientes para la matriz de acceso: los DELETE y restauraciones
   // permitidos no se pisan entre presidencia y secretaria.
   await driver.consultarComoAdministrador(
-    `insert into public.formaciones(
+    `insert into ${SCHEMA_A}.formaciones(
        id,tenant_id,profesional_id,tipo,titulo,institucion,anio,horas,eliminado_en,eliminado_por,motivo_eliminacion
      ) values
        ($1,$6,$7,'curso','Curso borrable uno','Instituto Ejemplo',2024,10,null,null,null),
@@ -351,7 +352,7 @@ describe('formación del legajo', () => {
       .query({ motivo: 'Baja ficticia de prueba' })
       .expect(204);
     const eliminada = await driver.consultarComoAdministrador<{ eliminado_en: unknown }>(
-      'select eliminado_en from public.formaciones where id = $1::uuid',
+      `select eliminado_en from ${SCHEMA_A}.formaciones where id = $1::uuid`,
       [id],
     );
     expect(eliminada[0]?.eliminado_en).not.toBeNull();
@@ -363,7 +364,7 @@ describe('formación del legajo', () => {
     ).expect(200);
     expect(restaurada.body.id).toBe(id);
     const vigente = await driver.consultarComoAdministrador<{ eliminado_en: unknown }>(
-      'select eliminado_en from public.formaciones where id = $1::uuid',
+      `select eliminado_en from ${SCHEMA_A}.formaciones where id = $1::uuid`,
       [id],
     );
     expect(vigente[0]?.eliminado_en).toBeNull();
@@ -392,7 +393,7 @@ describe('formación del legajo', () => {
           verEliminados: true,
         },
         (trx) =>
-          trx.query('delete from public.formaciones where tenant_id = $1 and id = $2', [
+          trx.query(`delete from ${SCHEMA_A}.formaciones where tenant_id = $1 and id = $2`, [
             TENANT_DEMO_ID,
             FORM_FISICO,
           ]),

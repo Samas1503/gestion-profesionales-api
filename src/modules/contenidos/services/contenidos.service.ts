@@ -229,11 +229,20 @@ export class ContenidosService {
     );
   }
 
-  /** Slug desconocido o inexistente: mismo 404 que un contenido inexistente. */
+  /** Slug desconocido, inexistente o no provisionado: mismo 404 que un contenido inexistente. */
   private async tenantIdPublico(trx: Trx, slug: string): Promise<string> {
     const tenantId = await this.repo.tenantIdPorSlug(trx, slug);
     if (!tenantId) throw new ErrorDeDominio('NO_ENCONTRADO', 'Tenant inexistente');
     return tenantId;
+  }
+
+  /**
+   * Rutas públicas por slug (ADR 0020): slug → tenant se resuelve en
+   * control plane (`runSinTenant`); la lectura corre con `runEnTenantId`
+   * en el schema del tenant.
+   */
+  private tenantIdResuelto(slug: string): Promise<string> {
+    return this.runner.runSinTenant((trx) => this.tenantIdPublico(trx, slug));
   }
 
   async listarPublicos(e: {
@@ -244,8 +253,8 @@ export class ContenidosService {
     limite: number;
     cursor?: string;
   }): Promise<Pagina<ContenidoPublicoEntidad>> {
-    return this.runner.runSinTenant(async (trx) => {
-      const tenantId = await this.tenantIdPublico(trx, e.tenantSlug);
+    const tenantId = await this.tenantIdResuelto(e.tenantSlug);
+    return this.runner.runEnTenantId(tenantId, async (trx) => {
       const decodificado = e.cursor ? this.cursor.decodificar(e.cursor) : null;
       const filas = await this.repo.listarPublicos(trx, {
         tenantId,
@@ -272,8 +281,8 @@ export class ContenidosService {
     tenantSlug: string;
     contenidoId: string;
   }): Promise<ContenidoPublicoEntidad> {
-    return this.runner.runSinTenant(async (trx) => {
-      const tenantId = await this.tenantIdPublico(trx, e.tenantSlug);
+    const tenantId = await this.tenantIdResuelto(e.tenantSlug);
+    return this.runner.runEnTenantId(tenantId, async (trx) => {
       // HU-3.7: no publicado, inexistente, eliminado o de otro tenant → mismo 404.
       const contenido = await this.repo.buscarPublico(trx, tenantId, e.contenidoId);
       if (!contenido) throw new ErrorDeDominio('NO_ENCONTRADO');

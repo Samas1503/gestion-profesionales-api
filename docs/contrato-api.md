@@ -1,5 +1,7 @@
 # Contrato de la API
 
+> **Estado de sincronización (2026-12-09):** documento parcialmente histórico. El runtime ya usa problem+json, paginación por cursor, auth dev y permisos; además varios endpoints implementados no están reflejados en `openapi/v1.yaml`. La sincronización es WI-H. Mientras tanto, verificá controladores, DTOs y [CEREBRO.md](CEREBRO.md) antes de integrar.
+
 Borrador en [openapi/v1.yaml](openapi/v1.yaml). Versión de URL: `/v1`. Decisión: [ADR 0004](adr/0004-api-versionada-en-v1.md).
 
 El frontend [colegio-podologos-jujuy-web](https://github.com/Samas1503/colegio-podologos-jujuy-web) es el primer cliente. Tiene que tratar este YAML como borrador.

@@ -51,7 +51,7 @@ const CAMPOS = `f.id, f.tipo, f.titulo, f.institucion, f.fecha, f.anio, f.horas,
   (
     f.documento_id is not null
     and exists (
-      select 1 from public.documentos d
+      select 1 from documentos d
       where d.tenant_id = f.tenant_id
         and d.profesional_id = f.profesional_id
         and d.id = f.documento_id
@@ -74,7 +74,7 @@ function traducirReferencia(error: unknown): never {
 export class FormacionRepository {
   async profesionalExiste(trx: Trx, tenantId: string, profesionalId: string): Promise<boolean> {
     const filas = await trx.query<{ id: string }>(
-      `select id from public.profesionales
+      `select id from profesionales
        where tenant_id = $1 and id = $2 and eliminado_en is null`,
       [tenantId, profesionalId],
     );
@@ -89,7 +89,7 @@ export class FormacionRepository {
     documentoId: string,
   ): Promise<{ id: string; estado: 'presentado' | 'faltante' } | null> {
     const filas = await trx.query<{ id: string; estado: 'presentado' | 'faltante' }>(
-      `select id, estado from public.documentos
+      `select id, estado from documentos
        where tenant_id = $1 and profesional_id = $2 and id = $3 and eliminado_en is null`,
       [tenantId, profesionalId, documentoId],
     );
@@ -104,7 +104,7 @@ export class FormacionRepository {
   ): Promise<FormacionEntity | null> {
     const filas = await trx.query<FilaFormacion>(
       `select ${CAMPOS}
-       from public.formaciones f
+       from formaciones f
        where f.tenant_id = $1 and f.profesional_id = $2 and f.id = $3
          and f.eliminado_en is null`,
       [tenantId, profesionalId, id],
@@ -121,7 +121,7 @@ export class FormacionRepository {
   ): Promise<FormacionEntity | null> {
     const filas = await trx.query<FilaFormacion>(
       `select ${CAMPOS}
-       from public.formaciones f
+       from formaciones f
        where f.tenant_id = $1 and f.profesional_id = $2 and f.id = $3`,
       [tenantId, profesionalId, id],
     );
@@ -145,7 +145,7 @@ export class FormacionRepository {
   ): Promise<FormacionEntity> {
     try {
       const filas = await trx.query<{ id: string }>(
-        `insert into public.formaciones(
+        `insert into formaciones(
            tenant_id, profesional_id, tipo, titulo, institucion, fecha, anio, horas, detalle, documento_id
          ) values ($1,$2,$3,$4,$5,$6::date,$7,$8,$9,$10::uuid)
          returning id`,
@@ -203,7 +203,7 @@ export class FormacionRepository {
     if (!partes.length) return this.buscarPorId(trx, tenantId, profesionalId, id);
     try {
       const filas = await trx.query<{ id: string }>(
-        `update public.formaciones
+        `update formaciones
          set ${partes.join(', ')}
          where tenant_id = $1 and profesional_id = $2 and id = $3 and eliminado_en is null
          returning id`,
@@ -218,8 +218,7 @@ export class FormacionRepository {
 
   /**
    * Replica el patrón de borrarLogico (SELECT FOR UPDATE del vigente y UPDATE
-   * sin RETURNING) porque `formaciones` todavía no está en la lista blanca
-   * compartida. Pedido al integrador: agregarla en TABLAS_CON_BORRADO_LOGICO.
+   * sin RETURNING) con el filtro adicional por profesional del recurso anidado.
    */
   async borrarLogico(
     trx: Trx,
@@ -230,24 +229,24 @@ export class FormacionRepository {
     userId: string,
   ): Promise<void> {
     const vigente = await trx.query<{ id: string }>(
-      `select id from public.formaciones
+      `select id from formaciones
        where tenant_id = $1 and profesional_id = $2 and id = $3 and eliminado_en is null
        for update`,
       [tenantId, profesionalId, id],
     );
     if (!vigente.length) throw new ErrorDeDominio('NO_ENCONTRADO');
     await trx.query(
-      `update public.formaciones
+      `update formaciones
        set eliminado_en = now(), eliminado_por = $4, motivo_eliminacion = $5
        where tenant_id = $1 and profesional_id = $2 and id = $3`,
       [tenantId, profesionalId, id, userId, motivo ?? null],
     );
   }
 
-  /** Replica el patrón de restaurar hasta que la tabla entre en la lista blanca compartida. */
+  /** Replica el patrón de restaurar con el filtro adicional por profesional. */
   async restaurar(trx: Trx, tenantId: string, profesionalId: string, id: string): Promise<void> {
     const filas = await trx.query<{ id: string; eliminado_en: unknown }>(
-      `select id, eliminado_en from public.formaciones
+      `select id, eliminado_en from formaciones
        where tenant_id = $1 and profesional_id = $2 and id = $3
        for update`,
       [tenantId, profesionalId, id],
@@ -255,7 +254,7 @@ export class FormacionRepository {
     if (!filas.length) throw new ErrorDeDominio('NO_ENCONTRADO');
     if (filas[0].eliminado_en === null) throw new ErrorDeDominio('NO_ESTA_ELIMINADO');
     await trx.query(
-      `update public.formaciones
+      `update formaciones
        set eliminado_en = null, eliminado_por = null, motivo_eliminacion = null
        where tenant_id = $1 and profesional_id = $2 and id = $3`,
       [tenantId, profesionalId, id],

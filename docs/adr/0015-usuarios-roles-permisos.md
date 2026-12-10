@@ -1,6 +1,6 @@
 # ADR 0015 — Usuarios, roles y permisos
 
-- Estado: aceptada
+- Estado: aceptada. La permanencia de roles/asignaciones en control plane queda confirmada por [ADR 0020](0020-schema-por-institucion-con-control-plane-en-public.md). Con ADR 0020 implementada (2026-12-10): la auditoría operativa va a `<schema>.auditoria` (no existe `public.auditoria`), el estado de validación vigente vive en `public.usuario_institucion` con el historial en la tabla tenant, y `profesional_id` se resuelve en una consulta separada dentro del schema tenant; ver las notas de implementación de ADR 0020
 - Fecha: 2026-12-09
 
 ## Contexto

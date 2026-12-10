@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { Configuracion } from './configuracion';
+import { Configuracion, ConfiguracionOperacion } from './configuracion';
 
 function error(mensaje: string): never {
   // Los mensajes nombran la variable pero nunca muestran el valor recibido.
@@ -35,12 +35,31 @@ export function esTrustProxyValido(valor: string): boolean {
   return entradas.every((x) => CIDR_IPV4.test(x) || (x.includes(':') && CIDR_IPV6.test(x)));
 }
 
+function validarUrlPostgres(clave: string, valor: string, produccion: boolean): void {
+  let url: URL;
+  try {
+    url = new URL(valor);
+  } catch {
+    error(`${clave} debe ser una URL de Postgres válida`);
+  }
+  if (!['postgres:', 'postgresql:'].includes(url.protocol)) {
+    error(`${clave} debe usar protocolo postgres o postgresql`);
+  }
+  const sslmode = (url.searchParams.get('sslmode') ?? '').toLowerCase();
+  if (!['require', 'verify-full'].includes(sslmode)) {
+    error(`${clave} debe usar sslmode=require o sslmode=verify-full`);
+  }
+  if (produccion && url.searchParams.get('channel_binding') !== 'require') {
+    error(`${clave} debe usar channel_binding=require en producción`);
+  }
+}
+
 export function validarConfiguracion(env: Record<string, unknown>): Configuracion {
   const nodeEnv = texto(env, 'NODE_ENV', 'development');
   if (!['development', 'test', 'production'].includes(nodeEnv)) error('NODE_ENV inválido');
   const produccion = nodeEnv === 'production';
   const dbDriver = texto(env, 'DB_DRIVER', 'pglite');
-  if (!['pglite', 'neon', 'supabase'].includes(dbDriver)) error('DB_DRIVER inválido');
+  if (!['pglite', 'neon'].includes(dbDriver)) error('DB_DRIVER inválido');
   if (produccion && dbDriver === 'pglite') {
     error('DB_DRIVER no admite el valor de desarrollo en producción');
   }
@@ -58,6 +77,16 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     if (!supabaseUrl) error('SUPABASE_URL es obligatoria con AUTH_DRIVER=supabase');
     else if (!supabaseUrl.startsWith('https://')) error('SUPABASE_URL debe usar https');
   }
+  const databaseUrl = texto(env, 'DATABASE_URL') || undefined;
+  if (dbDriver === 'neon') {
+    if (!databaseUrl) error('DATABASE_URL es obligatoria con DB_DRIVER=neon');
+    else validarUrlPostgres('DATABASE_URL', databaseUrl, produccion);
+  }
+  const dbPoolMax = numero(env, 'DB_POOL_MAX', 10);
+  if (!Number.isInteger(dbPoolMax) || dbPoolMax < 1) {
+    error('DB_POOL_MAX debe ser un entero mayor o igual a 1');
+  }
+
   let cursorSecret = texto(env, 'CURSOR_SECRET');
   if (!cursorSecret && !produccion) cursorSecret = randomBytes(32).toString('base64');
   if (!cursorSecret || (produccion && cursorSecret.length < 32)) {
@@ -98,9 +127,8 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     logLevel: texto(env, 'LOG_LEVEL', 'info'),
     dbDriver: dbDriver as Configuracion['dbDriver'],
     pgliteDataDir: texto(env, 'PGLITE_DATA_DIR', '.data/pglite'),
-    databaseUrl: texto(env, 'DATABASE_URL') || undefined,
-    databaseUrlUnpooled:
-      texto(env, 'DATABASE_URL_UNPOOLED') || texto(env, 'DATABASE_MIGRATION_URL') || undefined,
+    databaseUrl,
+    dbPoolMax,
     authDriver: authDriver as Configuracion['authDriver'],
     devAuthSecret,
     supabaseUrl,
@@ -119,4 +147,20 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     auditoriaRetencionDias,
     auditoriaCadenaHash: bool(env, 'AUDITORIA_CADENA_HASH', true),
   };
+}
+
+/** Configuración de CLI/operación. La API no declara ni necesita la URL directa. */
+export function validarConfiguracionOperacion(
+  env: Record<string, unknown>,
+): ConfiguracionOperacion {
+  const configuracion = validarConfiguracion(env);
+  const produccion = configuracion.nodeEnv === 'production';
+  const databaseUrlUnpooled =
+    texto(env, 'DATABASE_URL_UNPOOLED') || texto(env, 'DATABASE_MIGRATION_URL') || undefined;
+  if (databaseUrlUnpooled) {
+    validarUrlPostgres('DATABASE_URL_UNPOOLED', databaseUrlUnpooled, produccion);
+  } else if (configuracion.dbDriver === 'neon') {
+    error('DATABASE_URL_UNPOOLED es obligatoria para migraciones y operación con DB_DRIVER=neon');
+  }
+  return { ...configuracion, databaseUrlUnpooled };
 }

@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
 import { tokenDev } from '../../helpers';
-import { crearAppDocumentos, TIPO_IDENTIDAD, TIPO_TITULO } from './helpers-documentos';
+import { crearAppDocumentos, SCHEMA_A, TIPO_IDENTIDAD, TIPO_TITULO } from './helpers-documentos';
 
 type Clave = Parameters<typeof tokenDev>[0];
 
@@ -131,7 +131,7 @@ describe('HU-1.4: tipos de documento', () => {
       accion: string;
       diff: Record<string, unknown> | null;
     }>(
-      `select accion, diff from public.auditoria
+      `select accion, diff from ${SCHEMA_A}.auditoria
        where origen = 'dominio' and recurso_tipo = 'tipo_documento' and recurso_id = $1
        order by ocurrido_en`,
       [creado.body.id],

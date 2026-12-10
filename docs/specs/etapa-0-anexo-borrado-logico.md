@@ -2,6 +2,8 @@
 
 Anexo transversal de [etapa 0](etapa-0-fundacion-arquitectura.md). Decisión de arquitectura en [ADR 0014](../adr/0014-borrado-logico.md). No reemplaza las reglas de cada etapa: las concilia y fija el mecanismo común.
 
+**2026-12-10 — Nota de arquitectura.** ADR 0020 ya está implementado: las tablas operativas viven en el schema `tenant_<slug_seguro>_<uuid12>` de cada institución y el control plane en `public`. Donde este anexo diga «toda tabla de `public`», se interpreta como toda tabla de negocio y de control plane en cualquiera de los dos planos. La excepción append-only aplica a la tabla `auditoria` de cada schema tenant y a `public.auditoria_plataforma`; no existe `public.auditoria`.
+
 ## 1. Objetivo
 
 Que ninguna operación «eliminar» de la API destruya la fila de negocio. Las filas eliminadas quedan ocultas por defecto, pueden restaurarse con autorización, no bloquean la recarga de identificadores de negocio y dejan rastro de auditoría. La tabla `public.auditoria` queda fuera: es append-only y nunca se borra ni lógica ni físicamente.
@@ -39,7 +41,7 @@ Que ninguna operación «eliminar» de la API destruya la fila de negocio. Las f
 - RN-0.B25 Toda eliminación y restauración audita acción `<recurso>.eliminar` o `<recurso>.restaurar`, actor, roles, tenant, recurso, timestamp, IP, user-agent, request id y resultado. `detalle` puede incluir motivo operativo, tipo de cascada y causa de conflicto, sin valores clínicos, montos, documentos ni datos personales.
 - RN-0.B26 La restauración de una fila no reescribe historia: conserva `created_at`, ids, relaciones y auditoría anterior. Solo limpia `eliminado_en`, `eliminado_por` y `motivo_eliminacion`.
 - RN-0.B27 Los endpoints públicos nunca aceptan `incluirEliminados` ni devuelven eliminados. Funciones `SECURITY DEFINER` de lectura pública deben filtrar explícitamente `eliminado_en IS NULL` porque su owner no queda limitado por las políticas del invocador.
-- RN-0.B28 La convención tiene que correr en PGlite y en Postgres 16/Neon con SQL plano: sin extensiones nuevas, sin depender de Supabase, sin `auth.uid()` y sin características no portables.
+- RN-0.B28 La convención tiene que correr en PGlite y en Postgres 16/18 de Neon con SQL plano: sin extensiones nuevas, sin depender de Supabase, sin `auth.uid()` y sin características no portables.
 - RN-0.B29 Ninguna migración ya aplicada se edita. La conversión de constraints únicos y de triggers se hace en migraciones nuevas, ordenadas para no dejar un estado intermedio inseguro.
 - RN-0.B30 La purga física futura requiere procedimiento operativo separado, doble control, alcance por retención legal y registro fuera de la aplicación. No forma parte de los endpoints ni de `app_user`.
 
@@ -453,7 +455,7 @@ En registros clínicos y movimientos append-only no existe la transición `Activ
 
 | ID      | Tarea                                                                                            | Criterio de aceptación                                                                  |
 | ------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| T-0.B1  | Migración con `app.incluir_eliminados()` y `app.agregar_borrado_logico(regclass)`                | Corre en Postgres 16 y PGlite; helper no ejecutable por `app_user`                      |
+| T-0.B1  | Migración con `app.incluir_eliminados()` y `app.agregar_borrado_logico(regclass)`                | Corre en Postgres 16/18 y PGlite; helper no ejecutable por `app_user`                   |
 | T-0.B2  | Aplicar helper a todas las tablas existentes salvo `auditoria`                                   | Columnas, CHECK, políticas y revocaciones presentes                                     |
 | T-0.B3  | Convertir claves únicas de negocio a índices parciales                                           | Recrear matrícula/documento/código eliminado permitido; restauración conflictiva da 409 |
 | T-0.B4  | Migrar exclusión y triggers de agenda a invalidación de proyección                               | Cancelar/reprogramar funciona sin `DELETE` de `app_user`; solape sigue rechazado        |

@@ -3,11 +3,13 @@
 Estado: especificada, sin implementar.  
 Fecha: 2026-12-08.
 
-Referencias: [roadmap de la etapa](../roadmap/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md), [backlog](../backlog/etapa-2.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md).
+Referencias: [roadmap de la etapa](../roadmap/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md), [backlog](../backlog/etapa-2.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md), [anexo Google Calendar](etapa-2-anexo-google-calendar.md).
+
+**2026-12-10 — Nota de arquitectura.** ADR 0020 adoptó schemas por institución y ya está implementado. Cuando esta etapa se implemente, las tablas operativas de agenda, notificaciones, integraciones e idempotencia pertenecen al schema tenant; solo los índices opacos de ruteo y el control plane quedan en `public`. Las referencias de esta spec a tablas compartidas son diseño previo a esa separación y se interpretan corregidas por ella.
 
 ## 1. Objetivo y alcance
 
-Permitir que una persona reserve un turno con DNI entre horarios libres, garantizar que no haya dos turnos en el mismo horario, mostrar al profesional quién reservó y cuándo, enviar recordatorios por WhatsApp el día anterior y, si se confirma la integración, reflejar turnos en Google Calendar.
+Permitir que una persona reserve un turno con DNI entre horarios libres, garantizar que no haya dos turnos en el mismo horario, mostrar al profesional quién reservó y cuándo, enviar recordatorios por WhatsApp el día anterior y, cuando el profesional conecta su propia cuenta, reflejar turnos en Google Calendar.
 
 Criterios de la propuesta:
 
@@ -22,30 +24,30 @@ La fuente funcional adicional es [modulos/turnos.md](../modulos/turnos.md). Esta
 
 ## 2. Dentro / fuera de alcance
 
-| Dentro                                                 | Fuera                                                | Lo cubre                                  |
-| ------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------- |
-| Horarios, bloqueos, disponibilidad y reserva pública   | Catálogo de prestaciones y duración por prestación   | PA-2.1                                    |
-| Agenda propia del profesional                          | Acceso de secretaría/presidencia a agenda            | PA-2.8 y pregunta existente de roles      |
-| Confirmar, cancelar, reprogramar por profesional       | Cancelación/reprogramación del paciente por web      | PA-2.5                                    |
-| Historial de turnos de un paciente con ese profesional | Historia clínica                                     | Etapa 4                                   |
-| Notificaciones, worker, reintentos y webhook firmado   | Chatbot con conversación                             | Pregunta existente: guion no definido     |
-| Acción Confirmo por token                              | Reprogramar dentro del chat                          | Pregunta existente                        |
-| Google Calendar unidireccional condicionado            | Integración final antes de resolver alcance y cuenta | PA-2.7                                    |
-| Tiempo real rechazado por ahora; refresco y 409        | Supabase Realtime o SSE propio                       | PA-2.4                                    |
-| Reserva sin cuenta                                     | Videoconsultas                                       | Fuera del proyecto                        |
-|                                                        | Envío por email                                      | ADR 0005 lo prevé, pero ningún CA lo pide |
-|                                                        | Migración desde Geblix                               | Migración de datos/pregunta existente     |
+| Dentro                                                 | Fuera                                                | Lo cubre                                                  |
+| ------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------- |
+| Horarios, bloqueos, disponibilidad y reserva pública   | Catálogo de prestaciones y duración por prestación   | PA-2.1                                                    |
+| Agenda propia del profesional                          | Acceso de secretaría/presidencia a agenda            | PA-2.8 y pregunta existente de roles                      |
+| Confirmar, cancelar, reprogramar por profesional       | Cancelación/reprogramación del paciente por web      | PA-2.5                                                    |
+| Historial de turnos de un paciente con ese profesional | Historia clínica                                     | Etapa 4                                                   |
+| Notificaciones, worker, reintentos y webhook firmado   | Chatbot con conversación                             | Pregunta existente: guion no definido                     |
+| Acción Confirmo por token                              | Reprogramar dentro del chat                          | Pregunta existente                                        |
+| Google Calendar unidireccional por profesional         | Lectura o escritura de otros calendarios del usuario | [Anexo Google Calendar](etapa-2-anexo-google-calendar.md) |
+| Tiempo real rechazado por ahora; refresco y 409        | Supabase Realtime o SSE propio                       | PA-2.4                                                    |
+| Reserva sin cuenta                                     | Videoconsultas                                       | Fuera del proyecto                                        |
+|                                                        | Envío por email                                      | ADR 0005 lo prevé, pero ningún CA lo pide                 |
+|                                                        | Migración desde Geblix                               | Migración de datos/pregunta existente                     |
 
 ## 3. Roles
 
-| Rol         | Qué hace en esta etapa                                                                   | Fuente                                       |
-| ----------- | ---------------------------------------------------------------------------------------- | -------------------------------------------- |
-| profesional | Propio: agenda, horarios, bloqueos, turnos, historial de pacientes y notificaciones      | Matriz: configurar y ver agenda en Propio/Sí |
-| paciente    | Sin cuenta reserva como público con DNI. Con cuenta no tiene endpoints nuevos            | Matriz y pregunta existente                  |
-| público     | Lista profesionales con agenda, consulta disponibilidad, reserva y webhook del proveedor | Criterio de reserva simple                   |
-| presidencia | Sin acceso a agenda                                                                      | A definir; PA-2.8                            |
-| secretaria  | Sin acceso a agenda                                                                      | A definir; PA-2.8                            |
-| tesoreria   | Sin acceso a agenda                                                                      | A definir; PA-2.8                            |
+| Rol         | Qué hace en esta etapa                                                                                             | Fuente                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| profesional | Propio: agenda, horarios, bloqueos, turnos, historial de pacientes, notificaciones y conexión Google Calendar      | Matriz: configurar/ver agenda e `integracion.conectar` en Propio |
+| paciente    | Sin cuenta reserva como público con DNI. Con cuenta no tiene endpoints nuevos                                      | Matriz y pregunta existente                                      |
+| público     | Lista profesionales con agenda, consulta disponibilidad, reserva, webhook del proveedor y redirect OAuth de Google | Criterio de reserva simple y anexo Calendar                      |
+| presidencia | Sin acceso a agenda                                                                                                | A definir; PA-2.8                                                |
+| secretaria  | Sin acceso a agenda                                                                                                | A definir; PA-2.8                                                |
+| tesoreria   | Sin acceso a agenda                                                                                                | A definir; PA-2.8                                                |
 
 ## 4. Historias de usuario con criterios Dado/Cuando/Entonces
 
@@ -144,16 +146,27 @@ Traza a CA-2.4, condicionado por plantillas de proveedor.
 **Y cuando** el mismo evento o el mismo token llega de nuevo, **entonces** la respuesta sigue siendo `200` o `202`, existe una sola fila de `webhook_eventos` para ese evento y `acciones_turno.usado_en` no cambia.  
 **Y dado** token vencido, usado o ajeno, **cuando** llega el webhook, **entonces** responde `200` o `202`, los conteos de filas de `turnos`, `webhook_eventos` y `acciones_turno` no cambian y el estado del turno queda igual.
 
-### HU-2.12 — Google Calendar
+### HU-2.12 — Conexión OAuth de Google Calendar
 
-Traza a CA-2.5 y está bloqueada por PA-2.7.
+Traza a CA-2.5. El diseño completo está en [anexo Google Calendar](etapa-2-anexo-google-calendar.md).
 
-**Dado** un profesional con Calendar conectado.  
-**Cuando** se crea, cambia o cancela un turno.  
-**Entonces** el cliente de Google mockeado recibe la llamada de crear, actualizar o borrar con título exactamente `"Turno"` y solo el horario, sin nombre, DNI ni teléfono, y `turnos.google_event_id` queda guardado.  
-**Y cuando** el mock falla, **entonces** el cambio del turno igual responde `200` y queda una fila de reintento pendiente.
+**Dado** un profesional autenticado, vinculado a su profesional del tenant y sin conexión activa.\
+**Cuando** envía `POST /v1/agenda/calendario/conexion`.\
+**Entonces** recibe `200 InicioConexionCalendario` con `urlAutorizacion` de Google y `expiraEn`; el backend conserva solo el hash del `state` y el verifier PKCE cifrado.\
+**Y cuando** Google redirige a `GET /v1/agenda/calendario/google/callback` con `code` y `state` válidos, **entonces** la API intercambia el código, crea o reutiliza el calendario secundario de aplicación, guarda solo metadata mínima y el refresh token cifrado, encola la sincronización inicial y redirige al frontend con resultado `conectado`.\
+**Y dado** un `state` inválido, vencido, reutilizado o ajeno, **cuando** llega el callback, **entonces** redirige con resultado genérico `error`, no crea conexión ni guarda tokens y la auditoría no contiene `state`, `code`, verifier ni secretos.
 
-### HU-2.13 — Flujo móvil corto
+### HU-2.13 — Sincronización unidireccional de Google Calendar
+
+Traza a CA-2.5.
+
+**Dado** un profesional con Calendar conectado.\
+**Cuando** se crea, cambia o cancela un turno.\
+**Entonces** la operación de agenda responde sin esperar a Google y el worker/cliente mockeado recibe la llamada de crear, actualizar o borrar con título exactamente `"Turno"` y solo inicio, fin y zona horaria, sin nombre, DNI, teléfono, motivo ni asistentes; al confirmarse, `turnos.google_event_id` queda guardado.\
+**Y cuando** Google falla de forma transitoria, **entonces** el cambio del turno igual responde `200`/`201` y queda una sincronización pendiente para reintento.\
+**Y cuando** Google responde `invalid_grant` o acceso revocado, **entonces** la conexión queda `requiere_reconexion` y las sincronizaciones pendientes se cancelan.
+
+### HU-2.14 — Flujo móvil corto
 
 Traza a CA-2.6.
 
@@ -181,12 +194,18 @@ Traza a CA-2.6.
 - RN-2.16 Webhook: firma del proveedor validada sobre body crudo antes de parsear. Twilio usa `X-Twilio-Signature`; Meta usa `X-Hub-Signature-256`. Comparación en tiempo constante. Firma inválida: 401 sin trabajo.
 - RN-2.17 Idempotencia del webhook por id de evento del proveedor en `webhook_eventos`. Respuesta rápida 200/202. El número de teléfono no prueba identidad.
 - RN-2.18 Token de acción: 32 bytes aleatorios base64url generados por el worker al enviar el recordatorio. Solo se guarda SHA-256, un solo uso, vence al inicio del turno y está ligado a `(turno, accion)`.
-- RN-2.19 Google Calendar, si se confirma: unidireccional base → Calendar; el evento lleva solo “Turno” y horario, sin nombre, DNI ni teléfono. `google_event_id` se guarda. Si Google falla se reintenta. Como `notificaciones.canal` admite solo WhatsApp/email, el reintento usa una tabla nueva `sincronizaciones_calendario` solo si se confirma PA-2.7. Si calendario y base disienten, manda la base.
-- RN-2.20 Operaciones auditadas: horarios, bloqueos, cancelación/reprogramación por profesional, confirmación por webhook como actor sistema y conexión de calendario.
+- RN-2.19 Google Calendar: integración opcional por profesional, unidireccional base → Calendar. El evento lleva exactamente “Turno”, inicio, fin y zona horaria, sin nombre, DNI, teléfono, motivo ni asistentes. `google_event_id` se guarda. Si calendario y base difieren, manda la base. Diseño completo en [anexo Google Calendar](etapa-2-anexo-google-calendar.md).
+- RN-2.20 Operaciones auditadas: horarios, bloqueos, cancelación/reprogramación por profesional, confirmación por webhook como actor sistema, conexión/desconexión de calendario, callback OAuth y fallo definitivo de sincronización. La auditoría nunca contiene tokens, ciphertext, `state`, `code`, verifier, email de Google ni datos del paciente.
+- RN-2.21 La autorización usa OAuth 2.0 de Google con PKCE, `state` aleatorio de un solo uso guardado solo como hash y scope de Calendar mínimo `https://www.googleapis.com/auth/calendar.app.created`. La aplicación crea un calendario secundario propio; no lee ni escribe el calendario principal ni otros calendarios. También solicita `openid email`, sin `profile`, solo para mostrar la cuenta conectada al propio profesional.
+- RN-2.22 Los refresh tokens se cifran con envelope encryption: DEK aleatoria por conexión, AES-256-GCM, nonce único y AAD ligado a tenant/usuario/conexión/proveedor/tipo de secreto. Los access tokens son efímeros y no se persisten. La KEK vive fuera de la base; en producción exige KMS o secret manager. Está prohibido usar DNI, matrícula, email o hashes de esos datos como claves o material de derivación.
+- RN-2.23 La reserva, reprogramación o cancelación no falla por una falla de Google. El cambio y el encolado se confirman en la base; el worker reintenta con backoff. `invalid_grant`, revocación o scopes insuficientes pasan la conexión a `requiere_reconexion` y disparan revocación/limpieza best effort del secreto inutilizable.
+- RN-2.24 Al desconectar, la API intenta revocar el token en Google y cancela sincronizaciones pendientes. Si la revocación falla de forma transitoria, el material cifrado queda retenido solo para reintentarla durante un máximo de 24 horas; al confirmarse o agotarse se elimina y la metadata queda sin secretos. No borra automáticamente el calendario ni eventos ya copiados en la cuenta del profesional.
+- RN-2.25 El callback OAuth es público solo como redirect de Google, pero no acepta `returnUrl` arbitrario ni expone detalles; redirige al frontend configurado con `calendario=conectado` o `calendario=error`.
+- RN-2.26 Como `notificaciones.canal` admite solo WhatsApp/email, el reintento de Calendar usa la tabla nueva `sincronizaciones_calendario`.
 
 ## 6. Cambios al modelo de datos
 
-Migración nueva sugerida: `supabase/migrations/<timestamp>_etapa2_agenda.sql`.
+Migración nueva sugerida: `db/migrations/tenant/<timestamp>_etapa2_agenda.sql` como pack tenant del template (las tablas operativas de agenda viven en el schema de cada institución desde ADR 0020; si algo fuera catálogo global o índice opaco de ruteo, va en `db/migrations/global/`). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica.
 
 Cambios:
 
@@ -202,7 +221,7 @@ Cambios:
 10. `app.resolver_accion_turno(p_token_hash text)` DEFINER, devuelve `(tenant_id, turno_id, accion)` si vigente y no usado.
 11. Políticas RESTRICTIVE: profesional ve/escribe solo filas con su `profesional_id` en `turnos`, `bloqueos`, `horarios`, `notificaciones`, `acciones_turno`. Las políticas de `turnos` (SELECT, UPDATE), `notificaciones` (SELECT, UPDATE), `acciones_turno` (SELECT, INSERT, UPDATE) y `webhook_eventos` (SELECT, INSERT) admiten `app.tiene_rol('profesional')` con su condición de propiedad o `app.tiene_rol('sistema')`. Pacientes solo si existe turno o historia con ese profesional, con `EXISTS`. `horarios` y `ocupaciones_agenda` tienen SELECT pública limitada al tenant para disponibilidad porque no contienen datos personales. `bloqueos.motivo` no se usa en disponibilidad. Roles del Colegio sin acceso hasta PA-2.8.
 12. `idempotencia` y `auditoria` solo tienen política por tenant, sin restricción adicional por rol; por eso el contexto público puede insertarlas en su transacción.
-13. `sincronizaciones_calendario` no se crea antes de cerrar PA-2.7. Si se confirma, es tabla nueva para reintentos de Calendar y cumple las mismas reglas de tenant, RLS y grants.
+13. Google Calendar agrega `conexiones_calendario` (metadata sin secretos), `conexiones_calendario_secretos` (material cifrado, excepción técnica al borrado lógico), `oauth_inicios_calendario` (state/PKCE efímero) y `sincronizaciones_calendario` (outbox). Columnas, invariantes y políticas exactas en [anexo Google Calendar](etapa-2-anexo-google-calendar.md).
 14. Todas las tablas nuevas cumplen tenant NOT NULL, FK compuesta, índice, ENABLE/FORCE RLS, política con `app.current_tenant_id()`, grants explícitos a `app_user` y nada a `anon`/`authenticated`.
 
 ## 7. Endpoints de la API
@@ -222,6 +241,10 @@ Cambios:
 | POST   | `/v1/turnos/{turnoId}/cancelar`                  | profesional propio     | `global`  |
 | POST   | `/v1/turnos/{turnoId}/reprogramar`               | profesional propio     | `global`  |
 | GET    | `/v1/pacientes/{pacienteId}/turnos`              | profesional propio     | `global`  |
+| GET    | `/v1/agenda/calendario/conexion`                 | profesional propio     | `global`  |
+| POST   | `/v1/agenda/calendario/conexion`                 | profesional propio     | `global`  |
+| DELETE | `/v1/agenda/calendario/conexion`                 | profesional propio     | `global`  |
+| GET    | `/v1/agenda/calendario/google/callback`          | público desde Google   | `webhook` |
 | GET    | `/v1/agenda/horarios`                            | profesional propio     | `global`  |
 | PUT    | `/v1/agenda/horarios`                            | profesional propio     | `global`  |
 | GET    | `/v1/agenda/bloqueos`                            | profesional propio     | `global`  |
@@ -266,6 +289,10 @@ Cambios:
 
 `Notificacion`: `id`, `turnoId`, `canal`, `plantilla`, `programadaPara`, `estado`, `intentos`, `enviadaEn`, `ultimoErrorCodigo`.
 
+`ConexionCalendario`: `estado` (`sin_conexion`, `conectada`, `requiere_reconexion`), `cuentaEmail` nullable, `conectadaEn` nullable, `ultimoErrorCodigo` nullable. No incluye tokens, ciphertext, calendario interno ni scopes.
+
+`InicioConexionCalendario`: `urlAutorizacion` uri y `expiraEn` date-time. El `state` viaja dentro de la URL de Google y no se devuelve como campo separado.
+
 ### Fichas
 
 - `GET /v1/publico/{tenantSlug}/turnos/profesionales`: `Pagina<ProfesionalAgenda>`, cache `public, max-age=300`, solo habilitados con franja. Nuevo, operationId `listProfesionalesAgenda`. Se pide desde el servidor de Next al renderizar `/reservar`, con esa caché de 300 s (RN-0.37, decisión del 2026-12-08); no se llama desde el navegador.
@@ -281,11 +308,14 @@ Cambios:
 - `GET/POST /v1/agenda/bloqueos`: operationIds `listBloqueos` y `createBloqueo`; listado paginado y alta; alta 409 `INTERVALO_OCUPADO`.
 - `DELETE /v1/agenda/bloqueos/{bloqueoId}`: 204; 404 si no existe.
 - `GET /v1/notificaciones`: operationId `listNotificaciones`; filtros `estado`, `desde`, `hasta`; solo de turnos propios; no expone `ultimo_error` crudo.
-- Diseño tentativo condicionado por PA-2.7: `POST /v1/agenda/calendario/conexion` y `DELETE /v1/agenda/calendario/conexion`. No entran al contrato hasta cerrar la pregunta.
+- `GET /v1/agenda/calendario/conexion`: operationId `getCalendarConnection`; Bearer profesional propio; `200 ConexionCalendario`; si nunca conectó responde `estado: "sin_conexion"`.
+- `POST /v1/agenda/calendario/conexion`: operationId `startCalendarConnection`; Bearer profesional propio; `200 InicioConexionCalendario`; `409 INTEGRACION_YA_CONECTADA` si ya está activa. En `desconectada` o `requiere_reconexion` inicia reconexión.
+- `DELETE /v1/agenda/calendario/conexion`: operationId `deleteCalendarConnection`; Bearer profesional propio; `204` idempotente. Revoca en Google en best effort, cancela pendientes y limpia secretos operativos al confirmar o agotar la revocación.
+- `GET /v1/agenda/calendario/google/callback`: operationId `finishGoogleCalendarCallback`; público solo como redirect de Google; query `code`, `state` o `error`; `302` al frontend configurado con resultado opaco. No entra al navegador como API de negocio ni acepta `returnUrl` arbitrario.
 
 ### Cambios al contrato `docs/openapi/v1.yaml`
 
-Quitar `getDisponibilidad` y `createTurno` de las rutas actuales `/v1/turnos*` públicas. Agregar `listProfesionalesAgenda`, `getDisponibilidadPublica`, `createReservaPublica`, `getTurno`, `listTurnosPaciente`, `listBloqueos`, `deleteBloqueo`, `verifyWhatsappWebhook`. Cambiar ruta de `receiveWhatsappWebhook`. Agregar bearerAuth a `confirmTurno`, `cancelTurno`, `rescheduleTurno`. Agregar schemas `Reserva`, `ReservaConfirmada`, `Disponibilidad`, `TurnoAgenda`, `HorarioSemanal`, `ReprogramacionTurno`, `BloqueoAlta`, `Bloqueo`, `Notificacion`, `ProfesionalAgenda`, parámetro `Idempotency-Key`, `Pagina` y `Problema`.
+Quitar `getDisponibilidad` y `createTurno` de las rutas actuales `/v1/turnos*` públicas. Agregar `listProfesionalesAgenda`, `getDisponibilidadPublica`, `createReservaPublica`, `getTurno`, `listTurnosPaciente`, `listBloqueos`, `deleteBloqueo`, `verifyWhatsappWebhook`. Cambiar ruta de `receiveWhatsappWebhook`. Agregar bearerAuth a `confirmTurno`, `cancelTurno`, `rescheduleTurno`. Agregar schemas `Reserva`, `ReservaConfirmada`, `Disponibilidad`, `TurnoAgenda`, `HorarioSemanal`, `ReprogramacionTurno`, `BloqueoAlta`, `Bloqueo`, `Notificacion`, `ProfesionalAgenda`, `ConexionCalendario`, `InicioConexionCalendario`, parámetro `Idempotency-Key`, `Pagina` y `Problema`. Agregar `getCalendarConnection`, `startCalendarConnection`, `deleteCalendarConnection` y `finishGoogleCalendarCallback`.
 
 ## 8. Validaciones y errores
 
@@ -304,19 +334,20 @@ Quitar `getDisponibilidad` y `createTurno` de las rutas actuales `/v1/turnos*` p
 | motivo bloqueo       | máximo 200 caracteres                      |
 | Idempotency-Key      | UUID requerido en reserva pública          |
 
-| Código                 | Status | Cuándo                                                           |
-| ---------------------- | ------ | ---------------------------------------------------------------- |
-| TURNO_SUPERPUESTO      | 409    | solape de turno u ocupación                                      |
-| INTERVALO_OCUPADO      | 409    | bloqueo sobre ocupación                                          |
-| FUERA_DE_HORARIO       | 422    | intervalo no coincide con hueco libre o reserva fuera de ventana |
-| SOLICITUD_INVALIDA     | 400    | consulta de disponibilidad fuera de ventana                      |
-| TOPE_DE_TURNOS         | 422    | supera máximo de turnos activos por documento                    |
-| TRANSICION_INVALIDA    | 422    | cambio de estado no permitido                                    |
-| IDEMPOTENCIA_CONFLICTO | 409    | clave repetida con cuerpo distinto                               |
-| IDEMPOTENCIA_REQUERIDA | 428    | falta clave en reserva                                           |
-| NO_AUTENTICADO         | 401    | webhook con firma inválida o Bearer ausente                      |
-| NO_ENCONTRADO          | 404    | turno/profesional inexistente o ajeno                            |
-| DEMASIADAS_SOLICITUDES | 429    | throttler superado                                               |
+| Código                   | Status | Cuándo                                                           |
+| ------------------------ | ------ | ---------------------------------------------------------------- |
+| TURNO_SUPERPUESTO        | 409    | solape de turno u ocupación                                      |
+| INTERVALO_OCUPADO        | 409    | bloqueo sobre ocupación                                          |
+| FUERA_DE_HORARIO         | 422    | intervalo no coincide con hueco libre o reserva fuera de ventana |
+| SOLICITUD_INVALIDA       | 400    | consulta de disponibilidad fuera de ventana                      |
+| TOPE_DE_TURNOS           | 422    | supera máximo de turnos activos por documento                    |
+| TRANSICION_INVALIDA      | 422    | cambio de estado no permitido                                    |
+| IDEMPOTENCIA_CONFLICTO   | 409    | clave repetida con cuerpo distinto                               |
+| INTEGRACION_YA_CONECTADA | 409    | ya existe una conexión Google Calendar activa                    |
+| IDEMPOTENCIA_REQUERIDA   | 428    | falta clave en reserva                                           |
+| NO_AUTENTICADO           | 401    | webhook con firma inválida o Bearer ausente                      |
+| NO_ENCONTRADO            | 404    | turno/profesional inexistente o ajeno                            |
+| DEMASIADAS_SOLICITUDES   | 429    | throttler superado                                               |
 
 ## 9. Seguridad y privacidad
 
@@ -333,32 +364,37 @@ Las rutas públicas de disponibilidad y reserva se llaman directo desde el naveg
 | Replay del proveedor                                    | `webhook_eventos`                                                                | `test/e2e/whatsapp-webhook.e2e-spec.ts`        |
 | Token de acción adivinable/reutilizable                 | 256 bits, hash, un uso, vencimiento                                              | `test/e2e/acciones-turno.e2e-spec.ts`          |
 | Datos clínicos en WhatsApp/Calendar                     | plantillas mínimas y evento sin identificación                                   | revisión de contrato y test de payload         |
+| Robo de refresh token de Google                         | envelope encryption, KEK fuera de la base, revocación al desconectar             | tests de cifrado del anexo Calendar            |
+| CSRF/replay del callback OAuth                          | `state` aleatorio, hash, vencimiento, un solo uso y PKCE S256                    | tests OAuth del anexo Calendar                 |
+| Open redirect después del callback                      | redirect final solo a URL configurada del frontend                               | test de callback sin `returnUrl` arbitrario    |
+| Ciphertext reubicado en otra conexión o tenant          | AES-GCM con AAD tenant/usuario/conexión/proveedor/tipo                           | test de AAD incorrecto                         |
 | Carrera de reservas                                     | exclusión gist                                                                   | `test/e2e/turnos-concurrencia.e2e-spec.ts`     |
 | Zona horaria incorrecta                                 | cálculo en base con `AT TIME ZONE` y tests de cambio horario                     | `test/unit/disponibilidad.spec.ts`             |
 | Datos personales en logs                                | DNI y teléfono prohibidos en logs; `instance` sin query                          | `test/unit/logging.interceptor.spec.ts`        |
 
-Marco legal: Ley 25.326 para DNI y teléfono, con finalidad de gestión del turno y recordatorio. Ley 26.529 art. 2: la existencia de un turno con un profesional de salud es información confidencial. WhatsApp y Google actúan como encargados/terceros según contrato; el evento de Calendar lleva solo “Turno” y horario. Textos finales de plantilla: PA-2.6.
+Marco legal: Ley 25.326 para DNI y teléfono, con finalidad de gestión del turno y recordatorio. Ley 26.529 art. 2: la existencia de un turno con un profesional de salud es información confidencial. WhatsApp y Google actúan como encargados/terceros según contrato; el evento de Calendar lleva solo “Turno” y horario. Textos finales de plantilla: PA-2.6. Las garantías de OAuth, cifrado, revocación y minimización de Calendar son las del [anexo Google Calendar](etapa-2-anexo-google-calendar.md).
 
 ## 10. Requisitos no funcionales
 
-| Requisito                            | Objetivo propuesto                                        |
-| ------------------------------------ | --------------------------------------------------------- |
-| Disponibilidad de consulta de huecos | p95 ≤ 400 ms para 14 días                                 |
-| Reserva                              | p95 ≤ 500 ms                                              |
-| Agenda del día                       | p95 ≤ 300 ms                                              |
-| Worker                               | procesa vencidas en ≤ 2 minutos desde `programada_para`   |
-| Disponibilidad de reserva            | 99,5 % mensual propuesta                                  |
-| Concurrencia                         | N reservas del mismo hueco producen exactamente 1 éxito   |
-| Payload                              | disponibilidad de 14 días < 10 kB en condiciones normales |
+| Requisito                            | Objetivo propuesto                                                    |
+| ------------------------------------ | --------------------------------------------------------------------- |
+| Disponibilidad de consulta de huecos | p95 ≤ 400 ms para 14 días                                             |
+| Reserva                              | p95 ≤ 500 ms                                                          |
+| Agenda del día                       | p95 ≤ 300 ms                                                          |
+| Worker                               | procesa vencidas en ≤ 2 minutos desde `programada_para`               |
+| Disponibilidad de reserva            | 99,5 % mensual propuesta                                              |
+| Concurrencia                         | N reservas del mismo hueco producen exactamente 1 éxito               |
+| Payload                              | disponibilidad de 14 días < 10 kB en condiciones normales             |
+| Reflejo en Google Calendar           | p95 < 2 minutos con Google saludable; nunca bloquea la agenda interna |
 
 ## 11. Estrategia de tests
 
-- Unit: cálculo de huecos con tablas, transiciones como tabla, normalización de DNI, cálculo de programación por zona horaria, verificación de firmas con vectores de proveedor y backoff.
-- Integración: `reservar_turno`, exclusión, triggers y worker con `FOR UPDATE SKIP LOCKED` en dos conexiones.
-- RLS: profesional A no ve turnos/pacientes de B; público solo horarios/ocupaciones; roles del Colegio sin acceso.
+- Unit: cálculo de huecos con tablas, transiciones como tabla, normalización de DNI, cálculo de programación por zona horaria, verificación de firmas con vectores de proveedor, backoff, OAuth/PKCE, payload de evento Calendar y cifrado AES-GCM con AAD.
+- Integración: `reservar_turno`, exclusión, triggers, worker con `FOR UPDATE SKIP LOCKED` en dos conexiones, callback OAuth mockeado, desconexión con limpieza de secretos y sincronización Calendar crear/actualizar/borrar.
+- RLS: profesional A no ve turnos/pacientes ni conexión de B; público solo horarios/ocupaciones; roles del Colegio sin acceso; solo contexto sistema lee secretos/outbox de Calendar y el profesional nunca lee ciphertext.
 - E2E: cada HU; concurrencia con N reservas simultáneas.
 - Contrato: operations y schemas.
-- Seguridad: firma inválida, replay, token vencido/usado/ajeno y respuesta idéntica para DNI nuevo/existente.
+- Seguridad: firma inválida, replay, token vencido/usado/ajeno, respuesta idéntica para DNI nuevo/existente, replay de callback OAuth, open redirect, fuga de secretos en logs/auditoría y ciphertext con AAD incorrecto.
 - Propiedades si PA-0.7: huecos dentro de franja, sin solape, alineados a duración, no pasados y no solapados entre sí; reservar un hueco devuelto sin concurrencia nunca da 409; disponibilidad después de reservar pierde exactamente ese hueco; normalización idempotente.
 
 ## 12. Dependencias
@@ -366,7 +402,7 @@ Marco legal: Ley 25.326 para DNI y teléfono, con finalidad de gestión del turn
 - Etapa 0 y etapa 1 con profesionales habilitados.
 - Frontend `/reservar`, `/panel/agenda`, `/profesional/mi-agenda`.
 - Proveedor WhatsApp contratado y plantillas aprobadas.
-- Google si PA-2.7 se confirma.
+- Google Cloud proyecto OAuth, Calendar API y gestor de secretos/KMS. El proveedor de KMS es PA-2.10.
 
 Inconsistencias con el frontend:
 
@@ -384,7 +420,10 @@ Inconsistencias con el frontend:
 | -------------------------------------------- | ---------------------------------------------------- |
 | Hueco mostrado se reserva antes de confirmar | cliente vuelve a consultar y API responde 409        |
 | Proveedor WhatsApp no elegido                | interfaz y firma por proveedor; plantillas en PA-2.6 |
-| Calendar expone datos personales             | evento mínimo y diseño condicionado a PA-2.7         |
+| Calendar expone datos personales             | evento mínimo, scope acotado y test de payload       |
+| Token de Google robado de la base            | cifrado envelope, KEK fuera de la base y revocación  |
+| Callback OAuth reutilizado o redirigido      | state de un solo uso, PKCE y redirect configurado    |
+| Google no disponible                         | agenda interna opera igual y outbox reintenta        |
 | Zona horaria produce huecos erróneos         | cálculo centralizado con zona del tenant             |
 | Agenda accesible a roles no definidos        | deny by default hasta PA-2.8                         |
 | Chatbot sin guion                            | webhook no inventa respuestas fuera de Confirmo      |
@@ -397,27 +436,29 @@ Inconsistencias con el frontend:
 - [PA-2.4](../preguntas-abiertas.md#turnos): canal de tiempo real/SSE.
 - [PA-2.5](../preguntas-abiertas.md#turnos): cancelación o reprogramación por el paciente.
 - [PA-2.6](../preguntas-abiertas.md#turnos): plantillas de WhatsApp aprobadas.
-- [PA-2.7](../preguntas-abiertas.md#turnos): cuenta y contenido de Google Calendar.
 - [PA-2.8](../preguntas-abiertas.md#roles): acceso de roles del Colegio a agenda.
 - [PA-2.9](../preguntas-abiertas.md#turnos): antelación mínima y máxima.
-- Existentes: [recordatorios, Calendar, Nuevo/Reservado, chatbot, reintentos y teléfono](../preguntas-abiertas.md#turnos).
+- [PA-2.10](../preguntas-abiertas.md#turnos): proveedor de KMS/secret manager para la KEK y custodia de secretos OAuth en producción.
+- Resuelta: [PA-2.7, cuenta y contenido de Google Calendar](../preguntas-abiertas.md#turnos), por conexión opcional por profesional y evento mínimo.
+- Existentes: [recordatorios, Nuevo/Reservado, chatbot, reintentos y teléfono](../preguntas-abiertas.md#turnos).
 
 ## 15. Desglose de tareas
 
-| Tarea  | Trabajo                                  | Terminado cuando                                        |
-| ------ | ---------------------------------------- | ------------------------------------------------------- |
-| T-2.1  | Migración de agenda y tests RLS          | Columnas, tablas y políticas aplican en CI              |
-| T-2.2  | Horarios propios                         | PUT/GET pasan y franjas solapadas dan 400               |
-| T-2.3  | Bloqueos                                 | Alta/listado/borrado pasan y bloqueo sobre turno da 409 |
-| T-2.4  | Cálculo de disponibilidad                | Tabla de casos de huecos pasa y respeta zona horaria    |
-| T-2.5  | Reserva pública e idempotencia           | HU-2.3 a HU-2.5 pasan                                   |
-| T-2.6  | Agenda y acciones del profesional        | HU-2.6 y HU-2.8 pasan                                   |
-| T-2.7  | Historial por paciente                   | HU-2.9 pasa                                             |
-| T-2.8  | Notificaciones y worker                  | HU-2.10 pasa con proveedor mockeado                     |
-| T-2.9  | Webhook firmado e idempotente            | HU-2.11 y tests de firma/replay pasan                   |
-| T-2.10 | Contrato YAML de turnos                  | `openapi:diff` no muestra diferencias implementadas     |
-| T-2.11 | Pruebas de concurrencia                  | N reservas simultáneas producen exactamente un 201      |
-| T-2.12 | Google Calendar, diseño e implementación | Bloqueada por PA-2.7                                    |
-| T-2.13 | SSE o tiempo real                        | Bloqueada por PA-2.4                                    |
-| T-2.14 | Acceso de roles del Colegio a agenda     | Bloqueada por PA-2.8                                    |
-| T-2.15 | Prueba móvil con frontend                | Flujo de tres llamadas validado en `/reservar`          |
+| Tarea  | Trabajo                                  | Terminado cuando                                          |
+| ------ | ---------------------------------------- | --------------------------------------------------------- |
+| T-2.1  | Migración de agenda y tests RLS          | Columnas, tablas y políticas aplican en CI                |
+| T-2.2  | Horarios propios                         | PUT/GET pasan y franjas solapadas dan 400                 |
+| T-2.3  | Bloqueos                                 | Alta/listado/borrado pasan y bloqueo sobre turno da 409   |
+| T-2.4  | Cálculo de disponibilidad                | Tabla de casos de huecos pasa y respeta zona horaria      |
+| T-2.5  | Reserva pública e idempotencia           | HU-2.3 a HU-2.5 pasan                                     |
+| T-2.6  | Agenda y acciones del profesional        | HU-2.6 y HU-2.8 pasan                                     |
+| T-2.7  | Historial por paciente                   | HU-2.9 pasa                                               |
+| T-2.8  | Notificaciones y worker                  | HU-2.10 pasa con proveedor mockeado                       |
+| T-2.9  | Webhook firmado e idempotente            | HU-2.11 y tests de firma/replay pasan                     |
+| T-2.10 | Contrato YAML de turnos                  | `openapi:diff` no muestra diferencias implementadas       |
+| T-2.11 | Pruebas de concurrencia                  | N reservas simultáneas producen exactamente un 201        |
+| T-2.12 | Google Calendar, diseño e implementación | OAuth, cifrado, outbox y tests del anexo pasan            |
+| T-2.13 | SSE o tiempo real                        | Bloqueada por PA-2.4                                      |
+| T-2.14 | Acceso de roles del Colegio a agenda     | Bloqueada por PA-2.8                                      |
+| T-2.15 | Prueba móvil con frontend                | Flujo de tres llamadas validado en `/reservar`            |
+| T-2.16 | Operación Google/KMS de Calendar         | Bloqueada por PA-2.10 y verificación/configuración Google |

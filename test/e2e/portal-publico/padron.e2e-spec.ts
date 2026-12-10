@@ -4,7 +4,13 @@ import request from 'supertest';
 import { crearAppDePrueba, tokenDev } from '../../helpers';
 import { USUARIOS_DEV, type ClaveUsuarioDev } from '../../../src/modules/auth/drivers/usuarios-dev';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
-import { clavesProhibidas, prepararEscenarioPortalPublico, SLUG, SLUG_B } from './escenario';
+import {
+  clavesProhibidas,
+  prepararEscenarioPortalPublico,
+  SCHEMA_DEMO,
+  SLUG,
+  SLUG_B,
+} from './escenario';
 
 let app: INestApplication;
 let driver: PgliteDriver;
@@ -44,14 +50,14 @@ describe('HU-3.1 — Padrón solo habilitados', () => {
 
   it('cuando el habilitado pasa a no_habilitado, la respuesta ya no lo incluye', async () => {
     await driver.consultarComoAdministrador(
-      `update public.profesionales set estado_habilitacion = 'no_habilitado'
+      `update "${SCHEMA_DEMO}".profesionales set estado_habilitacion = 'no_habilitado'
        where matricula = 'MP-0002'`,
     );
     const res = await padron(SLUG).expect(200);
     const matriculas = res.body.datos.map((d: { matricula: string }) => d.matricula);
     expect(matriculas).not.toContain('MP-0002');
     await driver.consultarComoAdministrador(
-      `update public.profesionales set estado_habilitacion = 'habilitado'
+      `update "${SCHEMA_DEMO}".profesionales set estado_habilitacion = 'habilitado'
        where matricula = 'MP-0002'`,
     );
   });
