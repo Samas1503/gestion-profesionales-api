@@ -4,156 +4,166 @@ API multi-tenant para colegios profesionales y prestadores de salud. El primer t
 
 El frontend de ese Colegio está en [colegio-podologos-jujuy-web](https://github.com/Samas1503/colegio-podologos-jujuy-web) (Next.js) y consume `/v1`. Tiene su propio cerebro en `docs/CEREBRO.md` de ese repositorio. El contexto vivo de esta API es [docs/CEREBRO.md](docs/CEREBRO.md).
 
-Quien mantiene el repositorio e implementa las etapas es Samuel Paredes. Esta entrega es la fundación: esqueleto, schema y documentación. Las funciones de negocio no están hechas.
-
-## Etapas
-
-El orden es el de la propuesta acordada. El detalle, con objetivo, alcance, historias y criterios de aceptación, está en [docs/roadmap.md](docs/roadmap.md).
-
-1. **Legajos digitales y credencial con QR.** Acceso restringido, documentación presentada o faltante, verificación pública.
-2. **Agenda de turnos.** Reemplaza el uso de Geblix y de Google Calendar: reserva por DNI, sin superposiciones, recordatorios y chatbot por WhatsApp.
-3. **Portal público.** Cursos, eventos y padrón de habilitados, abierto a otras provincias.
-4. **Historia clínica digital.** Con ficha gráfica.
-5. **Gestión económica.** Fondos, recaudación, gastos y cuotas.
-6. **Comisión por uso del sistema (planificada).** Suscripción de plataforma por asociado activo, con contratos semestrales o anuales por institución y facturas mensuales con detalle por asociado; reporte entre instituciones solo para el administrador de la plataforma; unos 12 meses después de la puesta en marcha. Solo está planificada: no se implementa hasta su aprobación. Ver [spec](docs/specs/etapa-6-comision-por-uso.md).
-
-Ninguna etapa está implementada.
-
-## Stack
-
-- Node.js 22 y TypeScript.
-- NestJS 11 (HTTP). Por qué no Fastify suelto ni la lógica en Next.js: [ADR 0001](docs/adr/0001-nestjs-como-framework.md).
-- PostgreSQL 16, pensado para correr en Supabase. Migraciones en `supabase/migrations`.
-- Auth prevista: Supabase Auth, JWT validado por esta API.
-- WhatsApp: Twilio o Meta Cloud API, detrás de una interfaz. Email: Resend o Brevo. Nada de eso está conectado.
-- Lint y formato: ESLint y Prettier. Tests: Jest.
-
-## Arquitectura, en breve
-
-Una base compartida. Cada tabla de negocio tiene `tenant_id` y Row Level Security. La API se conecta con el rol `app_user`, que no saltea la RLS, y fija el tenant de la transacción después de validar el JWT. `user_metadata` no autoriza. El contrato público es `/v1`.
-
-El diagrama, el alta de un tenant nuevo y los límites de cada módulo están en [docs/arquitectura.md](docs/arquitectura.md).
+Quien mantiene el repositorio e implementa las etapas es Samuel Paredes.
 
 ## Requisitos
 
 - Node.js 22 o superior y npm.
-- Para la base local: Docker Compose, o un Postgres 16 con el rol `app_user`.
-- Opcional: CLI de Supabase, cuando el proyecto esté enlazado. Las migraciones también se aplican con `psql`.
+- No hace falta Docker ni Postgres instalado: en desarrollo y tests la base es PGlite (Postgres embebido en WASM).
 
-## Puesta en marcha
+## Correr en local, paso a paso
 
 ```bash
 npm ci
 cp .env.example .env
+```
+
+Generar los dos secretos locales y completarlos en `.env`:
+
+```bash
+openssl rand -base64 32   # pegar el resultado en DEV_AUTH_SECRET
+openssl rand -base64 32   # pegar el resultado en CURSOR_SECRET
+```
+
+Aplicar migraciones y datos de prueba:
+
+```bash
+npm run db:migrate   # aplica las migraciones y sincroniza la matriz de permisos
+npm run db:seed      # datos 100 % ficticios en colegio-podologos-jujuy y colegio-demo-b
+```
+
+Levantar la API:
+
+```bash
 npm run start:dev
 ```
 
-`GET http://localhost:3000/health` responde `{ "status": "ok", "service": "gestion-profesionales-api" }`.
+La API escucha en el puerto **3001**. La base de PGlite queda en `.data/pglite` (ignorada por git; para empezar de cero, borrar `.data` y repetir migración y seed).
 
-Base local y prueba de RLS:
+### Documentación interactiva
+
+| Qué                 | URL                                     |
+| ------------------- | --------------------------------------- |
+| Swagger UI          | http://localhost:3001/docs              |
+| OpenAPI en JSON     | http://localhost:3001/docs/openapi.json |
+| Scalar (referencia) | http://localhost:3001/reference         |
+
+## Usuarios de desarrollo
+
+Con `AUTH_DRIVER=dev` no hay contraseñas ni Supabase: se inicia sesión con una clave de usuario. Todas las personas del seed son ficticias. Tenants del seed: `colegio-podologos-jujuy` (demo) y `colegio-demo-b` (segundo tenant, para probar el aislamiento).
+
+| Clave (`usuario`)             | Rol                       | Tenant                  |
+| ----------------------------- | ------------------------- | ----------------------- |
+| `presidencia`                 | presidencia               | colegio-podologos-jujuy |
+| `secretaria`                  | secretaria                | colegio-podologos-jujuy |
+| `tesoreria`                   | tesoreria                 | colegio-podologos-jujuy |
+| `profesional`                 | profesional (con legajo)  | colegio-podologos-jujuy |
+| `profesional-sin-legajo`      | profesional (sin legajo)  | colegio-podologos-jujuy |
+| `paciente`                    | paciente                  | colegio-podologos-jujuy |
+| `multi-tenant`                | secretaria                | los dos tenants         |
+| `administrador-institucion`   | administrador_institucion | colegio-podologos-jujuy |
+| `pendiente-validacion`        | paciente sin validar      | colegio-podologos-jujuy |
+| `administrador-plataforma`    | administrador_plataforma  | plataforma (sin tenant) |
+| `presidencia-b`               | presidencia               | colegio-demo-b          |
+| `secretaria-b`                | secretaria                | colegio-demo-b          |
+| `tesoreria-b`                 | tesoreria                 | colegio-demo-b          |
+| `administrador-institucion-b` | administrador_institucion | colegio-demo-b          |
+| `profesional-b`               | profesional (con legajo)  | colegio-demo-b          |
+| `paciente-b`                  | paciente                  | colegio-demo-b          |
+
+### Cómo iniciar sesión
 
 ```bash
-docker compose up -d
-export DATABASE_MIGRATION_URL=postgresql://postgres@localhost:5432/gestion
-export DATABASE_URL=postgresql://app_user@localhost:5432/gestion
-APPLY_SEED=1 bash scripts/apply-migrations.sh
-bash scripts/db-smoke.sh
+curl -X POST http://localhost:3001/v1/auth/dev/sesion \
+  -H 'content-type: application/json' \
+  -d '{"usuario":"presidencia"}'
 ```
 
-Ese compose acepta conexiones locales sin clave (`trust`). No lo uses fuera de tu máquina. Las claves de un entorno real van en el almacén del host, no en el repositorio.
+Responde `{ "accessToken": "...", "expiraEn": ... }`. Después, en cada llamada:
 
-El proceso de la API todavía no abre un pool: el schema se aplica aparte. Los módulos de negocio responden 501. No despliegues este esqueleto con datos reales: el guard de JWT no está conectado.
-
-## Scripts
-
-| Script                             | Qué hace                                                   |
-| ---------------------------------- | ---------------------------------------------------------- |
-| `npm run start`                    | Arranca Nest                                               |
-| `npm run start:dev`                | Arranca en modo watch                                      |
-| `npm run start:prod`               | Corre `dist/main.js`                                       |
-| `npm run lint`                     | ESLint                                                     |
-| `npm run format`                   | Prettier escribe                                           |
-| `npm run format:check`             | Prettier solo verifica                                     |
-| `npm test`                         | Jest                                                       |
-| `npm run build`                    | Compila a `dist/`                                          |
-| `bash scripts/apply-migrations.sh` | Aplica `supabase/migrations` y, si `APPLY_SEED=1`, el seed |
-| `bash scripts/db-smoke.sh`         | Prueba RLS, verificación y turnos solapados                |
-
-El CI (`.github/workflows/ci.yml`) corre lint, format, test y build, y aplica la migración en Postgres 16.
-
-## Variables de entorno
-
-El modelo está en [`.env.example`](.env.example). No tiene secretos. Copialo a `.env` y no commitees ese archivo.
-
-| Variable                                                   | Uso                                              |
-| ---------------------------------------------------------- | ------------------------------------------------ |
-| `PORT`                                                     | Puerto HTTP. Default 3000                        |
-| `DATABASE_URL`                                             | Runtime, rol `app_user`                          |
-| `DATABASE_MIGRATION_URL`                                   | DDL, solo migraciones                            |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_JWT_SECRET` | Auth. La anon key no autoriza sola               |
-| `WHATSAPP_PROVIDER`                                        | `twilio` o `meta`, cuando se implemente          |
-| `TWILIO_*`, `META_WHATSAPP_*`                              | Credenciales del proveedor. Vacías en el ejemplo |
-| `EMAIL_PROVIDER`                                           | `resend` o `brevo`                               |
-| `RESEND_API_KEY`, `BREVO_API_KEY`, `EMAIL_FROM`            | Mail                                             |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                 | Calendar, etapa 2                                |
-
-No hay `SUPABASE_SERVICE_ROLE_KEY` en el ejemplo: ese rol saltea la RLS y esta API no lo usa.
-
-## Estructura
-
-```text
-src/                    API NestJS
-  health/               GET /health
-  common/tenant/        Contexto de tenant (AsyncLocalStorage)
-  database/             Módulo vacío: el pool es un TODO
-  modules/              tenants, auth, profesionales, documentos,
-                        credenciales, turnos, notificaciones,
-                        contenidos, historia-clinica, finanzas
-supabase/migrations/    Schema multi-tenant
-supabase/seed.sql       Tenant dev, sin personas
-scripts/                Aplicar migraciones y smoke de RLS
-docker-compose.yml      Postgres 16 local
-docs/                   Especificación en español
-.github/                CI, issues por etapa y plantilla de PR
 ```
+Authorization: Bearer <accessToken>
+X-Tenant-Slug: colegio-podologos-jujuy
+```
+
+El header `X-Tenant-Slug` solo elige a cuál de los tenants del usuario se entra (el servidor verifica la membresía; no es una prueba de identidad). Con un solo tenant se puede omitir. Ejemplo:
+
+```bash
+curl http://localhost:3001/v1/auth/me \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "X-Tenant-Slug: colegio-podologos-jujuy"
+```
+
+## Correr junto al frontend
+
+1. Esta API en el puerto 3001 (`npm run start:dev`).
+2. El frontend [colegio-podologos-jujuy-web](https://github.com/Samas1503/colegio-podologos-jujuy-web) en el puerto 3000.
+3. En el `.env` de esta API: `CORS_ORIGINS=http://localhost:3000`.
+4. En el `.env.local` del frontend: `NEXT_PUBLIC_API_BASE_URL=http://localhost:3001`.
+
+## Configuración de la base de datos
+
+### Hoy: PGlite
+
+`DB_DRIVER=pglite` con `PGLITE_DATA_DIR=.data/pglite` (archivo local bajo `.data/`, ignorado por git). Los tests usan `memory://`, una base en memoria que no toca el disco. No hay contenedores ni servicios que levantar.
+
+### Pasar a Neon (fase siguiente)
+
+Los drivers `neon` y `supabase` existen como **stubs que fallan al iniciar con un mensaje claro** (`Driver de base "neon" no implementado todavía`): la interfaz está, la implementación no. Cuando se implemente:
+
+- `DATABASE_URL`: cadena pooled (por el pooler de Neon), rol **`app_user` sin `BYPASSRLS`**, con `sslmode=require`. La usa la aplicación en runtime.
+- `DATABASE_URL_UNPOOLED`: cadena directa (sin pooler), **solo para migraciones**. El pooler no sostiene el rol de migración ni algunas operaciones de DDL.
+- El rol `app_user` se crea **por SQL y no desde la consola de Neon** (RN-0.31), para que quede en el mismo script que sus permisos y revocaciones.
+- Las migraciones se corren con la URL directa (unpooled).
+- Como el pooler no conserva el estado de sesión entre consultas, los settings (`app.current_tenant_id`, `app.current_user_id`, roles, `ver_eliminados`) se fijan con `set_config(..., true)` **dentro de cada transacción**, como ya hace el driver de PGlite. Nada de `SET` persistente.
+
+### Pasar a Supabase
+
+Para Supabase la base sigue el mismo esquema (driver `supabase` con las mismas variables), pero **la pieza que interesa es Auth**: `AUTH_DRIVER=supabase` valida los JWT de Supabase Auth por JWKS con claves asimétricas, usando `SUPABASE_URL`. El driver `dev` no existe en producción.
+
+Los valores reales nunca van en el repositorio: `.env.example` solo tiene los nombres.
+
+## Comandos de calidad
+
+```bash
+npm run lint           # ESLint
+npm run typecheck      # tsc sin emitir
+npm test               # unitarios e integración con PGlite en memoria
+npm run test:e2e       # extremo a extremo
+npm run build          # build de Nest
+npm run format:check   # Prettier
+npm run docs:matriz    # regenera docs/seguridad/matriz-roles-permisos.md desde src/modules/permisos/matriz.ts
+```
+
+## Importador de planillas
+
+El importador migra legajos desde planillas CSV (ver [docs/migracion-de-datos.md](docs/migracion-de-datos.md)):
+
+```bash
+npm run importar -- --ayuda
+```
+
+Las planillas se leen **solo desde rutas fuera del repositorio o desde `data-local/`** (ignorada por git). Nunca se commitean planillas reales: contienen datos personales. Tampoco se lee ni se versiona `matriculados.csv`.
 
 ## Documentación
 
-- [Cerebro](docs/CEREBRO.md) — contexto vivo, decisiones, bitácora
-- [Guía para agentes](docs/AGENT.md)
-- [Glosario](docs/GLOSARY.md)
-- [Visión y alcance](docs/vision-y-alcance.md)
-- [Arquitectura](docs/arquitectura.md)
-- [Análisis y diseño](docs/analisis-y-diseno/README.md) — diagramas Mermaid
-- [Modelo de datos](docs/modelo-de-datos.md)
-- [Contrato de la API](docs/contrato-api.md) y [OpenAPI /v1](docs/openapi/v1.yaml)
-- [Roles y permisos](docs/roles-y-permisos.md)
-- [Roadmap](docs/roadmap.md)
-  - [Etapa 1 — Legajos y credencial](docs/roadmap/etapa-1-legajos-y-credencial.md)
-  - [Etapa 2 — Agenda de turnos](docs/roadmap/etapa-2-agenda-de-turnos.md)
-  - [Etapa 3 — Portal público](docs/roadmap/etapa-3-portal-publico.md)
-  - [Etapa 4 — Historia clínica](docs/roadmap/etapa-4-historia-clinica.md)
-  - [Etapa 5 — Gestión económica](docs/roadmap/etapa-5-gestion-economica.md)
-  - [Etapa 6 — Comisión por uso del sistema (planificada)](docs/roadmap/etapa-6-comision-por-uso.md)
-- [Módulo de turnos](docs/modulos/turnos.md)
-- [Migración de datos](docs/migracion-de-datos.md)
-- [Preguntas abiertas](docs/preguntas-abiertas.md)
-- [Cómo contribuir](docs/CONTRIBUTING.md)
-- [ADRs](docs/adr/README.md)
-  - [0001 NestJS](docs/adr/0001-nestjs-como-framework.md)
-  - [0002 Multi-tenant y RLS](docs/adr/0002-multitenant-y-rls.md)
-  - [0003 Supabase Auth y JWT](docs/adr/0003-supabase-auth-y-jwt.md)
-  - [0004 API en /v1](docs/adr/0004-api-versionada-en-v1.md)
-  - [0005 Proveedores de notificación](docs/adr/0005-proveedores-de-notificacion.md)
-  - [0006 Turnos sin superposición](docs/adr/0006-turnos-sin-superposicion.md)
-- Backlog: [etapa 1](docs/backlog/etapa-1.md), [etapa 2](docs/backlog/etapa-2.md), [etapa 3](docs/backlog/etapa-3.md), [etapa 4](docs/backlog/etapa-4.md), [etapa 5](docs/backlog/etapa-5.md), [etapa 6](docs/backlog/etapa-6.md)
+- Arquitectura: [docs/arquitectura.md](docs/arquitectura.md)
+- Contrato: [docs/contrato-api.md](docs/contrato-api.md) y [docs/openapi/v1.yaml](docs/openapi/v1.yaml)
+- Datos: [docs/modelo-de-datos.md](docs/modelo-de-datos.md)
+- Roles: [docs/roles-y-permisos.md](docs/roles-y-permisos.md), [docs/seguridad/matriz-roles-permisos.md](docs/seguridad/matriz-roles-permisos.md) y [docs/matriz-endpoints-roles.md](docs/matriz-endpoints-roles.md)
+- Runbooks operativos: [docs/runbooks/](docs/runbooks/)
+- Decisiones: [docs/adr/](docs/adr/README.md)
+- Cómo trabajar en el repo: [docs/AGENT.md](docs/AGENT.md)
 
-## Contribución
+## Etapas
 
-Ramas `tipo/descripcion-corta` desde `main`, commits convencionales, PR con lint, test y build en verde. Guía: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+El orden es el de la propuesta acordada. El detalle está en [docs/roadmap.md](docs/roadmap.md) y el plan de la fase 1 en [docs/plan-fase-1.md](docs/plan-fase-1.md).
 
-Para una sesión de agente, el punto de entrada es [AGENTS.md](AGENTS.md).
+1. **Legajos digitales y credencial con QR.**
+2. **Agenda de turnos** (no se implementa en esta entrega).
+3. **Portal público.** Cursos, eventos y padrón de habilitados.
+4. **Historia clínica digital** (no implementada).
+5. **Gestión económica** (no implementada).
+6. **Comisión por uso del sistema (planificada).** Solo planificada: no se implementa hasta su aprobación.
 
-## Estado
-
-Fundación lista para desarrollar la etapa 1 encima. Health check real. Módulos de negocio en 501. Schema aplicable y cubierto por un smoke de RLS. Sin despliegue, sin guard de autenticación y sin datos del Colegio. Las decisiones abiertas (permisos, plazo, portal, recordatorios, calendario, economía) están listadas y no se resolvieron en el código.
+En `feat/fase-1` están implementadas las etapas 0 (fundación), 1 (legajos y credencial, con la adenda de datos personales y formación) y 3 (portal público), con autenticación de desarrollo y PGlite.
