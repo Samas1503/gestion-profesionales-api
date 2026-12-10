@@ -44,16 +44,20 @@ Todo query de negocio lleva el tenant del contexto. Migración nueva, no se edit
 
 ## Estado del código
 
-- Arranca. `GET /health` responde ok. El resto de los módulos responde 501.
-- No hay pool a Postgres ni guard de JWT. No desplegar.
-- La migración `20261208120000_init_multitenant.sql` aplica en Postgres 16. `scripts/db-smoke.sh` cubre RLS, verificación mínima y el rechazo del turno solapado.
-- Seed: solo el tenant `dev`.
+- Arranca en desarrollo con PGlite y auth dev. `GET /health` responde ok; `/docs` y `/reference` están habilitadas fuera de producción.
+- La fundación multi-tenant, usuarios/permisos, legajos/credencial y portal público tienen implementación de fase 1 en revisión; agenda, historia clínica y finanzas siguen stub.
+- Las migraciones aplican en PGlite. La migración inicial también fue verificada antes en Postgres 16; Neon/Supabase todavía no tienen driver implementado.
+- Seed: dos tenants ficticios con usuarios dev y datos ficticios.
 
 ## Próximo paso
 
 Implementar la etapa 0 de [specs](specs/etapa-0-fundacion-arquitectura.md) y después la etapa 1, cuando se pida. Los cambios al contrato que listan las specs se aplican al YAML en el mismo PR que cada endpoint. Antes, no hay datos reales. Las preguntas que traban el alcance de la primera entrega y el plazo están en el archivo de preguntas.
 
 ## Bitácora de sesiones
+
+### 2026-12-09 — Revisión de documentación y matriz endpoint × rol
+
+Se dejó en verde la matriz e2e endpoint × rol, con expectativas acotadas al alcance propio real de la etapa 1; la carga de Scalar quedó perezosa para Jest y producción, con CSP limitada a jsDelivr en `/docs` y `/reference` porque el paquete instalado no trae un asset local autosuficiente. Se agregó el test de contrato de OpenAPI y se corrigieron README/contrato/runbook para que solo describan comportamiento implementado. `POST /v1/usuarios/registro` (`@SoloAutenticado`) ahora pasa con token válido aunque la persona ya tenga membresía o no mande `X-Tenant-Slug`; el tenant destino va en el cuerpo y duplicar da 409. PR #3 mergeado a `dev` en `4790648`.
 
 ### 2026-12-09 — Specs de seguridad, historia clínica genérica y código de afecciones
 
