@@ -130,6 +130,8 @@ describe('RLS: contenidos del portal (etapa 3)', () => {
         'fin',
         'id',
         'inicio',
+        // tiene_portada es un flag derivado: no expone archivoId ni ruta.
+        'tiene_portada',
         'tipo',
         'titulo',
       ]);

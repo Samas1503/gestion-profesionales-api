@@ -21,6 +21,7 @@ tags:
   - name: turnos
   - name: notificaciones
   - name: contenidos
+  - name: estadisticas
   - name: historias
   - name: finanzas
 paths:
@@ -372,6 +373,11 @@ paths:
         en UPLOADS_DIR por tenant/contexto/año/mes; la base conserva metadata, hash y
         ruta relativa. Requiere archivo.crear. Tipos permitidos: imágenes comunes,
         PDF, texto plano y documentos Word. Tamaño por defecto: 10 MiB.
+        Con `entidadTipo=contenido`, `entidadId` tiene que existir y ser del mismo
+        tipo que el contexto (`contenidos/curso` → curso, `contenidos/evento` →
+        evento; cualquier tipo para `contenidos/general`); si no, 422
+        REFERENCIA_INVALIDA. La imagen más reciente adjunta a un curso o evento es
+        su portada.
       security:
         - bearerAuth: []
       x-implementado: true
@@ -789,9 +795,91 @@ paths:
       responses:
         '200':
           description: Publicados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaContenidosPublicos'
         '501':
           $ref: '#/components/responses/NotImplemented'
+  /v1/publico/{tenantSlug}/contenidos/{contenidoId}:
+    get:
+      tags: [contenidos]
+      operationId: getContenidoPublico
+      x-llamada-desde-servidor: true
+      description: Detalle público. Borrador, eliminado, ajeno o inexistente responden el mismo 404.
+      summary: Contenido publicado por id
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - $ref: '#/components/parameters/ContenidoId'
+      responses:
+        '200':
+          description: Contenido publicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContenidoPublico'
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/publico/{tenantSlug}/contenidos/{contenidoId}/portada:
+    get:
+      tags: [contenidos]
+      operationId: getPortadaContenidoPublico
+      x-llamada-desde-servidor: true
+      description: >
+        Imagen de portada de un curso o evento publicado. Cualquier faltante
+        (inexistente, borrador, eliminado, otro tenant, sin imagen o contenido
+        que no es curso/evento) responde el mismo 404 problem+json. La respuesta
+        es el binario con Content-Type de la imagen, Content-Length, Cache-Control
+        `public, max-age=300`, X-Content-Type-Options nosniff y Content-Disposition
+        inline. Nunca expone el id del archivo ni rutas internas.
+      summary: Portada pública de un curso o evento
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - $ref: '#/components/parameters/ContenidoId'
+      responses:
+        '200':
+          description: Bytes de la imagen
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: No encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/contenidos:
+    get:
+      tags: [contenidos]
+      operationId: listContenidos
+      summary: Lista de administración con portada resuelta
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: tipo
+          schema:
+            type: string
+            enum: [autoridad, legislacion, curso, evento]
+        - in: query
+          name: publicado
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Página de contenidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaContenidos'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
     post:
       tags: [contenidos]
       operationId: createContenido
@@ -803,6 +891,64 @@ paths:
           description: Creado
         '501':
           $ref: '#/components/responses/NotImplemented'
+  /v1/contenidos/{contenidoId}:
+    get:
+      tags: [contenidos]
+      operationId: getContenido
+      summary: Detalle de administración con portada resuelta
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+      responses:
+        '200':
+          description: Contenido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contenido'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+  /v1/estadisticas:
+    get:
+      tags: [estadisticas]
+      operationId: getEstadisticas
+      summary: Tablero de estadísticas del tenant
+      description: >
+        Requiere `estadistica.leer`. Cada bloque se computa solo si el actor
+        además tiene el permiso de base en alcance Sí (legajos: profesional.leer;
+        credenciales: credencial.leer; documentacion: documento.leer; contenidos:
+        contenido.leer; usuarios: usuario.leer; actividad: auditoria.leer);
+        si no, el bloque viene en null. `anio` alimenta el bloque documentacion;
+        default el año actual en America/Argentina/Jujuy.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: anio
+          schema:
+            type: integer
+            minimum: 1900
+            maximum: 2200
+      responses:
+        '200':
+          description: Estadísticas con bloques null según permisos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estadisticas'
+        '400':
+          description: anio inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin estadistica.leer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/historias-clinicas:
     get:
       tags: [historias]
@@ -933,6 +1079,13 @@ components:
       required: true
       schema:
         type: string
+    ContenidoId:
+      in: path
+      name: contenidoId
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
     NotImplemented:
       description: El módulo todavía no está implementado
@@ -1074,6 +1227,293 @@ components:
         actualizadoEn:
           type: string
           format: date-time
+    Portada:
+      type: object
+      required: [archivoId, urlContenido]
+      properties:
+        archivoId:
+          type: string
+          format: uuid
+        urlContenido:
+          type: string
+          description: Ruta autenticada de descarga de la imagen (/v1/archivos/{id}/contenido)
+    ContenidoBase:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [autoridad, legislacion, curso, evento]
+        titulo:
+          type: string
+        cuerpo:
+          type: string
+          nullable: true
+        inicio:
+          type: string
+          format: date-time
+          nullable: true
+        fin:
+          type: string
+          format: date-time
+          nullable: true
+        abiertoOtrasProvincias:
+          type: boolean
+    ContenidoPublico:
+      allOf:
+        - $ref: '#/components/schemas/ContenidoBase'
+        - type: object
+          required: [portadaUrl]
+          properties:
+            portadaUrl:
+              type: string
+              nullable: true
+              description: >
+                Ruta pública de la portada del contenido
+                (/v1/publico/{tenantSlug}/contenidos/{id}/portada); null si no tiene
+    Contenido:
+      allOf:
+        - $ref: '#/components/schemas/ContenidoBase'
+        - type: object
+          required: [portada, publicado, creadoEn, actualizadoEn]
+          properties:
+            portada:
+              $ref: '#/components/schemas/Portada'
+              nullable: true
+            publicado:
+              type: boolean
+            creadoEn:
+              type: string
+              format: date-time
+            actualizadoEn:
+              type: string
+              format: date-time
+    PaginaContenidos:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contenido'
+        siguienteCursor:
+          type: string
+          nullable: true
+    PaginaContenidosPublicos:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContenidoPublico'
+        siguienteCursor:
+          type: string
+          nullable: true
+    Estadisticas:
+      type: object
+      description: >
+        Bloques del tablero. Cada bloque es null si el actor no tiene el
+        permiso de base en alcance Sí.
+      required:
+        [generadoEn, anio, legajos, credenciales, documentacion, contenidos, usuarios, actividad]
+      properties:
+        generadoEn:
+          type: string
+          format: date-time
+        anio:
+          type: integer
+        legajos:
+          $ref: '#/components/schemas/BloqueLegajos'
+          nullable: true
+        credenciales:
+          $ref: '#/components/schemas/BloqueCredenciales'
+          nullable: true
+        documentacion:
+          $ref: '#/components/schemas/BloqueDocumentacion'
+          nullable: true
+        contenidos:
+          $ref: '#/components/schemas/BloqueContenidos'
+          nullable: true
+        usuarios:
+          $ref: '#/components/schemas/BloqueUsuarios'
+          nullable: true
+        actividad:
+          $ref: '#/components/schemas/BloqueActividad'
+          nullable: true
+    BloqueLegajos:
+      type: object
+      properties:
+        total:
+          type: integer
+        porEstado:
+          type: object
+          properties:
+            habilitado:
+              type: integer
+            noHabilitado:
+              type: integer
+            pendiente:
+              type: integer
+        altasPorAnio:
+          type: array
+          items:
+            type: object
+            properties:
+              anio:
+                type: integer
+              cantidad:
+                type: integer
+        porLocalidad:
+          type: array
+          items:
+            type: object
+            properties:
+              localidad:
+                type: string
+              cantidad:
+                type: integer
+        especialidades:
+          type: array
+          items:
+            type: object
+            properties:
+              especialidad:
+                type: string
+              cantidad:
+                type: integer
+        sinFechaAlta:
+          type: integer
+    BloqueCredenciales:
+      type: object
+      properties:
+        habilitados:
+          type: integer
+        conCredencialVigente:
+          type: integer
+        sinCredencialVigente:
+          type: integer
+        emitidasPorMes:
+          type: array
+          description: 12 meses continuos terminando en el mes actual (Jujuy), con ceros
+          items:
+            type: object
+            properties:
+              mes:
+                type: string
+              cantidad:
+                type: integer
+    BloqueDocumentacion:
+      type: object
+      properties:
+        anio:
+          type: integer
+        legajosConFaltantes:
+          type: integer
+        legajosCompletos:
+          type: integer
+        faltantesPorTipo:
+          type: array
+          items:
+            type: object
+            properties:
+              tipoDocumentoId:
+                type: string
+                format: uuid
+              codigo:
+                type: string
+              nombre:
+                type: string
+              cantidad:
+                type: integer
+    PublicadosBorradores:
+      type: object
+      properties:
+        publicados:
+          type: integer
+        borradores:
+          type: integer
+    BloqueContenidos:
+      type: object
+      properties:
+        porTipo:
+          type: object
+          properties:
+            curso:
+              $ref: '#/components/schemas/PublicadosBorradores'
+            evento:
+              $ref: '#/components/schemas/PublicadosBorradores'
+            autoridad:
+              $ref: '#/components/schemas/PublicadosBorradores'
+            legislacion:
+              $ref: '#/components/schemas/PublicadosBorradores'
+        proximos:
+          type: integer
+        actividadesPorMes:
+          type: array
+          description: 12 meses continuos desde el mes actual (Jujuy), con ceros
+          items:
+            type: object
+            properties:
+              mes:
+                type: string
+              cursos:
+                type: integer
+              eventos:
+                type: integer
+    BloqueUsuarios:
+      type: object
+      properties:
+        total:
+          type: integer
+        porEstado:
+          type: object
+          properties:
+            pendiente:
+              type: integer
+            validado:
+              type: integer
+            rechazado:
+              type: integer
+        porRol:
+          type: object
+          additionalProperties:
+            type: integer
+    BloqueActividad:
+      type: object
+      properties:
+        porDia:
+          type: array
+          description: Escrituras de dominio exitosas por día, 30 días continuos hasta hoy (Jujuy)
+          items:
+            type: object
+            properties:
+              dia:
+                type: string
+              cantidad:
+                type: integer
+        recientes:
+          type: array
+          description: Últimas 10 escrituras de dominio exitosas; sin diff, IP ni user agent
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              ocurridoEn:
+                type: string
+                format: date-time
+              accion:
+                type: string
+              recursoTipo:
+                type: string
+              recursoId:
+                type: string
+                nullable: true
+              actorRoles:
+                type: array
+                items:
+                  type: string
     Documento:
       type: object
       properties:

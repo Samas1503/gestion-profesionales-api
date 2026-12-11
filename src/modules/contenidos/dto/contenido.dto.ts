@@ -113,7 +113,8 @@ export class ContenidoCambiosDto {
   publicado?: boolean;
 }
 
-export class ContenidoPublicoDto {
+/** Campos comunes del contenido; la forma pública y la admin difieren en la portada. */
+export class ContenidoBaseDto {
   @ApiProperty()
   id!: string;
 
@@ -136,7 +137,32 @@ export class ContenidoPublicoDto {
   abiertoOtrasProvincias!: boolean;
 }
 
-export class ContenidoDto extends ContenidoPublicoDto {
+/** Referencia al archivo imagen que es portada del contenido (vista admin). */
+export class PortadaDto {
+  @ApiProperty({ format: 'uuid' }) archivoId!: string;
+
+  @ApiProperty({
+    description: 'Ruta autenticada para descargar los bytes de la imagen',
+    example: '/v1/archivos/550e8400-e29b-41d4-a716-446655440000/contenido',
+  })
+  urlContenido!: string;
+}
+
+export class ContenidoPublicoDto extends ContenidoBaseDto {
+  @ApiProperty({
+    nullable: true,
+    description:
+      'Ruta pública de la portada (solo cursos y eventos con imagen cargada); null si no tiene',
+    example:
+      '/v1/publico/colegio-podologos-jujuy/contenidos/550e8400-e29b-41d4-a716-446655440000/portada',
+  })
+  portadaUrl!: string | null;
+}
+
+export class ContenidoDto extends ContenidoBaseDto {
+  @ApiProperty({ type: PortadaDto, nullable: true })
+  portada!: PortadaDto | null;
+
   @ApiProperty()
   publicado!: boolean;
 

@@ -1,5 +1,14 @@
-import { Controller, Get, Header, Param, ParseUUIDPipe, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { ApiRespuestasProblema } from '../../../common/decorators/api-respuestas-problema.decorator';
 import { Limite } from '../../../common/decorators/limite.decorator';
 import { Publico } from '../../../common/decorators/publico.decorator';
@@ -37,7 +46,7 @@ export class ContenidosPublicosController {
       cursor: query.cursor,
     });
     return {
-      datos: pagina.datos.map(mapearContenidoPublico),
+      datos: pagina.datos.map((c) => mapearContenidoPublico(c, tenantSlug)),
       siguienteCursor: pagina.siguienteCursor,
     };
   }
@@ -51,6 +60,35 @@ export class ContenidosPublicosController {
     @Param('tenantSlug') tenantSlug: string,
     @Param('contenidoId', ParseUUIDPipe) contenidoId: string,
   ): Promise<ContenidoPublicoDto> {
-    return mapearContenidoPublico(await this.service.obtenerPublico({ tenantSlug, contenidoId }));
+    return mapearContenidoPublico(
+      await this.service.obtenerPublico({ tenantSlug, contenidoId }),
+      tenantSlug,
+    );
+  }
+
+  /**
+   * Portada de un curso/evento publicado: sirve los bytes de la imagen más
+   * reciente o el mismo 404 problem+json de cualquier otro faltante
+   * (HU-3.7). Nunca expone el id del archivo ni la ruta interna.
+   */
+  @Get(':contenidoId/portada')
+  @ApiOperation({ operationId: 'getPortadaContenidoPublico' })
+  @ApiProduces('image/*')
+  @Header('Cache-Control', 'public, max-age=300')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @ApiOkResponse({ description: 'Imagen de portada', schema: { type: 'string', format: 'binary' } })
+  @ApiRespuestasProblema(400, 404, 429)
+  async portada(
+    @Param('tenantSlug') tenantSlug: string,
+    @Param('contenidoId', ParseUUIDPipe) contenidoId: string,
+    @Res({ passthrough: true }) res: { set: (headers: Record<string, string>) => void },
+  ): Promise<StreamableFile> {
+    const portada = await this.service.portadaPublica({ tenantSlug, contenidoId });
+    res.set({
+      'Content-Type': portada.mimeType,
+      'Content-Length': String(portada.tamanoBytes),
+      'Content-Disposition': 'inline',
+    });
+    return new StreamableFile(portada.stream);
   }
 }

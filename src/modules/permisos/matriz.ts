@@ -100,6 +100,17 @@ export const MATRIZ: FilaMatriz[] = [
     presidencia: 'si',
     administrador_institucion: 'si',
   }),
+  fila(
+    'estadistica.leer',
+    0,
+    'Ver el tablero de estadísticas del tenant (GET /v1/estadisticas); cada bloque además exige su permiso de base',
+    {
+      presidencia: 'si',
+      secretaria: 'si',
+      tesoreria: 'si',
+      administrador_institucion: 'si',
+    },
+  ),
   fila('archivo.leer', 0, 'Ver metadata y contenido de archivos subidos del tenant', {
     presidencia: 'si',
     secretaria: 'si',

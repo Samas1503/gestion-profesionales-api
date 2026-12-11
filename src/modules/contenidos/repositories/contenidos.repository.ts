@@ -19,7 +19,16 @@ type FilaContenido = {
   updated_at: string | Date;
 };
 
-type FilaPublica = Omit<FilaContenido, 'publicado' | 'created_at' | 'updated_at'>;
+type FilaPublica = Omit<FilaContenido, 'publicado' | 'created_at' | 'updated_at'> & {
+  tiene_portada: boolean;
+};
+
+/** Portada cruda resuelta por la función SECURITY DEFINER tenant-local. */
+export type PortadaArchivo = {
+  mimeType: string;
+  tamanoBytes: number;
+  rutaRelativa: string;
+};
 
 function iso(valor: string | Date | null): string | null {
   if (valor === null) return null;
@@ -50,6 +59,7 @@ function mapearFilaPublica(f: FilaPublica): ContenidoPublicoEntidad {
     inicio: iso(f.inicio),
     fin: iso(f.fin),
     abiertoOtrasProvincias: f.abierto_otras_provincias,
+    tienePortada: f.tiene_portada,
   };
 }
 
@@ -212,5 +222,57 @@ export class ContenidosRepository {
       id,
     ]);
     return filas[0] ? mapearFilaPublica(filas[0]) : null;
+  }
+
+  /**
+   * Portada de administración: la imagen más reciente de archivos vinculada a
+   * cada contenido (entidad_tipo='contenido', contexto contenidos/curso o
+   * contenidos/evento). Una sola query para toda la página.
+   */
+  async portadasDe(
+    trx: Trx,
+    tenantId: string,
+    contenidoIds: string[],
+  ): Promise<Map<string, string>> {
+    if (!contenidoIds.length) return new Map();
+    const filas = await trx.query<{ entidad_id: string; id: string }>(
+      `select distinct on (a.entidad_id) a.entidad_id, a.id
+       from archivos a
+       where a.tenant_id = $1
+         and a.entidad_tipo = 'contenido'
+         and a.entidad_id = any($2::uuid[])
+         and a.contexto in ('contenidos/curso', 'contenidos/evento')
+         and a.mime_type like 'image/%'
+       order by a.entidad_id, a.created_at desc, a.id desc`,
+      [tenantId, contenidoIds],
+    );
+    return new Map(filas.map((f) => [f.entidad_id, f.id]));
+  }
+
+  /**
+   * Portada pública (bytes): la definer devuelve solo lo que el servidor
+   * necesita para streamear; cero filas = mismo 404 que un contenido
+   * inexistente o no publicado.
+   */
+  async portadaPublica(
+    trx: Trx,
+    tenantId: string,
+    contenidoId: string,
+  ): Promise<PortadaArchivo | null> {
+    const filas = await trx.query<{
+      mime_type: string;
+      tamano_bytes: number;
+      ruta_relativa: string;
+    }>(`select mime_type, tamano_bytes, ruta_relativa from contenido_portada($1,$2)`, [
+      tenantId,
+      contenidoId,
+    ]);
+    const fila = filas[0];
+    if (!fila) return null;
+    return {
+      mimeType: fila.mime_type,
+      tamanoBytes: Number(fila.tamano_bytes),
+      rutaRelativa: fila.ruta_relativa,
+    };
   }
 }

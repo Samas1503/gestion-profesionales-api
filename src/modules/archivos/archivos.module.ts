@@ -7,6 +7,6 @@ import { ArchivosService } from './services/archivos.service';
 @Module({
   controllers: [ArchivosController],
   providers: [ArchivosService, AlmacenamientoArchivosService, ArchivosRepository],
-  exports: [ArchivosService],
+  exports: [ArchivosService, AlmacenamientoArchivosService],
 })
 export class ArchivosModule {}

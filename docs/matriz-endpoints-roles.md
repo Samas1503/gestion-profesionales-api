@@ -42,6 +42,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/documentos` | `createDocumento` | `documento.crear` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `PATCH /v1/documentos/{documentoId}` | `updateDocumento` | `documento.actualizar` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `GET /v1/documentos/faltantes` | `listDocumentosFaltantes` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
+| `GET /v1/estadisticas` | `getEstadisticas` | `estadistica.leer` | Sí | Sí | Sí | Sí | No | No | No | No | 401 |
 | `GET /v1/finanzas/movimientos` | `FinanzasController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
 | `GET /v1/historias-clinicas` | `HistoriaClinicaController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
 | `GET /v1/notificaciones` | `NotificacionesController_programar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
@@ -61,6 +62,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/profesionales/yo/credencial` | `getMiCredencial` | `credencial.leer` | Sí | Sí | No | No | Propio | No | No | No | 401 |
 | `GET /v1/publico/{tenantSlug}/contenidos` | `listContenidosPublicos` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/contenidos/{contenidoId}` | `getContenidoPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `GET /v1/publico/{tenantSlug}/contenidos/{contenidoId}/portada` | `getPortadaContenidoPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/padron` | `getPadronPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/profesionales` | `listPerfilesPublicos` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/profesionales/{profesionalId}` | `getPerfilPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |

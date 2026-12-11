@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { ReadStream } from 'node:fs';
 import { contextoRequest } from '../../../common/contexto/contexto-request';
 import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
 import { CursorService } from '../../../common/pagination/cursor.service';
@@ -6,13 +7,14 @@ import { Pagina } from '../../../common/pagination/pagina';
 import { borrarLogico, restaurar } from '../../../database/borrado-logico';
 import { TransactionRunner } from '../../../database/transaction-runner';
 import { Trx } from '../../../database/db-driver';
+import { AlmacenamientoArchivosService } from '../../archivos/services/almacenamiento-archivos.service';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import {
   ContenidoEntidad,
   ContenidoPublicoEntidad,
   TipoContenido,
 } from '../entities/contenido.entity';
-import { ContenidosRepository } from '../repositories/contenidos.repository';
+import { ContenidosRepository, PortadaArchivo } from '../repositories/contenidos.repository';
 
 const ROLES_ELIMINADOS = ['presidencia', 'secretaria', 'administrador_institucion'];
 
@@ -49,7 +51,23 @@ export class ContenidosService {
     private readonly repo: ContenidosRepository,
     private readonly auditoria: AuditoriaService,
     private readonly cursor: CursorService,
+    private readonly storage: AlmacenamientoArchivosService,
   ) {}
+
+  /** Resuelve el archivo de portada de cada contenido y lo adjunta a la entidad. */
+  private async conPortadas(
+    trx: Trx,
+    tenantId: string,
+    datos: ContenidoEntidad[],
+  ): Promise<ContenidoEntidad[]> {
+    const portadas = await this.repo.portadasDe(
+      trx,
+      tenantId,
+      datos.map((c) => c.id),
+    );
+    for (const c of datos) c.portadaArchivoId = portadas.get(c.id) ?? null;
+    return datos;
+  }
 
   async listar(e: {
     tipo?: TipoContenido;
@@ -74,7 +92,7 @@ export class ContenidosService {
         const datos = hayMas ? filas.slice(0, e.limite) : filas;
         const ultima = datos[datos.length - 1];
         return {
-          datos,
+          datos: await this.conPortadas(trx, sesion.tenant.id, datos),
           siguienteCursor:
             hayMas && ultima ? this.cursor.codificar(ultima.creadoEn, ultima.id) : null,
         };
@@ -128,7 +146,7 @@ export class ContenidosService {
       // 404 uniforme: inexistente, ajeno o eliminado responden igual.
       const contenido = await this.repo.buscarPorId(trx, sesion.tenant.id, contenidoId);
       if (!contenido) throw new ErrorDeDominio('NO_ENCONTRADO');
-      return contenido;
+      return (await this.conPortadas(trx, sesion.tenant.id, [contenido]))[0];
     });
   }
 
@@ -178,7 +196,7 @@ export class ContenidosService {
           antes: paraAuditoria(antes),
           despues: paraAuditoria(despues),
         });
-      return despues;
+      return (await this.conPortadas(trx, sesion.tenant.id, [despues]))[0];
     });
   }
 
@@ -223,7 +241,7 @@ export class ContenidosService {
           recursoId: contenidoId,
           despues: paraAuditoria(contenido),
         });
-        return contenido;
+        return (await this.conPortadas(trx, sesion.tenant.id, [contenido]))[0];
       },
       { verEliminados: true },
     );
@@ -288,5 +306,23 @@ export class ContenidosService {
       if (!contenido) throw new ErrorDeDominio('NO_ENCONTRADO');
       return contenido;
     });
+  }
+
+  /**
+   * Bytes de la portada pública de un curso/evento (HU: portada del portal).
+   * La función tenant-local decide visibilidad (publicado, no eliminado,
+   * tipo curso/evento); cero filas → el mismo 404 uniforme. La ruta interna
+   * del archivo nunca sale del servidor.
+   */
+  async portadaPublica(e: {
+    tenantSlug: string;
+    contenidoId: string;
+  }): Promise<PortadaArchivo & { stream: ReadStream }> {
+    const tenantId = await this.tenantIdResuelto(e.tenantSlug);
+    const portada = await this.runner.runEnTenantId(tenantId, (trx) =>
+      this.repo.portadaPublica(trx, tenantId, e.contenidoId),
+    );
+    if (!portada) throw new ErrorDeDominio('NO_ENCONTRADO');
+    return { ...portada, stream: this.storage.abrir(portada.rutaRelativa) };
   }
 }

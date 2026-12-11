@@ -17,6 +17,8 @@ export type ContenidoEntidad = {
   fin: string | null;
   abiertoOtrasProvincias: boolean;
   publicado: boolean;
+  /** Archivo imagen más reciente del contenido (portada); lo resuelve el service. */
+  portadaArchivoId?: string | null;
   creadoEn: string;
   actualizadoEn: string;
 };
@@ -30,4 +32,6 @@ export type ContenidoPublicoEntidad = {
   inicio: string | null;
   fin: string | null;
   abiertoOtrasProvincias: boolean;
+  /** Si tiene una imagen de portada servible en la ruta pública. */
+  tienePortada: boolean;
 };

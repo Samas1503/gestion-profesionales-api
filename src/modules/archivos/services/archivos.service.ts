@@ -6,6 +6,7 @@ import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
 import { contextoRequest, Sesion } from '../../../common/contexto/contexto-request';
 import { Configuracion } from '../../../config/configuracion';
 import { TransactionRunner } from '../../../database/transaction-runner';
+import { Trx } from '../../../database/db-driver';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import { ArchivoEntity, ArchivoMultipart, ContextoArchivo } from '../entities/archivo.entity';
 import { ArchivosRepository } from '../repositories/archivos.repository';
@@ -27,6 +28,12 @@ const CONTEXTOS_PROPIOS = new Set<ContextoArchivo>([
   'documentos/legajo',
   'historias-clinicas/imagen',
 ]);
+
+/** Contextos contenidos/* que exigen un tipo puntual de contenido. */
+const TIPO_POR_CONTEXTO_CONTENIDO: Partial<Record<ContextoArchivo, string>> = {
+  'contenidos/curso': 'curso',
+  'contenidos/evento': 'evento',
+};
 
 function efectivo(sesion: Sesion, permiso: string) {
   return sesion.permisos?.find((p) => p.codigo === permiso);
@@ -109,6 +116,9 @@ export class ArchivosService {
     await this.storage.guardar(archivo.buffer, rutaRelativa);
     try {
       return await this.runner.runEnTenant(async (trx) => {
+        if (entrada.entidadTipo === 'contenido' && entrada.entidadId) {
+          await this.validarEntidadContenido(trx, entrada.contexto, entrada.entidadId);
+        }
         const creado = await this.repo.insertar(trx, {
           id,
           contexto: entrada.contexto,
@@ -140,6 +150,38 @@ export class ArchivosService {
     } catch (error) {
       await unlink(this.storage.resolverAbsoluta(rutaRelativa)).catch(() => {});
       throw error;
+    }
+  }
+
+  /**
+   * Con entidadTipo='contenido' el archivo tiene que apuntar a un contenido
+   * real del tenant, no eliminado, cuyo tipo coincida con el contexto
+   * (curso ↔ contenidos/curso, evento ↔ contenidos/evento). Otros contextos
+   * no admiten entidadTipo 'contenido'; contenidos/general queda libre de
+   * tipo. La referencia se valida dentro de la trx: RLS aplica al rol que
+   * sube (un contenido que no puede ver cuenta como inexistente).
+   */
+  private async validarEntidadContenido(
+    trx: Trx,
+    contexto: ContextoArchivo,
+    entidadId: string,
+  ): Promise<void> {
+    if (!contexto.startsWith('contenidos/')) {
+      throw new ErrorDeDominio(
+        'SOLICITUD_INVALIDA',
+        "entidadTipo 'contenido' requiere un contexto contenidos/*",
+      );
+    }
+    const tipo = await this.repo.tipoDeContenido(trx, entidadId);
+    if (!tipo) {
+      throw new ErrorDeDominio('REFERENCIA_INVALIDA', 'El contenido no existe o está eliminado');
+    }
+    const esperado = TIPO_POR_CONTEXTO_CONTENIDO[contexto];
+    if (esperado && tipo !== esperado) {
+      throw new ErrorDeDominio(
+        'REFERENCIA_INVALIDA',
+        `El contenido es de tipo '${tipo}' y el contexto ${contexto} corresponde a '${esperado}'`,
+      );
     }
   }
 

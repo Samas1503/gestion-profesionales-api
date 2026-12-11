@@ -112,6 +112,7 @@ describe('renombre de schemas tenant (ADR 0021)', () => {
       expect(aplicadas).toEqual([
         '20261210124000_reescribir_funciones_schema_legible.sql',
         '20261210125000_archivos.sql',
+        '20261211120000_portada_contenido.sql',
       ]);
 
       const despues = await driver.consultarComoAdministrador<{ nombre_completo: string }>(

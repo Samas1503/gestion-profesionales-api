@@ -47,7 +47,11 @@ async function inventario(driver: PgliteDriver, tenantId: string) {
     [tenantId],
   );
   const schema = filasTenant[0].schema_nombre;
-  const normalizar = (texto: string) => texto.replaceAll(tenantId, '{{tenant_id}}');
+  // El deparse de pg_policies califica las tablas referenciadas en los quals
+  // con el nombre real del schema (que renderiza desde {{schema}}): al igual
+  // que el uuid, el nombre propio del schema también se normaliza.
+  const normalizar = (texto: string) =>
+    texto.replaceAll(schema, '{{schema}}').replaceAll(tenantId, '{{tenant_id}}');
   const tablas = await driver.consultarComoAdministrador<{ table_name: string }>(
     'select table_name from information_schema.tables where table_schema=$1 order by table_name',
     [schema],

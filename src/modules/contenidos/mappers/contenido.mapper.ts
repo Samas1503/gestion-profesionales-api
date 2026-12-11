@@ -10,13 +10,22 @@ export function mapearContenido(c: ContenidoEntidad): ContenidoDto {
     inicio: c.inicio,
     fin: c.fin,
     abiertoOtrasProvincias: c.abiertoOtrasProvincias,
+    portada: c.portadaArchivoId
+      ? {
+          archivoId: c.portadaArchivoId,
+          urlContenido: `/v1/archivos/${c.portadaArchivoId}/contenido`,
+        }
+      : null,
     publicado: c.publicado,
     creadoEn: c.creadoEn,
     actualizadoEn: c.actualizadoEn,
   };
 }
 
-export function mapearContenidoPublico(c: ContenidoPublicoEntidad): ContenidoPublicoDto {
+export function mapearContenidoPublico(
+  c: ContenidoPublicoEntidad,
+  tenantSlug: string,
+): ContenidoPublicoDto {
   return {
     id: c.id,
     tipo: c.tipo,
@@ -25,5 +34,9 @@ export function mapearContenidoPublico(c: ContenidoPublicoEntidad): ContenidoPub
     inicio: c.inicio,
     fin: c.fin,
     abiertoOtrasProvincias: c.abiertoOtrasProvincias,
+    portadaUrl:
+      c.tienePortada && (c.tipo === 'curso' || c.tipo === 'evento')
+        ? `/v1/publico/${tenantSlug}/contenidos/${c.id}/portada`
+        : null,
   };
 }

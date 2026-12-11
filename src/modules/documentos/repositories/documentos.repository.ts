@@ -74,7 +74,7 @@ const SELECT_DOCUMENTO = `
  * que la cubra. Un faltante sin año lo cubre cualquier presentado del tipo;
  * uno con año, solo un presentado del mismo año.
  */
-const SQL_TIPO_FALTANTE = `
+export const SQL_TIPO_FALTANTE = `
   (
     not exists (
       select 1 from documentos d
@@ -108,7 +108,7 @@ const SQL_TIPO_FALTANTE = `
 
 // Parámetros de los fragmentos de faltantes: $1 tenant, $2 estadoHabilitacion,
 // $3 tipoDocumentoId filtro, $4 anio filtro.
-const SQL_TIPOS_OBLIGATORIOS = `
+export const SQL_TIPOS_OBLIGATORIOS = `
   select t.id, t.codigo, t.nombre
   from tipos_documento t
   where t.tenant_id = $1

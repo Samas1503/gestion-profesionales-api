@@ -73,6 +73,21 @@ export class ArchivosRepository {
     return mapearArchivo(filas[0]);
   }
 
+  /**
+   * Tipo del contenido referenciado por entidadTipo='contenido' (para validar
+   * la coherencia contexto↔tipo al subir). null si no existe o está eliminado.
+   * RLS aplica: un rol que no ve el contenido no puede adjuntarle archivos.
+   */
+  async tipoDeContenido(trx: Trx, contenidoId: string): Promise<string | null> {
+    const filas = await trx.query<{ tipo: string }>(
+      `select c.tipo from contenidos c
+       where c.tenant_id = (select app.current_tenant_id())
+         and c.id = $1 and c.eliminado_en is null`,
+      [contenidoId],
+    );
+    return filas[0]?.tipo ?? null;
+  }
+
   async buscarPorId(trx: Trx, id: string): Promise<ArchivoEntity | null> {
     const filas = await trx.query<Fila>(`${SELECT} where id=$1`, [id]);
     return filas[0] ? mapearArchivo(filas[0]) : null;
