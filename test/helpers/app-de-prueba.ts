@@ -33,7 +33,8 @@ export async function crearAppDePrueba(
     .overrideProvider(DB_DRIVER)
     .useValue(base.driver)
     .compile();
-  const app = moduleRef.createNestApplication();
+  // rawBody para los tests del webhook de WhatsApp (firma sobre el cuerpo crudo).
+  const app = moduleRef.createNestApplication({ rawBody: true });
   configureApp(app);
   await app.init();
   return {

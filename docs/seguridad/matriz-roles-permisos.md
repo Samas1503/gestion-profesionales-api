@@ -56,21 +56,21 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 
 | Permiso | Descripción | Presidencia | Secretaría | Tesorería | Admin. institución | Profesional | Paciente | Admin. plataforma | Público |
 | ------- | ----------- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `horario.leer` | Ver horarios de atención de la agenda | A definir | A definir | A definir | No | Propio | No | No | No |
-| `horario.crear` | Configurar horarios de atención | A definir | A definir | No | No | Propio | No | No | No |
-| `horario.actualizar` | Editar horarios de atención | A definir | A definir | No | No | Propio | No | No | No |
-| `horario.eliminar` | Eliminar horarios de atención | A definir | A definir | No | No | Propio | No | No | No |
+| `horario.leer` | Ver horarios de atención de la agenda | No | No | No | No | Propio | No | No | No |
+| `horario.crear` | Configurar horarios de atención | No | No | No | No | Propio | No | No | No |
+| `horario.actualizar` | Editar horarios de atención | No | No | No | No | Propio | No | No | No |
+| `horario.eliminar` | Eliminar horarios de atención | No | No | No | No | Propio | No | No | No |
 | `bloqueo.leer` | Ver bloqueos de la agenda | No | No | No | No | Propio | No | No | No |
 | `bloqueo.crear` | Crear bloqueos de la agenda | No | No | No | No | Propio | No | No | No |
 | `bloqueo.actualizar` | Editar bloqueos de la agenda | No | No | No | No | Propio | No | No | No |
 | `bloqueo.eliminar` | Eliminar bloqueos de la agenda | No | No | No | No | Propio | No | No | No |
-| `turno.leer` | Ver la agenda y quién reservó | A definir | A definir | A definir | No | Propio | Propio | No | No |
-| `turno.crear` | Reservar un turno con DNI | No | A definir | No | No | A definir | Sí | No | A definir |
-| `turno.actualizar` | Confirmar, reprogramar o cancelar un turno | No | A definir | No | No | Propio | Propio | No | No |
+| `turno.leer` | Ver la agenda y quién reservó | Sí | Sí | No | No | Propio | Propio | No | No |
+| `turno.crear` | Reservar un turno con DNI | No | No | No | No | No | Sí | No | Sí |
+| `turno.actualizar` | Confirmar, reprogramar o cancelar un turno | No | No | No | No | Propio | Propio | No | No |
 | `turno.eliminar` | Eliminar un turno | No | No | No | No | No | No | No | No |
-| `paciente.leer` | Ver pacientes de la agenda | No | A definir | No | No | Propio | No | No | No |
-| `paciente.crear` | Registrar pacientes | No | A definir | No | No | Propio | No | No | No |
-| `paciente.actualizar` | Editar pacientes | No | A definir | No | No | Propio | No | No | No |
+| `paciente.leer` | Ver pacientes de la agenda | No | No | No | No | Propio | No | No | No |
+| `paciente.crear` | Registrar pacientes | No | No | No | No | Propio | No | No | No |
+| `paciente.actualizar` | Editar pacientes | No | No | No | No | Propio | No | No | No |
 | `notificacion.leer` | Ver notificaciones de turnos | No | No | No | No | Propio | No | No | No |
 | `integracion.conectar` | Conectar, ver estado, reconectar o desconectar Google Calendar propio | No | No | No | No | Propio | No | No | No |
 

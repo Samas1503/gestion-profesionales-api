@@ -11,6 +11,7 @@ import { DocumentosModule } from './modules/documentos/documentos.module';
 import { CredencialesModule } from './modules/credenciales/credenciales.module';
 import { TurnosModule } from './modules/turnos/turnos.module';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
+import { PortalPacienteModule } from './modules/portal-paciente/portal-paciente.module';
 import { ContenidosModule } from './modules/contenidos/contenidos.module';
 import { HistoriaClinicaModule } from './modules/historia-clinica/historia-clinica.module';
 import { PermisosModule } from './modules/permisos/permisos.module';
@@ -47,6 +48,8 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
             { name: 'auth', ttl: 60000, limit: c.throttleAuthPorMinuto },
             { name: 'publico', ttl: 60000, limit: c.throttlePublicoPorMinuto },
             { name: 'verificacion', ttl: 60000, limit: c.throttleVerificacionPorMinuto },
+            { name: 'reserva', ttl: 60000, limit: c.throttleReservaPorMinuto },
+            { name: 'webhook', ttl: 60000, limit: c.throttleWebhookPorMinuto },
           ],
         };
       },
@@ -59,6 +62,7 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
     CredencialesModule,
     TurnosModule,
     NotificacionesModule,
+    PortalPacienteModule,
     ContenidosModule,
     HistoriaClinicaModule,
     FinanzasModule,

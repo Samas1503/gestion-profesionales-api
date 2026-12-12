@@ -126,6 +126,51 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     error('AUDITORIA_RETENCION_DIAS debe ser un entero mayor o igual a 3650');
   }
 
+  // Meta Cloud API (etapa 2): todo o nada. Sin las cuatro variables el proveedor
+  // queda en modo simulado (registra el envío, no llama a Meta); una configuración
+  // parcial es un error porque deja el webhook sin firma o el envío sin credencial.
+  const metaWhatsappToken = texto(env, 'META_WHATSAPP_TOKEN') || undefined;
+  const metaWhatsappPhoneNumberId = texto(env, 'META_WHATSAPP_PHONE_NUMBER_ID') || undefined;
+  const metaWhatsappVerifyToken = texto(env, 'META_WHATSAPP_VERIFY_TOKEN') || undefined;
+  const metaWhatsappAppSecret = texto(env, 'META_WHATSAPP_APP_SECRET') || undefined;
+  const metaParcial = [
+    metaWhatsappToken,
+    metaWhatsappPhoneNumberId,
+    metaWhatsappVerifyToken,
+    metaWhatsappAppSecret,
+  ].some((x) => x !== undefined);
+  const metaCompleta = [
+    metaWhatsappToken,
+    metaWhatsappPhoneNumberId,
+    metaWhatsappVerifyToken,
+    metaWhatsappAppSecret,
+  ].every((x) => x !== undefined && x !== '');
+  if (metaParcial && !metaCompleta) {
+    error(
+      'META_WHATSAPP_TOKEN, META_WHATSAPP_PHONE_NUMBER_ID, META_WHATSAPP_VERIFY_TOKEN y META_WHATSAPP_APP_SECRET se configuran juntas o no se configura ninguna',
+    );
+  }
+
+  const notificacionesIntervaloMs = numero(env, 'NOTIFICACIONES_INTERVALO_MS', 30000);
+  if (!Number.isInteger(notificacionesIntervaloMs) || notificacionesIntervaloMs < 1000) {
+    error('NOTIFICACIONES_INTERVALO_MS debe ser un entero mayor o igual a 1000');
+  }
+
+  // Token del portal del paciente (etapa 2): firma HMAC de los tokens de 30 minutos.
+  // En desarrollo/test se genera uno aleatorio por proceso, como CURSOR_SECRET.
+  let portalTokenSecret = texto(env, 'PORTAL_TOKEN_SECRET');
+  if (!portalTokenSecret && !produccion) portalTokenSecret = randomBytes(32).toString('base64');
+  if (!portalTokenSecret || (produccion && portalTokenSecret.length < 32)) {
+    error('PORTAL_TOKEN_SECRET es obligatoria en producción y debe tener al menos 32 caracteres');
+  }
+
+  // Base pública del frontend para los enlaces firmados de los recordatorios.
+  const enlacesBaseUrl = texto(env, 'ENLACES_BASE_URL', produccion ? '' : 'http://localhost:3000');
+  if (!enlacesBaseUrl) error('ENLACES_BASE_URL es obligatoria en producción');
+  else if (!enlacesBaseUrl.startsWith('https://') && produccion) {
+    error('ENLACES_BASE_URL debe usar https en producción');
+  }
+
   return {
     nodeEnv: nodeEnv as Configuracion['nodeEnv'],
     port: numero(env, 'PORT', 3001),
@@ -149,10 +194,19 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     throttlePublicoPorMinuto: numero(env, 'THROTTLE_PUBLICO_POR_MINUTO', 60),
     throttleVerificacionPorMinuto: numero(env, 'THROTTLE_VERIFICACION_POR_MINUTO', 20),
     throttleVerificacionPorDia: numero(env, 'THROTTLE_VERIFICACION_POR_DIA', 300),
+    throttleReservaPorMinuto: numero(env, 'THROTTLE_RESERVA_POR_MINUTO', 10),
+    throttleWebhookPorMinuto: numero(env, 'THROTTLE_WEBHOOK_POR_MINUTO', 240),
     auditoriaRetencionDias,
     auditoriaCadenaHash: bool(env, 'AUDITORIA_CADENA_HASH', true),
     uploadsDir: texto(env, 'UPLOADS_DIR', 'uploads'),
     uploadsMaxBytes,
+    metaWhatsappToken,
+    metaWhatsappPhoneNumberId,
+    metaWhatsappVerifyToken,
+    metaWhatsappAppSecret,
+    notificacionesIntervaloMs,
+    portalTokenSecret,
+    enlacesBaseUrl,
   };
 }
 

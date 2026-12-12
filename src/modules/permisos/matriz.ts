@@ -266,24 +266,15 @@ export const MATRIZ: FilaMatriz[] = [
   // ── Etapa 2: agenda de turnos ─────────────────────────────────────────
   fila('horario.leer', 2, 'Ver horarios de atención de la agenda', {
     profesional: 'propio',
-    presidencia: 'a_definir',
-    secretaria: 'a_definir',
-    tesoreria: 'a_definir',
   }),
   fila('horario.crear', 2, 'Configurar horarios de atención', {
     profesional: 'propio',
-    presidencia: 'a_definir',
-    secretaria: 'a_definir',
   }),
   fila('horario.actualizar', 2, 'Editar horarios de atención', {
     profesional: 'propio',
-    presidencia: 'a_definir',
-    secretaria: 'a_definir',
   }),
   fila('horario.eliminar', 2, 'Eliminar horarios de atención', {
     profesional: 'propio',
-    presidencia: 'a_definir',
-    secretaria: 'a_definir',
   }),
   fila('bloqueo.leer', 2, 'Ver bloqueos de la agenda', {
     profesional: 'propio',
@@ -300,33 +291,26 @@ export const MATRIZ: FilaMatriz[] = [
   fila('turno.leer', 2, 'Ver la agenda y quién reservó', {
     profesional: 'propio',
     paciente: 'propio',
-    presidencia: 'a_definir',
-    secretaria: 'a_definir',
-    tesoreria: 'a_definir',
+    presidencia: 'si',
+    secretaria: 'si',
   }),
   fila('turno.crear', 2, 'Reservar un turno con DNI', {
     paciente: 'si',
-    profesional: 'a_definir',
-    secretaria: 'a_definir',
-    publico: 'a_definir',
+    publico: 'si',
   }),
   fila('turno.actualizar', 2, 'Confirmar, reprogramar o cancelar un turno', {
     profesional: 'propio',
     paciente: 'propio',
-    secretaria: 'a_definir',
   }),
   fila('turno.eliminar', 2, 'Eliminar un turno', {}),
   fila('paciente.leer', 2, 'Ver pacientes de la agenda', {
     profesional: 'propio',
-    secretaria: 'a_definir',
   }),
   fila('paciente.crear', 2, 'Registrar pacientes', {
     profesional: 'propio',
-    secretaria: 'a_definir',
   }),
   fila('paciente.actualizar', 2, 'Editar pacientes', {
     profesional: 'propio',
-    secretaria: 'a_definir',
   }),
   fila('notificacion.leer', 2, 'Ver notificaciones de turnos', {
     profesional: 'propio',

@@ -29,6 +29,15 @@ export interface Configuracion {
   auditoriaCadenaHash: boolean;
   uploadsDir: string;
   uploadsMaxBytes: number;
+  throttleReservaPorMinuto: number;
+  throttleWebhookPorMinuto: number;
+  metaWhatsappToken?: string;
+  metaWhatsappPhoneNumberId?: string;
+  metaWhatsappVerifyToken?: string;
+  metaWhatsappAppSecret?: string;
+  notificacionesIntervaloMs: number;
+  portalTokenSecret: string;
+  enlacesBaseUrl: string;
 }
 
 export type ConfiguracionOperacion = Configuracion & {

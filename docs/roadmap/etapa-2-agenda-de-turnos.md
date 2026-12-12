@@ -1,6 +1,6 @@
 # Etapa 2 — Agenda de turnos
 
-Estado: no iniciada. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
+Estado: preguntas cerradas el 2026-12-11, en inicio de implementación. Las decisiones del responsable ampliaron el alcance: autogestión del paciente (portal OTP + enlaces), SSE, chatbot de WhatsApp, lectura institucional de agendas y ventana de 15 días. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
 
 ## Objetivo
 

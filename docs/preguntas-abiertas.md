@@ -31,11 +31,19 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 ## Sitio y portal
 
 - Si el sitio sigue en Google Sites o si el portal público es el de este sistema.
-- Si la etapa 3 incluye inscripción a cursos o solo difusión. El criterio pide que un matriculado de otra provincia pueda conocer las capacitaciones. No hay tabla de inscripciones.
+- ~~Si la etapa 3 incluye inscripción a cursos o solo difusión.~~ **Resuelta el 2026-12-10:** incluye inscripción. Cada curso tiene convocatoria con destinatarios (matriculados y, según el curso, no matriculados y estudiantes de podología), las inscripciones se registran y el cobro emite comprobante interno del Colegio integrado con finanzas. Los cursos pueden ser dictados por profesionales externos. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
 - **PA-3.1** Orden de autoridades y campos estructurados (cargo, período). Hoy hay `titulo` y `cuerpo`. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
 - **PA-3.2** Enlace a la fuente de cada norma de legislación. El frontend lo pide y no hay columna. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
 - **PA-3.3** Campo “título” en el padrón. El frontend lo pide y no hay dato en el legajo. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
 - **PA-3.4** Imágenes/adjuntos en contenidos. Depende del almacén de archivos. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
+- **PA-3.5** Autoinscripción pública sin cuenta (formulario web con datos de contacto) o solo carga manual por secretaría/presidencia más autoinscripción de matriculados con cuenta. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+- **PA-3.6** Datos mínimos del inscripto no matriculado o estudiante, cómo se evita duplicar personas externas y cómo se acredita la condición de estudiante de la carrera de podología. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+- **PA-3.7** Datos del disertante externo además del nombre de exhibición: título profesional, especialidad, presentación pública y contacto interno. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+- **PA-3.8** Si hay lista de espera cuando el cupo se completa y si las vacantes restantes se publican. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+- **PA-3.9** Si el costo de la inscripción se diferencia por tipo de destinatario (matriculado, no matriculado, estudiante). Hoy hay un solo costo por convocatoria. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+- **PA-3.10** Si el inscripto puede cancelar su inscripción por sí mismo y cómo se reintegra un cobro ya registrado al cancelar. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+- **PA-3.11** Numeración y formato del comprobante interno del Colegio por cobro de inscripciones. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+- **PA-3.12** Si los eventos también tienen convocatoria e inscripción o solo los cursos/capacitaciones. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
 
 ## Roles
 
@@ -46,7 +54,7 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - Si una misma persona puede tener más de un rol en el tenant. La base hoy lo permite.
 - Si secretaría carga turnos en nombre de un paciente y qué ve un paciente que tenga cuenta.
 - Si alguien además del profesional tiene acceso de auditoría a la historia clínica. Hoy la RLS dice que no.
-- **PA-2.8** Quién además del profesional ve y opera la agenda. La matriz dice “A definir” para presidencia, secretaría y tesorería. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.8** ~~Quién además del profesional ve y opera la agenda.~~ **Resuelta el 2026-12-11:** presidencia y secretaría pueden **ver** los turnos de cualquier profesional del tenant, sin poder hacer cambios; tesorería no accede. Solo el profesional opera su propia agenda. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
 
 ## Legajos
 
@@ -74,15 +82,15 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - Si Reprogramar ofrece horarios en el chat o vuelve a la pantalla de reserva.
 - Si la agenda de la etapa 2 es la del consultorio que hoy usa Geblix, la de todos los matriculados, o las dos. La propuesta deja abierto el uso en los consultorios de los matriculados y la forma de incorporación.
 - En qué momento se piden teléfono y foto del paciente.
-- **PA-2.1** Duración del turno por profesional/franja y relación con un catálogo de prestaciones. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.2** Hora de envío del recordatorio del día anterior. Es dato del tenant. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.3** Tope de turnos futuros activos por documento (valor inicial propuesto 2) y si hace falta CAPTCHA en la reserva pública. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.4** Canal de tiempo real para la disponibilidad (SSE propio) ahora que Supabase Realtime no aplica. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.5** Si el paciente puede cancelar o reprogramar desde la web y cómo se identifica sin cuenta. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.6** Plantillas de WhatsApp aprobadas por el proveedor: texto y botones. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.1** ~~Duración del turno por profesional/franja y relación con un catálogo de prestaciones.~~ **Resuelta el 2026-12-11:** la duración la define cada franja horaria del profesional (`horarios.duracion_turno_minutos`). No hay catálogo de prestaciones. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.2** ~~Hora de envío del recordatorio del día anterior.~~ **Resuelta el 2026-12-11:** ya no hay un único recordatorio de víspera. Se envían dos recordatorios por turno, a las 24 h y a las 2 h antes del inicio, ambos con botones Confirmo/Reprogramar. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.3** ~~Tope de turnos futuros activos por documento y CAPTCHA.~~ **Resuelta el 2026-12-11:** tope de 2 turnos futuros activos por documento y tenant; sin CAPTCHA en la reserva pública. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.4** ~~Canal de tiempo real para la disponibilidad.~~ **Resuelta el 2026-12-11:** se implementa SSE propio del backend con eventos de invalidación de disponibilidad. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.5** ~~Si el paciente puede cancelar o reprogramar desde la web y cómo se identifica sin cuenta.~~ **Resuelta el 2026-12-11:** sí, con las dos vías: botones Confirmo/Reprogramar en los recordatorios (enlaces firmados de un solo uso que abren la gestión web) y portal del paciente con ingreso por DNI + código de un solo uso enviado por WhatsApp, que muestra todos sus turnos. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.6** ~~Plantillas de WhatsApp aprobadas por el proveedor.~~ **Resuelta el 2026-12-11:** el proveedor es Meta Cloud API directo. Los textos se redactan en la spec como parte de la implementación y el responsable los aprueba antes de enviarlos a Meta; la aprobación de Meta es trámite operativo previo a producción, no bloquea el desarrollo con proveedor simulado. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
 - **PA-2.7** ~~Google Calendar: cuenta por profesional o una del Colegio; qué datos lleva el evento.~~ **Resuelta el 2026-12-09:** conexión opcional por profesional con su propia cuenta de Google, mediante OAuth; no se usa una cuenta del Colegio. El evento lleva solo “Turno”, inicio, fin y zona horaria, sin DNI, nombre, teléfono, motivo ni asistentes. Los refresh tokens se cifran con envelope encryption y los access tokens no se persisten; DNI y matrícula no se usan como material criptográfico. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md), [anexo Google Calendar](specs/etapa-2-anexo-google-calendar.md) y [ADR 0019](adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md).
-- **PA-2.9** Antelación mínima y máxima para reservar. Hoy la propuesta es desde ahora hasta 60 días. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.10** Proveedor de KMS/secret manager para la KEK que envuelve las claves de tokens de integraciones externas y custodia de secretos OAuth en producción. Mientras esté abierta, el cifrado con clave por variable de entorno solo vale para desarrollo/tests y Google Calendar no sale a producción. Ver [anexo Google Calendar](specs/etapa-2-anexo-google-calendar.md).
+- **PA-2.9** ~~Antelación mínima y máxima para reservar.~~ **Resuelta el 2026-12-11:** ventana máxima de 15 días hacia adelante, sin antelación mínima (se puede reservar para el mismo día si hay hueco). Además el profesional puede marcar su disponibilidad por períodos y ningún cambio de disponibilidad cancela ni mueve turnos ya agendados. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-2.10** Proveedor de KMS/secret manager para la KEK y custodia de secretos OAuth en producción. **Cerrada como decisión de momento el 2026-12-11:** se elige antes de salir a producción; queda como requisito de salida. Mientras tanto el cifrado con clave por variable de entorno solo vale para desarrollo/tests y Google Calendar no se habilita en producción. Ver [anexo Google Calendar](specs/etapa-2-anexo-google-calendar.md).
 
 ## Historia clínica
 

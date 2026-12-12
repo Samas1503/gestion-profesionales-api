@@ -1,24 +1,28 @@
 # Backlog — Etapa 2, agenda de turnos
 
-Estado al 2026-12-09: **no iniciada** y fuera del entregable de la fase 1. Solo existe base de schema inicial y la garantía de exclusión contra solapes en `ocupaciones_agenda`; no hay flujos ni endpoints implementados. No arrancar esta etapa hasta que se pida el próximo entregable.
+Estado al 2026-12-11: **preguntas cerradas, implementación pedida por el responsable**. Las PA-2.1 a PA-2.10 quedaron resueltas (ver [preguntas abiertas](../preguntas-abiertas.md)); la spec quedó actualizada con el alcance ampliado: autogestión del paciente (portal con OTP + enlaces firmados), SSE de disponibilidad, chatbot de WhatsApp, lectura institucional de agendas, ventana de 15 días, recordatorios 24 h/2 h con reintentos 5 min/30 min/2 h y proveedor Meta Cloud API. No existe nada implementado: ni pack tenant de agenda ni endpoints.
 
 ## Antes de implementar
 
-- [ ] Confirmar el alcance de la segunda entrega después de la demo de la fase 1.
-- [ ] Revisar la spec vigente y cerrar las preguntas PA-2.x pendientes: duración/prestaciones, horario de recordatorios, límites de reserva, canal de tiempo real, cancelación pública, plantillas de WhatsApp, operadores de la agenda, ventana de reserva y KMS/secretos de Calendar (PA-2.10). PA-2.7 ya está resuelta.
-- [ ] Definir proveedor de WhatsApp y email; configurar Google Cloud OAuth/Calendar API y el KMS/secret manager antes de escribir los adapters reales.
+- [x] Confirmar el alcance: el responsable pidió implementar la etapa 2 el 2026-12-11.
+- [x] Cerrar las preguntas PA-2.x: resueltas el 2026-12-11.
+- [ ] Insumos previos a producción, sin bloqueo de desarrollo: aprobación de textos del chatbot/plantillas por el responsable, verificación del negocio ante Meta, proyecto Google Cloud OAuth/Calendar API, KMS/secret manager (PA-2.10).
 
 ## Implementación pendiente
 
-- [ ] Disponibilidad: horario del profesional menos ocupaciones, en la zona del tenant.
-- [ ] Reserva con DNI que inserta el turno y responde 409 si el hueco ya no está.
-- [ ] Vista del profesional: fecha y quién reservó.
-- [ ] Horarios y bloqueos.
+- [ ] Pack tenant de agenda en `db/migrations/tenant/`: horarios con vigencia, bloqueos, turnos, ocupaciones, notificaciones, acciones_turno, webhook_eventos, otp_paciente, conversaciones_chatbot y tablas de Calendar, con RLS y políticas de lectura institucional.
+- [ ] Disponibilidad: franjas vigentes partidas por duración, menos ocupaciones, en la zona del tenant; ventana de 15 días.
+- [ ] Reserva con DNI que inserta el turno y responde 409 si el hueco ya no está; tope de 2 por documento.
+- [ ] Vista del profesional: fecha y quién reservó; lectura institucional para presidencia/secretaría sin escritura.
+- [ ] Horarios con vigencia y bloqueos; invariante: ningún cambio afecta turnos agendados.
 - [ ] Historial de turnos por paciente.
-- [ ] Recordatorio por WhatsApp el día anterior, más el esquema de 24 h y 2 h si se confirma.
-- [ ] Reintento de envíos fallidos, con el tope que se acuerde.
-- [ ] Webhook firmado e idempotente: Confirmo y Reprogramar.
-- [ ] Chatbot, cuando exista el guion.
+- [ ] Recordatorios 24 h y 2 h con botones Confirmo/Reprogramar.
+- [ ] 3 reintentos con esperas de 5 min, 30 min y 2 h; fallida visible al profesional.
+- [ ] Webhook Meta firmado e idempotente: botones Confirmo/Reprogramar y mensajes del chatbot.
+- [ ] Portal del paciente: OTP por WhatsApp, token de 30 minutos, listar/cancelar/reprogramar turnos propios.
+- [ ] Enlaces firmados de Confirmo/Reprogramar en los recordatorios.
+- [ ] SSE de invalidación de disponibilidad.
+- [ ] Chatbot de reserva guiada por WhatsApp.
 - [ ] Reflejo opcional en Google Calendar por profesional: OAuth con PKCE, calendario secundario de aplicación, refresh tokens cifrados con envelope encryption y access tokens solo en memoria, outbox de sincronización, revocación y tests del [anexo](../specs/etapa-2-anexo-google-calendar.md).
 - [ ] Cancelar libera el hueco.
 

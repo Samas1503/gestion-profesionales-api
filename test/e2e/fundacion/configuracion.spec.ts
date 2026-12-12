@@ -19,6 +19,8 @@ function baseProduccion(): Record<string, string> {
     CORS_ORIGINS: 'https://app.ejemplo.invalid',
     TRUST_PROXY: '1',
     API_DOCS_ENABLED: 'false',
+    PORTAL_TOKEN_SECRET: SECRETO_FICTICIO,
+    ENLACES_BASE_URL: 'https://app.ejemplo.invalid',
   };
 }
 
@@ -60,6 +62,14 @@ describe('validarConfiguracion', () => {
     ['TRUST_PROXY=true', { TRUST_PROXY: 'true' }],
     ['TRUST_PROXY=*', { TRUST_PROXY: '*' }],
     ['TRUST_PROXY negativo', { TRUST_PROXY: '-1' }],
+    ['PORTAL_TOKEN_SECRET ausente', { PORTAL_TOKEN_SECRET: undefined }],
+    ['PORTAL_TOKEN_SECRET corta', { PORTAL_TOKEN_SECRET: 'corto' }],
+    ['ENLACES_BASE_URL ausente', { ENLACES_BASE_URL: undefined }],
+    ['ENLACES_BASE_URL sin https', { ENLACES_BASE_URL: 'http://app.ejemplo.invalid' }],
+    [
+      'Meta WhatsApp parcial',
+      { META_WHATSAPP_TOKEN: SECRETO_FICTICIO, META_WHATSAPP_PHONE_NUMBER_ID: '123' },
+    ],
   ] as const)('no arranca en producción: %s', (_nombre, cambios) => {
     const env: Record<string, string | undefined> = { ...baseProduccion(), ...cambios };
     const limpio: Record<string, string> = {};
@@ -184,6 +194,17 @@ describe('validarConfiguracion', () => {
     expect(esTrustProxyValido('*')).toBe(false);
     expect(esTrustProxyValido('')).toBe(false);
     expect(esTrustProxyValido('-2')).toBe(false);
+  });
+
+  it('Meta WhatsApp completa arranca y queda en la configuración', () => {
+    const config = validarConfiguracion({
+      ...baseProduccion(),
+      META_WHATSAPP_TOKEN: SECRETO_FICTICIO,
+      META_WHATSAPP_PHONE_NUMBER_ID: '123456',
+      META_WHATSAPP_VERIFY_TOKEN: SECRETO_FICTICIO,
+      META_WHATSAPP_APP_SECRET: SECRETO_FICTICIO,
+    });
+    expect(config.metaWhatsappPhoneNumberId).toBe('123456');
   });
 
   it('en desarrollo aplica valores por defecto razonables', () => {
