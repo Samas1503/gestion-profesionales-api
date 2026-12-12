@@ -4,7 +4,7 @@
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 
-Referencias: [roadmap de la etapa](../roadmap/etapa-3-portal-publico.md), [backlog](../backlog/etapa-3.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md).
+Referencias: [roadmap de la etapa](../roadmap/etapa-3-portal-publico.md), [backlog](../backlog/etapa-3.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md), [anexo de convocatorias e inscripciones](etapa-3-anexo-inscripciones-y-convocatorias.md).
 
 ## 1. Objetivo y alcance
 
@@ -19,16 +19,16 @@ Criterios de la propuesta:
 
 ## 2. Dentro / fuera de alcance
 
-| Dentro                                           | Fuera                                          | Lo cubre                      |
-| ------------------------------------------------ | ---------------------------------------------- | ----------------------------- |
-| Padrón público con búsqueda exacta por matrícula | Verificación por QR                            | Etapa 1                       |
-| Contenidos públicos por tipo y vigencia          | Páginas, diseño y SEO                          | Frontend                      |
-| CRUD y publicación de contenidos                 | Inscripción a cursos                           | Pregunta existente; no pedida |
-| Filtro `abiertoOtrasProvincias`                  | Agregación de capacitaciones de otros colegios | Fuera del proyecto            |
-| RLS por rol de `contenidos`                      | Decisión Google Sites vs portal propio         | Pregunta existente            |
-|                                                  | Imágenes y adjuntos                            | PA-3.4 y almacén de archivos  |
-|                                                  | Orden estructurado de autoridades              | PA-3.1                        |
-|                                                  | Fuente de cada norma                           | PA-3.2                        |
+| Dentro                                           | Fuera                                          | Lo cubre                                                                                         |
+| ------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Padrón público con búsqueda exacta por matrícula | Verificación por QR                            | Etapa 1                                                                                          |
+| Contenidos públicos por tipo y vigencia          | Páginas, diseño y SEO                          | Frontend                                                                                         |
+| CRUD y publicación de contenidos                 | Inscripción a cursos en esta spec base         | [Anexo de inscripciones](etapa-3-anexo-inscripciones-y-convocatorias.md), especificado post-demo |
+| Filtro `abiertoOtrasProvincias`                  | Agregación de capacitaciones de otros colegios | Fuera del proyecto                                                                               |
+| RLS por rol de `contenidos`                      | Decisión Google Sites vs portal propio         | Pregunta existente                                                                               |
+|                                                  | Imágenes y adjuntos                            | PA-3.4 y almacén de archivos                                                                     |
+|                                                  | Orden estructurado de autoridades              | PA-3.1                                                                                           |
+|                                                  | Fuente de cada norma                           | PA-3.2                                                                                           |
 
 ## 3. Roles
 
@@ -276,7 +276,8 @@ Inconsistencias con el frontend:
 - [PA-3.2](../preguntas-abiertas.md#sitio-y-portal): enlace a fuente de cada norma.
 - [PA-3.3](../preguntas-abiertas.md#sitio-y-portal): campo “título” en padrón.
 - [PA-3.4](../preguntas-abiertas.md#sitio-y-portal): imágenes/adjuntos y almacén.
-- Existentes: [Google Sites e inscripciones](../preguntas-abiertas.md#sitio-y-portal).
+- PA-3.5 a PA-3.12 del [anexo de inscripciones](etapa-3-anexo-inscripciones-y-convocatorias.md).
+- Existentes: [Google Sites](../preguntas-abiertas.md#sitio-y-portal). Inscripciones: resuelta el 2026-12-10, ver el anexo.
 
 ## 15. Desglose de tareas
 

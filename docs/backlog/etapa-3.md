@@ -21,6 +21,16 @@ Estado al 2026-12-09: implementación inicial en local sobre PGlite y cubierta p
 - [ ] Cerrar PA-3.2: enlace a la fuente de cada norma de legislación.
 - [ ] Cerrar PA-3.3: si el padrón necesita un campo “título” que hoy no existe en el legajo.
 - [ ] Cerrar PA-3.4: imágenes/adjuntos de contenidos, bloqueado por el almacén de archivos.
-- [ ] Confirmar si el portal de este sistema reemplaza el sitio actual y si la difusión alcanza o hace falta inscripción a cursos. Hoy no hay tabla ni flujo de inscripciones y no entra en la demo.
+- [ ] Confirmar si el portal de este sistema reemplaza el sitio actual.
+- [x] Decidir inscripción a cursos: resuelta el 2026-12-10, entra en la planificación de la etapa. Especificada en el [anexo de convocatorias e inscripciones](../specs/etapa-3-anexo-inscripciones-y-convocatorias.md) con disertantes externos, destinatarios por convocatoria y comprobante interno integrado con finanzas.
+
+## Planificado post-demo, sin implementar
+
+- [ ] Pack tenant de disertantes, convocatorias e inscripciones (T-3A.1).
+- [ ] CRUD de disertantes externos/matriculados y asignación ordenada a cursos (T-3A.2).
+- [ ] Upsert de convocatoria con apertura/cierre, destinatarios, cupo y costo (T-3A.3).
+- [ ] Inscripción manual y autoinscripción del profesional (T-3A.4, T-3A.5).
+- [ ] Cobro integrado con finanzas y comprobante interno (T-3A.6); depende de la etapa 5 o de implementar el vínculo desde este pack.
+- [ ] Preguntas PA-3.5 a PA-3.12 antes de implementar.
 
 Criterios: [etapa 3](../roadmap/etapa-3-portal-publico.md) y [spec](../specs/etapa-3-portal-publico.md).

@@ -14,13 +14,19 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Comisión.** 2026-12-09: Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.
 
+**Comprobante interno.** Constancia del Colegio por un cobro, sin validez fiscal (no es factura AFIP). La emiten las inscripciones pagas de cursos; su numeración y formato están en PA-3.11.
+
 **Confirmado.** El paciente aceptó el turno. En la referencia, el botón del recordatorio se llama Confirmo. El mapeo exacto al estado está descrito en el módulo de turnos y todavía se confirma con el Colegio.
+
+**Convocatoria.** Condiciones de inscripción de un curso: ventana de apertura y cierre, destinatarios habilitados, cupo opcional y costo. Un curso tiene a lo sumo una. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
 
 **Credencial.** Identificación del matriculado con un QR. El QR lleva un token opaco, no la matrícula.
 
 **Cuota.** Obligación de un matriculado en un período (etapa 5). No confundir con la comisión por uso de la etapa 6. El valor y el formato del período no están definidos. `monto` puede ser nulo.
 
 **DNI.** Documento con el que el paciente pide el turno, según la propuesta. La columna admite otro `documento_tipo`.
+
+**Disertante.** Persona que dicta un curso. Puede ser una profesional externa al Colegio —sin usuario ni acceso al sistema— o una matriculada del tenant vinculada a su legajo. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
 
 **Ficha gráfica.** Registro de la zona afectada en el pie, en la línea de la ficha que usan los odontólogos. El catálogo de zonas no existe todavía. En la base es `fichas_graficas.zona`.
 
@@ -29,6 +35,8 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 **Historia clínica.** Registro de la atención de un paciente. En este schema hay una por paciente y profesional del tenant. Si debe ser compartida entre profesionales, la regla cambia.
 
 **Horario.** Franja semanal en la que un profesional atiende. `dia_semana` 1 es lunes y 7 es domingo. No ocupa la agenda por sí solo: Libre se calcula.
+
+**Inscripción.** Registro de una persona en la convocatoria de un curso, con tipo (`matriculado`, `no_matriculado`, `estudiante`), nombre y contacto mínimo. Estados: `registrada`, `confirmada`, `cancelada`. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
 
 **Legajo.** Expediente digital del matriculado: identidad, matrícula, habilitación y documentos. Los campos sueltos que todavía no se conocen van en `profesionales.datos`.
 

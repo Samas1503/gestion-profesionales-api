@@ -21,26 +21,26 @@ Quien implementa las etapas es el responsable del repositorio. Una sesión de ag
 
 ## Límites de los módulos
 
-| Carpeta                        | Toca                                                | No adelanta                               |
-| ------------------------------ | --------------------------------------------------- | ----------------------------------------- |
-| `src/common`, `src/config`     | Pipeline HTTP, contexto, errores, paginación        | Reglas de negocio                         |
-| `src/database`                 | Drivers, transacciones, migraciones, borrado lógico | SQL suelto en controllers/services        |
-| `src/modules/auth`             | JWT, membresía, tenant activo                       | Contraseñas propias                       |
-| `src/modules/tenants`          | Lectura del tenant actual                           | Reglas de un colegio en particular        |
-| `src/modules/permisos`         | Matriz como datos y permisos efectivos              | Excepciones por módulo fuera de la matriz |
-| `src/modules/usuarios`         | Registro, validación, roles y personal              | Alta de tenants                           |
-| `src/modules/auditoria`        | Registro y lectura auditada                         | Datos personales o clínicos en el diff    |
-| `src/modules/profesionales`    | Legajo, habilitación y datos personales por rol     | Historia clínica                          |
-| `src/modules/formacion`        | Formación del legajo                                | Contenidos públicos de cursos             |
-| `src/modules/documentos`       | Tipos, presentado / faltante                        | Almacén real de archivos                  |
-| `src/modules/credenciales`     | Token, emisión, revocación y verificación mínima    | Datos internos en la respuesta pública    |
-| `src/modules/contenidos`       | Administración y lectura pública de contenidos      | Inscripciones, que no están pedidas       |
-| `src/modules/portal-publico`   | Padrón y perfiles públicos                          | Datos personales internos                 |
-| `src/modules/turnos`           | Etapa 2, todavía stub                               | Implementarla en este entregable          |
-| `src/modules/notificaciones`   | Etapa 2, todavía stub                               | Envío real o textos de chatbot            |
-| `src/modules/historia-clinica` | Etapa 4, todavía stub                               | Finanzas                                  |
-| `src/modules/finanzas`         | Etapa 5, todavía stub                               | Aranceles inventados                      |
-| `src/cli/importador`           | Importación conciliada de legajos                   | Datos reales dentro del repo              |
+| Carpeta                        | Toca                                                | No adelanta                                                                             |
+| ------------------------------ | --------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `src/common`, `src/config`     | Pipeline HTTP, contexto, errores, paginación        | Reglas de negocio                                                                       |
+| `src/database`                 | Drivers, transacciones, migraciones, borrado lógico | SQL suelto en controllers/services                                                      |
+| `src/modules/auth`             | JWT, membresía, tenant activo                       | Contraseñas propias                                                                     |
+| `src/modules/tenants`          | Lectura del tenant actual                           | Reglas de un colegio en particular                                                      |
+| `src/modules/permisos`         | Matriz como datos y permisos efectivos              | Excepciones por módulo fuera de la matriz                                               |
+| `src/modules/usuarios`         | Registro, validación, roles y personal              | Alta de tenants                                                                         |
+| `src/modules/auditoria`        | Registro y lectura auditada                         | Datos personales o clínicos en el diff                                                  |
+| `src/modules/profesionales`    | Legajo, habilitación y datos personales por rol     | Historia clínica                                                                        |
+| `src/modules/formacion`        | Formación del legajo                                | Contenidos públicos de cursos                                                           |
+| `src/modules/documentos`       | Tipos, presentado / faltante                        | Almacén real de archivos                                                                |
+| `src/modules/credenciales`     | Token, emisión, revocación y verificación mínima    | Datos internos en la respuesta pública                                                  |
+| `src/modules/contenidos`       | Administración y lectura pública de contenidos      | Inscripciones: especificadas en el anexo de la etapa 3; implementar solo cuando se pida |
+| `src/modules/portal-publico`   | Padrón y perfiles públicos                          | Datos personales internos                                                               |
+| `src/modules/turnos`           | Etapa 2, todavía stub                               | Implementarla en este entregable                                                        |
+| `src/modules/notificaciones`   | Etapa 2, todavía stub                               | Envío real o textos de chatbot                                                          |
+| `src/modules/historia-clinica` | Etapa 4, todavía stub                               | Finanzas                                                                                |
+| `src/modules/finanzas`         | Etapa 5, todavía stub                               | Aranceles inventados                                                                    |
+| `src/cli/importador`           | Importación conciliada de legajos                   | Datos reales dentro del repo                                                            |
 
 ## Reglas de tenant y autorización
 

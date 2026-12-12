@@ -22,6 +22,7 @@ Los diagramas de análisis y diseño están en [analisis-y-diseno](../analisis-y
 3. [Etapa 2 — Agenda de turnos](etapa-2-agenda-de-turnos.md): disponibilidad, reserva, agenda, recordatorios y webhook.
    - [Anexo — Google Calendar](etapa-2-anexo-google-calendar.md): OAuth por profesional, calendario secundario, cifrado envelope de tokens, sincronización unidireccional y operación.
 4. [Etapa 3 — Portal público](etapa-3-portal-publico.md): padrón, autoridades, legislación, cursos y eventos.
+   - [Anexo — Convocatorias, inscripciones y disertantes](etapa-3-anexo-inscripciones-y-convocatorias.md): cursos dictados por externos, convocatoria con destinatarios, registro de inscripciones y comprobante interno integrado con finanzas. Especificado, sin implementar.
 5. [Etapa 4 — Historia clínica](etapa-4-historia-clinica.md): pacientes, historias, entradas, fichas e inalterabilidad.
    - [Anexo A — Mapa corporal y afecciones (CIE-10)](etapa-4-anexo-mapa-corporal-y-afecciones.md): catálogo versionado de códigos y zonas, registro append-only de afecciones y tiempo real por SSE.
    - [Anexo C — Código interno de afecciones del Colegio](etapa-4-anexo-c-codigo-interno-afecciones.md): 30 símbolos propios, complementarios del CIE-10, solo para profesionales.
