@@ -130,6 +130,13 @@ export class WhatsappWebhookService {
   private verificarFirma(cuerpoCrudo: Buffer | undefined, firma: string | undefined): void {
     const secreto = this.configuracion.obtener().metaWhatsappAppSecret;
     if (!secreto) {
+      // Fail-closed en producción: sin app secret no hay forma de verificar al
+      // emisor y procesar eventos sin firma permitiría inyectar mensajes falsos
+      // al chatbot. El modo simulado (desarrollo/test) es la única vía sin
+      // verificación, igual que el handshake, que ya falla cerrado sin secretos.
+      if (this.configuracion.obtener().nodeEnv === 'production') {
+        throw new ErrorDeDominio('NO_AUTENTICADO');
+      }
       if (!this.avisoSimulado) {
         this.avisoSimulado = true;
         this.logger.warn('Webhook WhatsApp en modo simulado: firma no verificada');
