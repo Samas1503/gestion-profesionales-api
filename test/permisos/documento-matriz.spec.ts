@@ -8,12 +8,13 @@ describe('documento de la matriz', () => {
     expect(documento).toBe(generarDocumentoMatriz());
   });
 
-  it('el público nunca tiene Sí salvo verificación, padrón, perfil público y contenido público', () => {
+  it('el público nunca tiene Sí salvo verificación, padrón, perfil/contenido público y reserva de turno', () => {
     const permitidos = [
       'verificacion.consultar',
       'padron.leer',
       'perfil_publico.leer',
       'contenido_publico.leer',
+      'turno.crear',
     ];
     for (const fila of MATRIZ) {
       if (permitidos.includes(fila.permiso)) continue;

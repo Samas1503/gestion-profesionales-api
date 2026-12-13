@@ -24,6 +24,11 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 
 | Endpoint | Operación | Permiso | presidencia | secretaria | tesoreria | administrador institucion | profesional | paciente | administrador plataforma | publico | Sin token o inválido |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `GET /v1/agenda/bloqueos` | `listBloqueos` | `bloqueo.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/agenda/bloqueos` | `createBloqueo` | `bloqueo.crear` | No | No | No | No | Propio | No | No | No | 401 |
+| `DELETE /v1/agenda/bloqueos/{bloqueoId}` | `deleteBloqueo` | `bloqueo.eliminar` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/agenda/horarios` | `listHorarios` | `horario.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `PUT /v1/agenda/horarios` | `replaceHorarios` | `horario.actualizar` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/archivos` | `listArchivos` | `archivo.leer` | Sí | Sí | Sí | Sí | Propio | No | No | No | 401 |
 | `POST /v1/archivos` | `uploadArchivo` | `archivo.crear` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
 | `GET /v1/archivos/{archivoId}` | `getArchivo` | `archivo.leer` | Sí | Sí | Sí | Sí | Propio | No | No | No | 401 |
@@ -46,6 +51,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/finanzas/movimientos` | `FinanzasController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
 | `GET /v1/historias-clinicas` | `HistoriaClinicaController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
 | `GET /v1/notificaciones` | `NotificacionesController_programar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
+| `GET /v1/pacientes/{pacienteId}/turnos` | `listTurnosPaciente` | `paciente.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `POST /v1/personal` | `designarPersonal` | `personal.designar` | No | No | No | Sí | No | No | No | No | 401 |
 | `GET /v1/profesionales` | `listProfesionales` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `POST /v1/profesionales` | `createProfesional` | `profesional.crear` | Sí | Sí | No | No | No | No | No | No | 401 |
@@ -66,11 +72,18 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/publico/{tenantSlug}/padron` | `getPadronPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/profesionales` | `listPerfilesPublicos` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/profesionales/{profesionalId}` | `getPerfilPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/publico/{tenantSlug}/turnos` | `createReservaPublica` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `GET /v1/publico/{tenantSlug}/turnos/disponibilidad` | `getDisponibilidadPublica` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `GET /v1/publico/{tenantSlug}/turnos/profesionales` | `listProfesionalesAgenda` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/tenants/actual` | `getCurrentTenant` | `tenant.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `GET /v1/tipos-documento` | `listTiposDocumento` | `tipo_documento.leer` | Sí | Sí | Sí | No | No | No | No | No | 401 |
 | `POST /v1/tipos-documento` | `createTipoDocumento` | `tipo_documento.crear` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `PATCH /v1/tipos-documento/{tipoDocumentoId}` | `updateTipoDocumento` | `tipo_documento.actualizar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
-| `GET /v1/turnos` | `TurnosController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
+| `GET /v1/turnos` | `listTurnos` | `turno.leer` | Sí | Sí | No | No | Propio | Propio | No | No | 401 |
+| `GET /v1/turnos/{turnoId}` | `getTurno` | `turno.leer` | Sí | Sí | No | No | Propio | Propio | No | No | 401 |
+| `POST /v1/turnos/{turnoId}/cancelar` | `cancelTurno` | `turno.actualizar` | No | No | No | No | Propio | Propio | No | No | 401 |
+| `POST /v1/turnos/{turnoId}/confirmar` | `confirmTurno` | `turno.actualizar` | No | No | No | No | Propio | Propio | No | No | 401 |
+| `POST /v1/turnos/{turnoId}/reprogramar` | `rescheduleTurno` | `turno.actualizar` | No | No | No | No | Propio | Propio | No | No | 401 |
 | `GET /v1/usuarios` | `listarUsuarios` | `usuario.leer` | Sí | Sí | No | Sí | No | No | No | No | 401 |
 | `POST /v1/usuarios/{userId}/roles` | `asignarRolUsuario` | `usuario.asignar_rol` | Sí | No | No | Sí | No | No | No | No | 401 |
 | `DELETE /v1/usuarios/{userId}/roles/{rol}` | `quitarRolUsuario` | `usuario.asignar_rol` | Sí | No | No | Sí | No | No | No | No | 401 |

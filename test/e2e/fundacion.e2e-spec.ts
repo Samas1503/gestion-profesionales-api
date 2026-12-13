@@ -49,8 +49,10 @@ describe('fundación e2e', () => {
   });
 
   it('token dev válido llega hasta RolesGuard y deny-by-default responde 403', async () => {
+    // Una ruta stub de etapa futura niega a cualquier rol (sin permiso declarado):
+    // es el deny-by-default canónico. /v1/turnos ya no sirve: secretaria lee agendas.
     const res = await request(app.getHttpServer())
-      .get('/v1/turnos')
+      .get('/v1/finanzas/movimientos')
       .set('Authorization', `Bearer ${tokenDev('secretaria')}`)
       .expect(403);
     expect(res.body.codigo).toBe('SIN_PERMISO');
@@ -58,7 +60,7 @@ describe('fundación e2e', () => {
 
   it('multi-tenant sin X-Tenant-Slug responde 400 TENANT_REQUERIDO', async () => {
     const res = await request(app.getHttpServer())
-      .get('/v1/turnos')
+      .get('/v1/finanzas/movimientos')
       .set('Authorization', `Bearer ${tokenDev('multi-tenant')}`)
       .expect(400);
     expect(res.body.codigo).toBe('TENANT_REQUERIDO');
@@ -66,7 +68,7 @@ describe('fundación e2e', () => {
 
   it('multi-tenant con selector válido pasa autenticación y llega a deny-by-default', async () => {
     const res = await request(app.getHttpServer())
-      .get('/v1/turnos')
+      .get('/v1/finanzas/movimientos')
       .set('Authorization', `Bearer ${tokenDev('multi-tenant')}`)
       .set('X-Tenant-Slug', 'colegio-demo-b')
       .expect(403);
