@@ -21,6 +21,7 @@ function baseProduccion(): Record<string, string> {
     API_DOCS_ENABLED: 'false',
     PORTAL_TOKEN_SECRET: SECRETO_FICTICIO,
     ENLACES_BASE_URL: 'https://app.ejemplo.invalid',
+    GOOGLE_TOKEN_ENCRYPTION_KEY: SECRETO_FICTICIO,
   };
 }
 
@@ -64,6 +65,12 @@ describe('validarConfiguracion', () => {
     ['TRUST_PROXY negativo', { TRUST_PROXY: '-1' }],
     ['PORTAL_TOKEN_SECRET ausente', { PORTAL_TOKEN_SECRET: undefined }],
     ['PORTAL_TOKEN_SECRET corta', { PORTAL_TOKEN_SECRET: 'corto' }],
+    ['GOOGLE_TOKEN_ENCRYPTION_KEY ausente', { GOOGLE_TOKEN_ENCRYPTION_KEY: undefined }],
+    ['GOOGLE_TOKEN_ENCRYPTION_KEY corta', { GOOGLE_TOKEN_ENCRYPTION_KEY: 'corto' }],
+    [
+      'Google Calendar OAuth parcial',
+      { GOOGLE_CLIENT_ID: 'cliente', GOOGLE_CLIENT_SECRET: SECRETO_FICTICIO },
+    ],
     ['ENLACES_BASE_URL ausente', { ENLACES_BASE_URL: undefined }],
     ['ENLACES_BASE_URL sin https', { ENLACES_BASE_URL: 'http://app.ejemplo.invalid' }],
     [

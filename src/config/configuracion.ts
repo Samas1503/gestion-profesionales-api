@@ -38,6 +38,12 @@ export interface Configuracion {
   notificacionesIntervaloMs: number;
   portalTokenSecret: string;
   enlacesBaseUrl: string;
+  googleClientId?: string;
+  googleClientSecret?: string;
+  googleCalendarRedirectUri?: string;
+  googleCalendarFrontendResultUrl?: string;
+  googleTokenEncryptionKey: string;
+  sincronizacionCalendarioIntervaloMs: number;
 }
 
 export type ConfiguracionOperacion = Configuracion & {

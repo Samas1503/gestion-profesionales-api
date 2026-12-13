@@ -171,6 +171,46 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     error('ENLACES_BASE_URL debe usar https en producción');
   }
 
+  // Google Calendar (etapa 2, anexo): OAuth todo o nada como Meta. Sin las cuatro
+  // variables la integración queda deshabilitada; una parcial deja el flujo roto.
+  const googleClientId = texto(env, 'GOOGLE_CLIENT_ID') || undefined;
+  const googleClientSecret = texto(env, 'GOOGLE_CLIENT_SECRET') || undefined;
+  const googleCalendarRedirectUri = texto(env, 'GOOGLE_CALENDAR_REDIRECT_URI') || undefined;
+  const googleCalendarFrontendResultUrl = texto(env, 'GOOGLE_CALENDAR_FRONTEND_RESULT_URL') || undefined;
+  const googleParcial = [
+    googleClientId,
+    googleClientSecret,
+    googleCalendarRedirectUri,
+    googleCalendarFrontendResultUrl,
+  ].some((x) => x !== undefined);
+  const googleCompleta = [
+    googleClientId,
+    googleClientSecret,
+    googleCalendarRedirectUri,
+    googleCalendarFrontendResultUrl,
+  ].every((x) => x !== undefined && x !== '');
+  if (googleParcial && !googleCompleta) {
+    error(
+      'GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALENDAR_REDIRECT_URI y GOOGLE_CALENDAR_FRONTEND_RESULT_URL se configuran juntas o no se configura ninguna',
+    );
+  }
+
+  // KEK local de desarrollo/tests para el cifrado envelope de tokens de Google.
+  // En producción la custodia la decide PA-2.10 (KMS/secret manager); mientras tanto
+  // se exige una clave fuerte por entorno, igual que PORTAL_TOKEN_SECRET.
+  let googleTokenEncryptionKey = texto(env, 'GOOGLE_TOKEN_ENCRYPTION_KEY');
+  if (!googleTokenEncryptionKey && !produccion) {
+    googleTokenEncryptionKey = randomBytes(32).toString('base64');
+  }
+  if (!googleTokenEncryptionKey || (produccion && googleTokenEncryptionKey.length < 32)) {
+    error('GOOGLE_TOKEN_ENCRYPTION_KEY es obligatoria en producción y debe tener al menos 32 caracteres');
+  }
+
+  const sincronizacionCalendarioIntervaloMs = numero(env, 'SINCRONIZACION_CALENDARIO_INTERVALO_MS', 30000);
+  if (!Number.isInteger(sincronizacionCalendarioIntervaloMs) || sincronizacionCalendarioIntervaloMs < 1000) {
+    error('SINCRONIZACION_CALENDARIO_INTERVALO_MS debe ser un entero mayor o igual a 1000');
+  }
+
   return {
     nodeEnv: nodeEnv as Configuracion['nodeEnv'],
     port: numero(env, 'PORT', 3001),
@@ -207,6 +247,12 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     notificacionesIntervaloMs,
     portalTokenSecret,
     enlacesBaseUrl,
+    googleClientId,
+    googleClientSecret,
+    googleCalendarRedirectUri,
+    googleCalendarFrontendResultUrl,
+    googleTokenEncryptionKey,
+    sincronizacionCalendarioIntervaloMs,
   };
 }
 
