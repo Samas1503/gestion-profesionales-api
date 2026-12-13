@@ -21,11 +21,10 @@ const METODOS = ['get', 'post', 'patch', 'put', 'delete'] as const;
 
 /**
  * Módulos de las etapas 2, 4 y 5 todavía stub: no publican x-roles y deben
- * responder 403 a todo actor autenticado (deny by default).
+ * responder 403 a todo actor autenticado (deny by default). El núcleo HTTP de
+ * la agenda (turnos, agenda, pacientes/…/turnos) ya es real: salió del stub.
  */
 export const PREFIJOS_STUB = [
-  '/v1/turnos',
-  '/v1/agenda',
   '/v1/notificaciones',
   '/v1/webhooks',
   '/v1/historias-clinicas',

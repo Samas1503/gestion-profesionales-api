@@ -273,8 +273,10 @@ describe('auditoría por línea e2e (ADR 0020: tenant y plataforma)', () => {
   });
 
   it('403 por deny-by-default con sesión queda en la auditoría del tenant', async () => {
+    // Una ruta stub de etapa futura niega a cualquier rol (deny-by-default canónico);
+    // /v1/turnos ya no sirve porque secretaria tiene turno.leer (HU-2.18).
     await request(app.getHttpServer())
-      .get('/v1/turnos')
+      .get('/v1/finanzas/movimientos')
       .set('Authorization', `Bearer ${tokenDev('secretaria')}`)
       .expect(403);
     const encontradas = await esperar(

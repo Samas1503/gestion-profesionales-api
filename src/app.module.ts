@@ -1,6 +1,6 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ExecutionContext, MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, Reflector } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { HealthModule } from './health/health.module';
 import { DatabaseModule } from './database/database.module';
@@ -27,6 +27,7 @@ import { ComunModule } from './common/comun.module';
 import { AuditoriaModule } from './modules/auditoria/auditoria.module';
 import { AutenticacionGuard } from './common/guards/autenticacion.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { CLAVE_LIMITE_ELEGIDO, NombreLimite } from './common/decorators/limite.decorator';
 import { ContextoMiddleware } from './common/middleware/contexto.middleware';
 
 @Module({
@@ -39,17 +40,37 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
     DatabaseModule,
     AuditoriaModule,
     ThrottlerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
+      inject: [ConfigService, Reflector],
+      useFactory: (config: ConfigService, reflector: Reflector) => {
         const c = config.get<Configuracion>('configuracion') as Configuracion;
+        // Los límites de flujo (`reserva`, `webhook`) aplican solo donde la ruta
+        // los eligió con @Limite: sin esta guarda, toda ruta sin anotar quedaría
+        // sujeta al throttler más estricto (reserva = 10/min).
+        const soloSiOpta =
+          (nombre: NombreLimite) =>
+          (contexto: ExecutionContext): boolean =>
+            reflector.getAllAndOverride<NombreLimite>(CLAVE_LIMITE_ELEGIDO, [
+              contexto.getHandler(),
+              contexto.getClass(),
+            ]) !== nombre;
         return {
           throttlers: [
             { name: 'global', ttl: 60000, limit: c.throttleGlobalPorMinuto },
             { name: 'auth', ttl: 60000, limit: c.throttleAuthPorMinuto },
             { name: 'publico', ttl: 60000, limit: c.throttlePublicoPorMinuto },
             { name: 'verificacion', ttl: 60000, limit: c.throttleVerificacionPorMinuto },
-            { name: 'reserva', ttl: 60000, limit: c.throttleReservaPorMinuto },
-            { name: 'webhook', ttl: 60000, limit: c.throttleWebhookPorMinuto },
+            {
+              name: 'reserva',
+              ttl: 60000,
+              limit: c.throttleReservaPorMinuto,
+              skipIf: soloSiOpta('reserva'),
+            },
+            {
+              name: 'webhook',
+              ttl: 60000,
+              limit: c.throttleWebhookPorMinuto,
+              skipIf: soloSiOpta('webhook'),
+            },
           ],
         };
       },
