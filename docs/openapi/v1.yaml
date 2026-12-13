@@ -3,9 +3,11 @@ info:
   title: Gestión de profesionales
   version: 0.1.0
   description: >
-    Borrador del contrato /v1. Los endpoints de negocio responden 501 hasta que
-    se implemente la etapa correspondiente. No es una API estable para integrar
-    en producción.
+    Borrador del contrato /v1. Los endpoints de las etapas sin implementar
+    responden 501 hasta su implementación. La agenda de turnos (etapa 2: fichas
+    públicas de reserva, agenda del profesional, autogestión del paciente y
+    notificaciones WhatsApp) ya responde según lo documentado acá. No es una
+    API estable para integrar en producción.
   x-estado: borrador
 servers:
   - url: http://localhost:3000
@@ -19,6 +21,9 @@ tags:
   - name: archivos
   - name: credenciales
   - name: turnos
+  - name: agenda
+  - name: pacientes
+  - name: portal-paciente
   - name: notificaciones
   - name: contenidos
   - name: estadisticas
@@ -574,17 +579,63 @@ paths:
           description: Token desconocido o credencial revocada
         '501':
           $ref: '#/components/responses/NotImplemented'
-  /v1/turnos/disponibilidad:
+  /v1/publico/{tenantSlug}/turnos/profesionales:
     get:
       tags: [turnos]
-      operationId: getDisponibilidad
+      operationId: listProfesionalesAgenda
+      summary: Profesionales habilitados con agenda
+      description: >
+        Público: sin token ni X-Tenant-Slug, el tenant viaja en la ruta. Se pide
+        desde el servidor de Next (Cache-Control public, max-age=300). Solo
+        legajos habilitados con al menos una franja de horario; la respuesta
+        expone únicamente id y nombreCompleto (minimización RN-2.6). Un tenant
+        desconocido responde el mismo 404 que cualquier recurso inexistente.
+      x-implementado: true
+      x-llamada-desde-servidor: true
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+      responses:
+        '200':
+          description: Listado mínimo de profesionales con agenda
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'public, max-age=300'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaProfesionalesAgenda'
+        '404':
+          description: NO_ENCONTRADO — tenant desconocido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES (límite por IP del flujo público)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/publico/{tenantSlug}/turnos/disponibilidad:
+    get:
+      tags: [turnos]
+      operationId: getDisponibilidadPublica
       summary: Huecos libres de un profesional
+      description: >
+        Público: sin token ni X-Tenant-Slug. Se llama directo desde el
+        navegador; límite por IP del cliente (TRUST_PROXY). La ventana admitida
+        es [hoy, hoy + 15 días] en la zona horaria del tenant (RN-2.2): una
+        consulta fuera de ventana responde 400. El profesional inexistente, no
+        habilitado o sin agenda responde 404 uniforme.
+      x-implementado: true
       x-llamada-desde-navegador: true
       x-limite-por-ip:
         throttler: publico
         clave: ip-cliente-segun-trust-proxy
-      description: Se llama directo desde el navegador. Límite por IP del cliente (TRUST_PROXY); no se aceptan encabezados de IP de origen no confiable.
       parameters:
+        - $ref: '#/components/parameters/TenantSlug'
         - in: query
           name: profesionalId
           required: true
@@ -594,53 +645,124 @@ paths:
         - in: query
           name: desde
           required: true
+          description: Fecha (YYYY-MM-DD) o instante ISO 8601; una fecha sola cubre el día entero en la zona del tenant
           schema:
             type: string
-            format: date
+            example: '2026-12-15'
         - in: query
           name: hasta
           required: true
+          description: Fecha (YYYY-MM-DD) o instante ISO 8601
           schema:
             type: string
-            format: date
+            example: '2026-12-20'
       responses:
         '200':
-          description: Intervalos libres. Libre no es una fila persistida.
+          description: Zona horaria del tenant y huecos libres calculados (no persistidos)
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Hueco'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-  /v1/turnos:
+                $ref: '#/components/schemas/Disponibilidad'
+        '400':
+          description: SOLICITUD_INVALIDA — falta un parámetro, un valor no es ISO 8601 o la ventana excede [hoy, hoy + 15 días]
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant desconocido, profesional inexistente, no habilitado o sin agenda
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/publico/{tenantSlug}/turnos/disponibilidad/eventos:
     get:
-      tags: [turnos]
-      operationId: listTurnos
-      summary: Agenda
-      security:
-        - bearerAuth: []
+      tags: [portal-paciente]
+      operationId: portalPacienteEventosDisponibilidad
+      summary: Stream SSE de cambios de ocupación
+      description: >
+        Público. Stream Server-Sent Events (text/event-stream). Emite un evento
+        `ocupacion` por cada fecha local del tenant cuyo conjunto de huecos
+        libres cambió respecto del sondeo anterior (~5 s por conexión); el
+        `data` es JSON con el mínimo {profesionalId, fecha} — nunca huecos ni
+        datos de pacientes. Entre eventos se envía el comentario heartbeat
+        `: hb` (~30 s). El evento solo avisa que cambió: la vista vuelve a
+        pedir GET /v1/publico/{tenantSlug}/turnos/disponibilidad.
+      x-implementado: true
+      x-limite-por-ip:
+        throttler: publico
+        clave: ip-cliente-segun-trust-proxy
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - in: query
+          name: profesionalId
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
-          description: Turnos del tenant visibles para el rol
+          description: >
+            Stream SSE abierto. Cada frame de cambio es
+            `event: ocupacion` con `data: {"profesionalId": "...", "fecha": "YYYY-MM-DD"}`;
+            los heartbeats son comentarios `: hb`.
           content:
-            application/json:
+            text/event-stream:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Turno'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+                $ref: '#/components/schemas/EventoOcupacionDisponibilidad'
+        '400':
+          description: SOLICITUD_INVALIDA — profesionalId ausente o no es uuid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant desconocido o profesional sin agenda
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/publico/{tenantSlug}/turnos:
     post:
       tags: [turnos]
-      operationId: createTurno
-      summary: Reserva con DNI
+      operationId: createReservaPublica
+      summary: Reserva un hueco con documento del paciente
+      description: >
+        Público: sin token ni X-Tenant-Slug. Se llama directo desde el
+        navegador; límite por IP del throttler `reserva`. Exige el header
+        `Idempotency-Key` con un UUID: sin él responde 428; la misma clave con
+        el mismo cuerpo devuelve la respuesta original sin duplicar el turno
+        (vigencia de la clave: 24 h) y con cuerpo distinto responde 409
+        IDEMPOTENCIA_CONFLICTO. El intervalo [inicio, fin) tiene que ser
+        exactamente un hueco libre de la disponibilidad (RN-2.3); la carrera
+        por el mismo hueco la decide la exclusión de la base: una reserva gana
+        201 y la otra recibe 409 TURNO_SUPERPUESTO. Tope de turnos futuros no
+        cancelados por documento: superado responde 422 TOPE_DE_TURNOS.
+      x-implementado: true
       x-llamada-desde-navegador: true
       x-limite-por-ip:
         throttler: reserva
         clave: ip-cliente-segun-trust-proxy
-      description: Si el hueco se ocupó en el medio, 409. Se llama directo desde el navegador. Límite por IP del cliente (TRUST_PROXY); no se aceptan encabezados de IP de origen no confiable.
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -649,115 +771,1218 @@ paths:
               $ref: '#/components/schemas/Reserva'
       responses:
         '201':
-          description: Turno en estado nuevo
+          description: Turno creado en estado `nuevo`; respuesta mínima sin datos del paciente
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Turno'
+                $ref: '#/components/schemas/ReservaConfirmada'
+        '400':
+          description: SOLICITUD_INVALIDA — cuerpo inválido, DNI sin 7 u 8 dígitos tras normalizar, teléfono no E.164 o inicio >= fin
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant desconocido o profesional sin agenda
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '409':
-          description: El intervalo se superpone con otra ocupación
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: TURNO_SUPERPUESTO (el hueco se ocupó) o IDEMPOTENCIA_CONFLICTO (misma clave, cuerpo distinto)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: FUERA_DE_HORARIO (no es un hueco exacto o cae fuera de la ventana) o TOPE_DE_TURNOS
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCIA_REQUERIDA — falta el header Idempotency-Key o no es un UUID
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/publico/{tenantSlug}/turnos/paciente/otp:
+    post:
+      tags: [portal-paciente]
+      operationId: portalPacienteOtp
+      summary: Pide el código OTP de ingreso al portal del paciente
+      description: >
+        Público. Genera un código de 6 dígitos (vigencia 10 minutos, máximo 5
+        intentos, un solo uso) y, si el documento tiene un teléfono registrado
+        en turnos previos, encola su envío por WhatsApp. La respuesta es 202
+        con cuerpo vacío SIEMPRE: un documento inexistente o sin teléfono es
+        indistinguible de uno válido (anti-enumeración, RN-2.28).
+      x-implementado: true
+      x-limite-por-ip:
+        throttler: reserva
+        clave: ip-cliente-segun-trust-proxy
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudOtpPaciente'
+      responses:
+        '202':
+          description: Aceptado siempre; el código se envía solo si el documento tiene teléfono
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: SOLICITUD_INVALIDA — documento con forma inválida (no revela existencia)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant desconocido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/publico/{tenantSlug}/turnos/paciente/sesion:
+    post:
+      tags: [portal-paciente]
+      operationId: portalPacienteSesion
+      summary: Valida el OTP y emite el token de portal
+      description: >
+        Público. Valida el código OTP (hash, intentos, vencimiento y un solo
+        uso, atómico en base) y emite un token de portal de 30 minutos ligado
+        a (tenant, documento) para las rutas `/mios`. Cualquier fallo es el
+        mismo 401 uniforme: no se distingue documento inexistente, código
+        incorrecto, vencido ni ya usado.
+      x-implementado: true
+      x-limite-por-ip:
+        throttler: reserva
+        clave: ip-cliente-segun-trust-proxy
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SesionPacienteAlta'
+      responses:
+        '200':
+          description: Token de portal emitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionPortal'
+        '400':
+          description: SOLICITUD_INVALIDA — documento inválido o código sin 6 dígitos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO — uniforme para código incorrecto, vencido, usado o documento inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant desconocido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/publico/{tenantSlug}/turnos/mios:
+    get:
+      tags: [portal-paciente]
+      operationId: portalPacienteMios
+      summary: Turnos futuros del paciente autenticado con token de portal
+      description: >
+        Requiere `Authorization: Bearer <tokenPortal>` emitido por
+        POST /paciente/sesion (30 min). El documento efectivo sale SOLO del
+        token verificado: no hay parámetro de documento y el tenant embebido en
+        el token tiene que coincidir con el slug de la ruta. Devuelve los
+        turnos futuros no cancelados del documento.
+      x-implementado: true
+      x-limite-por-ip:
+        throttler: reserva
+        clave: ip-cliente-segun-trust-proxy
+      security:
+        - portalTokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+      responses:
+        '200':
+          description: Turnos propios con el mínimo por ítem
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaTurnosPaciente'
+        '401':
+          description: NO_AUTENTICADO — uniforme para token ausente, malformado, vencido o de otro tenant
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant desconocido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/publico/{tenantSlug}/turnos/mios/{turnoId}/cancelar:
+    post:
+      tags: [portal-paciente]
+      operationId: portalPacienteCancelar
+      summary: El paciente cancela un turno propio
+      description: >
+        Token de portal Bearer. Cancela el turno si pertenece al documento del
+        token: un turno de otro documento responde el mismo 404 que uno
+        inexistente. Un turno propio ya cancelado o no accionable responde 422
+        TRANSICION_INVALIDA (la cancelación no es idempotente). Libera el hueco
+        en la disponibilidad pública.
+      x-implementado: true
+      x-limite-por-ip:
+        throttler: reserva
+        clave: ip-cliente-segun-trust-proxy
+      security:
+        - portalTokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - $ref: '#/components/parameters/TurnoId'
+      responses:
+        '200':
+          description: Turno cancelado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoPaciente'
+        '400':
+          description: SOLICITUD_INVALIDA — turnoId no es uuid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — turno ajeno o inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: TRANSICION_INVALIDA — el turno existe pero no admite cancelación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/publico/{tenantSlug}/turnos/mios/{turnoId}/reprogramar:
+    post:
+      tags: [portal-paciente]
+      operationId: portalPacienteReprogramar
+      summary: El paciente mueve un turno propio a otro hueco libre
+      description: >
+        Token de portal Bearer. El destino tiene que ser exactamente un hueco
+        libre de la disponibilidad vigente del profesional (ventana de hoy a
+        hoy + 15 días). El turno vuelve a estado `nuevo` y los recordatorios
+        pendientes se recalculan. La pertenencia se evalúa antes que el hueco:
+        un turno ajeno con hueco válido responde 404.
+      x-implementado: true
+      x-limite-por-ip:
+        throttler: reserva
+        clave: ip-cliente-segun-trust-proxy
+      security:
+        - portalTokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - $ref: '#/components/parameters/TurnoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReprogramacionTurno'
+      responses:
+        '200':
+          description: Turno reprogramado en estado `nuevo`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoPaciente'
+        '400':
+          description: SOLICITUD_INVALIDA — turnoId no es uuid, instantes inválidos o inicio >= fin
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — turno ajeno o inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: TURNO_SUPERPUESTO — el hueco destino ya está ocupado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: FUERA_DE_HORARIO (no es un hueco exacto dentro de la ventana) o TRANSICION_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/publico/{tenantSlug}/turnos/acciones/{token}:
+    post:
+      tags: [portal-paciente]
+      operationId: portalPacienteAccion
+      summary: Resuelve el enlace firmado de una acción del turno
+      description: >
+        Público y sin sesión: la autorización es el token de 256 bits de la URL
+        (la base guarda solo su SHA-256, un solo uso y vencimiento). Para
+        `confirmar` aplica la confirmación sin cuerpo. Para `reprogramar`, una
+        llamada SIN cuerpo devuelve el estado actual y el `profesionalId` para
+        consultar la disponibilidad pública (no consume el token); con
+        `{inicio, fin}` intenta la reprogramación validando hueco exacto y
+        ventana. Re-abrir un token ya consumido responde 200 con el estado
+        resultante; token inexistente o vencido responde el mismo 404 uniforme.
+      x-implementado: true
+      x-limite-por-ip:
+        throttler: publico
+        clave: ip-cliente-segun-trust-proxy
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - in: path
+          name: token
+          required: true
+          description: Token opaco del enlace firmado (se compara por SHA-256 en base)
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccionTurnoCuerpo'
+      responses:
+        '200':
+          description: Estado resultante del turno tras resolver la acción
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccionTurnoResultado'
+        '400':
+          description: SOLICITUD_INVALIDA — en `reprogramar` llegó solo inicio o solo fin, o un instante inválido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — token inexistente, vencido o turno eliminado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: TURNO_SUPERPUESTO — el hueco elegido se ocupó (el enlace sigue vivo)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: FUERA_DE_HORARIO o TRANSICION_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/turnos:
+    get:
+      tags: [turnos]
+      operationId: listTurnos
+      summary: Agenda de turnos del tenant
+      description: >
+        Permiso turno.leer. El profesional ve solo sus turnos (el parámetro
+        `profesionalId` se ignora para él); presidencia y secretaria leen todos
+        o filtran por `profesionalId` (RN-2.27, solo lectura: no pueden
+        escribir). Filtro por solape con la ventana [desde, hasta) y por estado.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - in: query
+          name: profesionalId
+          required: false
+          description: Solo efectivo para presidencia/secretaria; para el profesional se ignora
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: desde
+          required: false
+          description: Instante ISO 8601; turnos que se solapan con la ventana [desde, hasta)
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: hasta
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: estado
+          required: false
+          schema:
+            type: string
+            enum: [nuevo, reservado, confirmado, cancelado]
+        - in: query
+          name: limite
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de turnos con el paciente mínimo por ítem
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaTurnos'
+        '400':
+          description: SOLICITUD_INVALIDA — parámetros inválidos o desde posterior a hasta
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO (rol sin legajo profesional vinculado)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/turnos/{turnoId}:
+    get:
+      tags: [turnos]
+      operationId: getTurno
+      summary: Detalle de un turno
+      description: >
+        Permiso turno.leer. Mismo alcance que el listado: un turno de otro
+        profesional o inexistente responde el mismo 404 uniforme.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - $ref: '#/components/parameters/TurnoId'
+      responses:
+        '200':
+          description: Turno con el paciente mínimo
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoAgenda'
+        '400':
+          description: SOLICITUD_INVALIDA — turnoId no es uuid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — turno ajeno o inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/turnos/{turnoId}/confirmar:
     post:
       tags: [turnos]
       operationId: confirmTurno
       summary: Pasa el turno a confirmado
+      description: >
+        Permiso turno.actualizar del profesional propietario. Transición válida
+        solo desde `nuevo`; cualquier otra responde 422 TRANSICION_INVALIDA.
+      x-implementado: true
+      security:
+        - bearerAuth: []
       parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
         - $ref: '#/components/parameters/TurnoId'
       responses:
         '200':
-          description: Confirmado
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: Turno confirmado
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoAgenda'
+        '400':
+          description: SOLICITUD_INVALIDA — turnoId no es uuid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — turno ajeno o inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: TRANSICION_INVALIDA — el estado actual no admite confirmación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/turnos/{turnoId}/cancelar:
     post:
       tags: [turnos]
       operationId: cancelTurno
       summary: Cancela y libera el hueco
+      description: >
+        Permiso turno.actualizar del profesional propietario. Libera la
+        ocupación del hueco y anula los recordatorios pendientes del turno.
+        `cancelado` es terminal: repetir responde 422 TRANSICION_INVALIDA.
+      x-implementado: true
+      security:
+        - bearerAuth: []
       parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
         - $ref: '#/components/parameters/TurnoId'
       responses:
         '200':
-          description: Cancelado
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: Turno cancelado
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoAgenda'
+        '400':
+          description: SOLICITUD_INVALIDA — turnoId no es uuid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — turno ajeno o inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: TRANSICION_INVALIDA — el estado actual no admite cancelación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/turnos/{turnoId}/reprogramar:
     post:
       tags: [turnos]
       operationId: rescheduleTurno
       summary: Mueve el turno a otro intervalo libre
+      description: >
+        Permiso turno.actualizar del profesional propietario. El destino tiene
+        que ser exactamente un hueco libre dentro de la ventana; la ocupación
+        del propio turno no cuenta para el solape. El turno vuelve a `nuevo` y
+        los recordatorios se recalculan.
+      x-implementado: true
+      security:
+        - bearerAuth: []
       parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
         - $ref: '#/components/parameters/TurnoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReprogramacionTurno'
       responses:
         '200':
-          description: Reprogramado
+          description: Turno reprogramado en estado `nuevo`
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoAgenda'
+        '400':
+          description: SOLICITUD_INVALIDA — turnoId no es uuid o inicio >= fin
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — turno ajeno o inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '409':
-          description: El nuevo intervalo está ocupado
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: TURNO_SUPERPUESTO — el intervalo destino está ocupado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: FUERA_DE_HORARIO o TRANSICION_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/pacientes/{pacienteId}/turnos:
+    get:
+      tags: [pacientes]
+      operationId: listTurnosPaciente
+      summary: Historial de turnos de un paciente con el profesional del contexto
+      description: >
+        Permiso paciente.leer del profesional vinculado a la sesión. Lista solo
+        los turnos que el paciente comparte con ese profesional: los de otros
+        profesionales no aparecen ni revelan existencia (un paciente
+        inexistente responde el mismo listado vacío).
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - $ref: '#/components/parameters/PacienteId'
+        - in: query
+          name: limite
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de turnos del paciente con ese profesional
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaTurnos'
+        '400':
+          description: SOLICITUD_INVALIDA — pacienteId no es uuid o paginación inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/agenda/horarios:
     get:
-      tags: [turnos]
+      tags: [agenda]
       operationId: listHorarios
-      summary: Horario semanal
+      summary: Franjas del horario semanal propio
+      description: >
+        Permiso horario.leer del legajo vinculado a la sesión. Devuelve el
+        conjunto completo de franjas vigentes y programadas del profesional.
+      x-implementado: true
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
       responses:
         '200':
-          description: Franjas
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: Conjunto completo de franjas
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HorarioSemanal'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
     put:
-      tags: [turnos]
+      tags: [agenda]
       operationId: replaceHorarios
-      summary: Reemplaza el horario semanal de un profesional
+      summary: Reemplaza el horario semanal propio
+      description: >
+        Permiso horario.actualizar. Reemplazo total transaccional del conjunto:
+        franjas del mismo día de la semana con vigencias solapadas se rechazan
+        (400). Nunca toca turnos ya agendados (RN-2.11): los que queden fuera
+        de la nueva disponibilidad se listan con `fueraDeHorario: true`.
+      x-implementado: true
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HorarioSemanal'
       responses:
         '200':
-          description: Guardado
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: Conjunto reemplazado
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HorarioSemanal'
+        '400':
+          description: SOLICITUD_INVALIDA — campos fuera de rango, horaInicio >= horaFin, vigencias invertidas o franjas solapadas
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/agenda/bloqueos:
-    post:
-      tags: [turnos]
-      operationId: createBloqueo
-      summary: Bloquea un intervalo
+    get:
+      tags: [agenda]
+      operationId: listBloqueos
+      summary: Intervalos bloqueados propios
+      description: Permiso bloqueo.leer del legajo vinculado a la sesión.
+      x-implementado: true
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - in: query
+          name: limite
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de bloqueos
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaBloqueos'
+        '400':
+          description: SOLICITUD_INVALIDA — paginación inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    post:
+      tags: [agenda]
+      operationId: createBloqueo
+      summary: Bloquea un intervalo de la agenda propia
+      description: >
+        Permiso bloqueo.crear. El intervalo no puede solapar una ocupación
+        existente (turno vigente u otro bloqueo): en ese caso responde 409
+        INTERVALO_OCUPADO y el profesional decide si cancela esos turnos antes;
+        la cancelación nunca es automática (RN-2.12).
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BloqueoAlta'
       responses:
         '201':
-          description: Bloqueado
+          description: Bloqueo creado
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bloqueo'
+        '400':
+          description: SOLICITUD_INVALIDA — instantes inválidos, inicio >= fin o motivo excede 200 caracteres
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '409':
-          description: Ya hay una ocupación en ese intervalo
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-  /v1/webhooks/whatsapp:
+          description: INTERVALO_OCUPADO — hay un turno u otro bloqueo en el intervalo
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/agenda/bloqueos/{bloqueoId}:
+    delete:
+      tags: [agenda]
+      operationId: deleteBloqueo
+      summary: Quita un bloqueo y libera el hueco
+      description: >
+        Permiso bloqueo.eliminar del legajo vinculado a la sesión. Borrado
+        físico: el hueco vuelve a la disponibilidad pública. Un bloqueo ajeno o
+        inexistente responde 404.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - $ref: '#/components/parameters/BloqueoId'
+      responses:
+        '204':
+          description: Bloqueo eliminado, sin cuerpo
+        '400':
+          description: SOLICITUD_INVALIDA — bloqueoId no es uuid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — bloqueo ajeno o inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/webhooks/whatsapp/{tenantSlug}:
+    get:
+      tags: [notificaciones]
+      operationId: verificarWebhookWhatsapp
+      summary: Handshake de verificación de Meta
+      description: >
+        Integración entrante de Meta Cloud API, sin sesión. Responde el
+        `hub.challenge` en texto plano solo si `hub.mode` es `subscribe` y el
+        `hub.verify_token` coincide con el configurado (comparación en tiempo
+        constante); cualquier otra combinación responde 403.
+      x-implementado: true
+      x-limite-por-ip:
+        throttler: webhook
+        clave: ip-cliente-segun-trust-proxy
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - in: query
+          name: hub.mode
+          required: true
+          schema:
+            type: string
+            enum: [subscribe]
+        - in: query
+          name: hub.verify_token
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: hub.challenge
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: El valor de hub.challenge, en texto plano
+          content:
+            text/plain:
+              schema:
+                type: string
+        '403':
+          description: SIN_PERMISO — verify_token incorrecto, modo distinto o falta challenge
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant desconocido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
     post:
       tags: [notificaciones]
-      operationId: receiveWhatsappWebhook
-      summary: Webhook del proveedor de WhatsApp
+      operationId: recibirWebhookWhatsapp
+      summary: Eventos de Meta (mensajes, botones, estados)
       description: >
-        Valida la firma y es idempotente. Confirmo y Reprogramar se definen en
-        docs/modulos/turnos.md. El guion del chatbot no está cerrado.
+        Integración entrante de Meta Cloud API, sin sesión. La firma
+        `X-Hub-Signature-256` (HMAC SHA-256 del cuerpo crudo con el app secret)
+        se verifica antes de parsear; ausente o inválida responde 401 sin tocar
+        la base. La deduplicación por id de evento del proveedor hace la
+        entrega idempotente: repetidos responden 200 sin re-procesar. Los
+        botones Confirmo/Reprogramar resuelven el token de acción por su hash;
+        cualquier otro texto alimenta el chatbot de reserva.
+      x-implementado: true
+      x-limite-por-ip:
+        throttler: webhook
+        clave: ip-cliente-segun-trust-proxy
+      parameters:
+        - $ref: '#/components/parameters/TenantSlug'
+        - in: header
+          name: X-Hub-Signature-256
+          required: true
+          description: >
+            `sha256=<hmac>` del cuerpo crudo con el app secret de la app Meta.
+            Ausente o inválida responde 401; en modo simulado de desarrollo
+            (sin app secret configurado) el servidor acepta su ausencia.
+          schema:
+            type: string
+            pattern: '^sha256=[0-9a-f]{64}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookWhatsappMeta'
       responses:
-        '202':
-          description: Aceptado
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+        '200':
+          description: Aceptado; eventos repetidos se absorben por idempotencia
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+        '400':
+          description: SOLICITUD_INVALIDA — el cuerpo no es JSON válido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO — firma ausente o inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant desconocido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/notificaciones:
     get:
       tags: [notificaciones]
       operationId: listNotificaciones
-      summary: Cola de envíos del tenant
+      summary: Notificaciones de los turnos del profesional autenticado
+      description: >
+        Permiso notificacion.leer. La política de base ya filtra por el
+        profesional del contexto: el profesional solo ve las notificaciones de
+        sus turnos. Nunca expone `destino` ni `payload`; el último error viaja
+        solo como código sin datos personales.
+      x-implementado: true
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - in: query
+          name: estado
+          required: false
+          schema:
+            type: string
+            enum: [pendiente, enviada, fallida, cancelada]
+        - in: query
+          name: desde
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: hasta
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: limite
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          required: false
+          schema:
+            type: string
       responses:
         '200':
-          description: Envíos
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: Página de notificaciones propias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaNotificaciones'
+        '400':
+          description: SOLICITUD_INVALIDA — filtros o paginación inválidos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '500':
+          description: ERROR_INTERNO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/publico/{tenantSlug}/padron:
     get:
       tags: [contenidos]
@@ -1051,6 +2276,13 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    portalTokenAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Token de portal del paciente (30 minutos), emitido por
+        POST /v1/publico/{tenantSlug}/turnos/paciente/sesion. Es un token propio
+        firmado del módulo, no el JWT de usuario de Supabase Auth.
   parameters:
     FormacionId:
       in: path
@@ -1086,6 +2318,37 @@ components:
       schema:
         type: string
         format: uuid
+    PacienteId:
+      in: path
+      name: pacienteId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BloqueoId:
+      in: path
+      name: bloqueoId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    XTenantSlug:
+      in: header
+      name: X-Tenant-Slug
+      required: false
+      description: >
+        Selector de tenant para usuarios con más de una membresía. Nunca es
+        prueba de identidad: el tenant activo sale de las membresías.
+      schema:
+        type: string
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      description: UUID de idempotencia de la reserva; misma clave y mismo cuerpo repiten la respuesta original por 24 h
+      schema:
+        type: string
+        format: uuid
   responses:
     NotImplemented:
       description: El módulo todavía no está implementado
@@ -1103,6 +2366,48 @@ components:
           type: string
         error:
           type: string
+    Problema:
+      type: object
+      description: >
+        Cuerpo de error real de la API (application/problem+json). `type` es
+        `urn:problema:<codigo>`, `instance` es la plantilla de la ruta (nunca la
+        URL cruda con ids ni tokens) y `codigo` es el identificador estable para
+        el cliente (SOLICITUD_INVALIDA, NO_AUTENTICADO, SIN_PERMISO,
+        NO_ENCONTRADO, CONFLICTO, IDEMPOTENCIA_CONFLICTO, REGLA_DE_NEGOCIO,
+        IDEMPOTENCIA_REQUERIDA, DEMASIADAS_SOLICITUDES, ERROR_INTERNO,
+        NO_IMPLEMENTADO, SERVICIO_NO_DISPONIBLE, PROFESIONAL_NO_VINCULADO y los
+        de agenda TURNO_SUPERPUESTO, INTERVALO_OCUPADO, FUERA_DE_HORARIO,
+        TOPE_DE_TURNOS, TRANSICION_INVALIDA).
+      required: [type, title, status, detail, instance, codigo, requestId]
+      properties:
+        type:
+          type: string
+          example: 'urn:problema:turno_superpuesto'
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          description: Plantilla de la ruta, nunca la URL cruda
+        codigo:
+          type: string
+          example: TURNO_SUPERPUESTO
+        requestId:
+          type: string
+        errores:
+          type: array
+          description: Solo en SOLICITUD_INVALIDA por validación de campos
+          items:
+            type: object
+            required: [campo, mensaje]
+            properties:
+              campo:
+                type: string
+              mensaje:
+                type: string
     Health:
       type: object
       required: [status, service]
@@ -1545,6 +2850,7 @@ components:
           type: string
     Hueco:
       type: object
+      required: [inicio, fin]
       properties:
         inicio:
           type: string
@@ -1552,6 +2858,40 @@ components:
         fin:
           type: string
           format: date-time
+    Disponibilidad:
+      type: object
+      required: [zonaHoraria, huecos]
+      properties:
+        zonaHoraria:
+          type: string
+          description: Zona IANA del tenant
+          example: 'America/Argentina/Jujuy'
+        huecos:
+          type: array
+          description: Huecos libres calculados, ordenados por inicio; nunca llevan datos de pacientes
+          items:
+            $ref: '#/components/schemas/Hueco'
+    ProfesionalAgenda:
+      type: object
+      description: Única información pública del profesional con agenda (minimización RN-2.6)
+      required: [id, nombreCompleto]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+    PaginaProfesionalesAgenda:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfesionalAgenda'
+        siguienteCursor:
+          type: string
+          nullable: true
     Reserva:
       type: object
       required: [profesionalId, documentoNumero, inicio, fin]
@@ -1562,28 +2902,35 @@ components:
         documentoTipo:
           type: string
           default: DNI
+          maxLength: 30
+          description: Se normaliza a mayúsculas; admite letras y `_`
         documentoNumero:
           type: string
+          minLength: 1
+          maxLength: 30
+          example: '30.123.456'
+          description: Para DNI se aceptan puntos/espacios y se normaliza a 7 u 8 dígitos (RN-2.5)
         nombreCompleto:
           type: string
+          minLength: 2
+          maxLength: 200
         telefono:
           type: string
+          maxLength: 20
+          example: '+5493884000000'
+          description: E.164 con o sin espacios/guiones; se normaliza antes de guardar
         inicio:
           type: string
           format: date-time
+          description: Extremo del hueco exacto devuelto por la disponibilidad
         fin:
           type: string
           format: date-time
-    Turno:
+    ReservaConfirmada:
       type: object
+      required: [turnoId, inicio, fin, estado, profesional]
       properties:
-        id:
-          type: string
-          format: uuid
-        profesionalId:
-          type: string
-          format: uuid
-        pacienteId:
+        turnoId:
           type: string
           format: uuid
         inicio:
@@ -1595,6 +2942,371 @@ components:
         estado:
           type: string
           enum: [nuevo, reservado, confirmado, cancelado]
+        profesional:
+          $ref: '#/components/schemas/ProfesionalAgenda'
+    ReprogramacionTurno:
+      type: object
+      required: [inicio, fin]
+      properties:
+        inicio:
+          type: string
+          format: date-time
+          description: Nuevo inicio; tiene que ser exactamente un hueco libre de la disponibilidad
+        fin:
+          type: string
+          format: date-time
+    PacienteAgenda:
+      type: object
+      description: Paciente mínimo visible en la agenda del profesional
+      required: [id, nombreCompleto, documentoTipo, documentoNumero]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+          nullable: true
+        documentoTipo:
+          type: string
+        documentoNumero:
+          type: string
+    TurnoAgenda:
+      type: object
+      description: Turno en la agenda autenticada del profesional
+      required:
+        [
+          id,
+          inicio,
+          fin,
+          estado,
+          origen,
+          profesionalId,
+          paciente,
+          telefonoContactoCargado,
+          fueraDeHorario,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+        estado:
+          type: string
+          enum: [nuevo, reservado, confirmado, cancelado]
+        origen:
+          type: string
+          enum: [web, whatsapp, admin]
+        profesionalId:
+          type: string
+          format: uuid
+        paciente:
+          $ref: '#/components/schemas/PacienteAgenda'
+        telefonoContactoCargado:
+          type: boolean
+          description: true si hay teléfono de contacto cargado; el número nunca se expone
+        fueraDeHorario:
+          type: boolean
+          description: RN-2.11 — quedó fuera de la franja vigente tras reconfigurar horarios; es una marca, no bloquea
+    PaginaTurnos:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurnoAgenda'
+        siguienteCursor:
+          type: string
+          nullable: true
+    Franja:
+      type: object
+      description: Franja semanal de atención. diaSemana 1 es lunes y 7 domingo; horas HH:MM en la zona del tenant (horaFin admite 24:00)
+      required: [diaSemana, horaInicio, horaFin, duracionTurnoMinutos]
+      properties:
+        diaSemana:
+          type: integer
+          minimum: 1
+          maximum: 7
+          example: 1
+        horaInicio:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          example: '09:00'
+        horaFin:
+          type: string
+          pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$'
+          example: '17:00'
+        duracionTurnoMinutos:
+          type: integer
+          minimum: 5
+          maximum: 240
+          example: 30
+        vigenciaDesde:
+          type: string
+          format: date
+          description: Opcional; sin ella la franja es abierta hacia atrás
+        vigenciaHasta:
+          type: string
+          format: date
+          description: Opcional; sin ella la franja es abierta hacia adelante
+    HorarioSemanal:
+      type: object
+      description: Conjunto completo de franjas; el PUT reemplaza el total
+      required: [franjas]
+      properties:
+        franjas:
+          type: array
+          maxItems: 70
+          items:
+            $ref: '#/components/schemas/Franja'
+    BloqueoAlta:
+      type: object
+      required: [inicio, fin]
+      properties:
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+        motivo:
+          type: string
+          maxLength: 200
+    Bloqueo:
+      type: object
+      required: [id, inicio, fin, motivo]
+      properties:
+        id:
+          type: string
+          format: uuid
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+        motivo:
+          type: string
+          nullable: true
+    PaginaBloqueos:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bloqueo'
+        siguienteCursor:
+          type: string
+          nullable: true
+    Notificacion:
+      type: object
+      description: Envío encolado o realizado. Nunca expone `destino` ni `payload`; el error viaja solo como código sin datos personales
+      required:
+        [
+          id,
+          turnoId,
+          canal,
+          plantilla,
+          programadaPara,
+          estado,
+          intentos,
+          enviadaEn,
+          ultimoErrorCodigo,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        turnoId:
+          type: string
+          format: uuid
+          nullable: true
+        canal:
+          type: string
+          enum: [whatsapp, email]
+        plantilla:
+          type: string
+          example: recordatorio_24h
+        programadaPara:
+          type: string
+          format: date-time
+        estado:
+          type: string
+          enum: [pendiente, enviada, fallida, cancelada]
+        intentos:
+          type: integer
+        enviadaEn:
+          type: string
+          format: date-time
+          nullable: true
+        ultimoErrorCodigo:
+          type: string
+          nullable: true
+          description: Código de error sin datos personales
+    PaginaNotificaciones:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notificacion'
+        siguienteCursor:
+          type: string
+          nullable: true
+    SolicitudOtpPaciente:
+      type: object
+      required: [documentoNumero]
+      properties:
+        documentoTipo:
+          type: string
+          maxLength: 20
+          default: DNI
+          description: Se normaliza a mayúsculas; para DNI el número queda solo con dígitos
+        documentoNumero:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: '30123456'
+    SesionPacienteAlta:
+      type: object
+      required: [documentoNumero, codigo]
+      properties:
+        documentoTipo:
+          type: string
+          maxLength: 20
+          default: DNI
+        documentoNumero:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: '30123456'
+        codigo:
+          type: string
+          pattern: '^\d{6}$'
+          example: '482916'
+          description: Código de 6 dígitos recibido por WhatsApp, vigente 10 minutos
+    SesionPortal:
+      type: object
+      required: [tokenPortal, expiraEn]
+      properties:
+        tokenPortal:
+          type: string
+          description: Token Bearer de portal de 30 minutos para las rutas /mios
+        expiraEn:
+          type: string
+          format: date-time
+    TurnoPaciente:
+      type: object
+      description: Turno propio del paciente con el mínimo de campos
+      required: [id, inicio, fin, estado, profesional]
+      properties:
+        id:
+          type: string
+          format: uuid
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+        estado:
+          type: string
+          example: nuevo
+        profesional:
+          $ref: '#/components/schemas/ProfesionalAgenda'
+    ListaTurnosPaciente:
+      type: object
+      required: [datos]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurnoPaciente'
+    AccionTurnoCuerpo:
+      type: object
+      description: Cuerpo opcional del enlace firmado. Vacío en `reprogramar` devuelve el estado actual + profesionalId sin consumir el token; con inicio+fin intenta la reprogramación
+      properties:
+        inicio:
+          type: string
+          format: date-time
+          example: '2026-01-05T13:00:00.000Z'
+        fin:
+          type: string
+          format: date-time
+          example: '2026-01-05T13:30:00.000Z'
+    AccionTurnoResultado:
+      type: object
+      description: Estado resultante de un enlace firmado más lo mínimo para seguir el flujo (profesionalId)
+      required: [accion, turnoId, profesionalId, estado, inicio, fin]
+      properties:
+        accion:
+          type: string
+          enum: [confirmar, reprogramar]
+        turnoId:
+          type: string
+          format: uuid
+        profesionalId:
+          type: string
+          format: uuid
+        estado:
+          type: string
+          example: confirmado
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+    EventoOcupacionDisponibilidad:
+      type: object
+      description: >
+        `data` JSON de cada frame SSE `event: ocupacion`: solo profesionalId y
+        la fecha local del tenant cuyos huecos libres cambiaron. El cliente
+        reconsulta la disponibilidad REST al recibirlo.
+      required: [profesionalId, fecha]
+      properties:
+        profesionalId:
+          type: string
+          format: uuid
+        fecha:
+          type: string
+          format: date
+          description: Fecha local del tenant (YYYY-MM-DD)
+    WebhookWhatsappMeta:
+      type: object
+      description: >
+        Payload de Meta Cloud API tal como llega (entry[].changes[] con
+        `field: "messages"`). El proveedor firma el cuerpo crudo con
+        X-Hub-Signature-256; la API deduplica por id de evento.
+      properties:
+        object:
+          type: string
+          example: whatsapp_business_account
+        entry:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              changes:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    field:
+                      type: string
+                      example: messages
+                    value:
+                      type: object
+                      description: messages[] (texto o respuesta de botón) y statuses[] del proveedor
     PadronItem:
       type: object
       properties:
