@@ -19,3 +19,4 @@ importaciones/
 *.csv
 *.xlsx
 *.xls
+.env*

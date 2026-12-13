@@ -1,0 +1,3 @@
+Este directorio existe solo porque el builder de Vercel exige un output
+estatico aunque la API es 100% serverless: los rewrites de vercel.json
+envian todo el trafico real a la funcion /api. No poner nada aca.
