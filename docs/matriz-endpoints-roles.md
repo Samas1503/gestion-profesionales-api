@@ -50,7 +50,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/estadisticas` | `getEstadisticas` | `estadistica.leer` | Sí | Sí | Sí | Sí | No | No | No | No | 401 |
 | `GET /v1/finanzas/movimientos` | `FinanzasController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
 | `GET /v1/historias-clinicas` | `HistoriaClinicaController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
-| `GET /v1/notificaciones` | `NotificacionesController_programar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
+| `GET /v1/notificaciones` | `listNotificaciones` | `notificacion.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/pacientes/{pacienteId}/turnos` | `listTurnosPaciente` | `paciente.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `POST /v1/personal` | `designarPersonal` | `personal.designar` | No | No | No | Sí | No | No | No | No | 401 |
 | `GET /v1/profesionales` | `listProfesionales` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
@@ -73,7 +73,14 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/publico/{tenantSlug}/profesionales` | `listPerfilesPublicos` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/profesionales/{profesionalId}` | `getPerfilPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `POST /v1/publico/{tenantSlug}/turnos` | `createReservaPublica` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/publico/{tenantSlug}/turnos/acciones/{token}` | `portalPacienteAccion` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/turnos/disponibilidad` | `getDisponibilidadPublica` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `GET /v1/publico/{tenantSlug}/turnos/disponibilidad/eventos` | `portalPacienteEventosDisponibilidad` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `GET /v1/publico/{tenantSlug}/turnos/mios` | `portalPacienteMios` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/publico/{tenantSlug}/turnos/mios/{turnoId}/cancelar` | `portalPacienteCancelar` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/publico/{tenantSlug}/turnos/mios/{turnoId}/reprogramar` | `portalPacienteReprogramar` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/publico/{tenantSlug}/turnos/paciente/otp` | `portalPacienteOtp` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/publico/{tenantSlug}/turnos/paciente/sesion` | `portalPacienteSesion` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/turnos/profesionales` | `listProfesionalesAgenda` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/tenants/actual` | `getCurrentTenant` | `tenant.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `GET /v1/tipos-documento` | `listTiposDocumento` | `tipo_documento.leer` | Sí | Sí | Sí | No | No | No | No | No | 401 |
@@ -90,4 +97,5 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/usuarios/{userId}/validar` | `validarUsuario` | `usuario.validar` | No | Sí | No | Sí | No | No | No | No | 401 |
 | `POST /v1/usuarios/registro` | `registrarUsuario` | — | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | 401 |
 | `GET /v1/verificacion/{token}` | `verifyCredencial` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
-| `POST /v1/webhooks/whatsapp` | `WhatsappWebhookController_recibir_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
+| `GET /v1/webhooks/whatsapp/{tenantSlug}` | `verificarWebhookWhatsapp` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/webhooks/whatsapp/{tenantSlug}` | `recibirWebhookWhatsapp` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |

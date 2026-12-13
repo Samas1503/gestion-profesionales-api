@@ -76,6 +76,25 @@ function claveOperacion(op: OperacionDescubierta): string {
 }
 
 /**
+ * Endpoints @Publico de plataforma pero con credencial propia (etapa 2): la
+ * identidad no es la sesión JWT sino el token de portal del paciente o el
+ * secreto de Meta (el verify-token del handshake). La matriz no presenta esa
+ * credencial, así que para TODO actor —incluido público— el resultado correcto
+ * es la denegación uniforme de la credencial ausente o inválida.
+ * `POST .../acciones/{token}` no entra: el token viaja en la ruta y uno
+ * inexistente responde 404 uniforme, lo que ya cumple la regla de públicas.
+ * El POST del webhook tampoco entra: un cuerpo sin eventos responde 200 sin
+ * procesar nada (la firma se valida antes en los flujos con contenido; en modo
+ * simulado de desarrollo no hay secreto contra el que verificar).
+ */
+const RUTAS_PUBLICAS_CON_CREDENCIAL_PROPIA = new Map<string, number>([
+  ['get /v1/publico/{tenantSlug}/turnos/mios', 401],
+  ['post /v1/publico/{tenantSlug}/turnos/mios/{turnoId}/cancelar', 401],
+  ['post /v1/publico/{tenantSlug}/turnos/mios/{turnoId}/reprogramar', 401],
+  ['get /v1/webhooks/whatsapp/{tenantSlug}', 403],
+]);
+
+/**
  * Los casos se enumeran en tiempo de colección desde la tabla del documento
  * (lectura síncrona); dentro del test se verifica que el documento y el
  * Swagger vivo coinciden, así un endpoint nuevo sin regenerar rompe la suite.
@@ -118,6 +137,11 @@ function verificarCaso(
   actor: ActorDePrueba,
   res: request.Response,
 ): void {
+  const esperadoCredencialPropia = RUTAS_PUBLICAS_CON_CREDENCIAL_PROPIA.get(claveOperacion(op));
+  if (esperadoCredencialPropia !== undefined) {
+    expect(res.status).toBe(esperadoCredencialPropia);
+    return;
+  }
   if (esPublica(op)) {
     // Una ruta pública nunca responde 401 ni 403, sea cual sea el actor.
     expect([401, 403]).not.toContain(res.status);

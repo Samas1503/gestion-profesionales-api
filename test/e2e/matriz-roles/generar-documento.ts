@@ -20,16 +20,12 @@ export type OperacionDescubierta = {
 const METODOS = ['get', 'post', 'patch', 'put', 'delete'] as const;
 
 /**
- * Módulos de las etapas 2, 4 y 5 todavía stub: no publican x-roles y deben
- * responder 403 a todo actor autenticado (deny by default). El núcleo HTTP de
- * la agenda (turnos, agenda, pacientes/…/turnos) ya es real: salió del stub.
+ * Módulos de las etapas 4 y 5 todavía stub: no publican x-roles y deben
+ * responder 403 a todo actor autenticado (deny by default). La etapa 2 ya es
+ * real: turnos, agenda, pacientes/…/turnos, notificaciones, webhooks de Meta
+ * (públicos) y el portal del paciente salieron del stub.
  */
-export const PREFIJOS_STUB = [
-  '/v1/notificaciones',
-  '/v1/webhooks',
-  '/v1/historias-clinicas',
-  '/v1/finanzas',
-];
+export const PREFIJOS_STUB = ['/v1/historias-clinicas', '/v1/finanzas'];
 
 /**
  * Rutas @SoloAutenticado(): exigen token válido pero no membresía ni permiso.
