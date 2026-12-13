@@ -1900,6 +1900,174 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+  /v1/agenda/calendario/conexion:
+    get:
+      tags: [agenda]
+      operationId: estadoConexionCalendario
+      summary: Estado de la conexión Google Calendar del profesional autenticado
+      description: >
+        Permiso integracion.conectar del legajo vinculado a la sesión. Nunca
+        expone tokens, ciphertext ni identificadores internos de Google.
+        `desconectada` se expone como `sin_conexion`.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      responses:
+        '200':
+          description: Estado de la conexión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConexionCalendario'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    post:
+      tags: [agenda]
+      operationId: iniciarConexionCalendario
+      summary: Inicia el flujo OAuth de Google Calendar para el profesional
+      description: >
+        Devuelve la URL de autorización de Google con PKCE S256; el state es
+        opaco, de un solo uso y vence en `expiraEn`. Un nuevo inicio invalida
+        los inicios anteriores pendientes. Responde `Cache-Control: no-store`.
+        Si la integración no tiene credenciales configuradas, 503.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      responses:
+        '200':
+          description: URL de autorización y vencimiento del inicio
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InicioConexionCalendario'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: INTEGRACION_YA_CONECTADA — ya hay una conexión activa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '503':
+          description: INTEGRACION_DESHABILITADA — falta configuración OAuth de Google
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    delete:
+      tags: [agenda]
+      operationId: desconectarCalendario
+      summary: Desconecta Google Calendar (idempotente); revoca el token en best effort
+      description: >
+        Revoca el refresh token en Google en best effort, elimina el material
+        cifrado y deja de sincronizar. Sin conexión activa responde igualmente
+        204. Los eventos espejo ya creados se borran durante la desconexión.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      responses:
+        '204':
+          description: Desconectada o sin conexión (idempotente), sin cuerpo
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/agenda/calendario/google/callback:
+    get:
+      tags: [agenda]
+      operationId: callbackGoogleCalendario
+      summary: Callback OAuth de Google (público; siempre redirige al frontend configurado)
+      description: >
+        Llega como redirección del navegador desde Google. No devuelve Problem
+        Details ni acepta `returnUrl`: termina siempre en 302 hacia
+        `GOOGLE_CALENDAR_FRONTEND_RESULT_URL` con un resultado opaco
+        (`calendario=conectado|error`). El state es de un solo uso y se marca
+        consumido en la misma transacción que la persistencia de la conexión
+        (anti-replay). `Cache-Control: no-store` y `Referrer-Policy:
+        no-referrer` para no propagar la URL con `code`/`state`.
+      x-implementado: true
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+          description: Código de autorización de Google (ausente si el usuario niega)
+        - name: state
+          in: query
+          schema:
+            type: string
+          description: State opaco emitido al iniciar el flujo
+        - name: error
+          in: query
+          schema:
+            type: string
+          description: Error de Google (por ejemplo access_denied)
+      responses:
+        '302':
+          description: Redirección al frontend configurado con resultado opaco
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/notificaciones:
     get:
       tags: [notificaciones]
@@ -2366,6 +2534,33 @@ components:
           type: string
         error:
           type: string
+    ConexionCalendario:
+      type: object
+      required: [estado, cuentaEmail, conectadaEn, ultimoErrorCodigo]
+      properties:
+        estado:
+          type: string
+          enum: [sin_conexion, conectada, requiere_reconexion]
+        cuentaEmail:
+          type: string
+          nullable: true
+        conectadaEn:
+          type: string
+          format: date-time
+          nullable: true
+        ultimoErrorCodigo:
+          type: string
+          nullable: true
+    InicioConexionCalendario:
+      type: object
+      required: [urlAutorizacion, expiraEn]
+      properties:
+        urlAutorizacion:
+          type: string
+          format: uri
+        expiraEn:
+          type: string
+          format: date-time
     Problema:
       type: object
       description: >
