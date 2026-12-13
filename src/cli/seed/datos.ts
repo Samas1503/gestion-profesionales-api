@@ -24,6 +24,7 @@ const DOC = '50000000-0000-4000-8000-00000000';
 const CRED = '60000000-0000-4000-8000-00000000';
 const FORM = '70000000-0000-4000-8000-00000000';
 const CONT = '80000000-0000-4000-8000-00000000';
+const HOR = '90000000-0000-4000-8000-00000000';
 
 function id(base: string, n: number): string {
   return `${base}${String(n).padStart(4, '0')}`;
@@ -491,3 +492,106 @@ export const MEMBRESIAS_DEV: {
   { clave: 'paciente-b', tenantId: TENANT_DEMO_B_ID, rol: 'paciente' },
   { clave: 'pendiente-validacion', tenantId: TENANT_DEMO_ID, rol: 'paciente' },
 ];
+
+export type HorarioSeed = {
+  id: string;
+  tenantId: string;
+  profesionalId: string;
+  diaSemana: number;
+  horaInicioMin: number;
+  horaFinMin: number;
+  duracionTurnoMinutos: number;
+};
+
+export type TurnoSeed = {
+  tenantId: string;
+  profesionalId: string;
+  documentoTipo: string;
+  documentoNumero: string;
+  nombreCompleto: string;
+  telefono: string;
+  diaSemana: number; // próximo día de semana futuro (1=lunes … 7=domingo)
+  horaMin: number;
+  duracionMin: number;
+};
+
+/**
+ * Agenda ficticia de la etapa 2 (diseño de franjas PA-2.1): los primeros tres
+ * legajos habilitados del tenant demo atienden de lunes a viernes, mañana y
+ * tarde con turnos de 30 minutos. Los horarios son los que hacen reservable la
+ * agenda en desarrollo; sin ellos la disponibilidad pública sale vacía.
+ */
+export function horariosDemo(): HorarioSeed[] {
+  const lista: HorarioSeed[] = [];
+  let correlativo = 0;
+  for (const indiceProfesional of [1, 2, 3]) {
+    const profesionalId = id(PROF, indiceProfesional);
+    for (let diaSemana = 1; diaSemana <= 5; diaSemana++) {
+      correlativo += 1;
+      lista.push({
+        id: id(HOR, correlativo),
+        tenantId: TENANT_DEMO_ID,
+        profesionalId,
+        diaSemana,
+        horaInicioMin: 8 * 60,
+        horaFinMin: 12 * 60,
+        duracionTurnoMinutos: 30,
+      });
+      correlativo += 1;
+      lista.push({
+        id: id(HOR, correlativo),
+        tenantId: TENANT_DEMO_ID,
+        profesionalId,
+        diaSemana,
+        horaInicioMin: 14 * 60,
+        horaFinMin: 18 * 60,
+        duracionTurnoMinutos: 30,
+      });
+    }
+  }
+  return lista;
+}
+
+/**
+ * Turnos ficticios ya agendados para que la agenda del profesional dev y la
+ * disponibilidad pública muestren ocupación real. Las fechas se calculan en
+ * runtime como el próximo día de semana futuro, así el seed no envejece.
+ * Sin recordatorios (los instantes van en NULL) ni datos reales.
+ */
+export function turnosDemo(): TurnoSeed[] {
+  return [
+    {
+      tenantId: TENANT_DEMO_ID,
+      profesionalId: id(PROF, 1),
+      documentoTipo: 'DNI',
+      documentoNumero: '10000001',
+      nombreCompleto: 'Paciente Ejemplo Uno',
+      telefono: '+540000000000',
+      diaSemana: 1,
+      horaMin: 9 * 60,
+      duracionMin: 30,
+    },
+    {
+      tenantId: TENANT_DEMO_ID,
+      profesionalId: id(PROF, 1),
+      documentoTipo: 'DNI',
+      documentoNumero: '10000002',
+      nombreCompleto: 'Paciente Ejemplo Dos',
+      telefono: '+540000000000',
+      diaSemana: 2,
+      horaMin: 15 * 60,
+      duracionMin: 30,
+    },
+    {
+      tenantId: TENANT_DEMO_ID,
+      profesionalId: id(PROF, 2),
+      documentoTipo: 'DNI',
+      documentoNumero: '10000001',
+      nombreCompleto: 'Paciente Ejemplo Uno',
+      telefono: '+540000000000',
+      diaSemana: 3,
+      horaMin: 10 * 60,
+      duracionMin: 30,
+    },
+  ];
+}

@@ -21,10 +21,12 @@ import {
   CredencialSeed,
   DocumentoSeed,
   FormacionSeed,
+  HorarioSeed,
   MEMBRESIAS_DEV,
   ProfesionalSeed,
   TENANT_DEMO_B_ID,
   TENANT_DEMO_ID,
+  TurnoSeed,
 } from './datos';
 
 async function q(driver: DbDriverAdministrador, sql: string, params: unknown[]): Promise<void> {
@@ -315,6 +317,87 @@ export async function insertarContenidos(
         c.inicio,
         c.fin,
         c.abiertoOtrasProvincias,
+      ],
+    );
+  }
+}
+
+// Franjas horarias de la agenda (etapa 2, PA-2.1: duración por franja). Las
+// escribe el rol owner del seed como el resto del data plane, sin RLS de por
+// medio; la aplicación las consume por las funciones SECURITY DEFINER.
+export async function insertarHorarios(
+  driver: DbDriverAdministrador,
+  horarios: HorarioSeed[],
+): Promise<void> {
+  for (const h of horarios) {
+    await q(
+      driver,
+      `insert into ${tablaTenant(h.tenantId, 'horarios')} (
+         id, tenant_id, profesional_id, dia_semana, hora_inicio_min, hora_fin_min, duracion_turno_minutos
+       ) values ($1,$2,$3,$4,$5,$6,$7)
+       on conflict do nothing`,
+      [h.id, h.tenantId, h.profesionalId, h.diaSemana, h.horaInicioMin, h.horaFinMin, h.duracionTurnoMinutos],
+    );
+  }
+}
+
+// Turnos ficticios por la vía de dominio: reservar_turno upsert al paciente,
+// inserta el turno y el trigger crea la ocupación con la exclusión anti-solape.
+// Idempotente dentro de la semana: se salta si ya existe un turno del mismo
+// profesional en el mismo instante; en corridas de semanas distintas los turnos
+// viejos quedan atrás y se siembran los de la semana corriente. Hora Argentina
+// fija (-03:00, sin DST): las fechas se computan en ese huso sin depender del
+// TZ del proceso.
+function proximoDiaSemana(diaSemana: number, horaMin: number): { inicio: Date; fin: Date } {
+  const ahora = Date.now();
+  const HUSO_MS = -3 * 60 * 60 * 1000;
+  const ahoraArgentina = new Date(ahora + HUSO_MS);
+  let delta = diaSemana - ahoraArgentina.getUTCDay();
+  if (delta < 0) delta += 7;
+  const candidato = new Date(
+    Date.UTC(
+      ahoraArgentina.getUTCFullYear(),
+      ahoraArgentina.getUTCMonth(),
+      ahoraArgentina.getUTCDate() + delta,
+      0,
+      0,
+      0,
+    ) +
+      horaMin * 60 * 1000 -
+      HUSO_MS,
+  );
+  const inicio = candidato.getTime() <= ahora ? new Date(candidato.getTime() + 7 * 24 * 60 * 60 * 1000) : candidato;
+  return { inicio, fin: inicio };
+}
+
+export async function insertarTurnosSemilla(
+  driver: DbDriverAdministrador,
+  turnos: TurnoSeed[],
+): Promise<void> {
+  for (const t of turnos) {
+    const { inicio } = proximoDiaSemana(t.diaSemana, t.horaMin);
+    const fin = new Date(inicio.getTime() + t.duracionMin * 60 * 1000);
+    const existente = await driver.consultarComoAdministrador(
+      `select 1 from ${tablaTenant(t.tenantId, 'turnos')}
+       where tenant_id = $1 and profesional_id = $2 and inicio = $3 and eliminado_en is null
+       limit 1`,
+      [t.tenantId, t.profesionalId, inicio.toISOString()],
+    );
+    if (existente.length > 0) continue;
+    await q(
+      driver,
+      `select * from ${tablaTenant(t.tenantId, 'reservar_turno')}($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [
+        t.profesionalId,
+        t.documentoTipo,
+        t.documentoNumero,
+        t.nombreCompleto,
+        t.telefono,
+        inicio.toISOString(),
+        fin.toISOString(),
+        'web',
+        null,
+        null,
       ],
     );
   }

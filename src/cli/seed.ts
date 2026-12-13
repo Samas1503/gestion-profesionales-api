@@ -16,12 +16,14 @@ import {
   credencialesDe,
   documentosDe,
   formacionesDe,
+  horariosDemo,
   profesionalesDemo,
   profesionalesDemoB,
   TIPOS_DOCUMENTO_DEMO,
   TIPOS_DOCUMENTO_DEMO_B,
   TENANT_DEMO_B_ID,
   TENANT_DEMO_ID,
+  turnosDemo,
 } from './seed/datos';
 import {
   insertarConfiguracionTenant,
@@ -29,11 +31,13 @@ import {
   insertarCredenciales,
   insertarDocumentos,
   insertarFormaciones,
+  insertarHorarios,
   insertarMembresias,
   insertarProfesionales,
   insertarRolesPlataforma,
   insertarTenants,
   insertarTiposDocumento,
+  insertarTurnosSemilla,
   insertarUsuarioInstitucion,
   insertarUsuarios,
 } from './seed/insertar';
@@ -61,6 +65,11 @@ export async function ejecutarSeed(driver: DbDriverAdministrador): Promise<void>
   const demo = profesionalesDemo();
   const demoB = profesionalesDemoB();
   await insertarProfesionales(driver, [...demo, ...demoB]);
+
+  // Agenda de la etapa 2: franjas horarias de los primeros legajos demo y unos
+  // turnos ficticios de la semana corriente reservados por la vía de dominio.
+  await insertarHorarios(driver, horariosDemo());
+  await insertarTurnosSemilla(driver, turnosDemo());
 
   await insertarTiposDocumento(driver, TENANT_DEMO_ID, TIPOS_DOCUMENTO_DEMO);
   await insertarTiposDocumento(driver, TENANT_DEMO_B_ID, TIPOS_DOCUMENTO_DEMO_B);
