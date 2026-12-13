@@ -214,6 +214,35 @@ describe('validarConfiguracion', () => {
     expect(config.metaWhatsappPhoneNumberId).toBe('123456');
   });
 
+  it('sin DEV_LOGIN_CLAVE ni WORKER_TICK_CLAVE quedan ausentes de la configuración', () => {
+    const config = validarConfiguracion({
+      NODE_ENV: 'development',
+      DEV_AUTH_SECRET: SECRETO_FICTICIO,
+    });
+    expect(config.devLoginClave).toBeUndefined();
+    expect(config.workerTickClave).toBeUndefined();
+  });
+
+  it('DEV_LOGIN_CLAVE y WORKER_TICK_CLAVE configuradas quedan en la configuración', () => {
+    const config = validarConfiguracion({
+      NODE_ENV: 'development',
+      DEV_AUTH_SECRET: SECRETO_FICTICIO,
+      DEV_LOGIN_CLAVE: 'clave-sandbox-ficticia',
+      WORKER_TICK_CLAVE: 'clave-worker-ficticia',
+    });
+    expect(config.devLoginClave).toBe('clave-sandbox-ficticia');
+    expect(config.workerTickClave).toBe('clave-worker-ficticia');
+  });
+
+  it('DEV_LOGIN_CLAVE vacía se trata como ausente', () => {
+    const config = validarConfiguracion({
+      NODE_ENV: 'development',
+      DEV_AUTH_SECRET: SECRETO_FICTICIO,
+      DEV_LOGIN_CLAVE: '',
+    });
+    expect(config.devLoginClave).toBeUndefined();
+  });
+
   it('en desarrollo aplica valores por defecto razonables', () => {
     const config = validarConfiguracion({
       NODE_ENV: 'development',

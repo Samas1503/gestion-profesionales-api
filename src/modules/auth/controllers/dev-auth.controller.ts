@@ -27,6 +27,6 @@ export class DevAuthController {
   @ApiOkResponse({ type: SesionDevDto })
   @ApiRespuestasProblema(400, 401, 404, 429)
   iniciarSesion(@Body() cuerpo: IniciarSesionDevDto): Promise<SesionDevDto> {
-    return this.service.iniciarSesion(cuerpo.usuario);
+    return this.service.iniciarSesion(cuerpo.usuario, cuerpo.clave);
   }
 }

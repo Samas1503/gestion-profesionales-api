@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DB_DRIVER, DbDriver, DbDriverAdministrador, Trx } from '../../../database/db-driver';
+import { DB_DRIVER, DbDriver, Trx } from '../../../database/db-driver';
 import {
   AccionResuelta,
   ConversacionChatbot,
@@ -77,19 +77,18 @@ export class NotificacionesRepository {
    * `runSinTenant` la lista siempre saldría vacía.
    */
   async tenantsActivos(): Promise<TenantActivo[]> {
-    const admin = this.driver as DbDriverAdministrador;
-    const filas = await admin.consultarComoAdministrador<{
-      id: string;
-      slug: string;
-      zona_horaria: string;
-    }>(
-      `select id, slug, zona_horaria
-         from public.tenants
-        where eliminado_en is null
-          and estado_provisionamiento = 'activo'
-        order by id`,
+    // Control plane como app_user: la enumeración la hace la función SECURITY
+    // DEFINER app.listar_tenants_activos ( FORCE RLS sobre public.tenants ),
+    // así la API no necesita la conexión directa de operación.
+    return this.driver.transaccion(
+      { tenantId: null, userId: null, roles: [], profesionalId: null },
+      async (trx) => {
+        const filas = await trx.query<{ id: string; slug: string; zona_horaria: string }>(
+          'select id, slug, zona_horaria from app.listar_tenants_activos()',
+        );
+        return filas.map((f) => ({ id: f.id, slug: f.slug, zonaHoraria: f.zona_horaria }));
+      },
     );
-    return filas.map((f) => ({ id: f.id, slug: f.slug, zonaHoraria: f.zona_horaria }));
   }
 
   async zonaHorariaTenant(trx: Trx, tenantId: string): Promise<string | null> {

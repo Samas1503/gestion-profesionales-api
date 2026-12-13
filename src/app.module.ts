@@ -12,6 +12,7 @@ import { CredencialesModule } from './modules/credenciales/credenciales.module';
 import { TurnosModule } from './modules/turnos/turnos.module';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
 import { PortalPacienteModule } from './modules/portal-paciente/portal-paciente.module';
+import { InternoModule } from './modules/interno/interno.module';
 import { ContenidosModule } from './modules/contenidos/contenidos.module';
 import { HistoriaClinicaModule } from './modules/historia-clinica/historia-clinica.module';
 import { PermisosModule } from './modules/permisos/permisos.module';
@@ -85,6 +86,7 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
     TurnosModule,
     NotificacionesModule,
     PortalPacienteModule,
+    InternoModule,
     ContenidosModule,
     HistoriaClinicaModule,
     FinanzasModule,

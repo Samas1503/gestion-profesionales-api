@@ -44,6 +44,8 @@ export interface Configuracion {
   googleCalendarFrontendResultUrl?: string;
   googleTokenEncryptionKey: string;
   sincronizacionCalendarioIntervaloMs: number;
+  devLoginClave?: string;
+  workerTickClave?: string;
 }
 
 export type ConfiguracionOperacion = Configuracion & {

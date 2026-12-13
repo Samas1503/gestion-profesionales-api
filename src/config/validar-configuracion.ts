@@ -176,7 +176,8 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
   const googleClientId = texto(env, 'GOOGLE_CLIENT_ID') || undefined;
   const googleClientSecret = texto(env, 'GOOGLE_CLIENT_SECRET') || undefined;
   const googleCalendarRedirectUri = texto(env, 'GOOGLE_CALENDAR_REDIRECT_URI') || undefined;
-  const googleCalendarFrontendResultUrl = texto(env, 'GOOGLE_CALENDAR_FRONTEND_RESULT_URL') || undefined;
+  const googleCalendarFrontendResultUrl =
+    texto(env, 'GOOGLE_CALENDAR_FRONTEND_RESULT_URL') || undefined;
   const googleParcial = [
     googleClientId,
     googleClientSecret,
@@ -203,13 +204,30 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     googleTokenEncryptionKey = randomBytes(32).toString('base64');
   }
   if (!googleTokenEncryptionKey || (produccion && googleTokenEncryptionKey.length < 32)) {
-    error('GOOGLE_TOKEN_ENCRYPTION_KEY es obligatoria en producción y debe tener al menos 32 caracteres');
+    error(
+      'GOOGLE_TOKEN_ENCRYPTION_KEY es obligatoria en producción y debe tener al menos 32 caracteres',
+    );
   }
 
-  const sincronizacionCalendarioIntervaloMs = numero(env, 'SINCRONIZACION_CALENDARIO_INTERVALO_MS', 30000);
-  if (!Number.isInteger(sincronizacionCalendarioIntervaloMs) || sincronizacionCalendarioIntervaloMs < 1000) {
+  const sincronizacionCalendarioIntervaloMs = numero(
+    env,
+    'SINCRONIZACION_CALENDARIO_INTERVALO_MS',
+    30000,
+  );
+  if (
+    !Number.isInteger(sincronizacionCalendarioIntervaloMs) ||
+    sincronizacionCalendarioIntervaloMs < 1000
+  ) {
     error('SINCRONIZACION_CALENDARIO_INTERVALO_MS debe ser un entero mayor o igual a 1000');
   }
+
+  // Sandbox desplegado (serverless): si DEV_LOGIN_CLAVE está configurada, el
+  // login dev exige esa clave en el cuerpo — sin ella el endpoint queda abierto
+  // solo en desarrollo local. WORKER_TICK_CLAVE habilita el disparo HTTP de los
+  // workers (serverless no puede correr intervalos en segundo plano); sin ella
+  // el endpoint de tick responde 404 como si no existiera.
+  const devLoginClave = texto(env, 'DEV_LOGIN_CLAVE') || undefined;
+  const workerTickClave = texto(env, 'WORKER_TICK_CLAVE') || undefined;
 
   return {
     nodeEnv: nodeEnv as Configuracion['nodeEnv'],
@@ -253,6 +271,8 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     googleCalendarFrontendResultUrl,
     googleTokenEncryptionKey,
     sincronizacionCalendarioIntervaloMs,
+    devLoginClave,
+    workerTickClave,
   };
 }
 
