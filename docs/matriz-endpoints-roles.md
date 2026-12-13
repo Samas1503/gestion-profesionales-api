@@ -27,6 +27,10 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/agenda/bloqueos` | `listBloqueos` | `bloqueo.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `POST /v1/agenda/bloqueos` | `createBloqueo` | `bloqueo.crear` | No | No | No | No | Propio | No | No | No | 401 |
 | `DELETE /v1/agenda/bloqueos/{bloqueoId}` | `deleteBloqueo` | `bloqueo.eliminar` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/agenda/calendario/conexion` | `estadoConexionCalendario` | `integracion.conectar` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/agenda/calendario/conexion` | `iniciarConexionCalendario` | `integracion.conectar` | No | No | No | No | Propio | No | No | No | 401 |
+| `DELETE /v1/agenda/calendario/conexion` | `desconectarCalendario` | `integracion.conectar` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/agenda/calendario/google/callback` | `callbackGoogleCalendario` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/agenda/horarios` | `listHorarios` | `horario.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `PUT /v1/agenda/horarios` | `replaceHorarios` | `horario.actualizar` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/archivos` | `listArchivos` | `archivo.leer` | Sí | Sí | Sí | Sí | Propio | No | No | No | 401 |
