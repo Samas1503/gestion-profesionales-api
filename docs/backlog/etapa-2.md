@@ -1,6 +1,6 @@
 # Backlog — Etapa 2, agenda de turnos
 
-Estado al 2026-12-13: **implementada en local salvo Google Calendar, sin push**. Las PA-2.1 a PA-2.10 quedaron resueltas (ver [preguntas abiertas](../preguntas-abiertas.md)). El núcleo de agenda, las notificaciones WhatsApp con chatbot y el portal del paciente con SSE están implementados y verificados en `dev` local: suite completa 1581/1581 tests. Falta el reflejo en Google Calendar (en implementación), la aplicación del seed de agenda en Neon `dev` y el push coordinado.
+Estado al 2026-12-13: **implementada completa en local, sin push**. Las PA-2.1 a PA-2.10 quedaron resueltas (ver [preguntas abiertas](../preguntas-abiertas.md)). Núcleo de agenda, notificaciones WhatsApp con chatbot, portal del paciente con SSE y reflejo en Google Calendar implementados y verificados en `dev` local: suite completa 1687/1687 tests. Migraciones y seed aplicados en Neon `dev`. Falta el push coordinado y los insumos externos (textos del chatbot, verificación Meta, proyecto Google Cloud, KMS).
 
 ## Antes de implementar
 
@@ -44,8 +44,8 @@ Pendiente:
 - [ ] Enlaces firmados de Confirmo/Reprogramar en los recordatorios.
 - [ ] SSE de invalidación de disponibilidad.
 - [ ] Chatbot de reserva guiada por WhatsApp.
-- [ ] Reflejo opcional en Google Calendar por profesional: OAuth con PKCE, calendario secundario de aplicación, refresh tokens cifrados con envelope encryption y access tokens solo en memoria, outbox de sincronización, revocación y tests del [anexo](../specs/etapa-2-anexo-google-calendar.md). **En implementación al 2026-12-13.**
+- [x] Reflejo opcional en Google Calendar por profesional: OAuth con PKCE, refresh tokens cifrados con envelope encryption y access tokens solo en memoria, outbox encolado por trigger en la misma transacción del turno, worker con leases/reintentos, revocación y tests del [anexo](../specs/etapa-2-anexo-google-calendar.md).
 - [ ] Fix de infra compartida: `useBodyParser` de `app.setup` pierde `rawBody` y `bodyLimit` (TODO(infra) documentado; hoy el webhook firma con fallback byte-idéntico).
-- [ ] Push coordinado y aplicación del seed de agenda en Neon `dev`.
+- [ ] Push coordinado (migraciones y seed ya aplicados en Neon `dev` el 2026-12-13).
 
 Spec: [turnos](../modulos/turnos.md). Criterios: [etapa 2](../roadmap/etapa-2-agenda-de-turnos.md) y [spec](../specs/etapa-2-agenda-de-turnos.md).
