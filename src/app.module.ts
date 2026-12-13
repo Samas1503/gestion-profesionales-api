@@ -21,6 +21,7 @@ import { FormacionModule } from './modules/formacion/formacion.module';
 import { ArchivosModule } from './modules/archivos/archivos.module';
 import { EstadisticasModule } from './modules/estadisticas/estadisticas.module';
 import { FinanzasModule } from './modules/finanzas/finanzas.module';
+import { IntegracionCalendarioModule } from './modules/integracion-calendario/integracion-calendario.module';
 import { validarConfiguracion } from './config/validar-configuracion';
 import { Configuracion } from './config/configuracion';
 import { ComunModule } from './common/comun.module';
@@ -87,6 +88,7 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
     ContenidosModule,
     HistoriaClinicaModule,
     FinanzasModule,
+    IntegracionCalendarioModule,
     PermisosModule,
     UsuariosModule,
     PortalPublicoModule,
