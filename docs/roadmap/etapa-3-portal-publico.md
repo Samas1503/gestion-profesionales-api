@@ -16,6 +16,8 @@ Dar visibilidad al Colegio y a sus capacitaciones, e informar al público qué p
 
 "Participación" se lee, por el criterio de aceptación, como poder conocer las capacitaciones. El 2026-12-10 el responsable acordó además el flujo de inscripción: convocatoria por curso con destinatarios, registro de inscripciones, disertantes externos y comprobante interno de cobro integrado con finanzas. Está especificado en el [anexo de convocatorias e inscripciones](../specs/etapa-3-anexo-inscripciones-y-convocatorias.md), sin implementar y fuera de la demo de la fase 1.
 
+El 2026-12-14, por la reunión del 13/12 con el Colegio, se sumaron a la etapa: el llamado a la acción para recién egresados con su solicitud pública de matriculación y el circuito interno de resolución; el contenido editorial que aclara que el Colegio es el ente regulador provincial y no una escuela; el aviso de información pública con el número de ley y los pasos para verificar una credencial antes de atenderse (ley pendiente en PA-3.13); la quita de especialidades de los perfiles por [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md); y la pestaña de quejas y sugerencias solo para directivos, especificada en el [anexo de quejas y sugerencias](../specs/etapa-3-anexo-quejas-y-sugerencias.md) con [ADR 0024](../adr/0024-quejas-y-sugerencias-solo-directivos.md). Detalle verificable en la [spec de la etapa](../specs/etapa-3-portal-publico.md).
+
 Si el sitio sigue en Google Sites o pasa a este sistema, está abierto. El backend igual tiene que poder servir autoridades, legislación, padrón y contenidos.
 
 ## Historias de usuario
@@ -24,6 +26,11 @@ Si el sitio sigue en Google Sites o pasa a este sistema, está abierto. El backe
 - Como secretaría o presidencia, quiero publicar y modificar capacitaciones y eventos sin pedir un cambio de código.
 - Como matriculado de otra provincia, quiero enterarme de las capacitaciones disponibles.
 - Como público, quiero que el listado coincida con quienes están habilitados en el legajo.
+- Como recién egresado, quiero pedir mi matriculación desde el portal sin tener cuenta, dejando mis documentos de respaldo declarados, mi teléfono y mi mail (agregada el 2026-12-14).
+- Como presidencia o secretaría, quiero ver las solicitudes de matriculación y aprobarlas, observarlas o rechazarlas (agregada el 2026-12-14).
+- Como público, quiero saber que el Colegio es el ente regulador provincial y cómo verificar la matrícula de un profesional antes de atenderme (agregada el 2026-12-14).
+- Como profesional matriculado, quiero enviar una queja o sugerencia a la comisión directiva (agregada el 2026-12-14).
+- Como presidencia, quiero leer y responder las quejas y sugerencias sin exponerlas al público (agregada el 2026-12-14).
 
 ## Criterios de aceptación
 
@@ -31,7 +38,13 @@ Si el sitio sigue en Google Sites o pasa a este sistema, está abierto. El backe
 - La secretaría o la presidencia puede publicar y modificar capacitaciones y eventos sin ayuda técnica.
 - Un matriculado de otra provincia puede conocer las capacitaciones disponibles.
 - El listado público coincide con el estado de habilitación registrado en los legajos.
+- Una persona recién egresada puede enviar la solicitud de matriculación sin cuenta y presidencia o secretaría puede resolverla; al aprobarla se inicia el alta del legajo (agregado el 2026-12-14).
+- El portal aclara que el Colegio es el ente regulador provincial y muestra el aviso de información pública con los pasos de verificación, con el número de ley cuando PA-3.13 se cierre (agregado el 2026-12-14).
+- Los perfiles públicos y el legajo no muestran especialidades ni localidad mientras no se habiliten por decisión (agregado el 2026-12-14).
+- Las quejas y sugerencias solo las ven los directivos definidos y nunca aparecen en el portal público (agregado el 2026-12-14).
 
 ## Notas para esta API
 
 El padrón sale de `padron_publico`, que ya filtra `habilitado`. Publicar es un `contenidos.publicado = true`. Las páginas en sí son del frontend.
+
+De la actualización del 2026-12-14: la solicitud de matriculación necesita un pack tenant nuevo (`solicitudes_matriculacion` y su tabla de documentos declarados), un throttler `formulario` nuevo y una función `SECURITY DEFINER` para la escritura pública; al aprobar se reutiliza el alta de legajo de la etapa 1. Las quejas y sugerencias son un pack tenant `sugerencias` sin ninguna ruta pública. La quita de `especialidades` es un ajuste de contrato y de mappers sobre lo ya implementado (ver backlog). El contenido editorial del ente regulador y el aviso de la ley no llevan endpoints nuevos: son páginas del frontend, con el número de ley pendiente de PA-3.13.
