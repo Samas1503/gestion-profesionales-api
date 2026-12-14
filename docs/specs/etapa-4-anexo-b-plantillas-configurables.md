@@ -9,6 +9,15 @@ Complemento: [anexo C — código interno de afecciones del Colegio](etapa-4-ane
 
 Convenciones de este anexo: `HU-4B.n`, `RN-4B.n`, `T-4B.n`, `PA-4B.n`. Ejemplos ficticios oficiales de [README](README.md): paciente `Ana Ejemplo`, DNI `00000000`, matrícula `MP-0000`, email `persona@ejemplo.invalid`. La plantilla impresa de referencia es obra de la podóloga **María C. Pardo** (crédito de autora; no hay datos personales reales en esta spec).
 
+## Actualización 2026-12-14 — reunión del 13/12 con el Colegio
+
+Fuente: puntos 9 y 10 de [reunión 2026-12-13](../referencias/reunion-2026-12-13.md). Es especificación, no implementación. Donde una sección anterior difiere, manda esta actualización.
+
+1. **Diabetes como pregunta configurable con destino al núcleo.** Se agrega el catálogo cerrado de plataforma `clasificacion_diabetes` con cuatro ítems (`sin_diabetes`, `diabetes_insulinodependiente`, `diabetes_no_insulinodependiente`, `diabetes_no_informado`) y la pregunta propuesta `clasificacion_diabetes` (`opcion_unica`, `nucleo_destino: hc_antecedentes`). La casilla personal genérica `diabetes` se excluye solo de ese campo de la instancia podológica mediante `excluirCodigos`, sin tocar el catálogo global. El almacenamiento canónico y la lectura derivada están en la spec del núcleo (RN-4.19/RN-4.20). La obligatoriedad y el circuito clínico exacto quedan en **PA-4.11** del núcleo.
+2. **CIE-10 obligatorio y ubicación opcional.** PA-4B.12 queda resuelta en cuanto a obligatoriedad: toda versión de plantilla usable para abrir encuentros debe ofrecer al menos un campo `cie10` con `nucleo_destino: hc_diagnosticos`, y todo encuentro cerrado debe materializar al menos un diagnóstico (la regla de cierre es RN-4.21 del núcleo). Publicar una versión sin ese campo responde `422 PLANTILLA_SIN_CIE10`. El valor `cie10` admite `zona` y `lateralidad` opcionales, siempre juntas, para alimentar el mapa 3D sin inferencias.
+3. **Plantilla vigente para la atención automática.** El inicio de atención desde un turno del núcleo (`POST /v1/turnos/{turnoId}/atencion`) consume la resolución unívoca de plantilla vigente cuando no se envía `plantillaVersionId`; si no hay una única candidata compatible, el cliente la elige explícitamente. No se crean permisos ni endpoints de configuración adicionales.
+4. **Validación con expertos.** Las descripciones de afecciones y cualquier ajuste clínico de catálogos se incorporarán después de la reunión con podólogos matriculados expertos (**PA-4.12** del núcleo). Este anexo no inventa esas descripciones.
+
 ## 1. Objetivo y alcance
 
 Que cada institución configure su historia clínica **como datos, no como código**: plantillas versionadas con secciones y campos tipados, catálogos compartidos con ajustes por institución, plantillas de consentimiento versionadas, layouts de impresión y respuestas guardadas en JSONB validado contra el esquema de la versión. El Colegio de Podólogos de Jujuy es la **primera instancia configurada** (sección 13), no un formulario fijo.
@@ -23,6 +32,8 @@ Criterios de aceptación propios:
 - CA-4B.4 La exportación de un encuentro reproduce el layout de la versión con que se registró (en Jujuy, la plantilla de 7 páginas).
 - CA-4B.5 El administrador de la institución configura plantillas y catálogos **sin acceder a datos clínicos**.
 - CA-4B.6 Un ítem de catálogo usado en una historia nunca se borra.
+- CA-4B.7 (2026-12-14) Una plantilla podológica puede capturar la clasificación de diabetes como opción única y materializarla en `hc_antecedentes` al cerrar el encuentro.
+- CA-4B.8 (2026-12-14) No se puede publicar una plantilla de encuentro sin al menos un campo `cie10` con destino `hc_diagnosticos`; el cierre clínico exige ese diagnóstico según el núcleo.
 
 ## 2. Dentro / fuera de alcance
 
@@ -31,6 +42,8 @@ Criterios de aceptación propios:
 | `plantillas_hc`, versiones, secciones, campos, layouts       | Núcleo clínico relacional (encuentros, diagnósticos, evoluciones) | [etapa-4-historia-clinica.md](etapa-4-historia-clinica.md)                           |
 | `hc_respuestas` JSONB validado por JSON Schema de la versión | Motor de formularios del frontend (renderizador)                  | spec H3 del frontend                                                                 |
 | Catálogos de plataforma con ajustes por tenant               | Catálogo CIE-10 y `catalogo_zonas`                                | [anexo A](etapa-4-anexo-mapa-corporal-y-afecciones.md)                               |
+| Catálogo `clasificacion_diabetes` y pregunta de plantilla    | Decidir obligatoriedad/protocolo clínico de diabetes              | PA-4.11 del núcleo                                                                   |
+| Validación de plantilla con campo `cie10` obligatorio        | Cierre del encuentro y regla de al menos un diagnóstico           | núcleo (H1), RN-4.21                                                                 |
 | Plantillas de consentimiento versionadas                     | Consentimientos firmados y su revocación                          | núcleo (H1)                                                                          |
 | Layouts de impresión declarados como datos                   | Generación del PDF/imprimible en sí                               | frontend + servicio de exportación (H1/H3)                                           |
 | Instancia `podologia-jujuy` v1 como datos                    | Textos legales definitivos de consentimiento                      | PA-4B.4, validación del Colegio                                                      |
@@ -147,6 +160,33 @@ Traza a CA-4B.4.
 **Cuando** el profesional envía `GET /v1/encuentros/{encuentroId}/exportacion?formato=pdf`.
 **Entonces** el documento se genera con el **layout de la versión 1** y muestra número de versión de plantilla y fecha de cierre.
 
+### HU-4B.12 — Publicar exige un campo de diagnóstico CIE-10
+
+Traza a CA-4B.8 (2026-12-14).
+
+**Dado** una versión en `borrador` sin ningún campo de tipo `cie10` con `nucleo_destino: hc_diagnosticos`.
+**Cuando** el administrador envía `POST /v1/plantillas-hc/versiones/{versionId}/publicar`.
+**Entonces** recibe `422 PLANTILLA_SIN_CIE10`, la versión sigue en `borrador` y no se genera esquema publicado.
+**Y cuando** agrega un campo `cie10` válido con ese destino y republica, **entonces** recibe `200` y la versión queda `publicada`.
+
+### HU-4B.13 — La clasificación de diabetes se materializa en antecedentes
+
+Traza a CA-4B.7 (2026-12-14) y queda condicionada por PA-4.11 del núcleo en cuanto a obligatoriedad clínica.
+
+**Dado** una versión publicada con el campo `clasificacion_diabetes` de tipo `opcion_unica`, opciones del catálogo `clasificacion_diabetes` y `nucleo_destino: hc_antecedentes`, y un encuentro propio en `borrador` con el resto de los obligatorios completos.
+**Cuando** el profesional guarda `{"clasificacion_diabetes":"diabetes_no_insulinodependiente"}` y cierra el encuentro.
+**Entonces** el guardado parcial valida la opción contra el esquema y, al cerrar, se materializa exactamente una fila de `hc_antecedentes` con ese `item_codigo`, `ambito: "personal"` y el `encuentro_id`.
+**Y cuando** envía un valor fuera del catálogo, **entonces** `PUT …/respuestas` responde `400 RESPUESTAS_INVALIDAS` con el puntero `/clasificacion_diabetes` y no hay materialización posterior con ese valor.
+
+### HU-4B.14 — No duplicar la casilla personal genérica de diabetes
+
+Traza a CA-4B.7 (2026-12-14).
+
+**Dado** una plantilla que incluye `clasificacion_diabetes` y cuyo campo `ant_personales` referencia el catálogo `antecedentes` con `excluirCodigos: ["diabetes"]`.
+**Cuando** el profesional obtiene `GET /v1/plantillas-hc/versiones/{versionId}/definicion`.
+**Entonces** la lista de antecedentes personales no muestra la casilla genérica `diabetes` y sí la pregunta específica de clasificación, mientras la lista heredofamiliar conserva el ítem genérico `diabetes` si la definición no lo excluye.
+**Y** el catálogo base de plataforma no se modifica: la exclusión es solo de esa definición de campo.
+
 ## 5. Reglas de negocio
 
 - **RN-4B.1 Versionado inmutable.** Estados de versión: `borrador` → `publicada` → `retirada`. `publicada` es inmutable: no se edita ni se elimina nunca. `retirada` no admite encuentros nuevos pero sigue sirviendo lectura y exportación de los existentes.
@@ -162,8 +202,8 @@ Traza a CA-4B.4.
 - **RN-4B.11 Ítem usado no se borra.** Un ítem referenciado en respuestas registradas no se oculta ni elimina en sentido estricto: solo puede marcarse `desactivado` (no seleccionable en encuentros nuevos, visible en las historias viejas). Ninguna tabla de configuración publicada admite borrado físico ni lógico de filas usadas.
 - **RN-4B.12 Etiqueta congelada.** La versión publicada congela en su propia definición las etiquetas y opciones usadas, de modo que renombrar un ítem de catálogo no reescribe la historia ya registrada.
 - **RN-4B.13 `bilateral`.** Tipo de campo con valor `{ "izquierdo": ..., "derecho": ..., "noAplica": true? }`. El subvalor puede ser texto corto, opción única, opción múltiple o escala, declarado en la definición del campo. La UI lo muestra lado a lado; la exportación lo imprime en dos columnas.
-- **RN-4B.14 `zona_corporal`.** El valor es `{ "zona": "<catalogo_zonas.codigo>", "lateralidad": "izquierda"|"derecha" }` (o lista de estos, según `multiple`). Los códigos existen en `catalogo_zonas` del anexo A; la validación verifica existencia, no compatibilidad clínica.
-- **RN-4B.15 `cie10`.** El valor es `{ "codigo": "B35.1", "versionCatalogo": "<edicion>" }` y debe existir en `catalogo_codigos` con `asignable = true` (anexo A). Si el campo tiene `nucleo_destino: hc_diagnosticos`, el servidor **además** inserta la fila relacional del núcleo al cerrar el encuentro.
+- **RN-4B.14 `zona_corporal`.** El valor es `{ "zona": "<catalogo_zonas.codigo>", "lateralidad": "izquierdo"|"derecho" }` (o lista de estos, según `multiple`). Los códigos existen en `catalogo_zonas` del anexo A; la validación verifica existencia, no compatibilidad clínica.
+- **RN-4B.15 `cie10`.** El valor es `{ "codigo": "B35.1", "versionCatalogo": "<edicion>", "zona"?: "<catalogo_zonas.codigo>", "lateralidad"?: "izquierdo"|"derecho" }`, o una lista de esos objetos si la definición del campo declara `validaciones.multiple = true`. Cada par `(codigo, versionCatalogo)` debe existir en `catalogo_codigos` con `asignable = true` (anexo A) y la versión informada debe ser la activa al guardar la respuesta —si no lo es, se rechaza como `CODIGO_NO_CATALOGADO` aunque el par exista en una versión histórica—; si el catálogo rota antes del cierre, la materialización conserva la versión ya registrada. `zona` y `lateralidad` son opcionales, pero se informan juntas o no se informan en cada diagnóstico: el backend no infiere ubicación anatómica a partir del código. Si el campo tiene `nucleo_destino: hc_diagnosticos`, el servidor **además** inserta una fila relacional del núcleo por cada diagnóstico al cerrar el encuentro, copiando `zona` y `lateralidad` cuando están presentes.
 - **RN-4B.16 `nucleo_destino`.** Campos de plantilla que alimentan tablas del núcleo (`hc_diagnosticos`, `hc_procedimientos`, `hc_derivaciones`, `hc_alergias`, `hc_medicaciones`, `hc_antecedentes`). El JSONB es la fuente de la forma; la fila del núcleo se materializa **al cerrar el encuentro** para poder filtrar con SQL y RLS. Solo un campo por versión puede apuntar a cada destino salvo que el destino sea repetible.
 - **RN-4B.17 Consentimientos versionados.** `consentimiento_plantilla_versiones` sigue el mismo ciclo `borrador/publicada/retirada`. El texto legal aceptado es el de la versión firmada. La cláusula de fotografías es booleana obligatoria del consentimiento firmado (`autoriza_fotos` del núcleo), nunca implícita (PA-4B.3).
 - **RN-4B.18 Layouts por versión.** `plantilla_hc_layouts` pertenece a una versión concreta. Describe orden de secciones en la impresión, disposición (ancho completo / dos columnas por lateralidad / tabla), encabezado institucional, pie de página con numeración y autoría de la plantilla, y páginas especiales. El layout de Jujuy reproduce la plantilla de 7 páginas; el uso de la página 6 queda en PA-4B.6.
@@ -175,7 +215,11 @@ Traza a CA-4B.4.
 - **RN-4B.24 `tabla_repetible`.** Valor: lista de objetos, cada uno validado contra el subesquema de columnas declarado en el campo. Mínimo/máximo de filas configurables.
 - **RN-4B.25 Visibilidad condicional.** `condicion_visible` es una expresión declarativa simple: `{ "campo": "<codigo>", "operador": "igual|distinto|presente|ausente", "valor": ... }`. Sin lógica arbitraria ejecutable.
 - **RN-4B.26 Borrado lógico.** Las tablas de configuración llevan `eliminado_en/eliminado_por/motivo_eliminacion` según la decisión compartida 6, pero **nunca** se borra (ni lógicamente) una versión publicada o retirada, ni un ítem usado: esas filas son permanentes. El borrado lógico aplica solo a borradores nunca publicados y a ítems nunca usados.
-- **RN-4B.27 Especialidad.** `plantillas_hc.especialidad` es texto corto (`podologia` en la primera instancia). `GET /v1/plantillas-hc/vigente?especialidad=` resuelve qué versión usa el profesional al abrir un encuentro nuevo.
+- **RN-4B.27 Especialidad y resolución de vigente.** `plantillas_hc.especialidad` es texto corto (`podologia` en la primera instancia). `GET /v1/plantillas-hc/vigente?especialidad=` exige la especialidad y devuelve la versión publicada no retirada solo si hay **exactamente una** candidata del tenant para esa especialidad. Si no hay ninguna o hay más de una —porque el tenant mantiene dos plantillas distintas de la misma especialidad— responde `422 PLANTILLA_NO_VIGENTE` y el cliente debe elegir/enviar `plantillaVersionId` explícito. La misma regla alimenta el inicio automático de atención desde un turno del núcleo (2026-12-14): el servidor prueba las especialidades del profesional con comparación normalizada (sin espacios extra, mayúsculas ni tildes) y solo autoresuelve cuando el resultado es único. Como esas especialidades hoy son texto libre y la especialidad estructurada se difiere a la etapa 9, la autoresolución es un atajo seguro pero no una garantía: ante cualquier ambigüedad o falta de coincidencia el cliente envía `plantillaVersionId` explícito. Esa elección explícita del profesional se acepta si la versión está publicada y pertenece al tenant, aunque el texto libre de especialidad no coincida; la compatibilidad solo limita la autoresolución.
+- **RN-4B.28 Exclusión de opciones por campo (2026-12-14).** Cuando `opciones` referencia un catálogo, admite la forma `{ "catalogo": "<codigo>", "excluirCodigos": ["<item>", ...] }`. La exclusión solo afecta esa definición de campo y queda congelada con la versión; no oculta el ítem en el catálogo del tenant ni en otros campos. Sirve, por ejemplo, para que `ant_personales` no repita la casilla genérica `diabetes` cuando la plantilla usa `clasificacion_diabetes`. Al publicar, cada código excluido debe existir en el catálogo referenciado; si no, la definición es inválida (`422 DEFINICION_INVALIDA`) para evitar exclusiones mudas por errores de tipeo.
+- **RN-4B.29 Clasificación de diabetes configurable (2026-12-14).** El catálogo de plataforma `clasificacion_diabetes` se crea con `cerrado = true` y tiene exactamente cuatro códigos, todos con `ambito: "personal"`: `sin_diabetes` («Sin diabetes»), `diabetes_insulinodependiente` («Diabetes insulinodependiente»), `diabetes_no_insulinodependiente` («Diabetes no insulinodependiente») y `diabetes_no_informado` («No informado»). Mientras no haya validación clínica de expertos, un tenant no puede agregar, ocultar, desactivar ni renombrar esos ítems: `PUT /v1/catalogos-hc/clasificacion_diabetes/ajustes` responde `422 CATALOGO_CERRADO`. La pregunta `clasificacion_diabetes` es `opcion_unica` y, cuando tiene `nucleo_destino: hc_antecedentes`, materializa una sola fila con `item_codigo` igual al valor elegido, `ambito: "personal"` y el `encuentro_id` del cierre. Estos valores no son diagnósticos ni desencadenan reglas clínicas automáticas. Si el campo queda sin respuesta en un encuentro, no se materializa fila y la clasificación anterior se conserva; la ausencia no equivale a `diabetes_no_informado`. La obligatoriedad y el circuito de actualización son PA-4.11 del núcleo.
+- **RN-4B.30 CIE-10 obligatorio en plantillas de encuentro (2026-12-14).** Al publicar una versión usable para abrir encuentros, la definición debe contener al menos un campo de tipo `cie10` con `nucleo_destino: hc_diagnosticos`; si no, la publicación falla con `422 PLANTILLA_SIN_CIE10`. La regla de cierre del núcleo (RN-4.21) es la garantía final aunque el campo no haya sido respondido. En la instancia `podologia-jujuy`, `impresion_podologica_cie10` queda obligatorio desde esta actualización; si falta en respuestas, el error visible puede ser `RESPUESTAS_INCOMPLETAS`, y `DIAGNOSTICO_CIE10_FALTANTE` queda como error de dominio cuando el documento válido no materializa ningún diagnóstico. Las versiones publicadas antes de esta regla —si existieran en una implementación— siguen sirviendo lectura/exportación histórica pero deben retirarse para encuentros nuevos hasta reemplazarlas. Para especialidades fuera del subconjunto podológico inicial del anexo A, la incorporación de una institución exige primero ampliar/versionar el catálogo con cobertura suficiente; el sistema no inventa códigos faltantes.
+- **RN-4B.31 Sin permisos nuevos (2026-12-14).** La clasificación de diabetes, el diagnóstico obligatorio y la atención desde agenda usan los permisos ya definidos (`historia.*`, `plantilla_hc.*` y `catalogo_hc.ajustar`). Este anexo no agrega permisos.
 
 ## 6. Modelo de datos
 
@@ -193,6 +237,7 @@ CREATE TABLE public.plantillas_hc (
   eliminado_en timestamptz,
   eliminado_por uuid,
   motivo_eliminacion text,
+  UNIQUE (tenant_id, id),      -- necesaria para las FK compuestas hijas
   UNIQUE (tenant_id, codigo)  -- en plataforma, tenant NULL usa índice parcial
 );
 CREATE UNIQUE INDEX plantillas_hc_codigo_plataforma
@@ -212,6 +257,7 @@ CREATE TABLE public.plantilla_hc_versiones (
   eliminado_en timestamptz,   -- solo borradores nunca publicados (RN-4B.26)
   eliminado_por uuid,
   motivo_eliminacion text,
+  UNIQUE (tenant_id, id),      -- necesaria para las FK compuestas hijas
   UNIQUE (plantilla_id, numero),
   FOREIGN KEY (tenant_id, plantilla_id) REFERENCES public.plantillas_hc (tenant_id, id)
 );
@@ -233,6 +279,7 @@ CREATE TABLE public.plantilla_hc_secciones (
   eliminado_en timestamptz,
   eliminado_por uuid,
   motivo_eliminacion text,
+  UNIQUE (tenant_id, id),      -- necesaria para las FK compuestas hijas
   UNIQUE (version_id, codigo),
   FOREIGN KEY (tenant_id, version_id) REFERENCES public.plantilla_hc_versiones (tenant_id, id)
 );
@@ -248,7 +295,7 @@ CREATE TABLE public.plantilla_hc_campos (
     'tabla_repetible','firma','adjunto','cie10')),
   orden int NOT NULL,
   obligatorio boolean NOT NULL DEFAULT false,
-  opciones jsonb,            -- opciones propias: [{codigo, etiqueta}] o {"catalogo": "<catalogo_hc.codigo>"}
+  opciones jsonb,            -- [{codigo, etiqueta}] o {"catalogo": "<catalogo_hc.codigo>", "excluirCodigos": []} (RN-4B.28)
   validaciones jsonb,        -- {min, max, unidad, patron, maxLargo, filasMin, filasMax, subtipo, multiple}
   lateralidad boolean NOT NULL DEFAULT false,        -- se muestra lado a lado por pie
   zona_codigo text,                                  -- zona corporal por defecto, si aplica
@@ -308,6 +355,7 @@ CREATE TABLE public.catalogos_hc (
   tenant_id uuid REFERENCES public.tenants(id),   -- NULL = catálogo de plataforma
   codigo text NOT NULL,                            -- p. ej. 'antecedentes', 'procedimientos', 'derivaciones'
   nombre text NOT NULL,
+  cerrado boolean NOT NULL DEFAULT false,          -- true solo en catálogos controlados de plataforma (RN-4B.29)
   eliminado_en timestamptz,
   eliminado_por uuid,
   motivo_eliminacion text
@@ -352,6 +400,7 @@ CREATE TABLE public.consentimiento_plantillas (
   eliminado_en timestamptz,
   eliminado_por uuid,
   motivo_eliminacion text,
+  UNIQUE (tenant_id, id),      -- necesaria para la FK compuesta hija
   UNIQUE (tenant_id, codigo)
 );
 
@@ -394,29 +443,30 @@ El resto de tablas sigue el mismo patrón (política restrictiva de lectura por 
 Notas:
 
 - `hc_respuestas` valida en la aplicación contra `json_schema` congelado; además un CHECK de forma (`jsonb_typeof(respuestas) = 'object'`) protege la columna.
-- La correspondencia `encuentros` ↔ `hc_respuestas` es 1 a 1 por plantilla de evaluación. Las evoluciones del seguimiento son `entradas_historia` del núcleo (H1); la plantilla de evolución define qué campos lleva cada evolución y también se guarda como respuestas JSONB por entrada (diseño detallado en H1; aquí solo se define el tipo de plantilla `evolucion`).
+- `catalogos_hc.cerrado` se establece solo por migración/seed de plataforma. El servicio de ajustes lo valida y un trigger sobre `catalogo_hc_items`/`catalogo_ajustes_tenant` rechaza altas o ajustes **de tenant** cuando el catálogo base está cerrado; las filas de plataforma (`tenant_id` nulo) solo las escribe la migración/seed, de modo que la regla no dependa únicamente del controller (RN-4B.29).
+- La correspondencia `encuentros` ↔ `hc_respuestas` es 1 a 1 por plantilla de evaluación. Las evoluciones del seguimiento son `entradas_historia` del núcleo (H1); en esta iteración no existe una segunda plantilla raíz de tipo `evolucion`: la sección `seguimiento` de la misma versión define qué campos lleva cada evolución y también se guarda como respuestas JSONB por entrada (diseño detallado en H1). Si más adelante se separan plantillas por propósito, la exigencia de RN-4B.30 corresponde a las plantillas usadas para abrir encuentros.
 
 ## 7. Definición de campos y tipos de la interfaz común
 
 Forma JSON del **valor** de cada tipo dentro de `hc_respuestas.respuestas` (la clave es el `codigo` del campo):
 
-| Tipo              | Forma JSON del valor                                                           | Validaciones                                                                                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `texto_corto`     | `"texto"`                                                                      | `maxLargo` (por defecto 200)                                                                                                                                      |
-| `texto_largo`     | `"texto multilínea"`                                                           | `maxLargo` (por defecto 4000)                                                                                                                                     |
-| `numero`          | `42.5`                                                                         | `min`, `max`, `unidad` (solo etiqueta)                                                                                                                            |
-| `fecha`           | `"2026-12-09"`                                                                 | formato ISO date                                                                                                                                                  |
-| `fecha_hora`      | `"2026-12-09T14:30:00-03:00"`                                                  | ISO 8601 con zona                                                                                                                                                 |
-| `booleano`        | `true`                                                                         | —                                                                                                                                                                 |
-| `opcion_unica`    | `"egipcio"`                                                                    | valor ∈ opciones o catálogo resuelto                                                                                                                              |
-| `opcion_multiple` | `["diabetes","hta"]`                                                           | cada valor ∈ opciones; sin duplicados                                                                                                                             |
-| `escala`          | `7`                                                                            | entero entre `min` y `max` (dolor: 0–10)                                                                                                                          |
-| `bilateral`       | `{ "izquierdo": <subvalor>, "derecho": <subvalor>, "noAplica": true? }`        | subvalor validado según `validaciones.subtipo` (`texto_corto`, `opcion_unica`, `opcion_multiple` o `escala`); `noAplica` opcional solo si la definición lo admite |
-| `zona_corporal`   | `{ "zona": "PIE-UNA-1", "lateralidad": "izquierda" }` o lista si `multiple`    | `zona` existe en `catalogo_zonas` (anexo A); `lateralidad` ∈ `izquierda`, `derecha`                                                                               |
-| `tabla_repetible` | `[{ "lesion": "…", "pie": "izquierdo", "zona": {…}, "caracteristicas": "…" }]` | cada fila contra el subesquema de `validaciones.columnas`; `filasMin`/`filasMax`                                                                                  |
-| `cie10`           | `{ "codigo": "B35.1", "versionCatalogo": "OMS 2019" }`                         | existe en `catalogo_codigos` con `asignable = true` (RN-4B.15)                                                                                                    |
-| `firma`           | `{ "firmaId": "<uuid>" }`                                                      | referencia a `firmas` del núcleo; la forma completa está en RN-4B.22                                                                                              |
-| `adjunto`         | `[{ "adjuntoId": "<uuid>" }]`                                                  | referencia a `adjuntos_clinicos`; exige consentimiento con fotos si es imagen clínica (RN-4B.23)                                                                  |
+| Tipo              | Forma JSON del valor                                                                                             | Validaciones                                                                                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `texto_corto`     | `"texto"`                                                                                                        | `maxLargo` (por defecto 200)                                                                                                                                      |
+| `texto_largo`     | `"texto multilínea"`                                                                                             | `maxLargo` (por defecto 4000)                                                                                                                                     |
+| `numero`          | `42.5`                                                                                                           | `min`, `max`, `unidad` (solo etiqueta)                                                                                                                            |
+| `fecha`           | `"2026-12-09"`                                                                                                   | formato ISO date                                                                                                                                                  |
+| `fecha_hora`      | `"2026-12-09T14:30:00-03:00"`                                                                                    | ISO 8601 con zona                                                                                                                                                 |
+| `booleano`        | `true`                                                                                                           | —                                                                                                                                                                 |
+| `opcion_unica`    | `"egipcio"`                                                                                                      | valor ∈ opciones o catálogo resuelto, incluidas las exclusiones de RN-4B.28                                                                                       |
+| `opcion_multiple` | `["diabetes","hta"]`                                                                                             | cada valor ∈ opciones; sin duplicados; catálogo resuelto con exclusiones de RN-4B.28                                                                              |
+| `escala`          | `7`                                                                                                              | entero entre `min` y `max` (dolor: 0–10)                                                                                                                          |
+| `bilateral`       | `{ "izquierdo": <subvalor>, "derecho": <subvalor>, "noAplica": true? }`                                          | subvalor validado según `validaciones.subtipo` (`texto_corto`, `opcion_unica`, `opcion_multiple` o `escala`); `noAplica` opcional solo si la definición lo admite |
+| `zona_corporal`   | `{ "zona": "PIE-UNA-1", "lateralidad": "izquierdo" }` o lista si `multiple`                                      | `zona` existe en `catalogo_zonas` (anexo A); `lateralidad` ∈ `izquierdo`, `derecho`                                                                               |
+| `tabla_repetible` | `[{ "lesion": "…", "pie": "izquierdo", "zona": {…}, "caracteristicas": "…" }]`                                   | cada fila contra el subesquema de `validaciones.columnas`; `filasMin`/`filasMax`                                                                                  |
+| `cie10`           | `{ "codigo": "B35.1", "versionCatalogo": "OMS 2019 (ClaML en)", "zona"?, "lateralidad"? }` o lista si `multiple` | cada par código/versión existe en `catalogo_codigos` con `asignable = true`; zona/lateralidad opcionales pero juntas por diagnóstico (RN-4B.15)                   |
+| `firma`           | `{ "firmaId": "<uuid>" }`                                                                                        | referencia a `firmas` del núcleo; la forma completa está en RN-4B.22                                                                                              |
+| `adjunto`         | `[{ "adjuntoId": "<uuid>" }]`                                                                                    | referencia a `adjuntos_clinicos`; exige consentimiento con fotos si es imagen clínica (RN-4B.23)                                                                  |
 
 Ejemplo ficticio de fragmento de `respuestas`:
 
@@ -427,9 +477,20 @@ Ejemplo ficticio de fragmento de `respuestas`:
   "pulso_pedio": { "izquierdo": "presente", "derecho": "disminuido" },
   "dolor_intensidad": { "izquierdo": 3, "derecho": 0, "noAplica": false },
   "evaluacion_ungueal": [
-    { "zona": "PIE-UNA-1", "lateralidad": "derecha", "alteraciones": ["engrosamiento"] }
+    {
+      "zona": { "zona": "PIE-UNA-1", "lateralidad": "derecho" },
+      "alteraciones": ["engrosamiento"]
+    }
   ],
-  "impresion_podologica_cie10": { "codigo": "B35.1", "versionCatalogo": "OMS 2019 (ClaML en)" }
+  "clasificacion_diabetes": "diabetes_no_informado",
+  "impresion_podologica_cie10": [
+    {
+      "codigo": "B35.1",
+      "versionCatalogo": "OMS 2019 (ClaML en)",
+      "zona": "PIE-UNA-1",
+      "lateralidad": "derecho"
+    }
+  ]
 }
 ```
 
@@ -445,7 +506,7 @@ Al publicar, el servidor genera y congela `json_schema` (RN-4B.21):
 
 Validación en runtime:
 
-- `PUT /v1/encuentros/{id}/respuestas` con el encuentro en `borrador`: valida solo las claves presentes (guardado parcial), sus tipos y enumeraciones. Los errores devuelven punteros JSON.
+- `PUT /v1/encuentros/{id}/respuestas` con el encuentro en `borrador`: valida solo las claves presentes (guardado parcial), sus tipos y enumeraciones. Los errores de forma devuelven `400 RESPUESTAS_INVALIDAS` con punteros JSON. Las validaciones semánticas de referencia usan los errores específicos del anexo A: zona inexistente → `422 ZONA_NO_CATALOGADA`; código CIE-10 inexistente o no asignable → `422 CODIGO_NO_CATALOGADO`/`CODIGO_NO_ASIGNABLE`.
 - `POST /v1/encuentros/{id}/cerrar` (endpoint del núcleo): valida el documento completo contra el esquema **con `required`**. Si falla, `422 RESPUESTAS_INCOMPLETAS` con `errores: [{ "puntero": "/pulso_pedio/derecho", "mensaje": "falta campo obligatorio" }]`.
 - Los campos con `nucleo_destino` se materializan en las tablas del núcleo en la misma transacción del cierre (RN-4B.16). Si el materializado falla, el cierre hace rollback completo.
 
@@ -456,6 +517,7 @@ Catálogos iniciales de plataforma (semilla; las etiquetas clínicas definitivas
 | Catálogo                 | Contenido (extracto)                                                                                                                                                                                                                                                                                                              |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `antecedentes`           | diabetes, hta, cardiopatias, alteraciones_circulatorias, enfermedad_renal, enfermedad_tiroidea, cancer, enfermedades_dermatologicas, hallux_valgus, ulceras_amputaciones, enfermedad_respiratoria, hepatitis, vih, tuberculosis, anticoagulante, quimioterapia, alergias, cirugias_previas, protesis, otros, niega — con `ambito` |
+| `clasificacion_diabetes` | sin_diabetes («Sin diabetes»), diabetes_insulinodependiente («Diabetes insulinodependiente»), diabetes_no_insulinodependiente («Diabetes no insulinodependiente»), diabetes_no_informado («No informado») — catálogo cerrado, todos `ambito personal`; agregado 2026-12-14, RN-4B.29                                              |
 | `tipos_pie_longitud`     | egipcio, romano, griego                                                                                                                                                                                                                                                                                                           |
 | `arco_plantar`           | normal, plano, cavo                                                                                                                                                                                                                                                                                                               |
 | `retropie`               | neutro, valgo, varo                                                                                                                                                                                                                                                                                                               |
@@ -468,7 +530,7 @@ Catálogos iniciales de plataforma (semilla; las etiquetas clínicas definitivas
 | `procedimientos`         | antisepsia_inicial, onicotomia, limpieza_surcos, fresado_ungueal, deslaminacion_hiperqueratosis, enucleacion_heloma, tratamiento_conservador_onicocriptosis, ortonixia, curacion, descarga_proteccion, ortesis, hidratacion, antisepsia_final, educacion_recomendaciones, derivacion, fotografia_clinica_autorizada, otro         |
 | `derivaciones`           | no_requiere, dermatologia, diabetologia, cirugia_vascular, traumatologia, clinica_medica, otra                                                                                                                                                                                                                                    |
 
-Resolución del catálogo para un tenant: ítems base de plataforma + ítems propios del tenant, aplicando ajustes en orden (`ocultar`/`desactivar` → `renombrar` → `reordenar`). `GET /v1/catalogos-hc/{catalogo}` devuelve el resultado ya resuelto. Los códigos base nunca cambian; el renombrado es solo de etiqueta visible y no retroactivo (RN-4B.12).
+Resolución del catálogo para un tenant: ítems base de plataforma + ítems propios del tenant, aplicando ajustes en orden (`ocultar`/`desactivar` → `renombrar` → `reordenar`). `GET /v1/catalogos-hc/{catalogo}` devuelve el resultado ya resuelto. Los códigos base nunca cambian; el renombrado es solo de etiqueta visible y no retroactivo (RN-4B.12). Cuando un campo declara `excluirCodigos` (RN-4B.28), esos ítems se quitan **solo** de las opciones de ese campo en la definición y en el esquema congelado; el catálogo resuelto general no cambia.
 
 ## 10. Endpoints de la API
 
@@ -515,17 +577,19 @@ DTOs de ejemplo (ficticios):
 
 Errores propios (`codigo`):
 
-| Código                        | Status | Cuándo                                                                                        |
-| ----------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `VERSION_PUBLICADA_INMUTABLE` | 409    | PUT/DELETE sobre versión publicada o retirada                                                 |
-| `ESTADO_INVALIDO`             | 409    | publicar lo ya publicado, editar lo retirado                                                  |
-| `RESPUESTAS_INVALIDAS`        | 400    | `PUT …/respuestas`: un valor no cumple el esquema (tipo, rango, opción), con punteros JSON    |
-| `RESPUESTAS_INCOMPLETAS`      | 422    | `POST …/cerrar`: faltan obligatorios, con punteros JSON; el encuentro sigue en borrador       |
-| `ITEM_EN_USO`                 | 409    | ocultar/eliminar ítem referenciado en historias                                               |
-| `OBLIGATORIEDAD_NO_RELAJABLE` | 422    | relajar un obligatorio de la plantilla                                                        |
-| `PLANTILLA_NO_VIGENTE`        | 409    | abrir encuentro nuevo con versión retirada                                                    |
-| `CATALOGO_DESCONOCIDO`        | 404    | catálogo inexistente                                                                          |
-| `DEFINICION_INVALIDA`         | 422    | al publicar: sección sin campos, condición con campo inexistente, `zona_codigo` no catalogado |
+| Código                        | Status | Cuándo                                                                                                                                 |
+| ----------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `VERSION_PUBLICADA_INMUTABLE` | 409    | PUT/DELETE sobre versión publicada o retirada                                                                                          |
+| `ESTADO_INVALIDO`             | 409    | publicar lo ya publicado, editar lo retirado                                                                                           |
+| `RESPUESTAS_INVALIDAS`        | 400    | `PUT …/respuestas`: un valor no cumple el esquema (tipo, rango, opción), con punteros JSON                                             |
+| `RESPUESTAS_INCOMPLETAS`      | 422    | `POST …/cerrar`: faltan obligatorios, con punteros JSON; el encuentro sigue en borrador                                                |
+| `ITEM_EN_USO`                 | 409    | ocultar/eliminar ítem referenciado en historias                                                                                        |
+| `OBLIGATORIEDAD_NO_RELAJABLE` | 422    | relajar un obligatorio de la plantilla                                                                                                 |
+| `PLANTILLA_NO_VIGENTE`        | 422    | abrir encuentro nuevo con versión retirada/borrador o sin candidata unívoca al autoresolver                                            |
+| `PLANTILLA_SIN_CIE10`         | 422    | al publicar: ningún campo `cie10` tiene `nucleo_destino: hc_diagnosticos` (2026-12-14)                                                 |
+| `CATALOGO_CERRADO`            | 422    | intento de ajustar el catálogo cerrado `clasificacion_diabetes` (2026-12-14)                                                           |
+| `CATALOGO_DESCONOCIDO`        | 404    | catálogo inexistente                                                                                                                   |
+| `DEFINICION_INVALIDA`         | 422    | al publicar: sección sin campos, condición con campo inexistente, `zona_codigo` no catalogado o código de `excluirCodigos` inexistente |
 
 La exportación no incluye montos ni datos administrativos: es un documento clínico.
 
@@ -621,7 +685,8 @@ La sección `seguimiento` es una **plantilla de evolución**: cada entrada de ev
 | motivo_consulta                  | `sintomas_principales`             | texto_largo                      | —                                                                                                                                                              | —                  | —                                  |
 | antecedentes_heredofamiliares    | `ant_heredofamiliares`             | opcion_multiple                  | catálogo `antecedentes` (ámbito familiar/ambos)                                                                                                                | —                  | `hc_antecedentes`                  |
 | antecedentes_heredofamiliares    | `ant_familiar_observaciones`       | texto_largo                      | familiar y observaciones                                                                                                                                       | —                  | `hc_antecedentes`                  |
-| antecedentes_personales          | `ant_personales`                   | opcion_multiple                  | catálogo `antecedentes` (ámbito personal/ambos)                                                                                                                | —                  | `hc_antecedentes`                  |
+| antecedentes_personales          | `ant_personales`                   | opcion_multiple                  | catálogo `antecedentes` (ámbito personal/ambos), desde 2026-12-14 con `excluirCodigos: ["diabetes"]` (RN-4B.28)                                                | —                  | `hc_antecedentes`                  |
+| antecedentes_personales          | `clasificacion_diabetes`           | opcion_unica                     | catálogo `clasificacion_diabetes`; obligatoriedad clínica pendiente de PA-4.11                                                                                 | —                  | `hc_antecedentes`                  |
 | medicacion_alergias              | `medicacion_habitual`              | texto_largo                      | —                                                                                                                                                              | —                  | `hc_medicaciones`                  |
 | medicacion_alergias              | `alergias_conocidas`               | texto_largo                      | estructurado en el núcleo                                                                                                                                      | —                  | `hc_alergias`                      |
 | medicacion_alergias              | `ant_heridas_ulceras_amputaciones` | texto_largo                      | —                                                                                                                                                              | —                  | `hc_antecedentes`                  |
@@ -652,7 +717,7 @@ La sección `seguimiento` es una **plantilla de evolución**: cada entrada de ev
 | procedimientos_realizados        | `proximo_control`                  | fecha                            | —                                                                                                                                                              | —                  | —                                  |
 | descripcion_y_conducta           | `descripcion_procedimiento`        | texto_largo                      | —                                                                                                                                                              | —                  | —                                  |
 | descripcion_y_conducta           | `impresion_podologica`             | texto_largo                      | —                                                                                                                                                              | —                  | —                                  |
-| descripcion_y_conducta           | `impresion_podologica_cie10`       | cie10                            | catálogo CIE-10 anexo A                                                                                                                                        | —                  | `hc_diagnosticos`                  |
+| descripcion_y_conducta           | `impresion_podologica_cie10`       | cie10                            | catálogo CIE-10 anexo A; `validaciones.multiple = true`; obligatorio desde 2026-12-14 (RN-4B.30)                                                               | —                  | `hc_diagnosticos`                  |
 | descripcion_y_conducta           | `indicaciones_domiciliarias`       | texto_largo                      | —                                                                                                                                                              | —                  | —                                  |
 | derivacion                       | `derivacion`                       | opcion_multiple                  | catálogo `derivaciones`                                                                                                                                        | —                  | `hc_derivaciones`                  |
 | derivacion                       | `derivacion_motivo`                | texto_largo                      | —                                                                                                                                                              | —                  | `hc_derivaciones`                  |
@@ -801,68 +866,69 @@ El pie de página reproduce el de la plantilla original con el crédito de su au
 
 Cada campo de la plantilla → bloque del núcleo / código de campo. «sin equivalente» = no existe en la plantilla digital porque el núcleo lo cubre o queda en PA.
 
-| Página | Sección plantilla             | Campo plantilla                                                                                          | Destino             | Código de campo / bloque                                                 |
-| ------ | ----------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------ |
-| 1      | Evaluación inicial            | Fecha                                                                                                    | núcleo              | `encuentros.creado_en` / campo enlazado `fecha`                          |
-| 1      | Evaluación inicial            | N.º de historia                                                                                          | núcleo              | `historias_clinicas.id` (número visible a definir en H1)                 |
-| 1      | Evaluación inicial            | Apellido y nombre                                                                                        | núcleo              | `pacientes`                                                              |
-| 1      | Evaluación inicial            | DNI                                                                                                      | núcleo              | `pacientes`                                                              |
-| 1      | Evaluación inicial            | Fecha de nacimiento / Edad                                                                               | núcleo              | `pacientes.fecha_nacimiento` (edad calculada)                            |
-| 1      | Evaluación inicial            | Domicilio, Teléfono                                                                                      | núcleo              | `pacientes`                                                              |
-| 1      | Evaluación inicial            | Peso                                                                                                     | plantilla           | `peso_kg`                                                                |
-| 1      | Evaluación inicial            | Estatura                                                                                                 | plantilla           | `estatura_cm`                                                            |
-| 1      | Evaluación inicial            | Ocupación                                                                                                | núcleo              | `pacientes.ocupacion`                                                    |
-| 1      | Emergencia                    | Nombre, teléfono, vínculo                                                                                | núcleo              | `pacientes_contactos_emergencia` (`emergencia_*`)                        |
-| 1      | Motivo de consulta            | Motivo                                                                                                   | núcleo              | `encuentros.motivo`                                                      |
-| 1      | Motivo de consulta            | Tiempo de evolución                                                                                      | núcleo              | `encuentros.tiempo_evolucion`                                            |
-| 1      | Motivo de consulta            | Síntomas principales                                                                                     | plantilla           | `sintomas_principales`                                                   |
-| 1      | Antecedentes heredofamiliares | 12 casillas                                                                                              | núcleo + plantilla  | `ant_heredofamiliares` → `hc_antecedentes` (ambito familiar)             |
-| 1      | Antecedentes heredofamiliares | Familiar y observaciones                                                                                 | núcleo + plantilla  | `ant_familiar_observaciones` → `hc_antecedentes`                         |
-| 1      | Antecedentes personales       | 18 casillas                                                                                              | núcleo + plantilla  | `ant_personales` → `hc_antecedentes` (ambito personal)                   |
-| 1      | —                             | Medicación habitual                                                                                      | núcleo + plantilla  | `medicacion_habitual` → `hc_medicaciones`                                |
-| 1      | —                             | Alergias conocidas                                                                                       | núcleo + plantilla  | `alergias_conocidas` → `hc_alergias`                                     |
-| 1      | —                             | Heridas, úlceras o amputaciones                                                                          | plantilla           | `ant_heridas_ulceras_amputaciones`                                       |
-| 1      | Características de los pies   | Tipo según longitud digital                                                                              | plantilla           | `tipo_pie_longitud`                                                      |
-| 1      | Características de los pies   | Arco plantar                                                                                             | plantilla           | `arco_plantar`                                                           |
-| 1      | Características de los pies   | Retropié                                                                                                 | plantilla           | `retropie`                                                               |
-| 1      | Características de los pies   | Alteraciones digitales                                                                                   | plantilla           | `alteraciones_digitales`                                                 |
-| 2      | Registro de lesiones          | Cara plantar                                                                                             | plantilla           | `cara_plantar` (+ zonas 13.5)                                            |
-| 2      | Registro de lesiones          | Cara dorsal                                                                                              | plantilla           | `cara_dorsal`                                                            |
-| 2      | Registro de lesiones          | Talón y bordes                                                                                           | plantilla           | `talon_y_bordes`                                                         |
-| 2      | Registro de lesiones          | Dedos y espacios interdigitales                                                                          | plantilla           | `dedos_espacios`                                                         |
-| 2      | Registro de lesiones          | Uñas                                                                                                     | plantilla           | `unas`                                                                   |
-| 2      | Registro de lesiones          | Otras observaciones                                                                                      | plantilla           | `otras_observaciones`                                                    |
-| 2      | Exploración                   | Coloración                                                                                               | plantilla           | `coloracion`                                                             |
-| 2      | Exploración                   | Temperatura                                                                                              | plantilla           | `temperatura`                                                            |
-| 2      | Exploración                   | Pulso pedio                                                                                              | plantilla           | `pulso_pedio`                                                            |
-| 2      | Exploración                   | Pulso tibial posterior                                                                                   | plantilla           | `pulso_tibial_posterior`                                                 |
-| 2      | Exploración                   | Llenado capilar                                                                                          | plantilla           | `llenado_capilar`                                                        |
-| 2      | Exploración                   | Edema                                                                                                    | plantilla           | `edema`                                                                  |
-| 2      | Exploración                   | Sensibilidad superficial                                                                                 | plantilla           | `sensibilidad_superficial`                                               |
-| 2      | Exploración                   | Monofilamento                                                                                            | plantilla           | `monofilamento`                                                          |
-| 2      | Exploración                   | Dolor localización / intensidad                                                                          | plantilla           | `dolor_localizacion`, `dolor_intensidad`                                 |
-| 2      | Exploración                   | Piel                                                                                                     | plantilla           | `piel`                                                                   |
-| 2      | Evaluación ungueal            | Matriz pie × dedo 1–5                                                                                    | plantilla           | `evaluacion_ungueal` (zona `PIE-UNA-1…5`)                                |
-| 2      | Localización de lesiones      | Tabla de 5 filas                                                                                         | plantilla           | `lesiones` (tabla_repetible, filas ilimitadas)                           |
-| 3      | Tratamiento inicial           | 18 procedimientos por pie                                                                                | núcleo + plantilla  | `procedimientos` → `hc_procedimientos`                                   |
-| 3      | Tratamiento inicial           | Descripción                                                                                              | plantilla           | `descripcion_procedimiento`                                              |
-| 3      | Tratamiento inicial           | Impresión podológica y conducta                                                                          | núcleo + plantilla  | `impresion_podologica`, `impresion_podologica_cie10` → `hc_diagnosticos` |
-| 3      | Tratamiento inicial           | Indicaciones domiciliarias                                                                               | plantilla           | `indicaciones_domiciliarias`                                             |
-| 3      | Derivación                    | 7 opciones + motivo                                                                                      | núcleo + plantilla  | `derivacion`, `derivacion_motivo` → `hc_derivaciones`                    |
-| 3      | Derivación                    | Próximo control                                                                                          | plantilla           | `proximo_control`                                                        |
-| 3      | Constancia de atención        | Firma paciente / profesional                                                                             | núcleo              | `firma_paciente`, `firma_profesional` → `firmas`                         |
-| 3      | Constancia                    | Texto de declaración                                                                                     | layout              | texto del layout por versión                                             |
-| 4–5    | Seguimiento                   | 14 bloques de consulta                                                                                   | núcleo + plantilla  | `entradas_historia` + plantilla de evolución (`seguimiento`)             |
-| 4–5    | Seguimiento                   | Evolución, dolor, hallazgos PI/PD, tratamiento, indicaciones, derivación, próximo control, observaciones | núcleo + plantilla  | campos de la plantilla de evolución (definición detallada en H1/H3)      |
-| 6      | En blanco                     | —                                                                                                        | **sin equivalente** | PA-4B.6                                                                  |
-| 7      | Consentimiento                | Profesional y matrícula impresos                                                                         | **sin equivalente** | sale del perfil del profesional; no se imprime fijo                      |
-| 7      | Consentimiento                | Paciente, DNI, fecha                                                                                     | núcleo              | `consentimientos` + `pacientes`                                          |
-| 7      | Consentimiento                | Tutor/responsable, DNI, vínculo                                                                          | núcleo              | `pacientes_responsables` / datos del consentimiento                      |
-| 7      | Consentimiento                | Procedimiento autorizado (9 opciones)                                                                    | núcleo              | `consentimientos.procedimientos`                                         |
-| 7      | Consentimiento                | Información recibida                                                                                     | configuración       | `consentimiento_plantilla_versiones.texto_legal`                         |
-| 7      | Consentimiento                | Autorización de fotografías                                                                              | núcleo              | `consentimientos.autoriza_fotos`                                         |
-| 7      | Consentimiento                | Aceptación, firmas y aclaraciones                                                                        | núcleo              | `firmas` (paciente/responsable y profesional)                            |
-| 7      | Consentimiento                | Observaciones adicionales                                                                                | núcleo              | observaciones del consentimiento (H1)                                    |
+| Página | Sección plantilla             | Campo plantilla                                                                                          | Destino             | Código de campo / bloque                                                                         |
+| ------ | ----------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------ |
+| 1      | Evaluación inicial            | Fecha                                                                                                    | núcleo              | `encuentros.creado_en` / campo enlazado `fecha`                                                  |
+| 1      | Evaluación inicial            | N.º de historia                                                                                          | núcleo              | `historias_clinicas.numero_historia` (RN-4.13 del núcleo)                                        |
+| 1      | Evaluación inicial            | Apellido y nombre                                                                                        | núcleo              | `pacientes`                                                                                      |
+| 1      | Evaluación inicial            | DNI                                                                                                      | núcleo              | `pacientes`                                                                                      |
+| 1      | Evaluación inicial            | Fecha de nacimiento / Edad                                                                               | núcleo              | `pacientes.fecha_nacimiento` (edad calculada)                                                    |
+| 1      | Evaluación inicial            | Domicilio, Teléfono                                                                                      | núcleo              | `pacientes`                                                                                      |
+| 1      | Evaluación inicial            | Peso                                                                                                     | plantilla           | `peso_kg`                                                                                        |
+| 1      | Evaluación inicial            | Estatura                                                                                                 | plantilla           | `estatura_cm`                                                                                    |
+| 1      | Evaluación inicial            | Ocupación                                                                                                | núcleo              | `pacientes.ocupacion`                                                                            |
+| 1      | Emergencia                    | Nombre, teléfono, vínculo                                                                                | núcleo              | `pacientes_contactos_emergencia` (`emergencia_*`)                                                |
+| 1      | Motivo de consulta            | Motivo                                                                                                   | núcleo              | `encuentros.motivo`                                                                              |
+| 1      | Motivo de consulta            | Tiempo de evolución                                                                                      | núcleo              | `encuentros.tiempo_evolucion`                                                                    |
+| 1      | Motivo de consulta            | Síntomas principales                                                                                     | plantilla           | `sintomas_principales`                                                                           |
+| 1      | Antecedentes heredofamiliares | 12 casillas                                                                                              | núcleo + plantilla  | `ant_heredofamiliares` → `hc_antecedentes` (ambito familiar)                                     |
+| 1      | Antecedentes heredofamiliares | Familiar y observaciones                                                                                 | núcleo + plantilla  | `ant_familiar_observaciones` → `hc_antecedentes`                                                 |
+| 1      | Antecedentes personales       | 18 casillas                                                                                              | núcleo + plantilla  | `ant_personales` → `hc_antecedentes` (ambito personal; excluye `diabetes` desde 2026-12-14)      |
+| 1      | Antecedentes personales       | Clasificación de diabetes (digital)                                                                      | núcleo + plantilla  | `clasificacion_diabetes` → `hc_antecedentes` (RN-4B.29)                                          |
+| 1      | —                             | Medicación habitual                                                                                      | núcleo + plantilla  | `medicacion_habitual` → `hc_medicaciones`                                                        |
+| 1      | —                             | Alergias conocidas                                                                                       | núcleo + plantilla  | `alergias_conocidas` → `hc_alergias`                                                             |
+| 1      | —                             | Heridas, úlceras o amputaciones                                                                          | plantilla           | `ant_heridas_ulceras_amputaciones`                                                               |
+| 1      | Características de los pies   | Tipo según longitud digital                                                                              | plantilla           | `tipo_pie_longitud`                                                                              |
+| 1      | Características de los pies   | Arco plantar                                                                                             | plantilla           | `arco_plantar`                                                                                   |
+| 1      | Características de los pies   | Retropié                                                                                                 | plantilla           | `retropie`                                                                                       |
+| 1      | Características de los pies   | Alteraciones digitales                                                                                   | plantilla           | `alteraciones_digitales`                                                                         |
+| 2      | Registro de lesiones          | Cara plantar                                                                                             | plantilla           | `cara_plantar` (+ zonas 13.5)                                                                    |
+| 2      | Registro de lesiones          | Cara dorsal                                                                                              | plantilla           | `cara_dorsal`                                                                                    |
+| 2      | Registro de lesiones          | Talón y bordes                                                                                           | plantilla           | `talon_y_bordes`                                                                                 |
+| 2      | Registro de lesiones          | Dedos y espacios interdigitales                                                                          | plantilla           | `dedos_espacios`                                                                                 |
+| 2      | Registro de lesiones          | Uñas                                                                                                     | plantilla           | `unas`                                                                                           |
+| 2      | Registro de lesiones          | Otras observaciones                                                                                      | plantilla           | `otras_observaciones`                                                                            |
+| 2      | Exploración                   | Coloración                                                                                               | plantilla           | `coloracion`                                                                                     |
+| 2      | Exploración                   | Temperatura                                                                                              | plantilla           | `temperatura`                                                                                    |
+| 2      | Exploración                   | Pulso pedio                                                                                              | plantilla           | `pulso_pedio`                                                                                    |
+| 2      | Exploración                   | Pulso tibial posterior                                                                                   | plantilla           | `pulso_tibial_posterior`                                                                         |
+| 2      | Exploración                   | Llenado capilar                                                                                          | plantilla           | `llenado_capilar`                                                                                |
+| 2      | Exploración                   | Edema                                                                                                    | plantilla           | `edema`                                                                                          |
+| 2      | Exploración                   | Sensibilidad superficial                                                                                 | plantilla           | `sensibilidad_superficial`                                                                       |
+| 2      | Exploración                   | Monofilamento                                                                                            | plantilla           | `monofilamento`                                                                                  |
+| 2      | Exploración                   | Dolor localización / intensidad                                                                          | plantilla           | `dolor_localizacion`, `dolor_intensidad`                                                         |
+| 2      | Exploración                   | Piel                                                                                                     | plantilla           | `piel`                                                                                           |
+| 2      | Evaluación ungueal            | Matriz pie × dedo 1–5                                                                                    | plantilla           | `evaluacion_ungueal` (zona `PIE-UNA-1…5`)                                                        |
+| 2      | Localización de lesiones      | Tabla de 5 filas                                                                                         | plantilla           | `lesiones` (tabla_repetible, filas ilimitadas)                                                   |
+| 3      | Tratamiento inicial           | 18 procedimientos por pie                                                                                | núcleo + plantilla  | `procedimientos` → `hc_procedimientos`                                                           |
+| 3      | Tratamiento inicial           | Descripción                                                                                              | plantilla           | `descripcion_procedimiento`                                                                      |
+| 3      | Tratamiento inicial           | Impresión podológica y conducta                                                                          | núcleo + plantilla  | `impresion_podologica`, `impresion_podologica_cie10` → `hc_diagnosticos` (obligatorio, RN-4B.30) |
+| 3      | Tratamiento inicial           | Indicaciones domiciliarias                                                                               | plantilla           | `indicaciones_domiciliarias`                                                                     |
+| 3      | Derivación                    | 7 opciones + motivo                                                                                      | núcleo + plantilla  | `derivacion`, `derivacion_motivo` → `hc_derivaciones`                                            |
+| 3      | Derivación                    | Próximo control                                                                                          | plantilla           | `proximo_control`                                                                                |
+| 3      | Constancia de atención        | Firma paciente / profesional                                                                             | núcleo              | `firma_paciente`, `firma_profesional` → `firmas`                                                 |
+| 3      | Constancia                    | Texto de declaración                                                                                     | layout              | texto del layout por versión                                                                     |
+| 4–5    | Seguimiento                   | 14 bloques de consulta                                                                                   | núcleo + plantilla  | `entradas_historia` + plantilla de evolución (`seguimiento`)                                     |
+| 4–5    | Seguimiento                   | Evolución, dolor, hallazgos PI/PD, tratamiento, indicaciones, derivación, próximo control, observaciones | núcleo + plantilla  | campos de la plantilla de evolución (definición detallada en H1/H3)                              |
+| 6      | En blanco                     | —                                                                                                        | **sin equivalente** | PA-4B.6                                                                                          |
+| 7      | Consentimiento                | Profesional y matrícula impresos                                                                         | **sin equivalente** | sale del perfil del profesional; no se imprime fijo                                              |
+| 7      | Consentimiento                | Paciente, DNI, fecha                                                                                     | núcleo              | `consentimientos` + `pacientes`                                                                  |
+| 7      | Consentimiento                | Tutor/responsable, DNI, vínculo                                                                          | núcleo              | `pacientes_responsables` / datos del consentimiento                                              |
+| 7      | Consentimiento                | Procedimiento autorizado (9 opciones)                                                                    | núcleo              | `consentimientos.procedimientos`                                                                 |
+| 7      | Consentimiento                | Información recibida                                                                                     | configuración       | `consentimiento_plantilla_versiones.texto_legal`                                                 |
+| 7      | Consentimiento                | Autorización de fotografías                                                                              | núcleo              | `consentimientos.autoriza_fotos`                                                                 |
+| 7      | Consentimiento                | Aceptación, firmas y aclaraciones                                                                        | núcleo              | `firmas` (paciente/responsable y profesional)                                                    |
+| 7      | Consentimiento                | Observaciones adicionales                                                                                | núcleo              | observaciones del consentimiento (H1)                                                            |
 
 Sin equivalente en papel (nuevos en digital): `json_schema` congelado, catálogos ajustables, versionado, auditoría, tipos `bilateral` y `zona_corporal` vinculados al mapa 3D.
 
@@ -916,6 +982,7 @@ sequenceDiagram
   API->>DB: copia secciones y campos al tenant
   A->>API: PUT /v1/plantillas-hc/versiones/{v} (borrador)
   A->>API: POST .../publicar
+  API->>API: valida definición (incluye al menos un campo cie10, 2026-12-14)
   API->>DB: genera y congela json_schema, estado=publicada
   API-->>A: 200 + auditoría plantilla_hc.publicar
 
@@ -928,6 +995,7 @@ sequenceDiagram
   API->>API: valida campos presentes contra json_schema
   P->>API: POST /v1/encuentros/{e}/cerrar
   API->>API: valida obligatorios + materializa nucleo_destino
+  API->>API: exige diagnóstico CIE-10 (2026-12-14)
   API-->>P: 200 (encuentro inmutable)
   P->>API: GET /v1/encuentros/{e}/exportacion?formato=pdf
   API-->>P: documento con el layout de la versión de registro
@@ -962,6 +1030,14 @@ E2E:
 14. `PUT` de respuestas con `zona_corporal` inexistente en `catalogo_zonas` → 422.
 15. Auditoría: existe `plantilla_hc.publicar` sin datos clínicos; `encuentro.exportar` registrado.
 
+Pruebas agregadas por la actualización 2026-12-14:
+
+- Publicación sin campo `cie10` → `422 PLANTILLA_SIN_CIE10`; publicación con el campo correcto → versión publicada y esquema congelado.
+- Generación de esquema para `clasificacion_diabetes`: solo admite los cuatro códigos del catálogo; un valor desconocido produce el puntero `/clasificacion_diabetes`; un ajuste de tenant sobre ese catálogo devuelve `422 CATALOGO_CERRADO`.
+- Definición con `excluirCodigos`: la casilla `diabetes` desaparece solo de `ant_personales`, permanece en el catálogo general y en heredofamiliares si no fue excluida allí.
+- Cierre con clasificación válida materializa exactamente una fila `hc_antecedentes` con `ambito personal`; rollback completo si falla otra proyección.
+- Cierre sin diagnóstico CIE-10 materializable queda rechazado según RN-4.21 del núcleo; cuando el campo es obligatorio en Jujuy, el error puede ser `RESPUESTAS_INCOMPLETAS` y el cierre nunca commitea. Si el valor `cie10` trae `zona` y `lateralidad` válidas, la fila de `hc_diagnosticos` las copia; si trae solo una de las dos, la respuesta se rechaza. Con `validaciones.multiple = true`, dos diagnósticos válidos materializan dos filas independientes sin jerarquía automática.
+
 ## 17. Dependencias
 
 - [etapa-4-historia-clinica.md](etapa-4-historia-clinica.md) (H1): `encuentros`, `plantilla_version_id` en el encuentro, `firmas`, `adjuntos_clinicos`, `consentimientos` firmados, endpoints de cerrar. **Interfaz consumida, no duplicada.**
@@ -973,16 +1049,20 @@ E2E:
 
 ## 18. Riesgos y mitigaciones
 
-| Riesgo                                                                  | Mitigación                                                                                                                                                            |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Esquema JSONB diverge del relacional del núcleo al cerrar               | Materialización transaccional en el cierre (RN-4B.16); test 8                                                                                                         |
-| Una institución rompe su plantilla y no puede cerrar encuentros         | Obligatoriedad solo endurece lo configurable; validación de definición al publicar (`DEFINICION_INVALIDA`); vista previa obligatoria en el frontend antes de publicar |
-| Renombrados de catálogo reescriben la historia                          | Etiquetas congeladas en la versión (RN-4B.12)                                                                                                                         |
-| Pérdida de la trazabilidad de qué versión se usó                        | `plantilla_version_id` obligatorio en encuentro y en `hc_respuestas`; esquema congelado                                                                               |
-| Textos legales de consentimiento incorrectos                            | Son datos de configuración revisables por la institución; validación del Colegio antes del uso real (PA-4B.4)                                                         |
-| `administrador_institucion` termina viendo datos clínicos «para probar» | Separación de permisos (RN-4B.20) + test e2e 10 + auditoría de accesos                                                                                                |
-| Rendimiento de validación JSON Schema en cada guardado                  | Esquema compilado y cacheado por versión (inmutable → cache seguro)                                                                                                   |
-| Migraciones de plantillas entre tenants inconsistentes                  | Copia profunda transaccional con ids nuevos (RN-4B.8)                                                                                                                 |
+| Riesgo                                                                  | Mitigación                                                                                                                                                                  |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Esquema JSONB diverge del relacional del núcleo al cerrar               | Materialización transaccional en el cierre (RN-4B.16); test 8                                                                                                               |
+| Una institución rompe su plantilla y no puede cerrar encuentros         | Obligatoriedad solo endurece lo configurable; validación de definición al publicar (`DEFINICION_INVALIDA`); vista previa obligatoria en el frontend antes de publicar       |
+| Renombrados de catálogo reescriben la historia                          | Etiquetas congeladas en la versión (RN-4B.12)                                                                                                                               |
+| Pérdida de la trazabilidad de qué versión se usó                        | `plantilla_version_id` obligatorio en encuentro y en `hc_respuestas`; esquema congelado                                                                                     |
+| Textos legales de consentimiento incorrectos                            | Son datos de configuración revisables por la institución; validación del Colegio antes del uso real (PA-4B.4)                                                               |
+| `administrador_institucion` termina viendo datos clínicos «para probar» | Separación de permisos (RN-4B.20) + test e2e 10 + auditoría de accesos                                                                                                      |
+| Rendimiento de validación JSON Schema en cada guardado                  | Esquema compilado y cacheado por versión (inmutable → cache seguro)                                                                                                         |
+| Migraciones de plantillas entre tenants inconsistentes                  | Copia profunda transaccional con ids nuevos (RN-4B.8)                                                                                                                       |
+| Doble carga de diabetes (casilla genérica y clasificación)              | `excluirCodigos` por campo en la instancia podológica y validación con expertos antes del uso real (RN-4B.28/PA-4.12)                                                       |
+| Plantilla publicable pero sin respuesta CIE-10 en la práctica           | Regla de publicación + regla de cierre del núcleo; el error nunca se resuelve inventando un diagnóstico (RN-4B.30/RN-4.21)                                                  |
+| Clasificación de diabetes interpretada como diagnóstico                 | Catálogo y documentación explícitos: es estado relevado, no CIE-10 ni alerta automática (RN-4B.29)                                                                          |
+| Especialidades de texto libre no coinciden al autoresolver la plantilla | La autoresolución solo es un atajo cuando hay exactamente una candidata; ante falta de coincidencia o ambigüedad el cliente envía `plantillaVersionId` explícito (RN-4B.27) |
 
 ## 19. Preguntas abiertas (PA-4B.n) — para María C. Pardo y el Colegio
 
@@ -999,7 +1079,7 @@ Heredadas de la sección (e) del análisis y de la orden; **no se inventaron dec
 - **PA-4B.9** ¿Los catálogos de antecedentes, procedimientos y alteraciones ungueales transcritos son correctos y completos? ¿Qué ítems propios quiere agregar el Colegio?
 - **PA-4B.10** En los procedimientos por pie, ¿alcanza marcar izquierdo/derecho por ítem o se necesita también «ambos»/detalle por dedo o zona?
 - **PA-4B.11** ¿Se necesita interoperabilidad FHIR real con otros sistemas o alcanza con dejar el mapeo documentado?
-- **PA-4B.12** ¿El diagnóstico CIE-10 es obligatorio en la impresión podológica? ¿En la evaluación inicial, en cada control o nunca obligatorio?
+- **PA-4B.12** **Resuelta en cuanto a obligatoriedad el 2026-12-14:** todo encuentro cerrado debe tener al menos un diagnóstico CIE-10 y la instancia podológica marca `impresion_podologica_cie10` como obligatorio. Queda solo la validación clínica de expertos sobre si conviene admitir varios diagnósticos con alguno destacado como principal (vinculada a PA-4.12 del núcleo); mientras tanto el sistema permite varios y no decide jerarquía.
 - **PA-4B.13** ¿Cómo se tratan menores de edad y pacientes con tutor: edad mínima para firmar solo, datos del responsable obligatorios?
 - **PA-4B.14** ¿El contacto de emergencia es obligatorio para todo paciente o solo en ciertos casos?
 - **PA-4B.15** ¿Qué instituciones además del Colegio usarían la historia clínica genérica y con qué especialidades?
@@ -1024,3 +1104,6 @@ Heredadas de la sección (e) del análisis y de la orden; **no se inventaron dec
 14. **T-4B.14** Tests de la sección 16 (unitarios, integración, RLS, e2e).
 15. **T-4B.15** Actualizar `docs/openapi/v1.yaml` con los endpoints de la sección 10 en el PR de implementación.
 16. **T-4B.16** Instancia `podologia-jujuy` v1: seed por tenant del Colegio copiada de la base, pendiente de validación de las PA-4B.x antes de uso real.
+17. **T-4B.17** Catálogo cerrado `clasificacion_diabetes` (incluido `catalogos_hc.cerrado` y guardas en servicio/trigger), soporte de `excluirCodigos` y materialización específica en `hc_antecedentes` (2026-12-14); HU-4B.13/HU-4B.14 pasan.
+18. **T-4B.18** Validación de publicación `PLANTILLA_SIN_CIE10` y marcado obligatorio de `impresion_podologica_cie10` en la instancia podológica (2026-12-14); HU-4B.12 pasa.
+19. **T-4B.19** Incorporación de ajustes de catálogos y descripciones validadas por expertos; bloqueada por PA-4.12 del núcleo.
