@@ -1,6 +1,6 @@
 # Etapa 2 — Agenda de turnos
 
-Estado: preguntas cerradas el 2026-12-11, en inicio de implementación. Las decisiones del responsable ampliaron el alcance: autogestión del paciente (portal OTP + enlaces), SSE, chatbot de WhatsApp, lectura institucional de agendas y ventana de 15 días. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
+Estado: implementada al 2026-12-13; próxima iteración especificada el 2026-12-14 tras la reunión del 13/12 con el Colegio (tipos de turno por profesional, validación de pacientes), sin implementar. Las decisiones del responsable del 2026-12-11 ampliaron el alcance: autogestión del paciente (portal OTP + enlaces), SSE, chatbot de WhatsApp, lectura institucional de agendas y ventana de 15 días. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
 
 ## Objetivo
 
@@ -39,3 +39,20 @@ La última historia se prueba en el frontend. La API tiene que responder con un 
 ## Notas para esta API
 
 El segundo criterio ya tiene respaldo en la base: `ocupaciones_agenda` rechaza el solape. Falta el caso de uso que inserta el turno y traduce el error a 409. El calendario de Google y el envío de WhatsApp no están conectados. La integración de Calendar ya tiene diseño cerrado, pero no implementación.
+
+## Iteración 2026-12-14 (especificada, sin implementar)
+
+De la reunión del 13/12 con el Colegio. Detalle en la [sección 16 de la spec](../specs/etapa-2-agenda-de-turnos.md) y en [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md).
+
+Alcance que se suma:
+
+- Tipos y duraciones de turno configurables por cada profesional (consulta, control, primera visita más larga, verruga plantar, infecciones largas; la lista real la define el Colegio, PA-2.11). El paciente elige el tipo al reservar y la duración del hueco sale del tipo, ya no solo de la franja.
+- Marca de primera visita en el turno, que la etapa 4 usa para generar la historia clínica inicial.
+- Validación de pacientes por el sistema con código de acceso único: el paciente validado por OTP recibe un código opaco que reemplaza al DNI como dato de entrada del portal, con rotación, revocación y auditoría. Quién valida organizativamente es PA-2.12.
+- Los recordatorios de WhatsApp (24 h y 2 h, Confirmo/Reprogramar) quedaron confirmados tal como se implementaron. Contexto de uso: la reserva habitual es con una semana de anticipación y las agendas se llenan a unos cinco días, dentro de la ventana de 15 días vigente.
+
+Historias de usuario que se suman:
+
+- Como profesional, quiero definir mis propios tipos de turno con su duración, para que la agenda refleje cuánto lleva cada atención.
+- Como paciente, quiero elegir el tipo de turno al reservar, para pedir el tiempo que corresponde a mi consulta.
+- Como paciente, quiero entrar a gestionar mis turnos con mi código de acceso, sin exponer mi DNI cada vez.
