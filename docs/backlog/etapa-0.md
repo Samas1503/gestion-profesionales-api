@@ -39,9 +39,16 @@ Estado al 2026-12-10: implementada en local sobre PGlite, con la arquitectura de
 
 - [ ] Promover una configuración gobernada a `main`/producción solo cuando corresponda: migraciones de `main`, secretos del entorno real, runbooks y validación operativa. No cargar datos reales en `dev` ni tratar el seed como producción.
 - [ ] Implementar Supabase Auth por JWKS y retirar auth dev de cualquier entorno real.
-- [ ] Definir alojamiento del API/worker, runtime, store compartido de rate limit, cron o worker, CORS final y dominio.
+- [ ] Implementar el usuario automático por matriculado de [ADR 0023](../adr/0023-cuenta-de-google-por-matriculado.md): precarga al aprobar/validar el legajo, vinculación en el primer ingreso con email verificado de Google, materialización transaccional, conciliación de registros pendientes, fallo cerrado ante conflictos y auditoría.
+- [ ] Configurar Google como proveedor federado de Supabase Auth en el entorno real, con URLs de redirección finales y sin mezclar esa configuración con los scopes de Google Calendar de ADR 0019.
+- [ ] Resolver PA-0.16 antes de datos reales: definir si los matriculados sin cuenta de Google tendrán una vía alternativa o si la cuenta de Google será requisito de ingreso.
+- [ ] Definir alojamiento del API/worker, runtime, store compartido de rate limit, cron o worker.
+- [ ] Resolver PA-0.14 y completar el dominio propio comprado con el mail del Colegio: DNS, HTTPS, titularidad/recuperación institucional y checklist operativo del [anexo de lanzamiento](../specs/etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
+- [ ] Configurar sobre el dominio propio `CORS_ORIGINS`, `ENLACES_BASE_URL`, `credencial.urlVerificacionBase`, redirecciones de ingreso con Google y URLs de Google Calendar cuando corresponda; ninguna configuración real puede quedar en localhost ni en la dirección de prueba.
+- [ ] Implementar la puerta de salida de [ADR 0027](../adr/0027-dominio-propio-requerido-para-credenciales-reales.md): sin dominio propio activo no se emiten credenciales con datos reales; antes solo credenciales de prueba con datos ficticios.
 - [ ] Cerrar región/transferencia internacional de datos, retención de backups, custodia de respaldos y circuito legal de datos personales.
-- [ ] Definir almacén real de archivos para respaldos, adjuntos e imágenes.
+- [ ] Resolver PA-0.15: elegir el servicio de almacenamiento en la nube para imágenes/fotos, incluidas las de historias clínicas. La decisión de fondo es que requiere un servicio pago, a definir por separado; la evaluación debe cubrir residencia/Ley 25.326 art. 12, cifrado en reposo, URLs firmadas o proxy, antivirus/validación de tipo, límites por contexto y backups.
+- [ ] Implementar el adaptador de almacenamiento de objetos para producción y retirar el filesystem local como destino real: metadata tenant, claves opacas, contenedor privado, acceso autorizado y auditado, conciliación base-objetos y prueba de restauración.
 - [ ] Escribir runbooks de operación, cuentas, migraciones, restauración y respuesta a incidentes.
 - [ ] Revisar las 21 vulnerabilidades moderadas reportadas por `npm audit` en dependencias transitivas y fijar política de cadena de suministro (T-0.23/T-0.24).
 - [ ] Endurecimiento operativo de ADR 0020 (fase 5 del análisis 08): exportador lógico por tenant con custodia/retención propia, runbooks de provisión/suspensión/restauración, monitoreo de drift entre schemas y benchmark de fan-out.
