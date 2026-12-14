@@ -12,7 +12,5 @@
   },
   "buildCommand": "echo serverless-sin-build-estatico",
   "outputDirectory": "public",
-  "regions": [
-    "gru1"
-  ]
+  "regions": ["gru1"]
 }

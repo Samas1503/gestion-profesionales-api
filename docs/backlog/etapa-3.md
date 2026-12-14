@@ -24,6 +24,32 @@ Estado al 2026-12-09: implementación inicial en local sobre PGlite y cubierta p
 - [ ] Confirmar si el portal de este sistema reemplaza el sitio actual.
 - [x] Decidir inscripción a cursos: resuelta el 2026-12-10, entra en la planificación de la etapa. Especificada en el [anexo de convocatorias e inscripciones](../specs/etapa-3-anexo-inscripciones-y-convocatorias.md) con disertantes externos, destinatarios por convocatoria y comprobante interno integrado con finanzas.
 
+## Especificado el 2026-12-14 (reunión del 13/12), sin implementar
+
+Deuda sobre lo ya implementado:
+
+- [ ] T-3.10: quitar `especialidades` del contrato, de los mappers y de las funciones de perfiles, y dejar de exponerla en el legajo (RN-3.22, [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md)). Hoy el mapper del portal y el YAML la exponen como clave requerida: contradice la decisión y queda registrado acá hasta el ajuste.
+
+Solicitud de matriculación de recién egresados:
+
+- [ ] T-3.11: pack tenant `solicitudes_matriculacion` con RLS y función `registrar_solicitud_matriculacion` SECURITY DEFINER.
+- [ ] T-3.12: endpoint público de envío con throttler `formulario` nuevo e `Idempotency-Key` (HU-3.8, HU-3.9). Requiere sumar el throttler a la configuración de la etapa 0.
+- [ ] T-3.13: listado y detalle interno con lectura auditada (HU-3.10).
+- [ ] T-3.14: resolución con alta transaccional del legajo al aprobar (HU-3.11, HU-3.12).
+- [ ] T-3.15: permisos `solicitud_matriculacion.*` en la matriz y e2e endpoint × rol.
+- [ ] T-3.16: OpenAPI actualizado con los endpoints y la quita de `especialidades`.
+- [ ] T-3.17: contenido editorial del ente regulador y aviso de verificación en el frontend; el número de ley queda reservado hasta PA-3.13, sin inventar números.
+- [ ] T-3.18: botón destacado y formulario de recién egresados en el frontend.
+- [ ] T-3.19: adjuntos digitales de respaldo, bloqueado por PA-3.17 y por el análisis del almacén anónimo.
+- [ ] T-3.20: localidad en padrón o perfil, bloqueado por PA-3.14; hasta entonces no se muestra.
+
+Quejas y sugerencias ([anexo](../specs/etapa-3-anexo-quejas-y-sugerencias.md), [ADR 0024](../adr/0024-quejas-y-sugerencias-solo-directivos.md)):
+
+- [ ] T-3Q.1 a T-3Q.7 según el desglose del anexo: pack tenant `sugerencias`, envío del profesional, lectura y gestión solo de directivos, sin ninguna ruta pública.
+- [ ] Cerrar PA-3.15 (roles que además de presidencia ven las quejas) y PA-3.16 (emisor y visualización del autor) con la comisión antes de implementar la gestión.
+
+Preguntas abiertas nuevas: PA-3.13 (número de ley y fecha de creación), PA-3.14 (localidad visible), PA-3.15, PA-3.16 y PA-3.17 (documentos exactos y circuito de la solicitud).
+
 ## Planificado post-demo, sin implementar
 
 - [ ] Pack tenant de disertantes, convocatorias e inscripciones (T-3A.1).

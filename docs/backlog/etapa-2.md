@@ -30,7 +30,6 @@ Hecho (2026-12-12/13, verificado en la suite integrada):
 
 Pendiente:
 
-
 - [ ] Pack tenant de agenda en `db/migrations/tenant/`: horarios con vigencia, bloqueos, turnos, ocupaciones, notificaciones, acciones_turno, webhook_eventos, otp_paciente, conversaciones_chatbot y tablas de Calendar, con RLS y políticas de lectura institucional.
 - [ ] Disponibilidad: franjas vigentes partidas por duración, menos ocupaciones, en la zona del tenant; ventana de 15 días.
 - [ ] Reserva con DNI que inserta el turno y responde 409 si el hueco ya no está; tope de 2 por documento.
@@ -47,5 +46,30 @@ Pendiente:
 - [x] Reflejo opcional en Google Calendar por profesional: OAuth con PKCE, refresh tokens cifrados con envelope encryption y access tokens solo en memoria, outbox encolado por trigger en la misma transacción del turno, worker con leases/reintentos, revocación y tests del [anexo](../specs/etapa-2-anexo-google-calendar.md).
 - [ ] Fix de infra compartida: `useBodyParser` de `app.setup` pierde `rawBody` y `bodyLimit` (TODO(infra) documentado; hoy el webhook firma con fallback byte-idéntico).
 - [ ] Push coordinado (migraciones y seed ya aplicados en Neon `dev` el 2026-12-13).
+
+## Iteración 2026-12-14 — tipos de turno y validación de pacientes
+
+Especificada el 2026-12-14 tras la reunión del 13/12, **sin implementar**. Detalle en la [sección 16 de la spec](../specs/etapa-2-agenda-de-turnos.md) y en [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md).
+
+Antes de implementar:
+
+- [ ] Insumo PA-2.11: lista completa de tipos de turno y duraciones (la define el Colegio con los profesionales). No bloquea el desarrollo: el sistema no precarga tipos, pero conviene tenerla para la configuración inicial.
+- [ ] Decisión PA-2.12: quién valida a los pacientes y con qué efectos. Sin ella rige solo la validación automática por OTP y el circuito manual queda denegado.
+
+Implementación (cuando se pida):
+
+- [ ] Migración tenant nueva: tabla `tipos_turno` con RLS y borrado lógico, columnas `turnos.tipo_turno_id` y `turnos.es_primera_visita`, columnas de validación y `codigo_acceso` en `pacientes`, con backfill de tipos por duración de franja y referencia de turnos existentes.
+- [ ] CRUD de tipos de turno propios (`tipo_turno.configurar`, alcance Propio): listar, crear, editar, borrado lógico; 403 a otros roles.
+- [ ] Disponibilidad por tipo: inicios anclados a la grilla de la franja, intervalo exacto del tipo dentro de la franja y sin solape; `tipoTurnoId` requerido en la consulta pública.
+- [ ] Reserva con `tipoTurnoId` en los tres circuitos (web, chatbot, portal) con validación de hueco y ventana; concurrencia mixta con exactamente un 201.
+- [ ] Invariante de configuración: editar, desactivar o borrar tipos nunca altera turnos agendados.
+- [ ] Reprogramación con cambio de tipo opcional (profesional, portal y enlace firmado).
+- [ ] Tipos visibles dentro de `GET …/turnos/profesionales` para mantener el flujo móvil de tres llamadas.
+- [ ] Paso de elección de tipo en el chatbot de WhatsApp.
+- [ ] Validación automática del paciente al primer OTP verificado, con emisión del código de acceso único y auditoría sin valores.
+- [ ] Ingreso al portal con código de acceso como alternativa al documento, con respuesta uniforme y rate limit compartido.
+- [ ] Perfil del paciente en el portal (`validado`, código visible solo a él) y rotación del código con invalidación inmediata.
+- [ ] Rutas internas de validación/rotación/revocación documentadas detrás de `paciente.validar`, denegadas por defecto hasta PA-2.12.
+- [ ] Contrato `docs/openapi/v1.yaml` sincronizado con la iteración.
 
 Spec: [turnos](../modulos/turnos.md). Criterios: [etapa 2](../roadmap/etapa-2-agenda-de-turnos.md) y [spec](../specs/etapa-2-agenda-de-turnos.md).

@@ -12,6 +12,8 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Colegio.** Tenant de tipo `colegio`. El primero previsto es el Colegio de Podólogos de la Provincia de Jujuy.
 
+**Código de acceso.** Identificador opaco y único que recibe un paciente validado para autogestionarse. No es el DNI. Reunión del 2026-12-13; ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+
 **Comisión.** 2026-12-09: Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.
 
 **Comprobante interno.** Constancia del Colegio por un cobro, sin validez fiscal (no es factura AFIP). La emiten las inscripciones pagas de cursos; su numeración y formato están en PA-3.11.
@@ -27,6 +29,10 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 **DNI.** Documento con el que el paciente pide el turno, según la propuesta. La columna admite otro `documento_tipo`.
 
 **Disertante.** Persona que dicta un curso. Puede ser una profesional externa al Colegio —sin usuario ni acceso al sistema— o una matriculada del tenant vinculada a su legajo. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+
+**Dictado por voz.** Etapa 7, planificada: el profesional dicta la entrada de la historia clínica y la IA que él mismo contrata la transcribe a un borrador que revisa antes de confirmar. Nada entra a la historia sin revisión humana. Ver [spec etapa 7](specs/etapa-7-dictado-por-voz-con-ia-propia.md).
+
+**Especialidad.** Área de práctica declarada y validada del profesional (pie diabético, heridas, ortopodología, biomecánica u otra). Al inicio no se muestran: todos ejercen podología general (ADR 0022). Se activan en la etapa 9. No confundir con la especialidad de una plantilla de historia clínica, que indica a qué disciplina aplica la plantilla.
 
 **Ficha gráfica.** Registro de la zona afectada en el pie, en la línea de la ficha que usan los odontólogos. El catálogo de zonas no existe todavía. En la base es `fichas_graficas.zona`.
 
@@ -60,13 +66,19 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Público.** Cualquier persona sin sesión. Verifica un QR, mira el padrón, autoridades, legislación y capacitaciones. No tiene fila en `membresias`.
 
+**Queja o sugerencia.** Manifestación que un profesional matriculado envía a la comisión directiva. Visible solo para presidencia y los roles que la comisión defina (ADR 0024); nunca pública. Ver [anexo de la etapa 3](specs/etapa-3-anexo-quejas-y-sugerencias.md).
+
 **Reservado.** Estado de turno previsto en la referencia de producto. La diferencia con Nuevo está abierta. Mientras tanto, también ocupa el hueco.
 
 **Secretaría.** Quien actualiza contenidos y opera el Colegio junto con las autoridades. Código: `secretaria`.
 
 **Servicio.** Tenant de tipo `servicio`: un prestador que no es un colegio, si más adelante se suma uno.
 
+**Solicitud de matriculación.** Pedido público de alta de una persona recién egresada que quiere matricularse, con documentos de respaldo, teléfono y mail. La resuelven presidencia o secretaría. Reunión del 2026-12-13; ver [spec etapa 3](specs/etapa-3-portal-publico.md).
+
 **Tesorería.** Quien lleva fondos, recaudación, gastos y, en la etapa 5, el estado de las cuotas. También accede a legajos según la propuesta. Código: `tesoreria`.
+
+**Tipo de turno.** Clase de atención con duración propia, configurable por cada profesional (ADR 0026): primera visita, control, verruga plantar u otras. Reunión del 2026-12-13; ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
 
 **Turno.** Reserva de un paciente con un profesional, con inicio y fin. No puede solaparse con otra ocupación activa de ese profesional.
 

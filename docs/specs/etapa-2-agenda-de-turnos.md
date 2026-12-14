@@ -1,9 +1,11 @@
 # Etapa 2 — Agenda de turnos
 
-Estado: especificada, sin implementar.  
+Estado: implementada al 2026-12-13 (ver [backlog](../backlog/etapa-2.md)); la actualización del 2026-12-14 especifica la próxima iteración, sin implementar.  
 Fecha: 2026-12-08.
 
 Referencias: [roadmap de la etapa](../roadmap/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md), [backlog](../backlog/etapa-2.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md), [anexo Google Calendar](etapa-2-anexo-google-calendar.md).
+
+**2026-12-14 — Reunión del 13/12 con el Colegio.** Tipos y duraciones de turno configurables por profesional ([ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md)), que reemplaza en parte la resolución de PA-2.1 del 2026-12-11; confirmación de los recordatorios de WhatsApp ya especificados; validación de pacientes con código de acceso único (punto 8 de la reunión). Todo el detalle está en la sección 16. **Donde una sección anterior difiere, manda esta actualización.** Es especificación para la próxima iteración de una etapa ya implementada: nada de esto se implementa desde esta rama. Preguntas abiertas nuevas: PA-2.11 (lista completa de tipos y duraciones) y PA-2.12 (quién valida a los pacientes). Fuente: [reunión 2026-12-13](../referencias/reunion-2026-12-13.md).
 
 **2026-12-11 — Decisiones del responsable.** Se cerraron todas las preguntas abiertas de la etapa (PA-2.1 a PA-2.10) y esta spec quedó actualizada: duración por franja horaria sin catálogo de prestaciones; recordatorios a las 24 h y 2 h antes con botones Confirmo/Reprogramar; tope de 2 turnos activos por documento sin CAPTCHA; SSE propio para disponibilidad en vivo; autogestión del paciente por portal web con DNI + código OTP de WhatsApp y por enlaces firmados; presidencia y secretaría con lectura de agendas sin cambios; ventana de reserva de 15 días sin antelación mínima; cambios de disponibilidad que nunca afectan turnos agendados; proveedor Meta Cloud API directo; chatbot de WhatsApp dentro del alcance; 3 reintentos con espera creciente; KMS a decidir antes de producción. Donde una sección anterior difiere, manda esta actualización.
 
@@ -536,6 +538,8 @@ Inconsistencias con el frontend (actualizadas el 2026-12-11):
 
 Todas las PA-2.x están resueltas al 2026-12-11; las resoluciones están en [preguntas-abiertas](../preguntas-abiertas.md#turnos) y aplicadas en esta spec: duración por franja sin catálogo (PA-2.1), recordatorios 24 h/2 h (PA-2.2), tope 2 sin CAPTCHA (PA-2.3), SSE propio (PA-2.4), autogestión completa del paciente (PA-2.5), Meta Cloud API con plantillas redactadas acá y aprobadas antes de producción (PA-2.6), conexión Calendar opcional por profesional (PA-2.7), lectura institucional sin escritura (PA-2.8), ventana de 15 días sin antelación mínima e invariante de turnos agendados (PA-2.9) y KMS a elegir antes de producción (PA-2.10).
 
+2026-12-14: PA-2.1 quedó reemplazada en parte por [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md) y se abrieron PA-2.11 y PA-2.12, ambas en la sección 16.
+
 Pendientes que no bloquean el desarrollo, como insumos previos a producción:
 
 - Aprobación del responsable de los textos guía del chatbot y las plantillas, y aprobación de Meta de las plantillas.
@@ -566,3 +570,273 @@ Pendientes que no bloquean el desarrollo, como insumos previos a producción:
 | T-2.18 | Enlaces firmados de acciones             | HU-2.17 pasa                                              |
 | T-2.19 | Chatbot de WhatsApp                      | HU-2.20 pasa con proveedor simulado                       |
 | T-2.20 | Vigencia de franjas e invariante         | HU-2.7 actualizada pasa; turnos nunca se alteran          |
+
+## 16. Actualización 2026-12-14 — reunión del 13/12 con el Colegio
+
+Todo lo de esta sección es especificación para la **próxima iteración** de la etapa: la implementación vigente al 2026-12-13 es la de las secciones 1 a 15 y no se modifica desde esta rama. Donde una sección anterior difiere de esta, manda esta actualización. Fuente: [reunión 2026-12-13](../referencias/reunion-2026-12-13.md), sección «Turnos y notificaciones» y punto 8 de requerimientos.
+
+### 16.1 Tipos y duraciones de turno configurables por profesional
+
+Decisión de arquitectura en [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md). **Reemplaza en parte la resolución de PA-2.1 del 2026-12-11**: queda reemplazada «la duración la define cada franja horaria»; queda vigente «sin catálogo de prestaciones» (el tipo es solo un nombre con una duración, sin precio, arancel ni codificación clínica) y todo el resto de las decisiones del 2026-12-11.
+
+Lo que pidió el Colegio: cada profesional define sus propios tipos de turno, cada uno con nombre y duración en minutos. Ejemplos dados en la reunión: turnos de 15, 30 y 40 minutos (la mayoría de 40); la primera visita más larga porque incluye la historia clínica inicial; controles más cortos; una verruga plantar lleva al menos 15 a 20 minutos; algunas infecciones llevan más de 40 minutos; el tratamiento de una segunda uña alarga el turno. La lista completa de tipos y duraciones la define el Colegio con los profesionales: **PA-2.11** (sección 16.6). El sistema no precarga ningún tipo de negocio.
+
+#### Modelo de datos (migración tenant nueva, sin implementar)
+
+Nueva tabla tenant `tipos_turno`:
+
+| Columna                 | Regla                                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `id`                    | uuid PK, default `gen_random_uuid()`                                                                  |
+| `tenant_id`             | uuid NOT NULL, FK a `public.tenants`, CHECK fijo del tenant como toda tabla tenant                    |
+| `profesional_id`        | uuid NOT NULL, FK compuesta `(tenant_id, profesional_id)` a `profesionales`                           |
+| `nombre`                | text NOT NULL, `CHECK (char_length(nombre) BETWEEN 2 AND 80)`                                         |
+| `duracion_minutos`      | smallint NOT NULL, `CHECK (duracion_minutos BETWEEN 5 AND 240)` (mismo rango que la unidad de grilla) |
+| `es_primera_visita`     | boolean NOT NULL default false                                                                        |
+| `visible_en_reserva`    | boolean NOT NULL default true                                                                         |
+| `activo`                | boolean NOT NULL default true                                                                         |
+| `orden`                 | smallint NOT NULL default 0 (orden de exhibición dentro del profesional)                              |
+| `created_at/updated_at` | timestamps habituales con trigger                                                                     |
+
+Borrado lógico con `app.habilitar_borrado_logico`, RLS con `ENABLE` y `FORCE`, política de aislamiento por tenant, grants explícitos a `app_user` y nada a `anon`/`authenticated`, índice de la FK de profesional. Índices únicos parciales sobre filas vivas (`WHERE eliminado_en IS NULL`):
+
+- Un solo tipo `es_primera_visita` activo por profesional: `UNIQUE (tenant_id, profesional_id) WHERE es_primera_visita AND activo AND eliminado_en IS NULL`.
+- Nombre no repetido por profesional entre tipos vivos: `UNIQUE (tenant_id, profesional_id, lower(nombre)) WHERE eliminado_en IS NULL`.
+
+Política de lectura como la de `horarios`: SELECT abierto dentro del tenant (el nombre y la duración de un tipo no son datos personales y la reserva pública los necesita). Escritura restrictiva: solo el profesional propio (`app.current_profesional_id()`) y sistema. Presidencia y secretaría no escriben tipos, igual que no escriben agenda (RN-2.27).
+
+Cambios en tablas existentes:
+
+- `turnos.tipo_turno_id uuid` nullable, con FK compuesta `(tenant_id, tipo_turno_id)` a `tipos_turno` e índice. Nullable porque conviven los turnos históricos anteriores a la iteración (ver «Transición de lo ya implementado» más abajo).
+- `turnos.es_primera_visita boolean` nullable: copia de la marca del tipo **al momento de la reserva** (snapshot), para que una edición posterior del tipo no reinterprete turnos históricos. Es el dato que la etapa 4 consume para generar la historia clínica en la primera visita.
+- `horarios` no cambia físicamente. La columna `duracion_turno_minutos` pasa a interpretarse como **unidad de grilla** de la franja (ver «Cálculo de disponibilidad con duraciones heterogéneas»).
+
+#### Cálculo de disponibilidad con duraciones heterogéneas
+
+Mecánica implementada hoy: `disponibilidad()` parte cada franja vigente en huecos de tamaño fijo `duracion_turno_minutos` con `generate_series`, anclados al inicio de la franja; la reserva exige un intervalo exactamente igual a uno de esos huecos (RN-2.3); la garantía final anti-solape es la exclusión `gist` de `ocupaciones_agenda` sobre intervalos exactos `[inicio, fin)` (RN-2.4, ADR 0006).
+
+Decisión de diseño adoptada (justificación y alternativas descartadas en ADR 0026): **anclaje a la grilla de la franja + duración libre del tipo, con el intervalo exacto en la ocupación**.
+
+- La grilla de la franja (`horarios.duracion_turno_minutos`, renombrada conceptualmente a «unidad de grilla», sin cambio de columna) cuantifica los **horarios de inicio posibles**: `hora_inicio + n × unidad`, con `n = 0, 1, 2…`. Es la misma serie de inicios que genera la implementación actual.
+- Para un tipo de duración `d`, un inicio `p` es hueco ofrecible si el intervalo completo `[p, p + d)` entra dentro de la franja (`p + d <= hora_fin`) y no solapa ninguna ocupación. El filtro de solapes es el mismo `NOT EXISTS` de hoy sobre `ocupaciones_agenda`.
+- La duración del tipo **no tiene que ser múltiplo** de la unidad de grilla. Cuando lo es, el turno cubre exactamente N posiciones contiguas de la grilla; cuando no lo es, el turno ocupa su intervalo exacto y puede quedar un fragmento de minutos no aprovechable hasta la próxima posición anclada. Ese desperdicio acotado se acepta como costo de no exigir divisibilidad, y se mitiga recomendando al profesional unidades de grilla que dividan sus duraciones habituales (el CRUD puede advertirlo sin bloquear).
+- La ocupación sigue siendo **una sola fila** en `ocupaciones_agenda` con el intervalo exacto del turno: los triggers no cambian y la invariante de exclusión de solapes queda intacta, porque la exclusión opera sobre intervalos continuos arbitrarios y nunca dependió de la alineación a la grilla.
+- Compatibilidad hacia atrás del cálculo: cuando `duracion_minutos` del tipo es igual a la unidad de grilla de la franja, la serie de huecos resultante es **idéntica** a la de la implementación actual. Un profesional que migra con un solo tipo por franja no ve cambio alguno en su disponibilidad.
+- La disponibilidad se calcula **por tipo**: `GET …/turnos/disponibilidad` exige `tipoTurnoId` además de `profesionalId`, `desde` y `hasta`. El formato de respuesta no cambia (`huecos` con `inicio`/`fin` ISO). Impacto en payload: las posiciones de inicio se multiplican cuando la unidad de grilla es chica; el presupuesto de 10 kB de HU-2.14 se mantiene en condiciones normales con unidades de grilla de 10 minutos o más y queda registrado para revisar si un profesional configura unidades muy finas.
+- SSE de invalidación (RN-2.30) no cambia: el evento sigue siendo `{ profesionalId, fecha }` y el cliente reconsulta con el tipo elegido.
+
+#### Reglas de negocio nuevas y actualizadas
+
+- RN-2.33 Los tipos de turno son propios de cada profesional. Los crea, edita, desactiva y borra (lógico) solo él con el permiso `tipo_turno.configurar` en alcance Propio. Validaciones: nombre de 2 a 80 caracteres, duración entre 5 y 240 minutos, un solo tipo de primera visita activo, nombre no repetido entre sus tipos vivos (insensible a mayúsculas). `orden` ordena la exhibición; `activo = false` o `visible_en_reserva = false` quita el tipo de la reserva pública sin borrarlo.
+- RN-2.34 Queda derogada la parte de RN-2.1 que parte la franja en turnos de `duracion_turno_minutos` como tamaño del turno. El resto de RN-2.1 sigue: libre se calcula, no se persiste; franjas vigentes en la zona del tenant, menos ocupaciones solapadas, menos el pasado.
+- RN-2.35 La reserva exige `tipoTurnoId` de un tipo activo y visible del mismo profesional. El intervalo tiene que cumplir: `inicio` anclado a la grilla de una franja vigente del día, `fin = inicio + duración del tipo`, completo dentro de la franja y dentro de la ventana de 15 días. Si no cumple: `422 FUERA_DE_HORARIO`. Si el tipo no existe, está inactivo, no es visible en reserva o es de otro profesional: `422 TIPO_DE_TURNO_INVALIDO` (error nuevo). La garantía final sigue siendo la exclusión gist (RN-2.4 sin cambio). Esto reemplaza la regla de «intervalo exactamente igual a un hueco calculado» de RN-2.3; el resto de RN-2.3 sigue.
+- RN-2.36 La invariante de RN-2.11 se extiende a los tipos: desactivar, borrar o editar un tipo —incluida su duración— y cambiar la unidad de grilla de una franja nunca cancelan, mueven ni invalidan turnos ya agendados. El turno conserva su `inicio`/`fin` exactos, su referencia al tipo y su marca de primera visita copiada al reservar. Como el borrado es lógico, la referencia nunca queda colgada.
+- RN-2.37 En la reserva pública el paciente elige el tipo de turno entre los visibles del profesional, como paso anterior a la disponibilidad. Decisión documentada: los casos de la reunión que distingue el paciente (primera visita, control, consulta general) son autoidentificables, y mantener la elección en el paciente preserva el flujo corto sin intervención del profesional. El profesional conserva el control: puede cambiar el tipo de cualquier turno propio y puede mantener tipos solo internos con `visible_en_reserva = false` (por ejemplo una infección de más de 40 minutos, que es criterio clínico y no autodiagnóstico). Si PA-2.11 trae una lista que contradice este circuito, se revisa.
+- RN-2.38 Cambiar el tipo de un turno existente es una reprogramación si la duración cambia: el profesional elige un hueco que contenga el intervalo nuevo y valen las mismas validaciones de RN-2.10. Si la duración es la misma y se mantiene el intervalo, es solo reclasificación y no mueve el horario. `ReprogramacionTurno` acepta `tipoTurnoId` opcional en todos los circuitos (profesional, portal del paciente, enlace firmado); la marca `es_primera_visita` del turno se recalcula con el tipo nuevo.
+- RN-2.39 La marca de primera visita es declarativa: el sistema no exige que el paciente carezca de turnos o historia previos para reservarla (el paciente puede ser nuevo en el sistema pero no del consultorio, y viceversa). El profesional puede corregirla reclasificando el turno. La etapa 4 define cómo se genera la historia clínica en la primera visita; esta etapa solo conserva la marca en el turno.
+- RN-2.40 El chatbot de WhatsApp agrega el paso de elección de tipo después de elegir profesional: lista numerada de los tipos visibles y activos con su duración. El resto del flujo no cambia; los textos quedan dentro del mismo borrador pendiente de aprobación del responsable.
+
+#### Endpoints y DTOs de la iteración
+
+Acceso profesional propio, permiso `tipo_turno.configurar` (Propio), throttler `global`:
+
+| Método | Ruta                                   | Acceso             | operationId       |
+| ------ | -------------------------------------- | ------------------ | ----------------- |
+| GET    | `/v1/agenda/tipos-turno`               | profesional propio | `listTiposTurno`  |
+| POST   | `/v1/agenda/tipos-turno`               | profesional propio | `createTipoTurno` |
+| PUT    | `/v1/agenda/tipos-turno/{tipoTurnoId}` | profesional propio | `updateTipoTurno` |
+| DELETE | `/v1/agenda/tipos-turno/{tipoTurnoId}` | profesional propio | `deleteTipoTurno` |
+
+- `GET` lista los tipos propios ordenados por `orden` y nombre, incluidos inactivos y no visibles (query opcional `incluirInactivos`, default true); nunca eliminados.
+- `POST` crea; 422 con nombre repetido o segunda primera visita activa.
+- `PUT` edición total del tipo: nombre, duración, `esPrimeraVisita`, `visibleEnReserva`, `activo`, `orden`. Editar la duración no toca turnos existentes (RN-2.36).
+- `DELETE` es borrado lógico con motivo opcional; 204 idempotente. Los turnos existentes conservan la referencia (RN-2.36).
+
+Cambios en endpoints existentes:
+
+- `GET /v1/publico/{tenantSlug}/turnos/profesionales`: `ProfesionalAgenda` suma `tiposTurno`, array de `{ id, nombre, duracionMinutos, esPrimeraVisita }` ordenado por `orden`, solo tipos activos y visibles. Así el flujo móvil sigue siendo corto: profesional (con tipos) → disponibilidad → reserva, sin una llamada extra, y aprovecha la caché de 300 s del servidor de Next. Un profesional sin tipos visibles activos aparece con el array vacío (ver «Transición de lo ya implementado»).
+- `GET …/turnos/disponibilidad`: suma query `tipoTurnoId` requerido; 400 si falta, `422 TIPO_DE_TURNO_INVALIDO` si no es reservable para ese profesional. El resto de la ficha no cambia.
+- `POST …/turnos` (reserva pública): `Reserva` suma `tipoTurnoId` requerido.
+- `POST /v1/turnos/{turnoId}/reprogramar`, `POST …/turnos/mios/{turnoId}/reprogramar` y `POST …/turnos/acciones/{token}`: body admite `tipoTurnoId` opcional (RN-2.38).
+- `TurnoAgenda` y `TurnoPaciente` suman `tipoTurno: { id, nombre, duracionMinutos } | null` y `esPrimeraVisita: boolean | null`. Nulo en turnos históricos sin tipo.
+
+DTOs nuevos:
+
+`TipoTurno`: `id` uuid, `nombre` string, `duracionMinutos` int, `esPrimeraVisita` boolean, `visibleEnReserva` boolean, `activo` boolean, `orden` int.
+
+`TipoTurnoAlta`/`TipoTurnoEdicion`: `nombre` 2 a 80 requerido, `duracionMinutos` int 5 a 240 requerido, `esPrimeraVisita` boolean opcional default false, `visibleEnReserva` boolean opcional default true, `activo` boolean opcional default true, `orden` int opcional default 0.
+
+Errores nuevos: `TIPO_DE_TURNO_INVALIDO` (422) cuando el tipo no existe, está inactivo, no es visible en reserva o pertenece a otro profesional; `TIPO_DE_TURNO_DUPLICADO` (422) para nombre repetido o segunda marca de primera visita activa al crear o editar.
+
+#### Historias de usuario de la iteración
+
+##### HU-2.21 — Tipos propios del profesional
+
+**Dado** el profesional autenticado sin tipos.  
+**Cuando** envía `POST /v1/agenda/tipos-turno` con `{"nombre":"Consulta","duracionMinutos":40}` y después otro con `{"nombre":"Control","duracionMinutos":20,"orden":1}`.  
+**Entonces** ambas respuestas son `201 TipoTurno` y `GET /v1/agenda/tipos-turno` los lista en orden.  
+**Y cuando** envía un segundo tipo con `nombre: "consulta"` en otra capitalización, **entonces** recibe `422 TIPO_DE_TURNO_DUPLICADO`.  
+**Y cuando** marca dos tipos activos como primera visita, **entonces** el segundo recibe `422 TIPO_DE_TURNO_DUPLICADO`.  
+**Y cuando** `secretaria` envía el `POST`, **entonces** recibe `403`.
+
+##### HU-2.22 — Disponibilidad por tipo con duraciones heterogéneas
+
+**Dado** una franja de lunes de 09:00 a 12:00 con unidad de grilla 20 y los tipos «Consulta» de 40 minutos y «Control» de 20 minutos, sin ocupaciones.  
+**Cuando** el público envía `GET …/turnos/disponibilidad?profesionalId=<uuid>&tipoTurnoId=<consulta>&desde=<lunes>&hasta=<lunes>`.  
+**Entonces** los huecos ofrecidos empiezan 09:00, 09:20, 09:40, … y duran 40 minutos cada uno, y ninguno termina después de las 12:00.  
+**Y cuando** consulta con el tipo «Control», **entonces** los inicios son los mismos de la grilla y la duración es 20 minutos.  
+**Y cuando** un turno de 40 minutos ocupa 09:00–09:40, **entonces** en la disponibilidad de «Control» no aparecen los inicios 09:00 ni 09:20 pero sí el 09:40.
+
+##### HU-2.23 — Reserva con tipo
+
+**Dado** el escenario anterior con el hueco 09:40–10:20 libre para «Consulta».  
+**Cuando** el público reserva con `tipoTurnoId` de «Consulta», `inicio` 09:40 y `fin` 10:20.  
+**Entonces** recibe `201` y el turno guarda el tipo y `esPrimeraVisita` según la marca del tipo.  
+**Y cuando** envía `fin` 10:00 (no coincide con la duración del tipo), **entonces** recibe `422 FUERA_DE_HORARIO`.  
+**Y cuando** envía un `tipoTurnoId` de otro profesional o inactivo, **entonces** recibe `422 TIPO_DE_TURNO_INVALIDO`.  
+**Y cuando** dos clientes reservan a la vez inicios solapados aunque sean de tipos distintos, **entonces** exactamente uno recibe `201` y el otro `409 TURNO_SUPERPUESTO`.
+
+##### HU-2.24 — Los cambios de configuración no tocan turnos agendados
+
+**Dado** un turno reservado con el tipo «Control» de 20 minutos.  
+**Cuando** el profesional edita la duración del tipo a 30 minutos, lo desactiva o lo borra.  
+**Entonces** el turno sigue con su `inicio`/`fin` original, su estado no cambia y la agenda lo muestra igual, con el nombre actual del tipo o la marca «fuera de horario actual» si corresponde por RN-2.11.
+
+##### HU-2.25 — Reprogramación con cambio de tipo
+
+**Dado** un turno propio con tipo «Control».  
+**Cuando** el profesional reprograma cambiando al tipo «Consulta» de 40 minutos hacia un hueco donde no entran los 40 minutos completos dentro de la franja.  
+**Entonces** recibe `422 FUERA_DE_HORARIO`; con un hueco donde entra, recibe `200` y el turno queda con el tipo y la duración nuevos.  
+**Y cuando** reprograma al mismo intervalo solo cambiando el tipo por otro de igual duración, **entonces** recibe `200` sin mover el horario.
+
+#### Transición de lo ya implementado (nota, sin implementar)
+
+La etapa 2 está implementada con duración por franja y **sin datos reales**: el despliegue es previo a producción y los datos existentes son ficticios de seed. Aun así, la migración de la iteración se diseña para funcionar con datos presentes:
+
+1. Se crean `tipos_turno`, `turnos.tipo_turno_id` y `turnos.es_primera_visita` en una migración tenant nueva. Nunca se edita la migración aplicada.
+2. Backfill: por cada profesional con franjas se crea un tipo «Consulta» por cada duración distinta presente en sus franjas (nombre genérico editable, visible y activo), y cada turno existente cuyo `(fin - inicio)` coincida en minutos con una de esas duraciones queda referenciado al tipo correspondiente. Los turnos que no coinciden quedan con tipo nulo: se muestran igual en la agenda y no bloquean nada.
+3. `horarios.duracion_turno_minutos` no se migra ni se renombra: pasa a operar como unidad de grilla con el mismo valor, así la disponibilidad de un profesional migrado queda idéntica a la de antes (la duración del tipo backfill es la misma de la grilla).
+4. Los endpoints públicos pasan a exigir `tipoTurnoId` en el mismo despliegue del backend; el frontend se actualiza en la misma iteración (el contrato se versiona en `docs/openapi/v1.yaml` cuando se implemente). No hay ventana mixta en producción porque aún no hay usuarios reales.
+5. Un profesional sin tipos activos y visibles figura con `tiposTurno` vacío y la reserva pública no le ofrece huecos hasta que configure al menos uno. Tras el backfill esto solo ocurre en profesionales nuevos sin franjas o sin tipos: el alta de agenda del frontend los guía a crear sus tipos.
+
+### 16.2 Recordatorios de WhatsApp: confirmación y contexto de uso
+
+La reunión **confirmó** los recordatorios ya especificados el 2026-12-11: WhatsApp un día antes (24 h) y dos horas antes del turno, con botón para confirmar asistencia (Confirmo/Reprogramar). No hay cambio: RN-2.13, RN-2.14, RN-2.15 y HU-2.10/HU-2.11 quedan como están.
+
+Dato de contexto de uso registrado en la reunión: la anticipación habitual de reserva es de **una semana** y las agendas se llenan a unos **cinco días**. No contradice la ventana máxima de 15 días de RN-2.2 y PA-2.9: la ventana es un máximo y el uso habitual queda dentro, así que no cambia. Se registra como insumo para los recordatorios y para futuras métricas de ocupación.
+
+### 16.3 Validación de pacientes y código de acceso único
+
+Punto 8 de la reunión: los pacientes son «validados por el sistema» y reciben «un código de acceso único». Esta sección especifica la mecánica técnica. La decisión organizativa de quién valida —el sistema automáticamente al verificar el OTP, el profesional, secretaría u otro rol— queda abierta como **PA-2.12**: el permiso `paciente.validar` está fijado como «A definir» para todos los roles en la matriz, así que todo circuito manual de validación nace denegado hasta que se resuelva.
+
+#### Mecánica técnica especificada
+
+- **Validación automática del sistema**: la primera verificación OTP exitosa del portal del paciente (PA-2.5, RN-2.28, ya implementada) marca al paciente como validado: `validado_en` = instante de la verificación, `validado_medio` = `otp_whatsapp`, `validado_por` nulo (actor sistema). Verificar el OTP prueba la posesión del WhatsApp registrado en los turnos de ese documento: es la única validación que el sistema puede hacer sin intervención humana y no inventa un circuito nuevo.
+- **Código de acceso único**: al validarse, el paciente recibe un código de acceso opaco, único por tenant, que identifica su cuenta de paciente para la autogestión. Se integra al portal OTP existente **sin duplicar mecanismos**: no hay un segundo login ni una credencial persistente que autentique por sí sola. El código es el identificador de entrada del circuito: el paciente puede iniciar el portal ingresando su código de acceso en lugar del DNI, y la verificación sigue siendo el OTP de WhatsApp de un solo uso con el token de portal de 30 minutos, exactamente como hoy.
+- **El código nunca es el DNI** ni se deriva de él. Se genera aleatorio al validar: 10 caracteres sobre un alfabeto de 32 sin caracteres ambiguos (`A–Z` sin `I/L/O` y `2–9`, ejemplo ficticio de formato `KX7TF4PQ2M`), unos 50 bits de entropía de un generador criptográfico. No es secuencial ni enumerable.
+- **El código por sí solo no autentica ni revela nada**: igual que el DNI hoy, solo inicia el pedido de OTP, con respuesta uniforme que no revela existencia. Quien ingrese un código inexistente recibe exactamente la misma respuesta y el mismo tiempo que con uno existente. La prueba de identidad sigue siendo la posesión del WhatsApp.
+- **Rotación**: el paciente puede rotar su código desde el portal autenticado; el sistema emite uno nuevo, invalida el anterior en el mismo instante y muestra el nuevo una vez. También puede rotarlo o revocarlo un rol interno con `paciente.validar` cuando PA-2.12 lo resuelva. La revocación deja al paciente sin código hasta una nueva validación, sin tocar sus turnos.
+- **Rate limit**: el pedido de OTP por código se cuenta dentro del mismo límite del endpoint por documento y por IP (RN-2.28); la clave de conteo es el documento o el código presentado, lo que venga, para que el código no abra una vía de fuerza bruta paralela. Los intentos de sesión OTP siguen limitados a 5 por código de un solo uso.
+- **Auditoría de validaciones**: quedan auditadas la validación automática (actor sistema), toda validación manual futura, las rotaciones (propias e institucionales) y las revocaciones, con actor, resultado e IP. El diff nunca contiene el valor del código ni del documento: lista blanca de campos (`validado`, `codigo_rotado`, `codigo_revocado`), como en el resto de la auditoría.
+- Qué efectos organizativos tiene ser «validado» más allá de recibir el código (por ejemplo, si la reserva pública algún día se limita a pacientes validados) es parte de PA-2.12: esta iteración no agrega restricciones a la reserva.
+
+#### Modelo de datos (misma migración de la iteración)
+
+En `pacientes`:
+
+| Columna                    | Regla                                                                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `validado_en`              | timestamptz nullable                                                                                                    |
+| `validado_medio`           | text nullable, `CHECK (validado_medio IN ('otp_whatsapp','manual'))`                                                    |
+| `validado_por`             | uuid nullable, FK a `public.usuarios (id)`; nulo cuando valida el sistema por OTP                                       |
+| `codigo_acceso`            | text nullable, `CHECK (codigo_acceso ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$')`, `UNIQUE (tenant_id, codigo_acceso)` |
+| `codigo_acceso_emitido_en` | timestamptz nullable                                                                                                    |
+
+La unicidad sobre nullable admite cualquier cantidad de pacientes sin código. El código se guarda en la fila del paciente dentro del schema tenant, protegido por la misma RLS: no aparece en ninguna respuesta de API salvo al propio paciente autenticado en su portal. No se indexa para búsqueda libre: la resolución es por coincidencia exacta dentro del tenant. `otp_paciente` no cambia: el pedido por código se resuelve al documento del paciente dentro del service y sigue el mismo circuito ya implementado.
+
+#### Endpoints y DTOs de validación y código
+
+| Método | Ruta                                                       | Acceso                                      | operationId                        |
+| ------ | ---------------------------------------------------------- | ------------------------------------------- | ---------------------------------- |
+| POST   | `/v1/publico/{tenantSlug}/turnos/paciente/otp`             | público (cambiado)                          | `solicitarOtpPaciente`             |
+| GET    | `/v1/publico/{tenantSlug}/turnos/mios/perfil`              | portal paciente                             | `getPerfilPacientePortal`          |
+| POST   | `/v1/publico/{tenantSlug}/turnos/mios/codigo-acceso/rotar` | portal paciente                             | `rotarCodigoAccesoPaciente`        |
+| POST   | `/v1/pacientes/{pacienteId}/validar`                       | `paciente.validar` — denegado hasta PA-2.12 | `validarPaciente`                  |
+| POST   | `/v1/pacientes/{pacienteId}/codigo-acceso/rotar`           | `paciente.validar` — denegado hasta PA-2.12 | `rotarCodigoAccesoPacienteInterno` |
+| POST   | `/v1/pacientes/{pacienteId}/codigo-acceso/revocar`         | `paciente.validar` — denegado hasta PA-2.12 | `revocarCodigoAccesoPaciente`      |
+
+- `POST …/paciente/otp`: el body admite `{ documentoTipo?, documentoNumero }` (como hoy) **o** `{ codigoAcceso }`; exactamente una de las dos formas. Respuesta `202` uniforme en ambos casos, sin revelar existencia del documento ni del código.
+- `GET …/turnos/mios/perfil`: Bearer de portal; `200 PerfilPacientePortal` con `{ validado: boolean, validadoEn: date-time | null, codigoAcceso: string | null }`. Es la única vía por la que el paciente vuelve a ver su código.
+- `POST …/turnos/mios/codigo-acceso/rotar`: Bearer de portal; `200 { codigoAcceso }` con el código nuevo, mostrado una sola vez en la respuesta; el anterior queda invalidado en la misma transacción. Requiere paciente validado: si no tiene código, `422 TRANSICION_INVALIDA`.
+- Las tres rutas internas documentan el circuito manual para cuando se resuelva PA-2.12. Mientras tanto responden `403` a todo rol (el permiso está «A definir» en la matriz) y se implementan detrás del guard, que hoy deniega a todo rol.
+
+#### Historias de usuario de validación
+
+##### HU-2.26 — Validación automática y emisión del código
+
+**Dado** un documento con turnos y teléfono registrado, nunca validado.  
+**Cuando** completa el circuito OTP del portal con el código correcto por primera vez.  
+**Entonces** el paciente queda `validado_en` con medio `otp_whatsapp` y actor sistema, se genera su código de acceso único y la auditoría registra la validación sin el valor del código ni del documento.  
+**Y cuando** entra a `GET …/turnos/mios/perfil` con su token de portal, **entonces** ve `validado: true` y su código.  
+**Y cuando** valida el OTP una segunda vez, **entonces** el código no cambia ni se regenera.
+
+##### HU-2.27 — Ingreso al portal con código de acceso
+
+**Dado** una paciente validada con código, y un código inexistente inventado.  
+**Cuando** envía `POST …/turnos/paciente/otp` con `{ "codigoAcceso": "<el suyo>" }` y, en paralelo, alguien lo envía con el código inventado.  
+**Entonces** ambas respuestas son `202` idénticas y solo el primer caso dispara el WhatsApp al teléfono registrado.  
+**Y cuando** completa la sesión con el OTP correcto, **entonces** recibe el token de portal de 30 minutos igual que con DNI.  
+**Y cuando** supera el límite de pedidos por IP o por clave, **entonces** recibe `429` igual que en el circuito por documento.
+
+##### HU-2.28 — Rotación del código por el paciente
+
+**Dado** un paciente validado con token de portal vigente.  
+**Cuando** envía `POST …/turnos/mios/codigo-acceso/rotar`.  
+**Entonces** recibe `200` con el código nuevo, el código viejo ya no inicia pedidos de OTP (respuesta uniforme de inexistente) y la rotación queda auditada.  
+**Y cuando** el token de portal venció, **entonces** recibe `401` y el código no cambia.
+
+#### Seguridad y privacidad de la iteración (se suman a la tabla de la sección 9)
+
+| Amenaza                                                     | Mitigación concreta                                                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Enumeración de códigos de acceso                            | respuesta `202` uniforme, entropía de ~50 bits, rate limit compartido con el circuito por documento     |
+| El código se convierte en credencial persistente de acceso  | decisión documentada: el código solo inicia el circuito; la autenticación siempre es OTP de un solo uso |
+| Reutilización de un código rotado                           | invalidación inmediata en la misma transacción de rotación; sin período de gracia                       |
+| Exposición del código en respuestas, logs o auditoría       | solo se devuelve al propio paciente en su portal o una vez al rotar; diff de auditoría por lista blanca |
+| Escritura de tipos de turno por otros roles o profesionales | RLS restrictiva por profesional propio y 403 en service, como el resto de la agenda                     |
+| Reserva de un tipo ajeno, inactivo o interno                | `422 TIPO_DE_TURNO_INVALIDO` uniforme y validación en la misma transacción de la reserva                |
+| Cambios de configuración que alteren turnos agendados       | invariante RN-2.36 testeada: edición, desactivación y borrado de tipos no tocan turnos                  |
+
+#### Contrato, tests y desglose de la iteración
+
+Contrato `docs/openapi/v1.yaml` (cuando se implemente): agregar operations `listTiposTurno`, `createTipoTurno`, `updateTipoTurno`, `deleteTipoTurno`, `getPerfilPacientePortal`, `rotarCodigoAccesoPaciente` y los schemas `TipoTurno`, `TipoTurnoAlta`, `TipoTurnoEdicion`, `PerfilPacientePortal`; modificar `ProfesionalAgenda` (suma `tiposTurno`), `Reserva` (suma `tipoTurnoId` requerido), `ReprogramacionTurno` (suma `tipoTurnoId` opcional), `TurnoAgenda` y `TurnoPaciente` (suman `tipoTurno` y `esPrimeraVisita`); parámetro `tipoTurnoId` requerido en `getDisponibilidadPublica`; body de `solicitarOtpPaciente` con la alternativa `codigoAcceso`. Las rutas internas de validación quedan documentadas marcadas como denegadas hasta PA-2.12.
+
+Tests: cálculo de disponibilidad por tipo con duraciones heterogéneas y tabla de casos de anclaje (dentro/fuera de franja, solapes parciales, unidades no múltiplas); reserva con tipo en cada circuito (web, chatbot, portal, reprogramación); concurrencia con tipos distintos sobre inicios solapados (exactamente un `201`); invariante de configuración (HU-2.24); RLS de `tipos_turno`; validación automática por OTP con actor sistema; uniformidad de respuesta por código inexistente; rotación con invalidación inmediata; rate limit compartido; auditoría sin valores de código ni documento.
+
+| Tarea  | Trabajo                                                               | Terminado cuando                                                           |
+| ------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| T-2.21 | Migración `tipos_turno`, columnas de turno y validación, con backfill | Columnas, políticas e invariantes aplican en CI con seed migrado           |
+| T-2.22 | CRUD de tipos propios                                                 | HU-2.21 pasa; 403 para otros roles                                         |
+| T-2.23 | Disponibilidad y reserva por tipo                                     | HU-2.22 y HU-2.23 pasan, incluso concurrencia mixta                        |
+| T-2.24 | Invariante de configuración de tipos                                  | HU-2.24 pasa                                                               |
+| T-2.25 | Reprogramación con cambio de tipo                                     | HU-2.25 pasa en los tres circuitos                                         |
+| T-2.26 | Validación automática y código de acceso                              | HU-2.26 y HU-2.27 pasan                                                    |
+| T-2.27 | Rotación del código en el portal                                      | HU-2.28 pasa                                                               |
+| T-2.28 | Paso de tipo en el chatbot                                            | Flujo guiado ofrece tipos y reserva con el elegido, con proveedor simulado |
+| T-2.29 | Contrato YAML de la iteración                                         | `openapi:diff` sin diferencias contra lo implementado                      |
+
+### 16.4 Alcance de la iteración respecto de la sección 2
+
+Se suma al «Dentro»: tipos de turno propios del profesional y su CRUD, elección de tipo en la reserva pública, validación de pacientes con código de acceso único. Siguen «Fuera»: catálogo de prestaciones (confirmado por ADR 0026), cuentas permanentes de paciente con contraseña (el código no es una contraseña ni crea una cuenta: el portal sigue siendo por OTP) y cualquier validación manual de pacientes hasta resolver PA-2.12.
+
+### 16.5 Dependencias y riesgos de la iteración
+
+- Depende de la implementación vigente de la etapa 2 y de la etapa 4 solo para el consumo futuro de la marca de primera visita (la etapa 4 especifica cómo se genera la historia en la primera visita; esta iteración no lo implementa).
+- Riesgo de fragmentación de grilla: mitigado por la recomendación de unidades que dividan las duraciones habituales y por la advertencia no bloqueante del CRUD.
+- Riesgo de payload de disponibilidad con unidades de grilla muy finas: registrado en «Cálculo de disponibilidad con duraciones heterogéneas»; se revisa con datos de uso reales antes de producción.
+- Riesgo de confusión del paciente al elegir tipo: mitigado con nombres claros configurados por el propio profesional y con la corrección por reclasificación (RN-2.38).
+
+### 16.6 Preguntas abiertas nuevas
+
+- **PA-2.11** Lista completa de tipos de turno y duraciones. La define el Colegio con los profesionales; es insumo de configuración de cada profesional, no del sistema. Incluye revisar el circuito de elección por el paciente (RN-2.37) si la lista trae tipos que el paciente no puede autoidentificar.
+- **PA-2.12** Quién valida a los usuarios pacientes: si alcanza con la validación automática del sistema al verificar el OTP o si interviene el profesional, secretaría u otro rol, y con qué efectos (el permiso `paciente.validar` está «A definir» para todos los roles; hasta resolverla, todo circuito manual de validación está denegado y rige solo la validación automática).

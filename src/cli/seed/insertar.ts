@@ -336,7 +336,15 @@ export async function insertarHorarios(
          id, tenant_id, profesional_id, dia_semana, hora_inicio_min, hora_fin_min, duracion_turno_minutos
        ) values ($1,$2,$3,$4,$5,$6,$7)
        on conflict do nothing`,
-      [h.id, h.tenantId, h.profesionalId, h.diaSemana, h.horaInicioMin, h.horaFinMin, h.duracionTurnoMinutos],
+      [
+        h.id,
+        h.tenantId,
+        h.profesionalId,
+        h.diaSemana,
+        h.horaInicioMin,
+        h.horaFinMin,
+        h.duracionTurnoMinutos,
+      ],
     );
   }
 }
@@ -366,7 +374,10 @@ function proximoDiaSemana(diaSemana: number, horaMin: number): { inicio: Date; f
       horaMin * 60 * 1000 -
       HUSO_MS,
   );
-  const inicio = candidato.getTime() <= ahora ? new Date(candidato.getTime() + 7 * 24 * 60 * 60 * 1000) : candidato;
+  const inicio =
+    candidato.getTime() <= ahora
+      ? new Date(candidato.getTime() + 7 * 24 * 60 * 60 * 1000)
+      : candidato;
   return { inicio, fin: inicio };
 }
 

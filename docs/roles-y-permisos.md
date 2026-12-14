@@ -73,27 +73,39 @@ Alcance por recurso en el [anexo de borrado lógico](specs/etapa-0-anexo-borrado
 | `padron.leer`          | Padrón público de habilitados               |
 | `importacion.simular`  | Importación de legajos en simulación        |
 | `importacion.aplicar`  | Aplicar importación con resoluciones        |
+| `documento.revisar`    | Aprobar u observar documentación presentada |
+| `formacion.validar`    | Validar cursos y especializaciones          |
+| `panel.leer`           | Indicadores del panel de inicio             |
+| `profesional.exportar` | Exportar legajos a CSV                      |
 
 ### Etapa 2 — agenda de turnos
 
-| Permiso                | Acción                                                                |
-| ---------------------- | --------------------------------------------------------------------- |
-| `agenda.leer`          | Ver agenda y quién reservó                                            |
-| `agenda.configurar`    | Horarios y bloqueos propios                                           |
-| `turno.reservar`       | Reservar turno (público con DNI o paciente)                           |
-| `turno.leer`           | Ver turnos e historial por paciente                                   |
-| `turno.cancelar`       | Cancelar o reprogramar                                                |
-| `turno.confirmar`      | Confirmar desde el recordatorio                                       |
-| `disponibilidad.leer`  | Consultar disponibilidad y profesionales con agenda (público)         |
-| `integracion.conectar` | Conectar, ver estado, reconectar o desconectar Google Calendar propio |
+| Permiso                 | Acción                                                                |
+| ----------------------- | --------------------------------------------------------------------- |
+| `agenda.leer`           | Ver agenda y quién reservó                                            |
+| `agenda.configurar`     | Horarios y bloqueos propios                                           |
+| `turno.reservar`        | Reservar turno (público con DNI o paciente)                           |
+| `turno.leer`            | Ver turnos e historial por paciente                                   |
+| `turno.cancelar`        | Cancelar o reprogramar                                                |
+| `turno.confirmar`       | Confirmar desde el recordatorio                                       |
+| `disponibilidad.leer`   | Consultar disponibilidad y profesionales con agenda (público)         |
+| `integracion.conectar`  | Conectar, ver estado, reconectar o desconectar Google Calendar propio |
+| `tipo_turno.configurar` | Tipos de turno y duraciones propios                                   |
+| `paciente.validar`      | Validar un usuario paciente y emitir su código de acceso único        |
 
 ### Etapa 3 — portal público
 
-| Permiso               | Acción                                                                 |
-| --------------------- | ---------------------------------------------------------------------- |
-| `contenido.leer`      | Leer contenidos publicados (público)                                   |
-| `contenido.gestionar` | Crear, editar y administrar cursos, eventos, autoridades y legislación |
-| `contenido.publicar`  | Publicar o despublicar                                                 |
+| Permiso                             | Acción                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `contenido.leer`                    | Leer contenidos publicados (público)                                   |
+| `contenido.gestionar`               | Crear, editar y administrar cursos, eventos, autoridades y legislación |
+| `contenido.publicar`                | Publicar o despublicar                                                 |
+| `solicitud_matriculacion.registrar` | Solicitud pública de matriculación de recién egresados                 |
+| `solicitud_matriculacion.leer`      | Ver solicitudes de matriculación                                       |
+| `solicitud_matriculacion.resolver`  | Aprobar, observar o rechazar una solicitud de matriculación            |
+| `sugerencia.registrar`              | Enviar una queja o sugerencia                                          |
+| `sugerencia.leer`                   | Ver quejas y sugerencias                                               |
+| `sugerencia.gestionar`              | Cambiar estado y responder quejas y sugerencias                        |
 
 ### Etapa 4 — historia clínica
 
@@ -138,6 +150,16 @@ Alcance por recurso en el [anexo de borrado lógico](specs/etapa-0-anexo-borrado
 | `solicitud_alta.aprobar`    | Aprobar o rechazar solicitudes de alta (plataforma)           |
 | `auditoria_plataforma.leer` | Leer la auditoría de plataforma                               |
 
+### Etapas futuras (planificadas, después de la etapa 6)
+
+| Permiso                   | Acción                                                      |
+| ------------------------- | ----------------------------------------------------------- |
+| `integracion_ia.conectar` | Conectar la IA propia del profesional (etapa 7)             |
+| `dictado.usar`            | Dictar y revisar el borrador de una entrada (etapa 7)       |
+| `especialidad.gestionar`  | Catálogo de especialidades y asignación al legajo (etapa 9) |
+
+La etapa 8 (simulador 3D ampliado) no agrega permisos: usa `historia.leer` y `ficha.escribir` de la etapa 4.
+
 ## Matriz por etapa
 
 Columnas: **P** presidencia, **S** secretaria, **T** tesoreria, **AI** administrador_institucion, **Prof** profesional, **Pac** paciente, **AP** administrador_plataforma, **Púb** público.
@@ -155,11 +177,13 @@ Columnas: **P** presidencia, **S** secretaria, **T** tesoreria, **AI** administr
 | Asignar roles (rol.asignar, según conjunto asignable) | No  | Propio**  | No        | Sí  | No   | No  | Sí*** | No      |
 | Retirar roles (rol.retirar)                           | No  | Propio**  | No        | Sí  | No   | No  | Sí*** | No      |
 | Designar personal administrativo (designacion.*)      | No  | No        | No        | Sí  | No   | No  | No    | No      |
-| Leer la auditoría del tenant (auditoria.leer)         | Sí  | A definir | A definir | Sí  | No   | No  | No    | No      |
+| Leer la auditoría del tenant (auditoria.leer)         | Sí  | No**      | A definir | Sí  | No   | No  | No    | No      |
 
 \* El público resuelve el tenant por slug en las rutas públicas; no es un permiso autenticado.
 \** Secretaría asigna y retira **solo** `profesional` y `paciente`, y nunca sobre sí misma.
 \*** `administrador_plataforma` asigna y retira solo `administrador_institucion`; la asignación del propio `administrador_plataforma` queda **A definir** (se resuelve al aprobar la etapa 6, como anota la spec).
+
+⁴ Decisión de la reunión del 2026-12-13: secretaría no ve auditorías (acceso mínimo por rol).
 
 **No escalamiento (RN-0.R9 del anexo):** nadie se asigna ni se retira roles a sí mismo; un rol fuera del conjunto asignable devuelve `403 ROL_NO_ASIGNABLE`.
 
@@ -171,45 +195,57 @@ Columnas: **P** presidencia, **S** secretaria, **T** tesoreria, **AI** administr
 
 ### Etapa 1 — legajos y credencial
 
-| Acción                                                       | P   | S   | T   | AI        | Prof   | Pac | AP  | Púb |
-| ------------------------------------------------------------ | --- | --- | --- | --------- | ------ | --- | --- | --- |
-| Listar y ver legajos (profesional.leer)                      | Sí  | Sí  | Sí  | A definir | Propio | No  | No  | No  |
-| Alta de legajo (profesional.crear)                           | Sí  | Sí  | No  | A definir | No     | No  | No  | No  |
-| Editar legajo y habilitación (profesional.editar)            | Sí  | Sí  | No  | A definir | No     | No  | No  | No  |
-| Ver documentación y faltantes (documento.leer)               | Sí  | Sí  | Sí  | A definir | Propio | No  | No  | No  |
-| Registrar/editar documentación (documento.registrar)         | Sí  | Sí  | Sí  | A definir | No     | No  | No  | No  |
-| Presentar documentación propia (documento.presentar)         | No  | No  | No  | No        | Propio | No  | No  | No  |
-| Emitir o revocar credencial (credencial.emitir)              | Sí  | Sí  | No  | A definir | No     | No  | No  | No  |
-| Ver credencial propia y datos de impresión (credencial.leer) | Sí  | Sí  | No  | A definir | Propio | No  | No  | No  |
-| Verificar QR (credencial.verificar)                          | Sí  | Sí  | Sí  | Sí        | Sí     | Sí  | No  | Sí  |
-| Ver el padrón de habilitados (padron.leer)                   | Sí  | Sí  | Sí  | Sí        | Sí     | Sí  | No  | Sí  |
-| Importación en simulación (importacion.simular)              | Sí  | Sí  | No  | A definir | No     | No  | No  | No  |
-| Aplicar importación (importacion.aplicar)                    | Sí  | Sí  | No  | A definir | No     | No  | No  | No  |
+| Acción                                                       | P   | S   | T         | AI        | Prof   | Pac | AP  | Púb |
+| ------------------------------------------------------------ | --- | --- | --------- | --------- | ------ | --- | --- | --- |
+| Listar y ver legajos (profesional.leer)                      | Sí  | Sí  | Sí        | A definir | Propio | No  | No  | No  |
+| Alta de legajo (profesional.crear)                           | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Editar legajo y habilitación (profesional.editar)            | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Ver documentación y faltantes (documento.leer)               | Sí  | Sí  | Sí        | A definir | Propio | No  | No  | No  |
+| Registrar/editar documentación (documento.registrar)         | Sí  | Sí  | Sí        | A definir | No     | No  | No  | No  |
+| Presentar documentación propia (documento.presentar)         | No  | No  | No        | No        | Propio | No  | No  | No  |
+| Emitir o revocar credencial (credencial.emitir)              | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Ver credencial propia y datos de impresión (credencial.leer) | Sí  | Sí  | No        | A definir | Propio | No  | No  | No  |
+| Verificar QR (credencial.verificar)                          | Sí  | Sí  | Sí        | Sí        | Sí     | Sí  | No  | Sí  |
+| Ver el padrón de habilitados (padron.leer)                   | Sí  | Sí  | Sí        | Sí        | Sí     | Sí  | No  | Sí  |
+| Importación en simulación (importacion.simular)              | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Aplicar importación (importacion.aplicar)                    | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Revisar documentación presentada (documento.revisar)         | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Validar cursos y especializaciones (formacion.validar)       | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Ver el panel de inicio (panel.leer)                          | Sí  | Sí  | A definir | A definir | No     | No  | No  | No  |
+| Exportar legajos a CSV (profesional.exportar)                | Sí  | Sí  | A definir | A definir | No     | No  | No  | No  |
 
 La spec de etapa 1 da a tesorería la documentación (registrar y editar) y los faltantes, pero **no** el alta de legajo ni la emisión de credencial: la matriz sigue a la spec. `administrador_institucion` no aparece en la spec de etapa 1: queda **A definir** (= denegado) hasta que se resuelva.
 
 ### Etapa 2 — agenda de turnos
 
-| Acción                                                        | P         | S         | T         | AI        | Prof      | Pac    | AP  | Púb |
-| ------------------------------------------------------------- | --------- | --------- | --------- | --------- | --------- | ------ | --- | --- |
-| Configurar horarios y bloqueos (agenda.configurar)            | A definir | A definir | A definir | A definir | Propio    | No     | No  | No  |
-| Ver la agenda y quién reservó (agenda.leer)                   | A definir | A definir | A definir | A definir | Propio    | Propio | No  | No  |
-| Listar profesionales y disponibilidad (disponibilidad.leer)   | Sí        | Sí        | Sí        | Sí        | Sí        | Sí     | No  | Sí  |
-| Reservar turno (turno.reservar)                               | A definir | A definir | A definir | A definir | A definir | Sí     | No  | Sí* |
-| Ver turnos e historial por paciente (turno.leer)              | A definir | A definir | A definir | A definir | Propio    | Propio | No  | No  |
-| Cancelar o reprogramar (turno.cancelar)                       | No        | A definir | A definir | No        | Propio    | Propio | No  | No  |
-| Confirmar desde el recordatorio (turno.confirmar)             | No        | No        | No        | No        | No        | Propio | No  | No  |
-| Conectar o desconectar Google Calendar (integracion.conectar) | No        | No        | No        | No        | Propio    | No     | No  | No  |
+| Acción                                                         | P         | S         | T         | AI        | Prof      | Pac    | AP  | Púb |
+| -------------------------------------------------------------- | --------- | --------- | --------- | --------- | --------- | ------ | --- | --- |
+| Configurar horarios y bloqueos (agenda.configurar)             | A definir | A definir | A definir | A definir | Propio    | No     | No  | No  |
+| Ver la agenda y quién reservó (agenda.leer)                    | A definir | A definir | A definir | A definir | Propio    | Propio | No  | No  |
+| Listar profesionales y disponibilidad (disponibilidad.leer)    | Sí        | Sí        | Sí        | Sí        | Sí        | Sí     | No  | Sí  |
+| Reservar turno (turno.reservar)                                | A definir | A definir | A definir | A definir | A definir | Sí     | No  | Sí* |
+| Ver turnos e historial por paciente (turno.leer)               | A definir | A definir | A definir | A definir | Propio    | Propio | No  | No  |
+| Cancelar o reprogramar (turno.cancelar)                        | No        | A definir | A definir | No        | Propio    | Propio | No  | No  |
+| Confirmar desde el recordatorio (turno.confirmar)              | No        | No        | No        | No        | No        | Propio | No  | No  |
+| Conectar o desconectar Google Calendar (integracion.conectar)  | No        | No        | No        | No        | Propio    | No     | No  | No  |
+| Configurar tipos de turno propios (tipo_turno.configurar)      | No        | No        | No        | No        | Propio    | No     | No  | No  |
+| Validar pacientes y emitir código de acceso (paciente.validar) | A definir | A definir | A definir | A definir | A definir | No     | No  | No  |
 
 \* La reserva pública es con DNI y no exige cuenta (criterio de la etapa 2); la ruta es pública y acotada por rate limit. Si secretaría carga turnos en nombre de otra persona está abierto (PA-2.8): las celdas administrativas quedan **A definir** como manda la spec.
 
 ### Etapa 3 — portal público
 
-| Acción                                      | P   | S   | T         | AI        | Prof | Pac | AP  | Púb |
-| ------------------------------------------- | --- | --- | --------- | --------- | ---- | --- | --- | --- |
-| Leer contenidos publicados (contenido.leer) | Sí  | Sí  | Sí        | Sí        | Sí   | Sí  | No  | Sí  |
-| Gestionar contenidos (contenido.gestionar)  | Sí  | Sí  | A definir | A definir | No   | No  | No  | No  |
-| Publicar o despublicar (contenido.publicar) | Sí  | Sí  | A definir | A definir | No   | No  | No  | No  |
+| Acción                                                          | P   | S         | T         | AI        | Prof | Pac       | AP  | Púb       |
+| --------------------------------------------------------------- | --- | --------- | --------- | --------- | ---- | --------- | --- | --------- |
+| Leer contenidos publicados (contenido.leer)                     | Sí  | Sí        | Sí        | Sí        | Sí   | Sí        | No  | Sí        |
+| Gestionar contenidos (contenido.gestionar)                      | Sí  | Sí        | A definir | A definir | No   | No        | No  | No        |
+| Publicar o despublicar (contenido.publicar)                     | Sí  | Sí        | A definir | A definir | No   | No        | No  | No        |
+| Solicitar matriculación (solicitud_matriculacion.registrar)     | No  | No        | No        | No        | No   | No        | No  | Sí        |
+| Ver solicitudes de matriculación (solicitud_matriculacion.leer) | Sí  | Sí        | No        | A definir | No   | No        | No  | No        |
+| Resolver solicitudes (solicitud_matriculacion.resolver)         | Sí  | Sí        | No        | A definir | No   | No        | No  | No        |
+| Enviar una queja o sugerencia (sugerencia.registrar)            | No  | No        | No        | No        | Sí   | A definir | No  | A definir |
+| Ver quejas y sugerencias (sugerencia.leer)                      | Sí  | A definir | A definir | A definir | No   | No        | No  | No        |
+| Gestionar quejas y sugerencias (sugerencia.gestionar)           | Sí  | A definir | A definir | A definir | No   | No        | No  | No        |
 
 ### Etapa 4 — historia clínica
 
@@ -265,6 +301,16 @@ La historia clínica está en **No** para todos los roles administrativos porque
 | Leer auditoría de plataforma (auditoria_plataforma.leer) | No  | No  | No  | No  | No   | No  | Sí  | No  |
 
 Las lecturas del tenant son solo lectura, bajo la RLS del tenant y auditadas. Los intentos de roles no autorizados reciben `403 SIN_PERMISO` sin revelar si el recurso existe. Esta tabla reproduce la sección 3.2 de la spec de etapa 6 con el rol `comision` eliminado; no agrega funcionalidad de etapa 6.
+
+### Etapas futuras (planificadas, después de la etapa 6; sin funcionalidad hasta su aprobación)
+
+| Acción                                                     | P   | S   | T   | AI        | Prof   | Pac | AP  | Púb |
+| ---------------------------------------------------------- | --- | --- | --- | --------- | ------ | --- | --- | --- |
+| Conectar la IA propia (integracion_ia.conectar, etapa 7)   | No  | No  | No  | No        | Propio | No  | No  | No  |
+| Dictar y revisar borradores (dictado.usar, etapa 7)        | No  | No  | No  | No        | Propio | No  | No  | No  |
+| Gestionar especialidades (especialidad.gestionar, etapa 9) | Sí  | Sí  | No  | A definir | No     | No  | No  | No  |
+
+La etapa 8 (simulador 3D ampliado) no agrega permisos: usa los de la etapa 4. Las quejas y sugerencias (etapa 3) son visibles solo para presidencia y los roles que la comisión directiva defina (PA-3.15).
 
 ## Filtrado de campos (capa 3)
 
