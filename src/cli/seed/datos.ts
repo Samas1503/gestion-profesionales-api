@@ -15,7 +15,14 @@ export { TENANT_DEMO_ID, TENANT_DEMO_B_ID };
 // <schema>.configuracion(datos). Incluye credencial.urlVerificacionBase, que
 // antes vivía en public.tenants.configuracion; esa columna ya no se siembra.
 export const CONFIGURACION_TENANT_SEED: Record<string, unknown> = {
-  credencial: { urlVerificacionBase: 'http://localhost:3000/verificar' },
+  credencial: {
+    // En un entorno desplegado la base tiene que ser la URL pública del frontend
+    // (https), porque el QR de la credencial se genera con ella y el navegador
+    // del verificador la abre tal cual. SEED_VERIFICACION_BASE_URL la ajusta sin
+    // tocar código; el default localhost sirve al desarrollo local.
+    urlVerificacionBase:
+      process.env.SEED_VERIFICACION_BASE_URL ?? 'http://localhost:3000/verificar',
+  },
 };
 
 const PROF = '30000000-0000-4000-8000-00000000';
