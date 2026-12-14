@@ -5,6 +5,8 @@ Estado al 2026-12-14: **propuesta registrada, no iniciada**. No implementar hast
 ## Decisiones de diseño ya cerradas
 
 - [x] Casillas reales y separadas (2026-12-14): cada profesional tiene un buzón propio con credenciales independientes, no un reenvío a su correo personal. Cloudflare Email Routing queda descartado como solución final porque solo reenvía.
+- [x] Esquema transitorio de reenvío (2026-12-14): hasta que la etapa se apruebe y haya proveedor, las direcciones institucionales reenvían al correo personal de cada profesional (Cloudflare Email Routing). Las direcciones publicadas sobreviven a la migración futura: al pasar a casillas reales solo cambian los MX del dominio, la dirección sigue siendo la misma y no hay contenido que migrar porque el buzón nunca existió en la institución.
+- [x] El driver contempla los dos modos (2026-12-14): el diseño del driver de proveedor tiene que cubrir tanto provisionamiento de casillas reales como de reglas de reenvío, porque Cloudflare expone API de Email Routing y el esquema transitorio también podría llegar a gestionarse desde el panel.
 - [x] Gestión desde el panel del sistema (2026-12-14): el alta, la suspensión, el reseteo de contraseña y los aliases los opera la institución (administrador de la institución o secretaría) desde el panel, no desde la consola del proveedor.
 - [x] Backend neutro de dominio (2026-12-14): el backend sirve a varias instituciones y no queda atado al dominio de ninguna; el subdominio `api` que se había asignado de prueba al proyecto del backend se desasignó el mismo día.
 - [x] Driver de proveedor intercambiable (2026-12-14): mismo patrón que `AUTH_DRIVER`/`DB_DRIVER`; el dominio no conoce al proveedor.
