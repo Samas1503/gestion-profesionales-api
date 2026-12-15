@@ -77,6 +77,99 @@ paths:
                 $ref: '#/components/schemas/Sesion'
         '501':
           $ref: '#/components/responses/NotImplemented'
+  /v1/auth/ingreso:
+    post:
+      tags: [auth]
+      operationId: ingresar
+      summary: Ingresar con username, DNI o correo y contraseña
+      description: >
+        Ingreso con contraseña propia, convive con el ingreso de desarrollo y
+        con el futuro ingreso con Google (ADR 0023). El servidor detecta el
+        tipo de identificador: todo dígitos es DNI (se normaliza sin puntos ni
+        espacios), con @ es correo (sin distinguir mayúsculas) y el resto es
+        username. El 401 es uniforme: no revela si el identificador existe,
+        si la contraseña falló o si la cuenta está bloqueada. Tras 5 fallos
+        consecutivos la cuenta se bloquea por 15 minutos. Solo existe con un
+        driver de firma local (dev en desarrollo, propio en producción); con
+        el driver supabase la ruta responde 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ingreso'
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionIngreso'
+        '401':
+          description: NO_AUTENTICADO — uniforme por diseño
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/auth/cambiar-contrasena:
+    post:
+      tags: [auth]
+      operationId: cambiarContrasena
+      summary: Cambiar la contraseña verificando la actual
+      description: >
+        La contraseña nueva exige mínimo 8 caracteres con letra, número y un
+        carácter especial del set `! @ # $ % & * ? - _`, y tiene que ser
+        distinta del DNI de la persona. Baja la marca de primer ingreso si
+        estaba pendiente.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarContrasena'
+      responses:
+        '204':
+          description: Contraseña cambiada
+        '401':
+          description: NO_AUTENTICADO — la contraseña actual no coincide o no hay sesión
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: REGLA_DE_NEGOCIO — la nueva no cumple las reglas o la cuenta no usa contraseña propia
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/auth/mantener-contrasena-inicial:
+    post:
+      tags: [auth]
+      operationId: mantenerContrasenaInicial
+      summary: Mantener la contraseña inicial
+      description: >
+        Resuelve la pantalla de primer ingreso conservando la contraseña
+        inicial generada por el importador. Solo válido mientras
+        `debeOfrecerCambio` esté en true; en caso contrario responde 422.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Marca de primer ingreso resuelta
+        '422':
+          description: REGLA_DE_NEGOCIO — la marca no estaba pendiente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/profesionales:
     get:
       tags: [profesionales]
@@ -2634,14 +2727,85 @@ components:
         userId:
           type: string
           format: uuid
-        tenantId:
-          type: string
-          format: uuid
+        tenant:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            slug:
+              type: string
+            nombre:
+              type: string
         roles:
           type: array
           items:
             type: string
-            enum: [presidencia, secretaria, tesoreria, comision, profesional, paciente]
+            enum:
+              [
+                presidencia,
+                secretaria,
+                tesoreria,
+                administrador_institucion,
+                profesional,
+                paciente,
+              ]
+        permisos:
+          type: array
+          items:
+            type: object
+            properties:
+              codigo:
+                type: string
+              alcance:
+                type: string
+                enum: [si, propio]
+        profesionalId:
+          type: string
+          format: uuid
+          nullable: true
+        debeOfrecerCambio:
+          type: boolean
+          description: >
+            true si la pantalla de primer ingreso (mantener o cambiar la
+            contraseña inicial) todavía no se resolvió. false en cuentas sin
+            contraseña propia.
+    Ingreso:
+      type: object
+      required: [identificador, contrasena]
+      properties:
+        identificador:
+          type: string
+          maxLength: 254
+          description: Username, DNI (con o sin puntos) o correo; el servidor detecta el tipo
+        contrasena:
+          type: string
+          maxLength: 200
+          format: password
+    SesionIngreso:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        expiraEn:
+          type: string
+          format: date-time
+        debeOfrecerCambio:
+          type: boolean
+    CambiarContrasena:
+      type: object
+      required: [contrasenaActual, contrasenaNueva]
+      properties:
+        contrasenaActual:
+          type: string
+          maxLength: 200
+          format: password
+        contrasenaNueva:
+          type: string
+          minLength: 8
+          maxLength: 200
+          format: password
+          description: Letra, número y un especial de `! @ # $ % & * ? - _`; distinta del DNI
     Profesional:
       type: object
       required: [id, nombreCompleto, matricula, estadoHabilitacion]
