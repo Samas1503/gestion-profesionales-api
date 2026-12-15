@@ -5,7 +5,7 @@ import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import { registrarEventoAuthSiExiste } from './eventos-auth-auditoria';
 import { detectarIdentificador } from './identificadores';
-import { verificarContrasena } from './contrasenas';
+import { hashContrasena, verificarContrasena } from './contrasenas';
 import { SesionIngresoDto } from '../dto/sesion-ingreso.dto';
 
 type AccesoFila = {
@@ -17,12 +17,19 @@ type AccesoFila = {
 };
 
 /**
- * Hash argon2id de una contraseña imposible, verificado una vez al cargar el
- * módulo: igualar el costo cuando el identificador no existe para no revelar
- * por el tiempo de respuesta qué usernames hay registrados.
+ * Hash argon2id de una contraseña imposible, calculado una vez al primer uso:
+ * igualar el costo cuando el identificador no existe para no revelar por el
+ * tiempo de respuesta qué usernames hay registrados. Se genera en runtime y
+ * nunca se publica (un hash fijo en el código saltaría como secreto y quedaría
+ * previsible para quien lee el repo).
  */
-const HASH_DUMMY =
-  '$argon2id$v=19$m=65536,t=3,p=4$TmG9dV6otJvIJ+kgsR1opA$esBp3cWG5m9fMURJWU6UTkqxD9E+f/P2YDZ799XPDLs';
+let hashDummy: string | null = null;
+async function obtenerHashDummy(): Promise<string> {
+  if (hashDummy) return hashDummy;
+  const generado = await hashContrasena('contraseña-imposible-de-adivinar-por-no-existir');
+  hashDummy = generado;
+  return generado;
+}
 
 /**
  * Ingreso con identificador (username, DNI o correo) y contraseña propia.
@@ -53,7 +60,7 @@ export class IngresoService {
     );
     const acceso = filas[0];
 
-    const hash = acceso?.password_hash ?? HASH_DUMMY;
+    const hash = acceso?.password_hash ?? (await obtenerHashDummy());
     const coincide = await verificarContrasena(hash, contrasena);
 
     const bloqueado = acceso?.bloqueado_hasta && new Date(acceso.bloqueado_hasta) > new Date();
