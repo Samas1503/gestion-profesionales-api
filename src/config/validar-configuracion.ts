@@ -64,7 +64,7 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     error('DB_DRIVER no admite el valor de desarrollo en producción');
   }
   const authDriver = texto(env, 'AUTH_DRIVER', 'dev');
-  if (!['dev', 'supabase'].includes(authDriver)) error('AUTH_DRIVER inválido');
+  if (!['dev', 'supabase', 'propio'].includes(authDriver)) error('AUTH_DRIVER inválido');
   if (produccion && authDriver === 'dev') {
     error('AUTH_DRIVER no admite el valor de desarrollo en producción');
   }
@@ -73,6 +73,12 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     error('DEV_AUTH_SECRET es obligatoria con AUTH_DRIVER=dev y debe tener al menos 32 caracteres');
   }
   const supabaseUrl = texto(env, 'SUPABASE_URL') || undefined;
+  const authJwtSecret = texto(env, 'AUTH_JWT_SECRET') || undefined;
+  if (authDriver === 'propio' && (!authJwtSecret || authJwtSecret.length < 32)) {
+    error(
+      'AUTH_JWT_SECRET es obligatoria con AUTH_DRIVER=propio y debe tener al menos 32 caracteres',
+    );
+  }
   if (authDriver === 'supabase') {
     if (!supabaseUrl) error('SUPABASE_URL es obligatoria con AUTH_DRIVER=supabase');
     else if (!supabaseUrl.startsWith('https://')) error('SUPABASE_URL debe usar https');
@@ -239,6 +245,7 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     dbPoolMax,
     authDriver: authDriver as Configuracion['authDriver'],
     devAuthSecret,
+    authJwtSecret,
     supabaseUrl,
     corsOrigins,
     trustProxy,

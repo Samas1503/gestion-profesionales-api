@@ -1,8 +1,15 @@
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 
+export type AccionEventoAuth =
+  | 'auth.login'
+  | 'auth.login_fallido'
+  | 'auth.logout'
+  | 'auth.password_cambiada'
+  | 'auth.password_inicial_mantenida';
+
 type ConEventosAuth = {
   registrarEventoAuth?: (
-    accion: 'auth.login' | 'auth.login_fallido' | 'auth.logout',
+    accion: AccionEventoAuth,
     detalle?: Record<string, unknown>,
   ) => Promise<void>;
 };
@@ -15,7 +22,7 @@ type ConEventosAuth = {
  */
 export async function registrarEventoAuthSiExiste(
   auditoria: AuditoriaService,
-  accion: 'auth.login' | 'auth.login_fallido' | 'auth.logout',
+  accion: AccionEventoAuth,
   detalle?: Record<string, unknown>,
 ): Promise<void> {
   const conEventos = auditoria as AuditoriaService & ConEventosAuth;

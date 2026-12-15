@@ -38,8 +38,11 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/archivos/{archivoId}` | `getArchivo` | `archivo.leer` | Sí | Sí | Sí | Sí | Propio | No | No | No | 401 |
 | `GET /v1/archivos/{archivoId}/contenido` | `downloadArchivo` | `archivo.leer` | Sí | Sí | Sí | Sí | Propio | No | No | No | 401 |
 | `GET /v1/auditoria` | `listAuditoria` | `auditoria.leer` | Sí | No | No | Sí | No | No | No | No | 401 |
+| `POST /v1/auth/cambiar-contrasena` | `cambiarContrasena` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `POST /v1/auth/cerrar-sesion` | `cerrarSesion` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `POST /v1/auth/dev/sesion` | `iniciarSesionDev` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/auth/ingreso` | `ingresar` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/auth/mantener-contrasena-inicial` | `mantenerContrasenaInicial` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `GET /v1/auth/me` | `getMe` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `POST /v1/auth/vincular-google` | `vincularCuentaGoogle` | — | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | 401 |
 | `GET /v1/contenidos` | `listContenidos` | `contenido.leer` | Sí | Sí | A definir | No | No | No | No | No | 401 |

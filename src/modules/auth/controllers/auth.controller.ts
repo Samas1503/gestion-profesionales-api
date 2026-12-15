@@ -18,7 +18,7 @@ export class AuthController {
   @ApiOperation({ operationId: 'getMe', summary: 'Sesión actual desde las membresías' })
   @ApiOkResponse({ type: SesionDto })
   @ApiRespuestasProblema(400, 401, 403, 429)
-  me(@SesionActual() sesion: Sesion): SesionDto {
+  me(@SesionActual() sesion: Sesion): Promise<SesionDto> {
     return this.service.me(sesion);
   }
 
