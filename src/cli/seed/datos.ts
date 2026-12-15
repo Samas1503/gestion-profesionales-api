@@ -383,10 +383,20 @@ export function contenidosDemo(): ContenidoSeed[] {
       abiertoOtrasProvincias: false,
     }),
     c({
-      tipo: 'legislacion',
-      titulo: 'Ley ficticia de ejercicio profesional',
+      tipo: 'autoridad',
+      titulo: 'Ente regulador provincial de la profesión',
       cuerpo:
-        'Texto ficticio de ejemplo. Fuente ficticia: Boletín Oficial de Ejemplo, edición ficticia.',
+        'El Colegio es el ente regulador provincial de la profesión. No es una institución educativa: no dicta la carrera ni otorga el título de grado. Contenido editorial ficticio y configurable desde la administración de contenidos.',
+      publicado: true,
+      inicio: null,
+      fin: null,
+      abiertoOtrasProvincias: false,
+    }),
+    c({
+      tipo: 'legislacion',
+      titulo: 'Ley 5784/18 y verificación de credencial',
+      cuerpo:
+        'El Colegio se crea por la Ley 5784/18. Antes de atenderse: 1) pedí al profesional su credencial del Colegio; 2) escaneá el código QR de la credencial con el teléfono o abrí la dirección de verificación; 3) comprobá que la verificación confirme la habilitación y que el nombre y la matrícula coincidan con quien atiende; 4) ante cualquier duda, buscá la matrícula en el padrón público. Contenido editorial configurable desde la administración de contenidos.',
       publicado: true,
       inicio: null,
       fin: null,

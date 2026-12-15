@@ -8,9 +8,10 @@ function emailPrecarga(email: string | null | undefined): string | null {
 }
 
 /**
- * ADR 0023: deja una única precarga pendiente por legajo aprobado. Si todavía
- * está pendiente, una corrección autorizada del email actualiza el dato sin
- * relanzar ni reemplazar una vinculación ya completada.
+ * ADR 0023: deja una única precarga pendiente por legajo habilitado. Si el
+ * legajo todavía no alcanzó ese estado es no-op; si la precarga está pendiente,
+ * una corrección autorizada del email actualiza el dato sin relanzar ni
+ * reemplazar una vinculación ya completada.
  */
 export async function asegurarPrecargaCuentaEnTrx(e: {
   trx: Trx;
@@ -19,6 +20,8 @@ export async function asegurarPrecargaCuentaEnTrx(e: {
   tenantId: string;
   profesionalId: string;
 }): Promise<void> {
+  const profesional = await e.repo.obtenerPorId(e.trx, e.tenantId, e.profesionalId);
+  if (profesional?.estadoHabilitacion !== 'habilitado') return;
   const datosPersonales = await e.repo.obtenerDatosPersonales(e.trx, e.tenantId, e.profesionalId);
   const email = emailPrecarga(datosPersonales?.email);
   const existente = await e.repo.precargaCuentaPorProfesional(e.trx, e.tenantId, e.profesionalId);

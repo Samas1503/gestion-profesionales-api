@@ -161,8 +161,9 @@ export class SugerenciasService {
       await this.repo.actualizarGestion(trx, sesion.tenant.id, id, {
         estado: destino,
         respuesta: cambios.respuesta,
-        respondidaPor: cambios.respuesta !== undefined ? sesion.userId : undefined,
-        actualizarRespuestaEn: cambios.respuesta !== undefined,
+        respondidaPor:
+          cambios.respuesta !== undefined || destino === 'respondida' ? sesion.userId : undefined,
+        actualizarRespuestaEn: cambios.respuesta !== undefined || destino === 'respondida',
         cerrar: destino === 'cerrada',
       });
       await this.auditoria.registrar(trx, {
@@ -201,7 +202,7 @@ export class SugerenciasService {
           accion: 'sugerencia.eliminar',
           recursoTipo: 'sugerencia',
           recursoId: id,
-          detalle: {},
+          detalle: { motivo },
         });
       },
       { verEliminados: true },

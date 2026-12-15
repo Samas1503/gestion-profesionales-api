@@ -27,7 +27,7 @@ export class PanelController {
 
   @Get('documentacion-faltante')
   @RequierePermiso('panel.leer')
-  @ApiOperation({ operationId: 'listPanelDocumentacionFaltante' })
+  @ApiOperation({ operationId: 'getPanelDocumentacionFaltante' })
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: PaginaProfesionalDocumentacionPendienteDto })
   @ApiRespuestasProblema(400, 401, 403, 429)

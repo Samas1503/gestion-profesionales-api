@@ -477,7 +477,10 @@ export class ProfesionalesService {
           despues: { estadoHabilitacion: despues.estadoHabilitacion },
         });
       }
-      if (entrada.datosPersonales?.email !== undefined) {
+      if (
+        entrada.estadoHabilitacion !== undefined ||
+        entrada.datosPersonales?.email !== undefined
+      ) {
         await asegurarPrecargaCuentaEnTrx({
           trx,
           repo: this.repo,

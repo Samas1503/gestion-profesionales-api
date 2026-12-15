@@ -96,6 +96,11 @@ export const MATRIZ: FilaMatriz[] = [
       administrador_institucion: 'si',
     },
   ),
+  fila('eliminados.ver', 0, 'Listar filas eliminadas lógicamente cuando el recurso lo permite', {
+    presidencia: 'si',
+    secretaria: 'si',
+    administrador_institucion: 'si',
+  }),
   fila('auditoria.leer', 0, 'Consultar la auditoría del tenant', {
     presidencia: 'si',
     administrador_institucion: 'si',
@@ -424,7 +429,7 @@ export const MATRIZ: FilaMatriz[] = [
     administrador_institucion: 'a_definir',
   }),
   fila('sugerencia.restaurar', 3, 'Restaurar quejas o sugerencias eliminadas', {
-    presidencia: 'a_definir',
+    presidencia: 'si',
   }),
   fila('perfil_publico.leer', 3, 'Ver el perfil público de un profesional habilitado', {
     presidencia: 'si',

@@ -205,6 +205,25 @@ export async function insertarProfesionales(
         p.datosPersonales.domicilio,
       ],
     );
+    if (p.estadoHabilitacion === 'habilitado') {
+      // ADR 0023: la precarga ficticia acompaña al legajo habilitado. El legajo
+      // demo ya vinculado al usuario dev queda como vinculada; los demás quedan
+      // pendientes para probar el primer ingreso federado.
+      await q(
+        driver,
+        `insert into ${tablaTenant(p.tenantId, 'precargas_cuenta_profesional')} (
+           tenant_id, profesional_id, email, estado, user_id, vinculada_en
+         ) values ($1,$2,$3,$4,$5, case when $4 = 'vinculada' then now() else null end)
+         on conflict (tenant_id, profesional_id) do nothing`,
+        [
+          p.tenantId,
+          p.id,
+          p.datosPersonales.email.trim().toLowerCase(),
+          p.userId ? 'vinculada' : 'pendiente',
+          p.userId,
+        ],
+      );
+    }
   }
 }
 

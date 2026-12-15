@@ -153,7 +153,7 @@ export class PanelRepository {
              and d.tipo_documento_id = t.id
              and d.estado in ('presentado', 'observado')
              and d.eliminado_en is null
-           order by case d.estado when 'presentado' then 0 else 1 end, d.creado_en desc
+           order by case d.estado when 'presentado' then 0 else 1 end, d.created_at desc
            limit 1
          ) activo on true
          left join lateral (

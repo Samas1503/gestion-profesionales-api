@@ -1,4 +1,4 @@
-import { DbDriver } from '../../database/db-driver';
+import { DbDriver, Trx } from '../../database/db-driver';
 import { RegistroFusionado } from './modelo';
 
 export type ConteosEscritura = {
@@ -10,6 +10,57 @@ export type ConteosEscritura = {
 
 function vacio(v: string | undefined): boolean {
   return v === undefined || v.trim() === '';
+}
+
+function emailPrecarga(email: string | undefined): string | null {
+  const normalizado = email?.trim().toLowerCase() ?? '';
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizado) ? normalizado : null;
+}
+
+/** ADR 0023 dentro de la misma transacción de importación, sin copiar emails a auditoría. */
+async function asegurarPrecargaImportada(
+  trx: Trx,
+  tenantId: string,
+  profesionalId: string,
+  email: string | undefined,
+): Promise<void> {
+  const normalizado = emailPrecarga(email);
+  const existentes = await trx.query<{ id: string; email: string | null; estado: string }>(
+    `select id, email, estado from precargas_cuenta_profesional
+     where tenant_id = $1 and profesional_id = $2`,
+    [tenantId, profesionalId],
+  );
+  let resultado: 'precarga_pendiente' | 'precarga_actualizada' | null = null;
+  if (existentes.length === 0) {
+    await trx.query(
+      `insert into precargas_cuenta_profesional(tenant_id, profesional_id, email)
+       values ($1,$2,$3)`,
+      [tenantId, profesionalId, normalizado],
+    );
+    resultado = 'precarga_pendiente';
+  } else if (
+    existentes[0].estado === 'pendiente' &&
+    (existentes[0].email?.trim().toLowerCase() ?? null) !== normalizado
+  ) {
+    await trx.query(
+      `update precargas_cuenta_profesional
+       set email = $3
+       where tenant_id = $1 and profesional_id = $2 and estado = 'pendiente'`,
+      [tenantId, profesionalId, normalizado],
+    );
+    resultado = 'precarga_actualizada';
+  }
+  if (!resultado) return;
+  await trx.query('select registrar_auditoria($1::jsonb)', [
+    JSON.stringify({
+      cadena_hash: process.env.AUDITORIA_CADENA_HASH === 'false' ? 'false' : 'true',
+      origen: 'dominio',
+      accion: 'usuario.generar_automatico',
+      recurso_tipo: 'profesional',
+      recurso_id: profesionalId,
+      detalle: { resultado },
+    }),
+  ]);
 }
 
 /**
@@ -120,6 +171,10 @@ export async function escribirLegajos(
               dp.domicilio ?? null,
             ],
           );
+        }
+
+        if (registro.estadoHabilitacion === 'habilitado') {
+          await asegurarPrecargaImportada(trx, tenantId, profesionalId, dp.email);
         }
 
         // Documentos por tipo. El tipo se crea si no existe (upsert por código).
