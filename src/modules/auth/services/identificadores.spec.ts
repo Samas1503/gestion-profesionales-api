@@ -1,4 +1,5 @@
 import {
+  candidatosUsername,
   detectarIdentificador,
   generarUsernameBase,
   normalizarDni,
@@ -64,5 +65,39 @@ describe('generarUsernameBase', () => {
     const base = generarUsernameBase('María', 'Pardo');
     expect(base).not.toBeNull();
     expect(usernameValido(base as string)).toBe(true);
+  });
+});
+
+describe('candidatosUsername (regla 15/12 07:25)', () => {
+  it('caso 1: con segundo nombre, la alternativa usa las dos iniciales', () => {
+    // María Isabel Pérez → base mperez, alternativa miperez.
+    expect(candidatosUsername('María Isabel', 'Pérez')).toEqual(['mperez', 'miperez']);
+  });
+
+  it('caso 2: sin segundo nombre, la alternativa usa dos letras del primer nombre', () => {
+    // Mónica Velásquez → base mvelasquez, alternativa movelasquez, sin tildes.
+    expect(candidatosUsername('Mónica', 'Velásquez')).toEqual(['mvelasquez', 'movelasquez']);
+  });
+
+  it('todo en minúsculas y sin tildes/ñ', () => {
+    const c = candidatosUsername('Íñigo Javier', 'Nuñez');
+    expect(c[0]).toBe('inunez');
+    expect(c[1]).toBe('ijnunez');
+    for (const u of c) expect(u).toBe(u.toLowerCase());
+  });
+
+  it('no duplica cuando la alternativa queda igual que el base', () => {
+    // Primer nombre de una sola letra sin segundo nombre: "dos letras" degradan a una.
+    expect(candidatosUsername('M', 'Pérez')).toEqual(['mperez']);
+  });
+
+  it('devuelve vacío si no hay nada usable, como el base', () => {
+    expect(candidatosUsername('', '')).toEqual([]);
+  });
+
+  it('los candidatos cumplen el formato de username', () => {
+    for (const u of candidatosUsername('María Isabel', 'Pérez')) {
+      expect(usernameValido(u)).toBe(true);
+    }
   });
 });

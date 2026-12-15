@@ -61,6 +61,51 @@ export function generarUsernameBase(nombres: string, apellido: string): string |
   return base.length <= 36 ? base : base.slice(0, 36);
 }
 
+/**
+ * Candidatos de username en orden de preferencia (CAMBIO 15/12 07:25 de la
+ * orden). Si el base choca:
+ * 1. con segundo nombre: inicial del primer nombre + inicial del segundo +
+ *    primer apellido (María Isabel Pérez → miperez);
+ * 2. sin segundo nombre: dos primeras letras del primer nombre + primer
+ *    apellido (Mónica Velásquez → movelasquez).
+ * El sufijo numérico no va acá: es último recurso del importador sobre el
+ * último candidato. Devuelve los candidatos sin repetir; puede ser solo el
+ * base (o vacío si no hay nada usable, como generarUsernameBase).
+ */
+export function candidatosUsername(nombres: string, apellido: string): string[] {
+  const base = generarUsernameBase(nombres, apellido);
+  if (!base) return [];
+  const palabras = nombres.trim().split(/\s+/).filter(Boolean);
+  const primerApellido = apellido.trim().split(/\s+/)[0] ?? '';
+  const resto = sinTildes(primerApellido)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  const recortar = (u: string) => (u.length <= 36 ? u : u.slice(0, 36));
+
+  let prefijo: string;
+  if (palabras.length > 1) {
+    // Iniciales del primer y segundo nombre.
+    prefijo = palabras
+      .slice(0, 2)
+      .map((p) => sinTildes(p.charAt(0)).toLowerCase())
+      .join('');
+  } else {
+    // Dos primeras letras del primer nombre (si tiene una sola, queda igual que el base).
+    prefijo = sinTildes(palabras[0] ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 2);
+  }
+  const candidatos = [base];
+  if (/^[a-z][a-z0-9]?$/.test(prefijo) && resto) {
+    const alternativa = recortar(`${prefijo}${resto}`);
+    if (alternativa !== base && /^[a-z][a-z0-9]{1,39}$/.test(alternativa)) {
+      candidatos.push(alternativa);
+    }
+  }
+  return candidatos;
+}
+
 /** Valida que un username final cumple el formato de la base. */
 export function usernameValido(username: string): boolean {
   return /^[a-z][a-z0-9]{1,39}$/.test(username);

@@ -20,7 +20,7 @@
 import { randomUUID } from 'node:crypto';
 import { DbDriverAdministrador } from '../../database/db-driver';
 import { hashContrasena, generarContrasenaInicial } from '../../modules/auth/services/contrasenas';
-import { generarUsernameBase, normalizarDni } from '../../modules/auth/services/identificadores';
+import { candidatosUsername, normalizarDni } from '../../modules/auth/services/identificadores';
 import { rolPorCargo, RolDeMiembro } from './cargos';
 import { conteosVacios, ConteosUsuarios, CredencialGenerada, FilaMiembro } from './modelo';
 
@@ -77,10 +77,25 @@ async function buscarUsuarioPorUsername(
   return filas[0] ?? null;
 }
 
-/** Username único: base o base con sufijo numérico creciente (mvelasquez2). */
-async function usernameUnico(driver: DriverImportacion, base: string): Promise<string> {
-  for (let sufijo = 0; sufijo < 100; sufijo += 1) {
-    const candidato = sufijo === 0 ? base : `${base}${sufijo + 1}`;
+/**
+ * Username único según la regla del 15/12 07:25: se prueban los candidatos
+ * en orden (base; luego iniciales de los dos nombres o dos letras del
+ * primero + apellido) y el sufijo numérico es el último recurso, aplicado
+ * sobre el último candidato. Nunca renombra al que ya tenía el username:
+ * solo busca uno libre para el nuevo.
+ */
+export async function usernameUnico(
+  driver: DriverImportacion,
+  candidatos: string[],
+): Promise<string> {
+  if (!candidatos.length) throw new Error('no se pudo generar el username');
+  for (const candidato of candidatos) {
+    const existente = await buscarUsuarioPorUsername(driver, candidato);
+    if (!existente) return candidato;
+  }
+  const ultimo = candidatos[candidatos.length - 1];
+  for (let sufijo = 2; sufijo < 102; sufijo += 1) {
+    const candidato = `${ultimo}${sufijo}`;
     const existente = await buscarUsuarioPorUsername(driver, candidato);
     if (!existente) return candidato;
   }
@@ -308,9 +323,10 @@ export async function importarMiembros(opciones: OpcionesMiembros): Promise<Resu
           resultado.conteos.contrasenasGeneradas += 1;
         }
       } else {
-        const base = generarUsernameBase(fila.nombres, fila.apellido);
-        if (!base) throw new Error('no se pudo generar el username');
-        const username = await usernameUnico(driver, base);
+        const username = await usernameUnico(
+          driver,
+          candidatosUsername(fila.nombres, fila.apellido),
+        );
         const contrasena = generarContrasenaInicial();
         const hash = await hashContrasena(contrasena);
         userId = await insertarUsuarioConAcceso(driver, {
@@ -662,9 +678,7 @@ export async function importarAsociados(opciones: OpcionesAsociados): Promise<Re
         continue;
       }
 
-      const base = generarUsernameBase(fila.nombres, fila.apellido);
-      if (!base) throw new Error('no se pudo generar el username');
-      const username = await usernameUnico(driver, base);
+      const username = await usernameUnico(driver, candidatosUsername(fila.nombres, fila.apellido));
       const contrasena = generarContrasenaInicial();
       const hash = await hashContrasena(contrasena);
       const userId = await insertarUsuarioConAcceso(driver, {
