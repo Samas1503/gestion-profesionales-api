@@ -229,6 +229,28 @@ export const MATRIZ: FilaMatriz[] = [
     presidencia: 'a_definir',
     secretaria: 'a_definir',
   }),
+  fila('documento.revisar', 1, 'Aprobar, observar o rechazar documentación del legajo', {
+    presidencia: 'si',
+    secretaria: 'si',
+    administrador_institucion: 'a_definir',
+  }),
+  fila('formacion.validar', 1, 'Validar o revocar la validación de formación del legajo', {
+    presidencia: 'si',
+    secretaria: 'si',
+    administrador_institucion: 'a_definir',
+  }),
+  fila('panel.leer', 1, 'Ver el panel operativo de inicio', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+    administrador_institucion: 'a_definir',
+  }),
+  fila('profesional.exportar', 1, 'Exportar el listado de legajos en CSV', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'a_definir',
+    administrador_institucion: 'a_definir',
+  }),
   fila('credencial.leer', 1, 'Ver credenciales de los legajos', {
     presidencia: 'si',
     secretaria: 'si',
@@ -362,6 +384,44 @@ export const MATRIZ: FilaMatriz[] = [
     profesional: 'si',
     paciente: 'si',
     publico: 'si',
+  }),
+  fila('solicitud_matriculacion.registrar', 3, 'Enviar la solicitud pública de matriculación', {
+    publico: 'si',
+  }),
+  fila('solicitud_matriculacion.leer', 3, 'Leer solicitudes de matriculación', {
+    presidencia: 'si',
+    secretaria: 'si',
+    administrador_institucion: 'a_definir',
+  }),
+  fila(
+    'solicitud_matriculacion.resolver',
+    3,
+    'Observar, aprobar o rechazar solicitudes de matriculación',
+    {
+      presidencia: 'si',
+      secretaria: 'si',
+      administrador_institucion: 'a_definir',
+    },
+  ),
+  fila('sugerencia.registrar', 3, 'Enviar una queja o sugerencia identificada', {
+    profesional: 'propio',
+    paciente: 'a_definir',
+    publico: 'a_definir',
+  }),
+  fila('sugerencia.leer', 3, 'Leer quejas y sugerencias del tenant', {
+    presidencia: 'si',
+    secretaria: 'a_definir',
+    tesoreria: 'a_definir',
+    administrador_institucion: 'a_definir',
+  }),
+  fila('sugerencia.gestionar', 3, 'Gestionar estado y respuesta de quejas y sugerencias', {
+    presidencia: 'si',
+    secretaria: 'a_definir',
+    tesoreria: 'a_definir',
+    administrador_institucion: 'a_definir',
+  }),
+  fila('sugerencia.restaurar', 3, 'Restaurar quejas o sugerencias eliminadas', {
+    presidencia: 'a_definir',
   }),
   fila('perfil_publico.leer', 3, 'Ver el perfil público de un profesional habilitado', {
     presidencia: 'si',

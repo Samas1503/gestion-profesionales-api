@@ -49,12 +49,14 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
         // los eligió con @Limite: sin esta guarda, toda ruta sin anotar quedaría
         // sujeta al throttler más estricto (reserva = 10/min).
         const soloSiOpta =
-          (nombre: NombreLimite) =>
-          (contexto: ExecutionContext): boolean =>
-            reflector.getAllAndOverride<NombreLimite>(CLAVE_LIMITE_ELEGIDO, [
+          (...nombres: string[]) =>
+          (contexto: ExecutionContext): boolean => {
+            const elegido = reflector.getAllAndOverride<NombreLimite>(CLAVE_LIMITE_ELEGIDO, [
               contexto.getHandler(),
               contexto.getClass(),
-            ]) !== nombre;
+            ]);
+            return !elegido || !nombres.includes(elegido);
+          };
         return {
           throttlers: [
             { name: 'global', ttl: 60000, limit: c.throttleGlobalPorMinuto },
@@ -72,6 +74,20 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
               ttl: 60000,
               limit: c.throttleWebhookPorMinuto,
               skipIf: soloSiOpta('webhook'),
+            },
+            {
+              name: 'formulario',
+              ttl: 60000,
+              limit: c.throttleFormularioPorMinuto,
+              skipIf: soloSiOpta('formulario'),
+            },
+            {
+              // Segundo cupo del mismo grupo: al optar por `formulario` aplican
+              // ambos, el por minuto y el diario.
+              name: 'formulario-dia',
+              ttl: 24 * 60 * 60000,
+              limit: c.throttleFormularioPorDia,
+              skipIf: soloSiOpta('formulario'),
             },
           ],
         };

@@ -46,6 +46,10 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `documento.actualizar` | Editar documentación registrada | Sí | Sí | Sí | No | Propio | No | No | No |
 | `documento.eliminar` | Eliminar documentación registrada | A definir | A definir | No | No | No | No | No | No |
 | `documento.restaurar` | Restaurar documentación eliminada | A definir | A definir | No | No | No | No | No | No |
+| `documento.revisar` | Aprobar, observar o rechazar documentación del legajo | Sí | Sí | No | A definir | No | No | No | No |
+| `formacion.validar` | Validar o revocar la validación de formación del legajo | Sí | Sí | No | A definir | No | No | No | No |
+| `panel.leer` | Ver el panel operativo de inicio | Sí | Sí | A definir | A definir | No | No | No | No |
+| `profesional.exportar` | Exportar el listado de legajos en CSV | Sí | Sí | A definir | A definir | No | No | No | No |
 | `credencial.leer` | Ver credenciales de los legajos | Sí | Sí | No | No | Propio | No | No | No |
 | `credencial.emitir` | Emitir la credencial digital | Sí | Sí | A definir | No | No | No | No | No |
 | `credencial.revocar` | Revocar la credencial digital | Sí | Sí | A definir | No | No | No | No | No |
@@ -84,6 +88,13 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `contenido.eliminar` | Eliminar (borrado lógico) contenidos del portal | Sí | Sí | A definir | No | No | No | No | No |
 | `contenido.restaurar` | Restaurar contenidos eliminados | Sí | Sí | No | No | No | No | No | No |
 | `contenido_publico.leer` | Ver contenidos publicados del portal | Sí | Sí | Sí | Sí | Sí | Sí | No | Sí |
+| `solicitud_matriculacion.registrar` | Enviar la solicitud pública de matriculación | No | No | No | No | No | No | No | Sí |
+| `solicitud_matriculacion.leer` | Leer solicitudes de matriculación | Sí | Sí | No | A definir | No | No | No | No |
+| `solicitud_matriculacion.resolver` | Observar, aprobar o rechazar solicitudes de matriculación | Sí | Sí | No | A definir | No | No | No | No |
+| `sugerencia.registrar` | Enviar una queja o sugerencia identificada | No | No | No | No | Propio | A definir | No | A definir |
+| `sugerencia.leer` | Leer quejas y sugerencias del tenant | Sí | A definir | A definir | A definir | No | No | No | No |
+| `sugerencia.gestionar` | Gestionar estado y respuesta de quejas y sugerencias | Sí | A definir | A definir | A definir | No | No | No | No |
+| `sugerencia.restaurar` | Restaurar quejas o sugerencias eliminadas | A definir | No | No | No | No | No | No | No |
 | `perfil_publico.leer` | Ver el perfil público de un profesional habilitado | Sí | Sí | Sí | Sí | Sí | Sí | No | Sí |
 
 ## Etapa 4 — Historia clínica
