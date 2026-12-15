@@ -77,10 +77,9 @@ export class SugerenciaGestionDto {
 }
 
 export class EliminarSugerenciaQueryDto {
-  @ApiPropertyOptional({ minLength: 2, maxLength: 300 })
-  @IsOptional()
+  @ApiProperty({ minLength: 2, maxLength: 300 })
   @Transform(trim)
   @IsString()
   @Length(2, 300)
-  motivo?: string;
+  motivo!: string;
 }

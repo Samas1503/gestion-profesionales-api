@@ -10,7 +10,6 @@ import {
   ConteoActividadesPorMes,
   ConteoPorAnio,
   ConteoPorDia,
-  ConteoPorEspecialidad,
   ConteoPorLocalidad,
   ConteoPorMes,
   FaltantePorTipo,
@@ -50,15 +49,6 @@ export type ResumenContenidos = {
 
 @Injectable()
 export class EstadisticasRepository {
-  /** Año corriente en la zona del tenant (reloj de la base, no del servidor). */
-  async anioActual(trx: Trx): Promise<number> {
-    const filas = await trx.query<{ anio: number }>(
-      `select extract(year from (now() at time zone $1))::int as anio`,
-      [TZ_JUJUY],
-    );
-    return filas[0].anio;
-  }
-
   // -- legajos (base profesional.leer) -------------------------------------
 
   async resumenLegajos(trx: Trx, tenantId: string): Promise<ResumenLegajos> {
@@ -142,18 +132,6 @@ export class EstadisticasRepository {
     );
   }
 
-  async especialidadesConteo(trx: Trx, tenantId: string): Promise<ConteoPorEspecialidad[]> {
-    return trx.query<ConteoPorEspecialidad>(
-      `select e.especialidad, count(*)::int as cantidad
-       from profesionales p
-       cross join lateral unnest(p.especialidades) as e(especialidad)
-       where p.tenant_id = $1 and p.eliminado_en is null
-       group by e.especialidad
-       order by cantidad desc, e.especialidad`,
-      [tenantId],
-    );
-  }
-
   // -- credenciales (base credencial.leer) ---------------------------------
 
   /** Sobre legajos habilitados: vigente = revocada_en y eliminado_en en null. */
@@ -213,9 +191,9 @@ export class EstadisticasRepository {
     );
   }
 
-  // -- documentacion (base documento.leer): RN-1.4 sobre el año pedido ------
+  // -- documentacion (base documento.leer): faltante derivado de RN-1.18 ---
 
-  async legajosConFaltantes(trx: Trx, tenantId: string, anio: number): Promise<number> {
+  async legajosConFaltantes(trx: Trx, tenantId: string): Promise<number> {
     const filas = await trx.query<{ cantidad: number }>(
       `select count(*)::int as cantidad
        from profesionales p
@@ -227,12 +205,12 @@ export class EstadisticasRepository {
            from (${SQL_TIPOS_OBLIGATORIOS}) t
            where ${SQL_TIPO_FALTANTE}
          )`,
-      [tenantId, null, null, anio],
+      [tenantId, null, null],
     );
     return filas[0].cantidad;
   }
 
-  async faltantesPorTipo(trx: Trx, tenantId: string, anio: number): Promise<FaltantePorTipo[]> {
+  async faltantesPorTipo(trx: Trx, tenantId: string): Promise<FaltantePorTipo[]> {
     const filas = await trx.query<{
       id: string;
       codigo: string;
@@ -248,7 +226,7 @@ export class EstadisticasRepository {
          and ${SQL_TIPO_FALTANTE}
        group by t.id, t.codigo, t.nombre
        order by cantidad desc, t.codigo`,
-      [tenantId, null, null, anio],
+      [tenantId, null, null],
     );
     return filas.map((f) => ({
       tipoDocumentoId: f.id,

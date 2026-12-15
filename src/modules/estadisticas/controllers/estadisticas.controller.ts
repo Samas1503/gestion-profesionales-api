@@ -1,8 +1,8 @@
-import { Controller, Get, Header, Query } from '@nestjs/common';
+import { Controller, Get, Header } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiRespuestasProblema } from '../../../common/decorators/api-respuestas-problema.decorator';
 import { RequierePermiso } from '../../../common/decorators/requiere-permiso.decorator';
-import { EstadisticasDto, EstadisticasQueryDto } from '../dto/estadisticas.dto';
+import { EstadisticasDto } from '../dto/estadisticas.dto';
 import { EstadisticasService } from '../services/estadisticas.service';
 
 /**
@@ -23,7 +23,7 @@ export class EstadisticasController {
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: EstadisticasDto })
   @ApiRespuestasProblema(400, 401, 403)
-  async obtener(@Query() query: EstadisticasQueryDto): Promise<EstadisticasDto> {
-    return this.service.obtener(query.anio);
+  async obtener(): Promise<EstadisticasDto> {
+    return this.service.obtener();
   }
 }

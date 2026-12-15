@@ -1,8 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize,
-  IsArray,
   IsIn,
   IsObject,
   IsOptional,
@@ -28,14 +26,14 @@ class CamposLegajoDto {
   @Length(2, 200)
   nombreCompleto?: string;
 
-  @ApiPropertyOptional({ minLength: 1, maxLength: 100, example: 'Ana' })
+  @ApiPropertyOptional({ nullable: true, minLength: 1, maxLength: 100, example: 'Ana' })
   @IsOptional()
   @Transform(trim)
   @IsString()
   @Length(1, 100)
   nombre?: string | null;
 
-  @ApiPropertyOptional({ minLength: 1, maxLength: 100, example: 'Ejemplo' })
+  @ApiPropertyOptional({ nullable: true, minLength: 1, maxLength: 100, example: 'Ejemplo' })
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -53,14 +51,6 @@ class CamposLegajoDto {
   @IsString()
   @MaxLength(500)
   fotoUrl?: string | null;
-
-  @ApiPropertyOptional({ type: [String], example: ['Podología general'] })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsString({ each: true })
-  @Length(2, 100, { each: true })
-  especialidades?: string[];
 
   @ApiPropertyOptional({ nullable: true, maxLength: 300 })
   @IsOptional()

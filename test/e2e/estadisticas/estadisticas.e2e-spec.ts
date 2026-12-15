@@ -101,7 +101,8 @@ beforeAll(async () => {
     `insert into ${SCHEMA_DEMO}.documentos
        (id, tenant_id, profesional_id, tipo_documento_id, estado, anio, presentado_en)
      values
-       ('50000000-0000-4000-8000-0000000000e1', '${TENANT_DEMO_ID}', '${PROF(1)}', '${TIPO_DOC}', 'presentado', 2026, now())`,
+       ('50000000-0000-4000-8000-0000000000e1', '${TENANT_DEMO_ID}', '${PROF(1)}', '${TIPO_DOC}', 'aprobado', 2026, now()),
+       ('50000000-0000-4000-8000-0000000000e2', '${TENANT_DEMO_ID}', '${PROF(2)}', '${TIPO_DOC}', 'presentado', 2026, now())`,
   );
 
   // Credencial vigente del legajo 1, emitida este mes.
@@ -159,10 +160,9 @@ describe('GET /v1/estadisticas', () => {
   });
 
   it('presidencia recibe los seis bloques con datos agregados reales', async () => {
-    const res = await admin('presidencia', 'get', '/v1/estadisticas?anio=2026').expect(200);
+    const res = await admin('presidencia', 'get', '/v1/estadisticas').expect(200);
     expect(res.headers['cache-control']).toContain('no-store');
     expect(res.body.generadoEn).toBeTruthy();
-    expect(res.body.anio).toBe(2026);
 
     const legajos = res.body.legajos;
     expect(legajos.total).toBe(4);
@@ -179,10 +179,7 @@ describe('GET /v1/estadisticas', () => {
       { localidad: 'San Pedro de Jujuy', cantidad: 1 },
       { localidad: 'Sin dato', cantidad: 1 },
     ]);
-    expect(legajos.especialidades).toEqual([
-      { especialidad: 'Podología general', cantidad: 2 },
-      { especialidad: 'Biomecánica', cantidad: 1 },
-    ]);
+    expect(legajos).not.toHaveProperty('especialidades');
 
     const credenciales = res.body.credenciales;
     expect(credenciales).toEqual({
@@ -198,7 +195,6 @@ describe('GET /v1/estadisticas', () => {
     ).toBe(true);
 
     const documentacion = res.body.documentacion;
-    expect(documentacion.anio).toBe(2026);
     expect(documentacion.legajosConFaltantes).toBe(3);
     expect(documentacion.legajosCompletos).toBe(1);
     expect(documentacion.faltantesPorTipo).toEqual([
@@ -278,25 +274,10 @@ describe('GET /v1/estadisticas', () => {
     expect(res.body.actividad).not.toBeNull();
   });
 
-  it('anio distinto cambia solo el bloque documentacion', async () => {
-    const res = await admin('presidencia', 'get', '/v1/estadisticas?anio=2027').expect(200);
-    expect(res.body.documentacion.anio).toBe(2027);
-    expect(res.body.documentacion.legajosConFaltantes).toBe(4);
-    expect(res.body.documentacion.legajosCompletos).toBe(0);
-  });
-
-  it('sin anio usa el año corriente del tenant', async () => {
+  it('un documento presentado no completa el obligatorio hasta quedar aprobado', async () => {
     const res = await admin('presidencia', 'get', '/v1/estadisticas').expect(200);
-    const anioJujuy = Number(
-      new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'America/Argentina/Jujuy',
-        year: 'numeric',
-      }).format(new Date()),
-    );
-    expect(res.body.anio).toBe(anioJujuy);
-  });
-
-  it.each(['abc', '18', '9999', '2026.5'])('anio inválido %s responde 400', async (anio) => {
-    await admin('presidencia', 'get', `/v1/estadisticas?anio=${anio}`).expect(400);
+    expect(res.body.documentacion.legajosConFaltantes).toBe(3);
+    expect(res.body.documentacion.legajosCompletos).toBe(1);
+    expect(res.body.documentacion.faltantesPorTipo[0].cantidad).toBe(3);
   });
 });

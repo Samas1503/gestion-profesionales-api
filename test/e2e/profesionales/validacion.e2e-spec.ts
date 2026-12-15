@@ -31,7 +31,7 @@ describe('validaciones de entrada del módulo profesionales', () => {
     ['datos nulo', altaCon({ datos: null })],
     ['datosPersonales nulo', altaCon({ datosPersonales: null })],
     ['datosPersonales como array', altaCon({ datosPersonales: [] })],
-    ['especialidades nulas', altaCon({ especialidades: null })],
+    ['especialidades en el alta', altaCon({ especialidades: ['Podología general'] })],
     ['estadoHabilitacion nulo', altaCon({ estadoHabilitacion: null })],
     [
       '51 claves en datos',
@@ -44,10 +44,6 @@ describe('validaciones de entrada del módulo profesionales', () => {
     ['DNI inválido', altaCon({ datosPersonales: { dni: 'abc' } })],
     ['fotoUrl http fuera de localhost', altaCon({ fotoUrl: 'http://ejemplo.invalid/foto.jpg' })],
     ['fotoUrl mal formada', altaCon({ fotoUrl: 'no-es-url' })],
-    [
-      '21 especialidades',
-      altaCon({ especialidades: Array.from({ length: 21 }, (_, i) => `Especialidad ${i}`) }),
-    ],
     ['lugarAtencion de más de 300 caracteres', altaCon({ lugarAtencion: 'x'.repeat(301) })],
     ['matrícula con caracteres no permitidos', altaCon({ matricula: 'MP 0001' })],
     ['sin nombreCompleto y sin el par nombre/apellido', { nombre: 'Ana', matricula: 'MP-0300' }],
@@ -73,6 +69,15 @@ describe('validaciones de entrada del módulo profesionales', () => {
       .patch(`/v1/profesionales/${PROF_A1}`)
       .set(como('secretaria'))
       .send({})
+      .expect(400);
+    expect(res.body.codigo).toBe('SOLICITUD_INVALIDA');
+  });
+
+  it('PATCH con especialidades responde 400: la carga queda diferida a la etapa 9', async () => {
+    const res = await request(app.getHttpServer())
+      .patch(`/v1/profesionales/${PROF_A1}`)
+      .set(como('secretaria'))
+      .send({ especialidades: ['Podología general'] })
       .expect(400);
     expect(res.body.codigo).toBe('SOLICITUD_INVALIDA');
   });

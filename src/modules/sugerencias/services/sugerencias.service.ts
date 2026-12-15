@@ -191,8 +191,7 @@ export class SugerenciasService {
     });
   }
 
-  async eliminar(id: string, motivo?: string): Promise<void> {
-    if (!motivo) throw new ErrorDeDominio('SOLICITUD_INVALIDA', 'motivo es requerido');
+  async eliminar(id: string, motivo: string): Promise<void> {
     const sesion = contextoRequest.requerirSesion();
     await this.runner.runEnTenant(
       async (trx) => {

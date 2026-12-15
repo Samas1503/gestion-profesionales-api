@@ -87,7 +87,6 @@ export type ProfesionalInsert = {
   apellido: string | null;
   fechaAltaMatricula: string | null;
   fotoUrl: string | null;
-  especialidades: string[];
   lugarAtencion: string | null;
 };
 
@@ -180,8 +179,8 @@ export class ProfesionalesRepository {
       const filas = await trx.query<FilaProfesional>(
         `insert into profesionales (
            tenant_id, nombre_completo, matricula, estado_habilitacion, datos,
-           nombre, apellido, fecha_alta_matricula, foto_url, especialidades, lugar_atencion
-         ) values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10::text[],$11)
+           nombre, apellido, fecha_alta_matricula, foto_url, lugar_atencion
+         ) values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10)
          returning ${COLUMNAS}`,
         [
           tenantId,
@@ -193,7 +192,6 @@ export class ProfesionalesRepository {
           e.apellido,
           e.fechaAltaMatricula,
           e.fotoUrl,
-          e.especialidades,
           e.lugarAtencion,
         ],
       );
@@ -228,7 +226,6 @@ export class ProfesionalesRepository {
       apellido: 'apellido',
       fechaAltaMatricula: 'fecha_alta_matricula',
       fotoUrl: 'foto_url',
-      especialidades: 'especialidades',
       lugarAtencion: 'lugar_atencion',
     };
     const partes: string[] = [];
@@ -239,7 +236,7 @@ export class ProfesionalesRepository {
     ][]) {
       if (!(campo in cambios) || cambios[campo] === undefined) continue;
       params.push(campo === 'datos' ? JSON.stringify(cambios[campo]) : cambios[campo]);
-      const cast = campo === 'datos' ? '::jsonb' : campo === 'especialidades' ? '::text[]' : '';
+      const cast = campo === 'datos' ? '::jsonb' : '';
       partes.push(`${columna} = $${params.length}${cast}`);
     }
     if (!partes.length) return;

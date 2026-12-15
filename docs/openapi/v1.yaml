@@ -10,7 +10,7 @@ info:
     API estable para integrar en producción.
   x-estado: borrador
 servers:
-  - url: http://localhost:3000
+  - url: http://localhost:3001
     description: Desarrollo local
 tags:
   - name: health
@@ -27,6 +27,10 @@ tags:
   - name: notificaciones
   - name: contenidos
   - name: estadisticas
+  - name: verificacion
+  - name: sugerencias
+  - name: solicitudes-matriculacion
+  - name: panel
   - name: historias
   - name: finanzas
 paths:
@@ -79,28 +83,85 @@ paths:
           $ref: '#/components/responses/NotImplemented'
   /v1/profesionales:
     get:
-      tags: [profesionales]
       operationId: listProfesionales
-      summary: Legajos del tenant
-      security:
-        - bearerAuth: []
+      parameters:
+        - name: q
+          required: false
+          in: query
+          description: Prefijo de nombre completo o matrícula, sin distinguir mayúsculas
+          schema:
+            minLength: 2
+            maxLength: 50
+            type: string
+        - name: estadoHabilitacion
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - habilitado
+              - no_habilitado
+              - pendiente
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
       responses:
         '200':
-          description: Listado
+          description: Operación exitosa
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Profesional'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-    post:
-      tags: [profesionales]
-      operationId: createProfesional
-      summary: Crea un legajo
+                $ref: '#/components/schemas/PaginaProfesionales'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Legajos del tenant
+      tags:
+        - profesionales
+      x-permiso: profesional.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - profesional
+      description:
+        'Listado interno paginado por cursor. El alcance propio del profesional no habilita esta colección: su lectura
+        es por /v1/profesionales/yo.'
       security:
         - bearerAuth: []
+    post:
+      operationId: createProfesional
       requestBody:
         required: true
         content:
@@ -109,69 +170,236 @@ paths:
               $ref: '#/components/schemas/ProfesionalAlta'
       responses:
         '201':
-          description: Creado
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-  /v1/profesionales/yo:
-    get:
-      tags: [profesionales]
-      operationId: getMiLegajo
-      summary: Legajo propio del profesional
-      description: >
-        Rol profesional. Incluye los datos personales propios; cada lectura queda
-        auditada sin valores. No incluye `datos`. Cache-Control no-store.
-      x-implementado: false
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          description: Legajo propio
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LegajoPropio'
-        '403':
-          description: Sin rol profesional o PROFESIONAL_NO_VINCULADO
-  /v1/profesionales/{profesionalId}:
-    parameters:
-      - $ref: '#/components/parameters/ProfesionalId'
-    get:
-      tags: [profesionales]
-      operationId: getProfesional
-      summary: Un legajo, vista interna
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          description: Legajo
+          description: Recurso creado
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfesionalDetalle'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-    patch:
-      tags: [profesionales]
-      operationId: updateProfesional
-      summary: Actualiza habilitación o datos del legajo
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Crea un legajo
+      tags:
+        - profesionales
+      x-permiso: profesional.crear
+      x-roles:
+        - presidencia
+        - secretaria
+      description:
+        'Alta interna por presidencia o secretaría. Si el legajo queda habilitado y tiene email, crea la precarga
+        de cuenta pendiente en la misma transacción. No acepta especialidades: quedan diferidas a la etapa 9.'
       security:
         - bearerAuth: []
+  /v1/profesionales/yo:
+    get:
+      operationId: getMiLegajo
       responses:
         '200':
-          description: Actualizado
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-  /v1/profesionales/{profesionalId}/formacion:
-    parameters:
-      - $ref: '#/components/parameters/ProfesionalId'
-    post:
-      tags: [profesionales]
-      operationId: createFormacion
-      summary: Agrega un curso, título o certificación al legajo
-      description: Roles presidencia y secretaria. Auditado como formacion.crear.
-      x-implementado: false
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegajoPropio'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Legajo propio del profesional
+      tags:
+        - profesionales
+      x-permiso: profesional.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - profesional
+      description:
+        'Vista ampliada del propio legajo, con datos personales, formación y documentación faltante. Cache-Control:
+        no-store. No expone especialidades.'
       security:
         - bearerAuth: []
+  /v1/profesionales/{profesionalId}:
+    get:
+      operationId: getProfesional
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfesionalDetalle'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Un legajo, vista interna
+      tags:
+        - profesionales
+      x-permiso: profesional.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - profesional
+      description:
+        Detalle interno del legajo. datosPersonales solo aparece para los roles con datos_personales.leer. No
+        expone especialidades.
+      security:
+        - bearerAuth: []
+    patch:
+      operationId: updateProfesional
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfesionalCambios'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfesionalDetalle'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Actualiza habilitación o datos del legajo
+      tags:
+        - profesionales
+      x-permiso: profesional.actualizar
+      x-roles:
+        - presidencia
+        - secretaria
+      description:
+        Edición interna. Una corrección de email autorizada actualiza una precarga pendiente; nunca re-vincula
+        una cuenta ya vinculada. No acepta especialidades.
+      security:
+        - bearerAuth: []
+  /v1/profesionales/{profesionalId}/formacion:
+    post:
+      operationId: createFormacion
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
@@ -180,31 +408,73 @@ paths:
               $ref: '#/components/schemas/FormacionAlta'
       responses:
         '201':
-          description: Creada
+          description: Recurso creado
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Formacion'
         '400':
           description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '403':
-          description: SIN_PERMISO
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '404':
-          description: NO_ENCONTRADO, uniforme para inexistente o de otro tenant
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '422':
-          description: REFERENCIA_INVALIDA, el documento no es de este profesional
-  /v1/profesionales/{profesionalId}/formacion/{formacionId}:
-    parameters:
-      - $ref: '#/components/parameters/ProfesionalId'
-      - $ref: '#/components/parameters/FormacionId'
-    patch:
-      tags: [profesionales]
-      operationId: updateFormacion
-      summary: Corrige un ítem de formación
-      description: Roles presidencia y secretaria. Auditado como formacion.editar.
-      x-implementado: false
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Agrega formación al legajo
+      tags:
+        - profesionales
+      x-permiso: formacion.crear
+      x-roles:
+        - presidencia
+        - secretaria
+      description: La carga la hace presidencia o secretaría. El ítem nace con estadoValidacion pendiente.
       security:
         - bearerAuth: []
+  /v1/profesionales/{profesionalId}/formacion/{formacionId}:
+    patch:
+      operationId: updateFormacion
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: formacionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
@@ -213,103 +483,230 @@ paths:
               $ref: '#/components/schemas/FormacionCambios'
       responses:
         '200':
-          description: Actualizada
+          description: Operación exitosa
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Formacion'
         '400':
           description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '403':
-          description: SIN_PERMISO
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '404':
-          description: NO_ENCONTRADO
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '422':
-          description: REFERENCIA_INVALIDA
-    delete:
-      tags: [profesionales]
-      operationId: deleteFormacion
-      summary: Quita un ítem de formación
-      description: Roles presidencia y secretaria. Auditado como formacion.eliminar.
-      x-implementado: false
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Corrige un ítem de formación
+      tags:
+        - profesionales
+      x-permiso: formacion.actualizar
+      x-roles:
+        - presidencia
+        - secretaria
+      description:
+        Cualquier edición de contenido o respaldo devuelve el ítem a pendiente porque invalida la
+        correspondencia validada.
       security:
         - bearerAuth: []
-      responses:
-        '204':
-          description: Eliminada
-        '403':
-          description: SIN_PERMISO
-        '404':
-          description: NO_ENCONTRADO
-  /v1/publico/{tenantSlug}/profesionales:
-    get:
-      tags: [profesionales]
-      operationId: listPerfilesPublicos
-      summary: Profesionales habilitados con su perfil público
-      description: >
-        Público. Se pide desde el servidor de Next (Cache-Control public, max-age=60).
-        Nunca incluye DNI, fecha de nacimiento, contacto, lugar de atención ni `datos`.
-        Solo legajos habilitados.
-      x-implementado: false
-      x-llamada-desde-servidor: true
+    delete:
+      operationId: deleteFormacion
       parameters:
-        - $ref: '#/components/parameters/TenantSlug'
-        - in: query
-          name: q
-          required: false
-          description: Prefijo de nombre o matrícula, de 2 a 50 caracteres
+        - name: profesionalId
+          required: true
+          in: path
           schema:
             type: string
+            format: uuid
+        - name: formacionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: motivo
+          required: false
+          in: query
+          schema:
+            maxLength: 300
+            type: string
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Elimina lógicamente un ítem de formación
+      tags:
+        - profesionales
+      x-permiso: formacion.eliminar
+      x-roles:
+        - presidencia
+        - secretaria
+      description: Borrado lógico auditado; no altera el estado de validación que el ítem tenía.
+      security:
+        - bearerAuth: []
+  /v1/publico/{tenantSlug}/profesionales:
+    get:
+      operationId: listPerfilesPublicos
+      parameters:
+        - name: tenantSlug
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: q
+          required: false
+          in: query
+          description: Prefijo de nombre o matrícula, de 2 a 50 caracteres
+          schema:
             minLength: 2
             maxLength: 50
-        - in: query
-          name: limite
+            type: string
+        - name: limite
           required: false
+          in: query
           schema:
             type: integer
             minimum: 1
             maximum: 100
             default: 50
-        - in: query
-          name: cursor
+        - name: cursor
           required: false
+          in: query
           schema:
             type: string
       responses:
         '200':
-          description: Página de perfiles públicos
+          description: Operación exitosa
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginaPerfilPublicoResumen'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '404':
-          description: Tenant desconocido
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '429':
           description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Profesionales habilitados con perfil público
+      tags:
+        - profesionales
+      x-roles:
+        - publico
+      description: 'Público. Lista blanca exacta: no DNI, contacto, lugar de atención, localidad, datos ni especialidades.'
   /v1/publico/{tenantSlug}/profesionales/{profesionalId}:
     get:
-      tags: [profesionales]
       operationId: getPerfilPublico
-      summary: Perfil público de un profesional, con su formación
-      description: >
-        Público, desde el servidor de Next. No habilitado, inexistente o de otro
-        tenant responden el mismo 404.
-      x-implementado: false
-      x-llamada-desde-servidor: true
       parameters:
-        - $ref: '#/components/parameters/TenantSlug'
-        - $ref: '#/components/parameters/ProfesionalId'
+        - name: tenantSlug
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
-          description: Perfil público
+          description: Operación exitosa
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PerfilPublico'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '404':
           description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '429':
           description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Perfil público de un profesional
+      tags:
+        - profesionales
+      x-roles:
+        - publico
+      description:
+        Público. Solo legajos habilitados y formación validada, ordenada con especializaciones primero. No
+        expone especialidades ni localidad.
   /v1/archivos:
     get:
       tags: [archivos]
@@ -495,90 +892,313 @@ paths:
           description: NO_ENCONTRADO
   /v1/documentos:
     get:
-      tags: [documentos]
       operationId: listDocumentos
-      summary: Documentación presentada y faltante
-      security:
-        - bearerAuth: []
       parameters:
-        - in: query
-          name: profesionalId
+        - name: profesionalId
+          required: false
+          in: query
           schema:
-            type: string
             format: uuid
-        - in: query
-          name: estado
+            type: string
+        - name: tipoDocumentoId
+          required: false
+          in: query
+          schema:
+            format: uuid
+            type: string
+        - name: estado
+          required: false
+          in: query
           schema:
             type: string
-            enum: [presentado, faltante]
+            enum:
+              - presentado
+              - aprobado
+              - observado
+              - rechazado
+        - name: anio
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
       responses:
         '200':
-          description: Documentos
+          description: Operación exitosa
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Documento'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-    post:
-      tags: [documentos]
-      operationId: createDocumento
-      summary: Registra un documento presentado o faltante
+                $ref: '#/components/schemas/PaginaDocumentos'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Documentación registrada
+      tags:
+        - documentos
+      x-permiso: documento.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - profesional
+      description: 'Listado interno paginado. El alcance propio del profesional no habilita esta colección: usa /v1/profesionales/yo/documentos.'
       security:
         - bearerAuth: []
+    post:
+      operationId: createDocumento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentoAlta'
       responses:
         '201':
-          description: Registrado
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-  /v1/profesionales/{profesionalId}/credencial:
-    parameters:
-      - $ref: '#/components/parameters/ProfesionalId'
-    get:
-      tags: [credenciales]
-      operationId: getCredencial
-      summary: Credencial vigente del profesional
-      description: El esqueleto responde 501. Emitir el token es parte de la etapa 1.
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Registra documentación presentada
+      tags:
+        - documentos
+      x-permiso: documento.crear
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+      description:
+        Presentación registrada por el personal; entra en presentado igual que la autocarga del profesional. No
+        acepta estado inicial.
       security:
         - bearerAuth: []
+  /v1/profesionales/{profesionalId}/credencial:
+    get:
+      operationId: getCredencial
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
-          description: Token para armar el QR. No es la matrícula.
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredencialDetalle'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Credencial vigente del profesional
+      tags:
+        - credenciales
+      x-permiso: credencial.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - profesional
+      description: Datos mínimos para impresión. No incluye DNI, vencimiento ni estado de habilitación.
+      security:
+        - bearerAuth: []
+    post:
+      operationId: issueCredencial
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredencialDetalle'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Emite o rota la credencial
+      tags:
+        - credenciales
+      x-permiso: credencial.emitir
+      x-roles:
+        - presidencia
+        - secretaria
+      description:
+        Antes de escribir exige que ningún tipo documental obligatorio esté sin aprobar. Si falta documentación
+        responde 409 DOCUMENTACION_INCOMPLETA con documentosFaltantes y la credencial vigente queda intacta.
+      security:
+        - bearerAuth: []
   /v1/verificacion/{token}:
     get:
-      tags: [credenciales]
       operationId: verifyCredencial
-      summary: Verificación pública del QR
-      x-llamada-desde-navegador: true
-      x-limite-por-ip:
-        throttler: verificacion
-        clave: ip-cliente-segun-trust-proxy
-      description: >
-        Sin sesión. Devuelve solo nombre, matrícula, si está habilitado y el
-        nombre del tenant. Implementación prevista, app.verificar_credencial.
-        Se llama directo desde el navegador. Límite por IP del cliente
-        (TRUST_PROXY); no se aceptan encabezados de IP de origen no confiable.
       parameters:
-        - in: path
-          name: token
+        - name: token
           required: true
+          in: path
           schema:
             type: string
       responses:
         '200':
-          description: Resultado mínimo
+          description: Operación exitosa
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Verificacion'
         '404':
-          description: Token desconocido o credencial revocada
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Verificación pública del QR
+      tags:
+        - verificacion
+      x-roles:
+        - publico
+      description:
+        Sin sesión. Devuelve exactamente nombre completo, matrícula, habilitado y nombre del tenant. Token
+        desconocido, malformado o revocado responde 404 uniforme.
   /v1/publico/{tenantSlug}/turnos/profesionales:
     get:
       tags: [turnos]
@@ -2304,44 +2924,1944 @@ paths:
           $ref: '#/components/responses/NotImplemented'
   /v1/estadisticas:
     get:
-      tags: [estadisticas]
       operationId: getEstadisticas
-      summary: Tablero de estadísticas del tenant
-      description: >
-        Requiere `estadistica.leer`. Cada bloque se computa solo si el actor
-        además tiene el permiso de base en alcance Sí (legajos: profesional.leer;
-        credenciales: credencial.leer; documentacion: documento.leer; contenidos:
-        contenido.leer; usuarios: usuario.leer; actividad: auditoria.leer);
-        si no, el bloque viene en null. `anio` alimenta el bloque documentacion;
-        default el año actual en America/Argentina/Jujuy.
-      security:
-        - bearerAuth: []
-      parameters:
-        - in: query
-          name: anio
-          schema:
-            type: integer
-            minimum: 1900
-            maximum: 2200
       responses:
         '200':
-          description: Estadísticas con bloques null según permisos
+          description: Operación exitosa
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Estadisticas'
         '400':
-          description: anio inválido
+          description: SOLICITUD_INVALIDA
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
         '403':
-          description: Sin estadistica.leer
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Estadísticas del tenant
+      tags:
+        - estadisticas
+      x-permiso: estadistica.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - administrador_institucion
+      description:
+        Tablero analítico por bloques; cada bloque sale null si falta su permiso de base. Los faltantes siguen
+        RN-1.18 sin año y no hay agregado por especialidades.
+      security:
+        - bearerAuth: []
+  /v1/auth/vincular-google:
+    post:
+      operationId: vincularCuentaGoogle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VinculacionGoogle'
+      responses:
+        '200':
+          description: Operación exitosa
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/VinculacionGoogleRespuesta'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Vinculación de la cuenta automática con Google
+      tags:
+        - auth
+      x-solo-autenticado: true
+      description:
+        Materializa el vínculo del primer ingreso cuando el JWT de Google trae email verificado. Toda
+        denegación de pertenencia es uniforme; el motivo queda solo en auditoría interna.
+      security:
+        - bearerAuth: []
+  /v1/profesionales/exportacion:
+    get:
+      operationId: exportProfesionalesCsv
+      parameters:
+        - name: formato
+          required: false
+          in: query
+          schema:
+            default: csv
+            type: string
+            enum:
+              - csv
+        - name: estadoHabilitacion
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - habilitado
+              - no_habilitado
+              - pendiente
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: CSV generado
+          headers:
+            Cache-Control:
+              description: 'Siempre no-store: la exportación contiene datos internos del tenant'
+              schema:
+                type: string
+                example: no-store
+            Content-Disposition:
+              description: Descarga adjunta; el nombre incluye tenant, fecha y hora en la zona configurada
+              schema:
+                type: string
+                example: attachment; filename="profesionales-colegio-2026-12-15-0930.csv"
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Exporta legajos a CSV
+      tags:
+        - profesionales
+      x-permiso: profesional.exportar
+      x-roles:
+        - presidencia
+        - secretaria
+      description:
+        Snapshot completo auditado, con BOM, delimitador ;, protección contra fórmulas y tope defensivo de
+        10.000 filas.
+      security:
+        - bearerAuth: []
+  /v1/profesionales/yo/documentos:
+    post:
+      operationId: createMiDocumento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentoPresentacion'
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Presenta documentación del legajo propio
+      tags:
+        - profesionales
+      x-permiso: documento.presentar
+      x-roles:
+        - profesional
+      description:
+        Toda presentación entra en estado presentado. El archivo es opcional en esta versión y si se envía debe
+        pertenecer al profesional con contexto documentos/legajo.
+      security:
+        - bearerAuth: []
+    get:
+      operationId: listMisDocumentos
+      parameters:
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaDocumentos'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Documentos del legajo propio
+      tags:
+        - profesionales
+      x-permiso: documento.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - profesional
+      description: Lista paginada de presentaciones propias, incluidos motivo y fecha de revisión.
+      security:
+        - bearerAuth: []
+  /v1/profesionales/yo/documentos/{documentoId}:
+    patch:
+      operationId: updateMiDocumento
+      parameters:
+        - name: documentoId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentoRePresentacion'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Re-presenta un documento propio
+      tags:
+        - profesionales
+      x-permiso: documento.presentar
+      x-roles:
+        - profesional
+      description:
+        Reemplaza el respaldo mientras está presentado u observado; en observado vuelve a presentado. Documento
+        aprobado o rechazado responde 409 TRANSICION_INVALIDA.
+      security:
+        - bearerAuth: []
+  /v1/profesionales/yo/credencial:
+    get:
+      operationId: getMiCredencial
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredencialDetalle'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Credencial propia vigente
+      tags:
+        - credenciales
+      x-permiso: credencial.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - profesional
+      description:
+        Datos mínimos para imprimir la credencial propia; el token opaco solo viaja como último segmento de
+        urlVerificacion.
+      security:
+        - bearerAuth: []
+  /v1/profesionales/{profesionalId}/credencial/revocar:
+    post:
+      operationId: revokeCredencial
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Revoca la credencial vigente
+      tags:
+        - credenciales
+      x-permiso: credencial.revocar
+      x-roles:
+        - presidencia
+        - secretaria
+      description: Revocación explícita auditada. Puede ejecutarse aunque la documentación esté incompleta.
+      security:
+        - bearerAuth: []
+  /v1/profesionales/{profesionalId}/formacion/{formacionId}/validar:
+    post:
+      operationId: validarFormacion
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: formacionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Formacion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Valida formación contra su respaldo
+      tags:
+        - profesionales
+      x-permiso: formacion.validar
+      x-roles:
+        - presidencia
+        - secretaria
+      description:
+        Valida el ítem contra el documento de respaldo ya vinculado en documentoId. El respaldo tiene que ser
+        del mismo profesional y estar aprobado. Repetir la validación es idempotente.
+      security:
+        - bearerAuth: []
+  /v1/profesionales/{profesionalId}/formacion/{formacionId}/revocar-validacion:
+    post:
+      operationId: revocarValidacionFormacion
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: formacionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevocarValidacionFormacion'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Formacion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Revoca la validación de formación
+      tags:
+        - profesionales
+      x-permiso: formacion.validar
+      x-roles:
+        - presidencia
+        - secretaria
+      description: Vuelve el ítem a pendiente con motivo obligatorio; repetir sobre un ítem pendiente es idempotente.
+      security:
+        - bearerAuth: []
+  /v1/profesionales/{profesionalId}/formacion/{formacionId}/restaurar:
+    post:
+      operationId: restoreFormacion
+      parameters:
+        - name: profesionalId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: formacionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Formacion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Restaura un ítem de formación eliminado
+      tags:
+        - profesionales
+      x-permiso: formacion.restaurar
+      x-roles:
+        - presidencia
+        - secretaria
+      description: Restaura el borrado lógico sin alterar el estado de validación.
+      security:
+        - bearerAuth: []
+  /v1/tipos-documento:
+    get:
+      operationId: listTiposDocumento
+      parameters:
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaTiposDocumento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Tipos de documento del tenant
+      tags:
+        - tipos-documento
+      x-permiso: tipo_documento.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+      description: Catálogo paginado de tipos documentales y obligatoriedad.
+      security:
+        - bearerAuth: []
+    post:
+      operationId: createTipoDocumento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TipoDocumentoAlta'
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoDocumento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Crea un tipo de documento
+      tags:
+        - tipos-documento
+      x-permiso: tipo_documento.crear
+      x-roles:
+        - presidencia
+        - secretaria
+      description: Alta de catálogo documental por presidencia o secretaría.
+      security:
+        - bearerAuth: []
+  /v1/tipos-documento/{tipoDocumentoId}:
+    patch:
+      operationId: updateTipoDocumento
+      parameters:
+        - name: tipoDocumentoId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TipoDocumentoCambios'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipoDocumento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Edita un tipo de documento
+      tags:
+        - tipos-documento
+      x-permiso: tipo_documento.actualizar
+      x-roles:
+        - presidencia
+        - secretaria
+      description: Corrección de catálogo documental; no cambia documentos ya presentados.
+      security:
+        - bearerAuth: []
+  /v1/documentos/faltantes:
+    get:
+      operationId: listDocumentosFaltantes
+      parameters:
+        - name: tipoDocumentoId
+          required: false
+          in: query
+          schema:
+            format: uuid
+            type: string
+        - name: estadoHabilitacion
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - habilitado
+              - no_habilitado
+              - pendiente
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaFaltantes'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Obligatorios sin aprobar por legajo
+      tags:
+        - documentos
+      x-permiso: documento.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - profesional
+      description:
+        'Bandeja derivada de RN-1.18: un obligatorio falta si no existe documento aprobado de ese tipo, sin depender
+        del año. Incluye situación por tipo.'
+      security:
+        - bearerAuth: []
+  /v1/documentos/{documentoId}:
+    patch:
+      operationId: updateDocumento
+      parameters:
+        - name: documentoId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentoCambios'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Regla de negocio o referencia inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Corrige metadatos de un documento
+      tags:
+        - documentos
+      x-permiso: documento.actualizar
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+      description: 'Solo anio, presentadoEn y archivoId. Nunca cambia estado: las transiciones son aprobar, observar o rechazar.'
+      security:
+        - bearerAuth: []
+  /v1/documentos/{documentoId}/aprobar:
+    post:
+      operationId: aprobarDocumento
+      parameters:
+        - name: documentoId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Aprueba un documento presentado
+      tags:
+        - documentos
+      x-permiso: documento.revisar
+      x-roles:
+        - presidencia
+        - secretaria
+      description:
+        Revisión por presidencia o secretaría. Si el documento respaldaba formación, la habilita para
+        validación.
+      security:
+        - bearerAuth: []
+  /v1/documentos/{documentoId}/observar:
+    post:
+      operationId: observarDocumento
+      parameters:
+        - name: documentoId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentoObservacion'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Observa un documento con motivo
+      tags:
+        - documentos
+      x-permiso: documento.revisar
+      x-roles:
+        - presidencia
+        - secretaria
+      description: La observación queda visible para el profesional para que corrija y re-presente.
+      security:
+        - bearerAuth: []
+  /v1/documentos/{documentoId}/rechazar:
+    post:
+      operationId: rechazarDocumento
+      parameters:
+        - name: documentoId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentoRechazo'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Rechaza un documento con motivo
+      tags:
+        - documentos
+      x-permiso: documento.revisar
+      x-roles:
+        - presidencia
+        - secretaria
+      description: El rechazo es terminal para la fila; una nueva presentación crea una fila nueva.
+      security:
+        - bearerAuth: []
+  /v1/panel/resumen:
+    get:
+      operationId: getPanelResumen
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PanelResumen'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Resumen operativo del panel
+      tags:
+        - panel
+      x-permiso: panel.leer
+      x-roles:
+        - presidencia
+        - secretaria
+      description:
+        Conteos de legajos y documentación más actividad reciente de lista blanca, sin actor, IP, user agent ni
+        diff.
+      security:
+        - bearerAuth: []
+  /v1/panel/documentacion-faltante:
+    get:
+      operationId: getPanelDocumentacionFaltante
+      parameters:
+        - name: estadoHabilitacion
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - habilitado
+              - no_habilitado
+              - pendiente
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaProfesionalDocumentacionPendiente'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Bandeja de documentación incompleta
+      tags:
+        - panel
+      x-permiso: panel.leer
+      x-roles:
+        - presidencia
+        - secretaria
+      description: Profesionales con al menos un tipo obligatorio sin aprobar, ordenados de más incompleto a menos.
+      security:
+        - bearerAuth: []
+  /v1/publico/{tenantSlug}/solicitudes-matriculacion:
+    post:
+      operationId: createSolicitudMatriculacion
+      parameters:
+        - name: tenantSlug
+          required: true
+          in: path
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudMatriculacionAlta'
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudMatriculacionRecibida'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCIA_REQUERIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Registra una solicitud pública de matriculación
+      tags:
+        - solicitudes-matriculacion
+      x-roles:
+        - publico
+      description:
+        Formulario sin cuenta para recién egresados. Exige Idempotency-Key, registra documentos declarados (no
+        archivos) y responde de forma uniforme.
+  /v1/solicitudes-matriculacion:
+    get:
+      operationId: listSolicitudesMatriculacion
+      parameters:
+        - name: estado
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - nueva
+              - observada
+              - aprobada
+              - rechazada
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaSolicitudesMatriculacion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Solicitudes de matriculación
+      tags:
+        - solicitudes-matriculacion
+      x-permiso: solicitud_matriculacion.leer
+      x-roles:
+        - presidencia
+        - secretaria
+      description: Lectura interna auditada por contener datos personales de personas sin cuenta.
+      security:
+        - bearerAuth: []
+  /v1/solicitudes-matriculacion/{solicitudId}:
+    get:
+      operationId: getSolicitudMatriculacion
+      parameters:
+        - name: solicitudId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudMatriculacion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Detalle de una solicitud de matriculación
+      tags:
+        - solicitudes-matriculacion
+      x-permiso: solicitud_matriculacion.leer
+      x-roles:
+        - presidencia
+        - secretaria
+      description: Detalle completo interno, incluidos contacto y documentos declarados.
+      security:
+        - bearerAuth: []
+  /v1/solicitudes-matriculacion/{solicitudId}/resolver:
+    post:
+      operationId: resolverSolicitudMatriculacion
+      parameters:
+        - name: solicitudId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudMatriculacionResolucion'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudMatriculacion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Resuelve una solicitud de matriculación
+      tags:
+        - solicitudes-matriculacion
+      x-permiso: solicitud_matriculacion.resolver
+      x-roles:
+        - presidencia
+        - secretaria
+      description:
+        Observar y rechazar exigen motivo; aprobar exige matrícula y crea el legajo pendiente, sus datos de
+        contacto y la precarga de cuenta en la misma transacción.
+      security:
+        - bearerAuth: []
+  /v1/sugerencias:
+    post:
+      operationId: createSugerencia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SugerenciaAlta'
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sugerencia'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Registra una queja o sugerencia
+      tags:
+        - sugerencias
+      x-permiso: sugerencia.registrar
+      x-roles:
+        - profesional
+      description:
+        La envía un profesional vinculado. El autor se conserva siempre en base; si la configuración
+        mostrarAutor es false no se expone en la respuesta.
+      security:
+        - bearerAuth: []
+    get:
+      operationId: listSugerencias
+      parameters:
+        - name: estado
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - nueva
+              - en_revision
+              - respondida
+              - cerrada
+        - name: tipo
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - queja
+              - sugerencia
+        - name: incluirEliminados
+          required: false
+          in: query
+          schema:
+            type: boolean
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaSugerencias'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Quejas y sugerencias del tenant
+      tags:
+        - sugerencias
+      x-permiso: sugerencia.leer
+      x-roles:
+        - presidencia
+      description: Listado interno para directivos autorizados. Devuelve extracto truncado, nunca el texto completo.
+      security:
+        - bearerAuth: []
+  /v1/sugerencias/{sugerenciaId}:
+    get:
+      operationId: getSugerencia
+      parameters:
+        - name: sugerenciaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sugerencia'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Detalle de una queja o sugerencia
+      tags:
+        - sugerencias
+      x-permiso: sugerencia.leer
+      x-roles:
+        - presidencia
+      description: Detalle interno con texto completo y autor solo si la configuración del tenant lo permite.
+      security:
+        - bearerAuth: []
+    patch:
+      operationId: updateSugerencia
+      parameters:
+        - name: sugerenciaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SugerenciaGestion'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sugerencia'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Gestiona una queja o sugerencia
+      tags:
+        - sugerencias
+      x-permiso: sugerencia.gestionar
+      x-roles:
+        - presidencia
+      description: Permite transicionar estado y responder. El tipo y el texto original son inmutables.
+      security:
+        - bearerAuth: []
+    delete:
+      operationId: deleteSugerencia
+      parameters:
+        - name: sugerenciaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: motivo
+          required: true
+          in: query
+          schema:
+            minLength: 2
+            maxLength: 300
+            type: string
+          description: Motivo obligatorio del borrado lógico
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Elimina lógicamente una queja o sugerencia
+      tags:
+        - sugerencias
+      x-permiso: sugerencia.gestionar
+      x-roles:
+        - presidencia
+      description: Borrado lógico auditado con motivo obligatorio.
+      security:
+        - bearerAuth: []
+  /v1/sugerencias/{sugerenciaId}/restaurar:
+    post:
+      operationId: restoreSugerencia
+      parameters:
+        - name: sugerenciaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sugerencia'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de dominio o de unicidad
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Restaura una queja o sugerencia
+      tags:
+        - sugerencias
+      x-permiso: sugerencia.restaurar
+      x-roles:
+        - presidencia
+      description: Restauración auditada del borrado lógico.
+      security:
+        - bearerAuth: []
   /v1/historias-clinicas:
     get:
       tags: [historias]
@@ -2567,12 +5087,18 @@ components:
         Cuerpo de error real de la API (application/problem+json). `type` es
         `urn:problema:<codigo>`, `instance` es la plantilla de la ruta (nunca la
         URL cruda con ids ni tokens) y `codigo` es el identificador estable para
-        el cliente (SOLICITUD_INVALIDA, NO_AUTENTICADO, SIN_PERMISO,
-        NO_ENCONTRADO, CONFLICTO, IDEMPOTENCIA_CONFLICTO, REGLA_DE_NEGOCIO,
-        IDEMPOTENCIA_REQUERIDA, DEMASIADAS_SOLICITUDES, ERROR_INTERNO,
-        NO_IMPLEMENTADO, SERVICIO_NO_DISPONIBLE, PROFESIONAL_NO_VINCULADO y los
-        de agenda TURNO_SUPERPUESTO, INTERVALO_OCUPADO, FUERA_DE_HORARIO,
-        TOPE_DE_TURNOS, TRANSICION_INVALIDA).
+        el cliente. Códigos del núcleo: SOLICITUD_INVALIDA, TENANT_REQUERIDO,
+        NO_AUTENTICADO, SIN_PERMISO, NO_ENCONTRADO, CONFLICTO,
+        TIENE_DEPENDENCIAS, NO_ESTA_ELIMINADO, IDEMPOTENCIA_CONFLICTO,
+        CUERPO_DEMASIADO_GRANDE, TIPO_DE_CONTENIDO_NO_SOPORTADO,
+        REGLA_DE_NEGOCIO, REFERENCIA_INVALIDA, IDEMPOTENCIA_REQUERIDA,
+        DEMASIADAS_SOLICITUDES, ERROR_INTERNO, NO_IMPLEMENTADO,
+        SERVICIO_NO_DISPONIBLE, MATRICULA_DUPLICADA, CODIGO_DUPLICADO,
+        DOCUMENTO_DUPLICADO, DOCUMENTACION_INCOMPLETA, TRANSICION_INVALIDA,
+        SOLICITUD_YA_RESUELTA, ESTADO_INVALIDO, RESPALDO_NO_APROBADO,
+        EXPORTACION_EXCEDIDA, CONFIGURACION_INCOMPLETA y
+        PROFESIONAL_NO_VINCULADO. Turnos/portal/calendario agregan sus códigos
+        de dominio en las operaciones correspondientes.
       required: [type, title, status, detail, instance, codigo, requestId]
       properties:
         type:
@@ -2644,29 +5170,90 @@ components:
             enum: [presidencia, secretaria, tesoreria, comision, profesional, paciente]
     Profesional:
       type: object
-      required: [id, nombreCompleto, matricula, estadoHabilitacion]
       properties:
         id:
           type: string
           format: uuid
         nombreCompleto:
           type: string
+          example: Ana Ejemplo
         matricula:
           type: string
+          example: MP-0001
         estadoHabilitacion:
           type: string
-          enum: [habilitado, no_habilitado, pendiente]
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
+      required:
+        - id
+        - nombreCompleto
+        - matricula
+        - estadoHabilitacion
     ProfesionalAlta:
       type: object
-      required: [nombreCompleto, matricula]
       properties:
         nombreCompleto:
           type: string
+          minLength: 2
+          maxLength: 200
+          example: Ana Ejemplo
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Ana
+          nullable: true
+        apellido:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Ejemplo
+          nullable: true
+        fechaAltaMatricula:
+          type: string
+          nullable: true
+          format: date
+          example: '2024-01-15'
+        fotoUrl:
+          type: string
+          nullable: true
+          example: https://ejemplo.invalid/foto.jpg
+        lugarAtencion:
+          type: string
+          nullable: true
+          maxLength: 300
+        datos:
+          type: object
+          additionalProperties:
+            nullable: true
+            oneOf:
+              - type: string
+              - type: number
+              - type: boolean
+          description: Objeto plano de hasta 50 claves y 16 kB; las claves con prefijo _ son reservadas
+        datosPersonales:
+          $ref: '#/components/schemas/DatosPersonalesCambios'
         matricula:
           type: string
+          minLength: 1
+          maxLength: 30
+          pattern: ^[A-Za-z0-9./-]+$
+          example: MP-0001
         estadoHabilitacion:
           type: string
-          enum: [habilitado, no_habilitado, pendiente]
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
+          default: pendiente
+      required:
+        - matricula
+      description:
+        '`nombreCompleto` es obligatorio salvo que lleguen juntos `nombre` y `apellido`. `estadoHabilitacion` por defecto
+        es pendiente; si el legajo queda habilitado y tiene email de contacto, el alta crea la precarga de cuenta automática en
+        la misma transacción. `especialidades` no forma parte del contrato hasta la etapa 9.'
     Archivo:
       type: object
       required:
@@ -2812,78 +5399,72 @@ components:
           nullable: true
     Estadisticas:
       type: object
-      description: >
-        Bloques del tablero. Cada bloque es null si el actor no tiene el
-        permiso de base en alcance Sí.
-      required:
-        [generadoEn, anio, legajos, credenciales, documentacion, contenidos, usuarios, actividad]
       properties:
         generadoEn:
           type: string
-          format: date-time
-        anio:
-          type: integer
+          description: ISO 8601 con offset
         legajos:
-          $ref: '#/components/schemas/BloqueLegajos'
           nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/BloqueLegajos'
         credenciales:
-          $ref: '#/components/schemas/BloqueCredenciales'
           nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/BloqueCredenciales'
         documentacion:
-          $ref: '#/components/schemas/BloqueDocumentacion'
           nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/BloqueDocumentacion'
         contenidos:
-          $ref: '#/components/schemas/BloqueContenidos'
           nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/BloqueContenidos'
         usuarios:
-          $ref: '#/components/schemas/BloqueUsuarios'
           nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/BloqueUsuarios'
         actividad:
-          $ref: '#/components/schemas/BloqueActividad'
           nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/BloqueActividad'
+      required:
+        - generadoEn
+        - legajos
+        - credenciales
+        - documentacion
+        - contenidos
+        - usuarios
+        - actividad
     BloqueLegajos:
       type: object
       properties:
         total:
           type: integer
         porEstado:
-          type: object
-          properties:
-            habilitado:
-              type: integer
-            noHabilitado:
-              type: integer
-            pendiente:
-              type: integer
+          $ref: '#/components/schemas/ConteoPorEstadoLegajo'
         altasPorAnio:
           type: array
           items:
-            type: object
-            properties:
-              anio:
-                type: integer
-              cantidad:
-                type: integer
+            $ref: '#/components/schemas/ConteoPorAnio'
         porLocalidad:
           type: array
           items:
-            type: object
-            properties:
-              localidad:
-                type: string
-              cantidad:
-                type: integer
-        especialidades:
-          type: array
-          items:
-            type: object
-            properties:
-              especialidad:
-                type: string
-              cantidad:
-                type: integer
+            $ref: '#/components/schemas/ConteoPorLocalidad'
         sinFechaAlta:
           type: integer
+          description: Legajos sin fecha_alta_matricula cargada
+      required:
+        - total
+        - porEstado
+        - altasPorAnio
+        - porLocalidad
+        - sinFechaAlta
     BloqueCredenciales:
       type: object
       properties:
@@ -2894,20 +5475,18 @@ components:
         sinCredencialVigente:
           type: integer
         emitidasPorMes:
-          type: array
           description: 12 meses continuos terminando en el mes actual (Jujuy), con ceros
+          type: array
           items:
-            type: object
-            properties:
-              mes:
-                type: string
-              cantidad:
-                type: integer
+            $ref: '#/components/schemas/ConteoPorMes'
+      required:
+        - habilitados
+        - conCredencialVigente
+        - sinCredencialVigente
+        - emitidasPorMes
     BloqueDocumentacion:
       type: object
       properties:
-        anio:
-          type: integer
         legajosConFaltantes:
           type: integer
         legajosCompletos:
@@ -2915,17 +5494,11 @@ components:
         faltantesPorTipo:
           type: array
           items:
-            type: object
-            properties:
-              tipoDocumentoId:
-                type: string
-                format: uuid
-              codigo:
-                type: string
-              nombre:
-                type: string
-              cantidad:
-                type: integer
+            $ref: '#/components/schemas/FaltantePorTipo'
+      required:
+        - legajosConFaltantes
+        - legajosCompletos
+        - faltantesPorTipo
     PublicadosBorradores:
       type: object
       properties:
@@ -2933,87 +5506,58 @@ components:
           type: integer
         borradores:
           type: integer
+      required:
+        - publicados
+        - borradores
     BloqueContenidos:
       type: object
       properties:
         porTipo:
-          type: object
-          properties:
-            curso:
-              $ref: '#/components/schemas/PublicadosBorradores'
-            evento:
-              $ref: '#/components/schemas/PublicadosBorradores'
-            autoridad:
-              $ref: '#/components/schemas/PublicadosBorradores'
-            legislacion:
-              $ref: '#/components/schemas/PublicadosBorradores'
+          $ref: '#/components/schemas/PorTipoContenido'
         proximos:
           type: integer
+          description: Cursos y eventos publicados cuyo fin (o inicio) no pasó
         actividadesPorMes:
+          description: 'Cursos y eventos publicados por mes de inicio: 12 meses desde el actual (Jujuy)'
           type: array
-          description: 12 meses continuos desde el mes actual (Jujuy), con ceros
           items:
-            type: object
-            properties:
-              mes:
-                type: string
-              cursos:
-                type: integer
-              eventos:
-                type: integer
+            $ref: '#/components/schemas/ConteoActividadesPorMes'
+      required:
+        - porTipo
+        - proximos
+        - actividadesPorMes
     BloqueUsuarios:
       type: object
       properties:
         total:
           type: integer
         porEstado:
-          type: object
-          properties:
-            pendiente:
-              type: integer
-            validado:
-              type: integer
-            rechazado:
-              type: integer
+          $ref: '#/components/schemas/ConteoPorEstadoUsuario'
         porRol:
           type: object
           additionalProperties:
             type: integer
+          description: Cantidad de membresías vigentes del tenant por rol
+      required:
+        - total
+        - porEstado
+        - porRol
     BloqueActividad:
       type: object
       properties:
         porDia:
+          description: 'Escrituras de dominio exitosas por día: 30 días continuos hasta hoy (Jujuy)'
           type: array
-          description: Escrituras de dominio exitosas por día, 30 días continuos hasta hoy (Jujuy)
           items:
-            type: object
-            properties:
-              dia:
-                type: string
-              cantidad:
-                type: integer
+            $ref: '#/components/schemas/ConteoPorDia'
         recientes:
-          type: array
           description: Últimas 10 escrituras de dominio exitosas; sin diff, IP ni user agent
+          type: array
           items:
-            type: object
-            properties:
-              id:
-                type: string
-              ocurridoEn:
-                type: string
-                format: date-time
-              accion:
-                type: string
-              recursoTipo:
-                type: string
-              recursoId:
-                type: string
-                nullable: true
-              actorRoles:
-                type: array
-                items:
-                  type: string
+            $ref: '#/components/schemas/ActividadReciente'
+      required:
+        - porDia
+        - recientes
     Documento:
       type: object
       properties:
@@ -3023,26 +5567,63 @@ components:
         profesionalId:
           type: string
           format: uuid
-        tipo:
-          type: string
+        tipoDocumento:
+          $ref: '#/components/schemas/TipoDocumentoRef'
         estado:
           type: string
-          enum: [presentado, faltante]
+          enum:
+            - presentado
+            - aprobado
+            - observado
+            - rechazado
         anio:
           type: integer
           nullable: true
+        archivoId:
+          type: string
+          nullable: true
+          format: uuid
+        motivoRevision:
+          type: string
+          nullable: true
+        revisadoEn:
+          type: string
+          nullable: true
+          format: date-time
+        presentadoEn:
+          type: string
+          nullable: true
+          format: date-time
+      required:
+        - id
+        - profesionalId
+        - tipoDocumento
+        - estado
+        - anio
+        - archivoId
+        - motivoRevision
+        - revisadoEn
+        - presentadoEn
     Verificacion:
       type: object
-      required: [nombreCompleto, matricula, habilitado, tenantNombre]
       properties:
         nombreCompleto:
           type: string
+          example: Ana Ejemplo
         matricula:
           type: string
+          example: MP-0001
         habilitado:
           type: boolean
+          example: true
         tenantNombre:
           type: string
+          example: Colegio Demo
+      required:
+        - nombreCompleto
+        - matricula
+        - habilitado
+        - tenantNombre
     Hueco:
       type: object
       required: [inicio, fin]
@@ -3538,10 +6119,6 @@ components:
           format: date
     DatosPersonales:
       type: object
-      description: >
-        Solo en vistas internas (presidencia, secretaria y el propio profesional).
-        Cada lectura queda auditada sin valores. Nunca va al público.
-      required: [dni, fechaNacimiento, telefono, email, domicilio]
       properties:
         dni:
           type: string
@@ -3549,8 +6126,8 @@ components:
           example: 00.000.001
         fechaNacimiento:
           type: string
-          format: date
           nullable: true
+          format: date
         telefono:
           type: string
           nullable: true
@@ -3562,49 +6139,58 @@ components:
         domicilio:
           type: string
           nullable: true
+      required:
+        - dni
+        - fechaNacimiento
+        - telefono
+        - email
+        - domicilio
     DatosPersonalesCambios:
       type: object
       properties:
         dni:
           type: string
           nullable: true
-          pattern: '^\d{1,2}\.?\d{3}\.?\d{3}$'
+          example: 00.000.001
         fechaNacimiento:
           type: string
-          format: date
           nullable: true
+          format: date
         telefono:
           type: string
           nullable: true
           maxLength: 30
+          example: '+540000000000'
         email:
           type: string
-          format: email
           nullable: true
           maxLength: 254
+          example: ana.ejemplo@ejemplo.invalid
         domicilio:
           type: string
           nullable: true
           maxLength: 300
     Formacion:
       type: object
-      required:
-        [id, tipo, titulo, institucion, fecha, anio, horas, detalle, documentoId, tieneRespaldo]
       properties:
         id:
           type: string
           format: uuid
         tipo:
           type: string
-          enum: [curso, titulo, certificacion]
+          enum:
+            - especializacion
+            - diploma
+            - curso
+            - otro
         titulo:
           type: string
         institucion:
           type: string
         fecha:
           type: string
-          format: date
           nullable: true
+          format: date
         anio:
           type: integer
           nullable: true
@@ -3617,33 +6203,62 @@ components:
           nullable: true
         documentoId:
           type: string
-          format: uuid
           nullable: true
-          description: Documento de respaldo del mismo profesional
+          format: uuid
         tieneRespaldo:
           type: boolean
           description: Hay documento de respaldo y está presentado. No implica verificación con la institución emisora.
+        estadoValidacion:
+          type: string
+          enum:
+            - pendiente
+            - validada
+        validadaEn:
+          type: string
+          nullable: true
+          format: date-time
+      required:
+        - id
+        - tipo
+        - titulo
+        - institucion
+        - fecha
+        - anio
+        - horas
+        - detalle
+        - documentoId
+        - tieneRespaldo
+        - estadoValidacion
+        - validadaEn
     FormacionAlta:
       type: object
-      required: [tipo, titulo, institucion]
       properties:
         tipo:
           type: string
-          enum: [curso, titulo, certificacion]
+          enum:
+            - especializacion
+            - diploma
+            - curso
+            - otro
+          example: curso
         titulo:
           type: string
           minLength: 2
           maxLength: 200
+          example: Curso de ejemplo
         institucion:
           type: string
           minLength: 2
           maxLength: 200
+          example: Instituto Ejemplo
         fecha:
           type: string
           format: date
+          example: '2024-05-20'
         anio:
           type: integer
           minimum: 1950
+          example: 2024
         horas:
           type: integer
           minimum: 1
@@ -3655,41 +6270,63 @@ components:
         documentoId:
           type: string
           format: uuid
+          description: Documento de respaldo del mismo profesional
+      required:
+        - tipo
+        - titulo
+        - institucion
     FormacionCambios:
       type: object
-      description: Mismos campos que FormacionAlta, todos opcionales y al menos uno presente. Los opcionales aceptan null para borrar.
       properties:
         tipo:
           type: string
-          enum: [curso, titulo, certificacion]
+          enum:
+            - especializacion
+            - diploma
+            - curso
+            - otro
         titulo:
           type: string
+          minLength: 2
+          maxLength: 200
         institucion:
           type: string
+          minLength: 2
+          maxLength: 200
         fecha:
           type: string
-          format: date
           nullable: true
+          format: date
         anio:
           type: integer
           nullable: true
+          minimum: 1950
         horas:
           type: integer
           nullable: true
+          minimum: 1
+          maximum: 10000
         detalle:
           type: string
           nullable: true
+          maxLength: 1000
         documentoId:
           type: string
-          format: uuid
           nullable: true
+          format: uuid
+      description:
+        Edición parcial; null borra los opcionales anulables. Cambiar contenido o el documento de respaldo
+        invalida la correspondencia ya revisada y devuelve el ítem a estadoValidacion pendiente.
     FormacionPublica:
       type: object
-      required: [tipo, titulo, institucion, fecha, anio, horas, detalle, tieneRespaldo]
       properties:
         tipo:
           type: string
-          enum: [curso, titulo, certificacion]
+          enum:
+            - especializacion
+            - diploma
+            - curso
+            - otro
         titulo:
           type: string
         institucion:
@@ -3709,10 +6346,18 @@ components:
           nullable: true
         tieneRespaldo:
           type: boolean
+          description: Hay documento de respaldo presentado. No implica verificación con la institución emisora.
+      required:
+        - tipo
+        - titulo
+        - institucion
+        - fecha
+        - anio
+        - horas
+        - detalle
+        - tieneRespaldo
     PerfilPublicoResumen:
       type: object
-      description: Lista blanca de campos públicos. Nunca DNI, fecha de nacimiento, contacto, lugar de atención ni `datos`.
-      required: [id, nombreCompleto, matricula, estadoHabilitacion, fotoUrl, especialidades]
       properties:
         id:
           type: string
@@ -3723,27 +6368,51 @@ components:
           type: string
         estadoHabilitacion:
           type: string
-          enum: [habilitado, no_habilitado, pendiente]
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
         fotoUrl:
           type: string
           nullable: true
-        especialidades:
+      required:
+        - id
+        - nombreCompleto
+        - matricula
+        - estadoHabilitacion
+        - fotoUrl
+    PerfilPublico:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+        estadoHabilitacion:
+          type: string
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
+        fotoUrl:
+          type: string
+          nullable: true
+        formacion:
           type: array
           items:
-            type: string
-    PerfilPublico:
-      allOf:
-        - $ref: '#/components/schemas/PerfilPublicoResumen'
-        - type: object
-          required: [formacion]
-          properties:
-            formacion:
-              type: array
-              items:
-                $ref: '#/components/schemas/FormacionPublica'
+            $ref: '#/components/schemas/FormacionPublica'
+      required:
+        - id
+        - nombreCompleto
+        - matricula
+        - estadoHabilitacion
+        - fotoUrl
+        - formacion
     PaginaPerfilPublicoResumen:
       type: object
-      required: [datos, siguienteCursor]
       properties:
         datos:
           type: array
@@ -3752,43 +6421,27 @@ components:
         siguienteCursor:
           type: string
           nullable: true
+      required:
+        - datos
+        - siguienteCursor
     ProfesionalDetalle:
       type: object
-      description: >
-        Vista interna del legajo. `datosPersonales` aparece solo para presidencia y
-        secretaria (la clave no existe para tesorería) y su lectura queda auditada.
-        `credencial` es null si no hay vigente o si el rol no puede ver credenciales.
-      required:
-        [
-          id,
-          nombreCompleto,
-          matricula,
-          estadoHabilitacion,
-          nombre,
-          apellido,
-          fechaAltaMatricula,
-          fotoUrl,
-          especialidades,
-          lugarAtencion,
-          datos,
-          userId,
-          creadoEn,
-          actualizadoEn,
-          documentacion,
-          credencial,
-          formacion,
-        ]
       properties:
         id:
           type: string
           format: uuid
         nombreCompleto:
           type: string
+          example: Ana Ejemplo
         matricula:
           type: string
+          example: MP-0001
         estadoHabilitacion:
           type: string
-          enum: [habilitado, no_habilitado, pendiente]
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
         nombre:
           type: string
           nullable: true
@@ -3797,15 +6450,11 @@ components:
           nullable: true
         fechaAltaMatricula:
           type: string
-          format: date
           nullable: true
+          format: date
         fotoUrl:
           type: string
           nullable: true
-        especialidades:
-          type: array
-          items:
-            type: string
         lugarAtencion:
           type: string
           nullable: true
@@ -3819,8 +6468,8 @@ components:
               - type: boolean
         userId:
           type: string
-          format: uuid
           nullable: true
+          format: uuid
         creadoEn:
           type: string
           format: date-time
@@ -3828,49 +6477,640 @@ components:
           type: string
           format: date-time
         documentacion:
-          type: object
-          required: [presentados, faltantes]
-          properties:
-            presentados:
-              type: integer
-            faltantes:
-              type: integer
+          $ref: '#/components/schemas/DocumentacionResumen'
         credencial:
-          type: object
           nullable: true
-          required: [id, emitidaEn]
-          properties:
-            id:
-              type: string
-              format: uuid
-            emitidaEn:
-              type: string
-              format: date-time
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/CredencialResumen'
         formacion:
           type: array
           items:
             $ref: '#/components/schemas/Formacion'
         datosPersonales:
           $ref: '#/components/schemas/DatosPersonales'
+      required:
+        - id
+        - nombreCompleto
+        - matricula
+        - estadoHabilitacion
+        - nombre
+        - apellido
+        - fechaAltaMatricula
+        - fotoUrl
+        - lugarAtencion
+        - datos
+        - userId
+        - creadoEn
+        - actualizadoEn
+        - documentacion
+        - credencial
+        - formacion
     LegajoPropio:
       type: object
-      description: Legajo del propio profesional. Incluye sus datos personales (lectura auditada) y no incluye `datos`.
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+          example: Ana Ejemplo
+        matricula:
+          type: string
+          example: MP-0001
+        estadoHabilitacion:
+          type: string
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
+        nombre:
+          type: string
+          nullable: true
+        apellido:
+          type: string
+          nullable: true
+        fechaAltaMatricula:
+          type: string
+          nullable: true
+          format: date
+        fotoUrl:
+          type: string
+          nullable: true
+        lugarAtencion:
+          type: string
+          nullable: true
+        documentacionFaltante:
+          type: array
+          items:
+            $ref: '#/components/schemas/TipoDocumentoFaltante'
+        formacion:
+          type: array
+          items:
+            $ref: '#/components/schemas/Formacion'
+        datosPersonales:
+          $ref: '#/components/schemas/DatosPersonales'
       required:
-        [
-          id,
-          nombreCompleto,
-          matricula,
-          estadoHabilitacion,
-          nombre,
-          apellido,
-          fechaAltaMatricula,
-          fotoUrl,
-          especialidades,
-          lugarAtencion,
-          documentacionFaltante,
-          formacion,
-          datosPersonales,
-        ]
+        - id
+        - nombreCompleto
+        - matricula
+        - estadoHabilitacion
+        - nombre
+        - apellido
+        - fechaAltaMatricula
+        - fotoUrl
+        - lugarAtencion
+        - documentacionFaltante
+        - formacion
+        - datosPersonales
+    ActividadPanel:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum:
+            - legajo.crear
+            - documento.presentar
+            - documento.aprobar
+            - documento.observar
+            - documento.rechazar
+            - credencial.emitir
+            - credencial.revocar
+            - formacion.validar
+        ocurridoEn:
+          type: string
+          format: date-time
+        profesional:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/ProfesionalPanelRef'
+      required:
+        - tipo
+        - ocurridoEn
+        - profesional
+    ActividadReciente:
+      type: object
+      properties:
+        id:
+          type: string
+        ocurridoEn:
+          type: string
+        accion:
+          type: string
+        recursoTipo:
+          type: string
+        recursoId:
+          type: string
+          nullable: true
+        actorRoles:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - ocurridoEn
+        - accion
+        - recursoTipo
+        - recursoId
+        - actorRoles
+    ConteoActividadesPorMes:
+      type: object
+      properties:
+        mes:
+          type: string
+          description: Mes 'YYYY-MM'
+        cursos:
+          type: integer
+        eventos:
+          type: integer
+      required:
+        - mes
+        - cursos
+        - eventos
+    ConteoDocumentacion:
+      type: object
+      properties:
+        incompletos:
+          type: integer
+        presentacionesEnRevision:
+          type: integer
+      required:
+        - incompletos
+        - presentacionesEnRevision
+    ConteoMatriculados:
+      type: object
+      properties:
+        registrados:
+          type: integer
+        habilitados:
+          type: integer
+        noHabilitados:
+          type: integer
+        pendientes:
+          type: integer
+      required:
+        - registrados
+        - habilitados
+        - noHabilitados
+        - pendientes
+    ConteoPorAnio:
+      type: object
+      properties:
+        anio:
+          type: integer
+        cantidad:
+          type: integer
+      required:
+        - anio
+        - cantidad
+    ConteoPorDia:
+      type: object
+      properties:
+        dia:
+          type: string
+          description: Día 'YYYY-MM-DD'
+        cantidad:
+          type: integer
+      required:
+        - dia
+        - cantidad
+    ConteoPorEstadoLegajo:
+      type: object
+      properties:
+        habilitado:
+          type: integer
+        noHabilitado:
+          type: integer
+        pendiente:
+          type: integer
+      required:
+        - habilitado
+        - noHabilitado
+        - pendiente
+    ConteoPorEstadoUsuario:
+      type: object
+      properties:
+        pendiente:
+          type: integer
+        validado:
+          type: integer
+        rechazado:
+          type: integer
+      required:
+        - pendiente
+        - validado
+        - rechazado
+    ConteoPorLocalidad:
+      type: object
+      properties:
+        localidad:
+          type: string
+        cantidad:
+          type: integer
+      required:
+        - localidad
+        - cantidad
+    ConteoPorMes:
+      type: object
+      properties:
+        mes:
+          type: string
+          description: Mes 'YYYY-MM'
+        cantidad:
+          type: integer
+      required:
+        - mes
+        - cantidad
+    CredencialDetalle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+          example: Ana Ejemplo
+        matricula:
+          type: string
+          example: MP-0001
+        emitidaEn:
+          type: string
+          format: date-time
+        urlVerificacion:
+          type: string
+          example: https://portal-del-tenant.example/verificar/<token-opaco>
+        fotoUrl:
+          type: string
+          nullable: true
+      required:
+        - id
+        - nombreCompleto
+        - matricula
+        - emitidaEn
+        - urlVerificacion
+        - fotoUrl
+    CredencialResumen:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        emitidaEn:
+          type: string
+          format: date-time
+      required:
+        - id
+        - emitidaEn
+    DocumentacionResumen:
+      type: object
+      properties:
+        presentados:
+          type: integer
+        faltantes:
+          type: integer
+      required:
+        - presentados
+        - faltantes
+    DocumentoAlta:
+      type: object
+      properties:
+        profesionalId:
+          type: string
+          format: uuid
+        tipoDocumentoId:
+          type: string
+          format: uuid
+        anio:
+          type: integer
+          description: Entre 2000 y el año actual más 1
+        presentadoEn:
+          type: string
+          format: date-time
+          description: Por defecto el momento actual
+        archivoId:
+          type: string
+          format: uuid
+          description: Archivo propio con contexto documentos/legajo
+      required:
+        - profesionalId
+        - tipoDocumentoId
+    DocumentoCambios:
+      type: object
+      properties:
+        anio:
+          type: integer
+          description: Entre 2000 y el año actual más 1
+        presentadoEn:
+          type: string
+          format: date-time
+        archivoId:
+          type: string
+          format: uuid
+    DocumentoDeclarado:
+      type: object
+      properties:
+        tipo:
+          type: string
+          minLength: 2
+          maxLength: 60
+          example: titulo
+        detalle:
+          type: string
+          maxLength: 300
+      required:
+        - tipo
+    DocumentoDeclaradoRespuesta:
+      type: object
+      properties:
+        tipo:
+          type: string
+        detalle:
+          type: string
+          nullable: true
+      required:
+        - tipo
+        - detalle
+    DocumentoObservacion:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 2
+          maxLength: 500
+      required:
+        - motivo
+    DocumentoPresentacion:
+      type: object
+      properties:
+        tipoDocumentoId:
+          type: string
+          format: uuid
+        anio:
+          type: integer
+          description: Entre 2000 y el año actual más 1
+        archivoId:
+          type: string
+          format: uuid
+      required:
+        - tipoDocumentoId
+    DocumentoRePresentacion:
+      type: object
+      properties:
+        archivoId:
+          type: string
+          format: uuid
+      required:
+        - archivoId
+    DocumentoRechazo:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 2
+          maxLength: 500
+      required:
+        - motivo
+    FaltantePorTipo:
+      type: object
+      properties:
+        tipoDocumentoId:
+          type: string
+        codigo:
+          type: string
+        nombre:
+          type: string
+        cantidad:
+          type: integer
+      required:
+        - tipoDocumentoId
+        - codigo
+        - nombre
+        - cantidad
+    FaltanteProfesional:
+      type: object
+      properties:
+        profesional:
+          $ref: '#/components/schemas/ProfesionalFaltanteRef'
+        tiposFaltantes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TipoDocumentoFaltante'
+      required:
+        - profesional
+        - tiposFaltantes
+    PaginaDocumentos:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Documento'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
+    PaginaFaltantes:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/FaltanteProfesional'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
+    PaginaProfesionalDocumentacionPendiente:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfesionalDocumentacionPendiente'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
+    PaginaProfesionales:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Profesional'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
+    PaginaSolicitudesMatriculacion:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/SolicitudMatriculacion'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
+    PaginaSugerencias:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sugerencia'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
+    PaginaTiposDocumento:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/TipoDocumento'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
+    PanelResumen:
+      type: object
+      properties:
+        generadoEn:
+          type: string
+          format: date-time
+        matriculados:
+          $ref: '#/components/schemas/ConteoMatriculados'
+        documentacion:
+          $ref: '#/components/schemas/ConteoDocumentacion'
+        actividadReciente:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActividadPanel'
+      required:
+        - generadoEn
+        - matriculados
+        - documentacion
+        - actividadReciente
+    PorTipoContenido:
+      type: object
+      properties:
+        curso:
+          $ref: '#/components/schemas/PublicadosBorradores'
+        evento:
+          $ref: '#/components/schemas/PublicadosBorradores'
+        autoridad:
+          $ref: '#/components/schemas/PublicadosBorradores'
+        legislacion:
+          $ref: '#/components/schemas/PublicadosBorradores'
+      required:
+        - curso
+        - evento
+        - autoridad
+        - legislacion
+    ProfesionalCambios:
+      type: object
+      properties:
+        nombreCompleto:
+          type: string
+          minLength: 2
+          maxLength: 200
+          example: Ana Ejemplo
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Ana
+          nullable: true
+        apellido:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Ejemplo
+          nullable: true
+        fechaAltaMatricula:
+          type: string
+          nullable: true
+          format: date
+          example: '2024-01-15'
+        fotoUrl:
+          type: string
+          nullable: true
+          example: https://ejemplo.invalid/foto.jpg
+        lugarAtencion:
+          type: string
+          nullable: true
+          maxLength: 300
+        datos:
+          type: object
+          additionalProperties:
+            nullable: true
+            oneOf:
+              - type: string
+              - type: number
+              - type: boolean
+          description: Objeto plano de hasta 50 claves y 16 kB; las claves con prefijo _ son reservadas
+        datosPersonales:
+          $ref: '#/components/schemas/DatosPersonalesCambios'
+        matricula:
+          type: string
+          minLength: 1
+          maxLength: 30
+          pattern: ^[A-Za-z0-9./-]+$
+          example: MP-0001
+        estadoHabilitacion:
+          type: string
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
+      description:
+        Edición parcial. En los campos opcionales anulables, null borra el valor; omitir la clave conserva el
+        actual. Corregir el email de contacto actualiza una precarga pendiente, pero nunca re-vincula una cuenta ya
+        vinculada. `especialidades` no forma parte del contrato hasta la etapa 9.
+    ProfesionalDocumentacionPendiente:
+      type: object
+      properties:
+        profesional:
+          $ref: '#/components/schemas/ProfesionalDocumentacionRef'
+        sinPresentar:
+          type: integer
+        enRevision:
+          type: integer
+        observados:
+          type: integer
+        rechazados:
+          type: integer
+        tiposPendientes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TipoPendiente'
+      required:
+        - profesional
+        - sinPresentar
+        - enRevision
+        - observados
+        - rechazados
+        - tiposPendientes
+    ProfesionalDocumentacionRef:
+      type: object
       properties:
         id:
           type: string
@@ -3881,40 +7121,365 @@ components:
           type: string
         estadoHabilitacion:
           type: string
-          enum: [habilitado, no_habilitado, pendiente]
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
+      required:
+        - id
+        - nombreCompleto
+        - matricula
+        - estadoHabilitacion
+    ProfesionalFaltanteRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+      required:
+        - id
+        - nombreCompleto
+        - matricula
+    ProfesionalPanelRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+        matricula:
+          type: string
+      required:
+        - id
+        - nombreCompleto
+        - matricula
+    RevocarValidacionFormacion:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 2
+          maxLength: 500
+      required:
+        - motivo
+    SolicitudMatriculacion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+        email:
+          type: string
+        telefono:
+          type: string
+        estado:
+          type: string
+          enum:
+            - nueva
+            - observada
+            - aprobada
+            - rechazada
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoDeclaradoRespuesta'
+        motivoResolucion:
+          type: string
+          nullable: true
+        profesionalId:
+          type: string
+          nullable: true
+          format: uuid
+        creadoEn:
+          type: string
+          format: date-time
+        resueltaEn:
+          type: string
+          nullable: true
+          format: date-time
+      required:
+        - id
+        - nombreCompleto
+        - email
+        - telefono
+        - estado
+        - documentos
+        - motivoResolucion
+        - profesionalId
+        - creadoEn
+        - resueltaEn
+    SolicitudMatriculacionAlta:
+      type: object
+      properties:
+        nombreCompleto:
+          type: string
+          minLength: 2
+          maxLength: 200
+          example: Ana Ejemplo
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: ana@ejemplo.invalid
+        telefono:
+          type: string
+          example: '+5493884000000'
+        documentos:
+          minItems: 1
+          maxItems: 10
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoDeclarado'
+      required:
+        - nombreCompleto
+        - email
+        - telefono
+        - documentos
+    SolicitudMatriculacionRecibida:
+      type: object
+      properties:
+        recibida:
+          type: boolean
+          example: true
+      required:
+        - recibida
+    SolicitudMatriculacionResolucion:
+      type: object
+      properties:
+        resolucion:
+          type: string
+          enum:
+            - aprobada
+            - observada
+            - rechazada
+        motivo:
+          type: string
+          minLength: 2
+          maxLength: 1000
+        matricula:
+          type: string
+          pattern: ^[A-Za-z0-9./-]+$
+          minLength: 1
+          maxLength: 30
+      required:
+        - resolucion
+      description:
+        '`aprobada` exige `matricula` y no admite `motivo` obligatorio; `observada` y `rechazada` exigen `motivo` y
+        no admiten `matricula`. Observar conserva la solicitud abierta para una resolución posterior.'
+    Sugerencia:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum:
+            - queja
+            - sugerencia
+        estado:
+          type: string
+          enum:
+            - nueva
+            - en_revision
+            - respondida
+            - cerrada
+        extracto:
+          type: string
+          description: Extracto truncado a 200 caracteres
+        texto:
+          type: string
+          description: Texto completo; solo detalle y respuesta de creación
+        autor:
+          $ref: '#/components/schemas/SugerenciaAutor'
+        respuesta:
+          type: string
+          nullable: true
+        respondidaEn:
+          type: string
+          nullable: true
+          format: date-time
+        cerradaEn:
+          type: string
+          nullable: true
+          format: date-time
+        creadoEn:
+          type: string
+          format: date-time
+      required:
+        - id
+        - tipo
+        - estado
+        - extracto
+        - respuesta
+        - respondidaEn
+        - cerradaEn
+        - creadoEn
+    SugerenciaAlta:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum:
+            - queja
+            - sugerencia
+        texto:
+          type: string
+          minLength: 10
+          maxLength: 5000
+      required:
+        - tipo
+        - texto
+    SugerenciaAutor:
+      type: object
+      properties:
+        profesionalId:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+      required:
+        - profesionalId
+        - nombreCompleto
+    SugerenciaGestion:
+      type: object
+      properties:
+        estado:
+          type: string
+          enum:
+            - nueva
+            - en_revision
+            - respondida
+            - cerrada
+        respuesta:
+          type: string
+          minLength: 10
+          maxLength: 5000
+      description:
+        'Transiciones permitidas: nueva → en_revision/cerrada, en_revision → respondida/cerrada y respondida → cerrada.
+        Pasar a respondida exige `respuesta`; tipo y texto original son inmutables.'
+    TipoDocumento:
+      type: object
+      properties:
+        id:
+          type: string
+        codigo:
+          type: string
         nombre:
           type: string
-          nullable: true
-        apellido:
+        obligatorio:
+          type: boolean
+      required:
+        - id
+        - codigo
+        - nombre
+        - obligatorio
+    TipoDocumentoAlta:
+      type: object
+      properties:
+        codigo:
           type: string
-          nullable: true
-        fechaAltaMatricula:
+          minLength: 1
+          maxLength: 50
+          example: titulo
+        nombre:
           type: string
-          format: date
-          nullable: true
-        fotoUrl:
+          minLength: 2
+          maxLength: 200
+          example: Título habilitante
+        obligatorio:
+          type: boolean
+      required:
+        - codigo
+        - nombre
+        - obligatorio
+    TipoDocumentoCambios:
+      type: object
+      properties:
+        codigo:
           type: string
-          nullable: true
-        especialidades:
-          type: array
-          items:
-            type: string
-        lugarAtencion:
+          minLength: 1
+          maxLength: 50
+        nombre:
           type: string
-          nullable: true
-        documentacionFaltante:
-          type: array
-          items:
-            type: object
-            required: [codigo, nombre]
-            properties:
-              codigo:
-                type: string
-              nombre:
-                type: string
-        formacion:
-          type: array
-          items:
-            $ref: '#/components/schemas/Formacion'
-        datosPersonales:
-          $ref: '#/components/schemas/DatosPersonales'
+          minLength: 2
+          maxLength: 200
+        obligatorio:
+          type: boolean
+    TipoDocumentoFaltante:
+      type: object
+      properties:
+        codigo:
+          type: string
+        nombre:
+          type: string
+        situacion:
+          type: string
+          enum:
+            - sin_presentar
+            - en_revision
+            - observado
+            - rechazado
+      required:
+        - codigo
+        - nombre
+        - situacion
+    TipoDocumentoRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        codigo:
+          type: string
+        nombre:
+          type: string
+      required:
+        - id
+        - codigo
+        - nombre
+    TipoPendiente:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        codigo:
+          type: string
+        nombre:
+          type: string
+        situacion:
+          type: string
+          enum:
+            - sin_presentar
+            - en_revision
+            - observado
+            - rechazado
+      required:
+        - id
+        - codigo
+        - nombre
+        - situacion
+    VinculacionGoogle:
+      type: object
+      properties:
+        tenantSlug:
+          type: string
+          example: colegio-podologos-jujuy
+      required:
+        - tenantSlug
+    VinculacionGoogleRespuesta:
+      type: object
+      properties:
+        vinculada:
+          type: boolean
+          example: true
+      required:
+        - vinculada

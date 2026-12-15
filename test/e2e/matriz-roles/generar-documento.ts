@@ -27,13 +27,6 @@ const METODOS = ['get', 'post', 'patch', 'put', 'delete'] as const;
  */
 export const PREFIJOS_STUB = ['/v1/historias-clinicas', '/v1/finanzas'];
 
-/**
- * Rutas @SoloAutenticado(): exigen token válido pero no membresía ni permiso.
- * Pendiente al integrador: que SoloAutenticado publique x-roles en Swagger (D25)
- * para que esta lista desaparezca.
- */
-export const RUTAS_SOLO_AUTENTICADO = ['post /v1/usuarios/registro'];
-
 export function esRutaStub(ruta: string): boolean {
   return PREFIJOS_STUB.some((p) => ruta === p || ruta.startsWith(`${p}/`));
 }
@@ -56,7 +49,7 @@ export function extraerOperaciones(documento: OpenAPIObject): OperacionDescubier
           typeof operacion['x-permiso'] === 'string' ? (operacion['x-permiso'] as string) : null,
         roles: Array.isArray(roles) ? (roles as string[]) : null,
         esStub: esRutaStub(ruta),
-        esSoloAutenticado: RUTAS_SOLO_AUTENTICADO.includes(`${metodo} ${ruta}`),
+        esSoloAutenticado: operacion['x-solo-autenticado'] === true,
       });
     }
   }
@@ -170,7 +163,7 @@ export function parsearOperacionesDelDocumento(markdown: string): OperacionDescu
       permiso: permiso ?? null,
       roles: primeraCelda === 'Público' ? ['publico'] : [],
       esStub: esRutaStub(ruta),
-      esSoloAutenticado: RUTAS_SOLO_AUTENTICADO.includes(`${metodo.toLowerCase()} ${ruta}`),
+      esSoloAutenticado: primeraCelda === 'Sí (autenticado)',
     });
   }
   return operaciones;

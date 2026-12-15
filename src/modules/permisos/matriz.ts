@@ -214,17 +214,15 @@ export const MATRIZ: FilaMatriz[] = [
     tesoreria: 'si',
     profesional: 'propio',
   }),
-  fila('documento.crear', 1, 'Registrar documentación presentada o faltante', {
+  fila('documento.crear', 1, 'Registrar documentación presentada por el personal', {
     presidencia: 'si',
     secretaria: 'si',
     tesoreria: 'si',
-    profesional: 'propio',
   }),
-  fila('documento.actualizar', 1, 'Editar documentación registrada', {
+  fila('documento.actualizar', 1, 'Corregir metadatos de documentación registrada', {
     presidencia: 'si',
     secretaria: 'si',
     tesoreria: 'si',
-    profesional: 'propio',
   }),
   fila('documento.presentar', 1, 'Presentar y re-presentar documentación del propio legajo', {
     profesional: 'propio',

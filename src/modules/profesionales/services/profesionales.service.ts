@@ -182,7 +182,6 @@ function rechazarNulosNoPermitidos(entrada: Record<string, unknown>): void {
     'matricula',
     'estadoHabilitacion',
     'datos',
-    'especialidades',
     'datosPersonales',
   ]) {
     if (entrada[campo] === null) {
@@ -206,7 +205,6 @@ function snapshotProfesional(p: ProfesionalEntity): Record<string, unknown> {
     apellido: p.apellido,
     fechaAltaMatricula: p.fechaAltaMatricula,
     fotoUrl: p.fotoUrl,
-    especialidades: p.especialidades,
     lugarAtencion: p.lugarAtencion,
     datos: p.datos,
     userId: p.userId,
@@ -327,7 +325,6 @@ export class ProfesionalesService {
       apellido: null,
       fechaAltaMatricula: null,
       fotoUrl: null,
-      especialidades: [],
       lugarAtencion: null,
     });
     await this.repo.upsertDatosPersonales(trx, tenantId, profesional.id, {
@@ -376,7 +373,6 @@ export class ProfesionalesService {
         apellido: entrada.apellido ?? null,
         fechaAltaMatricula: entrada.fechaAltaMatricula ?? null,
         fotoUrl: entrada.fotoUrl ?? null,
-        especialidades: entrada.especialidades ?? [],
         lugarAtencion: entrada.lugarAtencion ?? null,
       });
       if (entrada.datosPersonales !== undefined) {
@@ -489,7 +485,6 @@ export class ProfesionalesService {
           ? { fechaAltaMatricula: entrada.fechaAltaMatricula }
           : {}),
         ...(entrada.fotoUrl !== undefined ? { fotoUrl: entrada.fotoUrl } : {}),
-        ...(entrada.especialidades !== undefined ? { especialidades: entrada.especialidades } : {}),
         ...(entrada.lugarAtencion !== undefined ? { lugarAtencion: entrada.lugarAtencion } : {}),
       });
       if (entrada.datosPersonales !== undefined) {

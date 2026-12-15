@@ -16,6 +16,7 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `usuario.validar` | Validar o rechazar el registro de un usuario del tenant | No | Sí | No | Sí | No | No | No | No |
 | `usuario.asignar_rol` | Asignar o quitar roles de tenant a un usuario validado | Sí | No | No | Sí | No | No | No | No |
 | `personal.designar` | Designar personal administrativo (secretaria o tesoreria) de la institución | No | No | No | Sí | No | No | No | No |
+| `eliminados.ver` | Listar filas eliminadas lógicamente cuando el recurso lo permite | Sí | Sí | No | Sí | No | No | No | No |
 | `auditoria.leer` | Consultar la auditoría del tenant | Sí | No | No | Sí | No | No | No | No |
 | `estadistica.leer` | Ver el tablero de estadísticas del tenant (GET /v1/estadisticas); cada bloque además exige su permiso de base | Sí | Sí | Sí | Sí | No | No | No | No |
 | `archivo.leer` | Ver metadata y contenido de archivos subidos del tenant | Sí | Sí | Sí | Sí | Propio | No | No | No |
@@ -42,8 +43,9 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `tipo_documento.eliminar` | Eliminar tipos de documento | A definir | A definir | No | No | No | No | No | No |
 | `tipo_documento.restaurar` | Restaurar tipos de documento eliminados | A definir | A definir | No | No | No | No | No | No |
 | `documento.leer` | Ver documentación presentada y faltante de todos los legajos | Sí | Sí | Sí | No | Propio | No | No | No |
-| `documento.crear` | Registrar documentación presentada o faltante | Sí | Sí | Sí | No | Propio | No | No | No |
-| `documento.actualizar` | Editar documentación registrada | Sí | Sí | Sí | No | Propio | No | No | No |
+| `documento.crear` | Registrar documentación presentada por el personal | Sí | Sí | Sí | No | No | No | No | No |
+| `documento.actualizar` | Corregir metadatos de documentación registrada | Sí | Sí | Sí | No | No | No | No | No |
+| `documento.presentar` | Presentar y re-presentar documentación del propio legajo | No | No | No | No | Propio | No | No | No |
 | `documento.eliminar` | Eliminar documentación registrada | A definir | A definir | No | No | No | No | No | No |
 | `documento.restaurar` | Restaurar documentación eliminada | A definir | A definir | No | No | No | No | No | No |
 | `documento.revisar` | Aprobar, observar o rechazar documentación del legajo | Sí | Sí | No | A definir | No | No | No | No |
@@ -94,7 +96,7 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `sugerencia.registrar` | Enviar una queja o sugerencia identificada | No | No | No | No | Propio | A definir | No | A definir |
 | `sugerencia.leer` | Leer quejas y sugerencias del tenant | Sí | A definir | A definir | A definir | No | No | No | No |
 | `sugerencia.gestionar` | Gestionar estado y respuesta de quejas y sugerencias | Sí | A definir | A definir | A definir | No | No | No | No |
-| `sugerencia.restaurar` | Restaurar quejas o sugerencias eliminadas | A definir | No | No | No | No | No | No | No |
+| `sugerencia.restaurar` | Restaurar quejas o sugerencias eliminadas | Sí | No | No | No | No | No | No | No |
 | `perfil_publico.leer` | Ver el perfil público de un profesional habilitado | Sí | Sí | Sí | Sí | Sí | Sí | No | Sí |
 
 ## Etapa 4 — Historia clínica

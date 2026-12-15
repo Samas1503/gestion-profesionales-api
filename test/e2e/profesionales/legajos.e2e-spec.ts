@@ -86,7 +86,6 @@ describe('HU-1.2: alta de legajo con la adenda', () => {
         matricula: 'MP-0010',
         fechaAltaMatricula: '2024-02-20',
         fotoUrl: 'https://ejemplo.invalid/foto.jpg',
-        especialidades: ['Podología general', 'Podología deportiva'],
         lugarAtencion: 'Consultorio Ejemplo 10',
         datos: { cohorte: 'ficticia', anioIngreso: 2024, activa: true, observacion: null },
         datosPersonales: {
