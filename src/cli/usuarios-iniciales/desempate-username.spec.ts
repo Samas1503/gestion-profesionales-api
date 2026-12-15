@@ -23,37 +23,40 @@ function driverConUsuarios(ocupados: string[]): DriverImportacion {
 
 describe('usernameUnico (desempate 15/12 07:25)', () => {
   it('base libre: usa el base sin tocar alternativas', async () => {
-    const username = await usernameUnico(driverConUsuarios([]), ['mperez', 'miperez']);
-    expect(username).toBe('mperez');
+    const username = await usernameUnico(driverConUsuarios([]), ['jejemplo', 'jcejemplo']);
+    expect(username).toBe('jejemplo');
   });
 
   it('caso 1: base ocupado y hay alternativa de dos iniciales libre', async () => {
-    const username = await usernameUnico(driverConUsuarios(['mperez']), ['mperez', 'miperez']);
-    expect(username).toBe('miperez');
+    const username = await usernameUnico(driverConUsuarios(['jejemplo']), [
+      'jejemplo',
+      'jcejemplo',
+    ]);
+    expect(username).toBe('jcejemplo');
   });
 
   it('caso 2: base ocupado y hay alternativa de dos letras libre', async () => {
-    const username = await usernameUnico(driverConUsuarios(['mvelasquez']), [
-      'mvelasquez',
-      'movelasquez',
+    const username = await usernameUnico(driverConUsuarios(['pficticio']), [
+      'pficticio',
+      'peficticio',
     ]);
-    expect(username).toBe('movelasquez');
+    expect(username).toBe('peficticio');
   });
 
   it('caso 3: base y alternativa ocupados — recién ahí sufijo numérico sobre la alternativa', async () => {
-    const username = await usernameUnico(driverConUsuarios(['mvelasquez', 'movelasquez']), [
-      'mvelasquez',
-      'movelasquez',
+    const username = await usernameUnico(driverConUsuarios(['pficticio', 'peficticio']), [
+      'pficticio',
+      'peficticio',
     ]);
-    expect(username).toBe('movelasquez2');
+    expect(username).toBe('peficticio2');
   });
 
   it('el numérico crece si también choca', async () => {
     const username = await usernameUnico(
-      driverConUsuarios(['mvelasquez', 'movelasquez', 'movelasquez2']),
-      ['mvelasquez', 'movelasquez'],
+      driverConUsuarios(['pficticio', 'peficticio', 'peficticio2']),
+      ['pficticio', 'peficticio'],
     );
-    expect(username).toBe('movelasquez3');
+    expect(username).toBe('peficticio3');
   });
 
   it('sin candidatos falla en vez de inventar', async () => {

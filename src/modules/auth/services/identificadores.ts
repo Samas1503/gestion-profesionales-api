@@ -8,8 +8,9 @@
  * - El DNI se normaliza sin puntos ni espacios (quedan solo dígitos).
  * - El username se genera con la inicial del primer nombre + el primer
  *   apellido, en minúsculas, sin tildes ni ñ (ñ pasa a n), sin espacios ni
- *   signos. Ej.: «Samuel Paredes» → sparedes; «María Consuelo Pardo Dávila»
- *   → mpardo. Si ya existe se agrega sufijo numérico: mvelasquez2.
+ *   signos. Ej.: «Juana Ejemplo» → jejemplo; «Pedro Ficticio» → pficticio.
+ *   Si ya existe se aplica la regla de desempate; el numérico es el último
+ *   recurso: peficticio2.
  */
 
 export type TipoIdentificador = 'username' | 'dni' | 'correo';
@@ -65,9 +66,9 @@ export function generarUsernameBase(nombres: string, apellido: string): string |
  * Candidatos de username en orden de preferencia (CAMBIO 15/12 07:25 de la
  * orden). Si el base choca:
  * 1. con segundo nombre: inicial del primer nombre + inicial del segundo +
- *    primer apellido (María Isabel Pérez → miperez);
+ *    primer apellido (Juana Carmen Ejemplo → jcejemplo);
  * 2. sin segundo nombre: dos primeras letras del primer nombre + primer
- *    apellido (Mónica Velásquez → movelasquez).
+ *    apellido (Pedro Ficticio → peficticio).
  * El sufijo numérico no va acá: es último recurso del importador sobre el
  * último candidato. Devuelve los candidatos sin repetir; puede ser solo el
  * base (o vacío si no hay nada usable, como generarUsernameBase).

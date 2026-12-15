@@ -33,7 +33,7 @@ describe('generarContrasenaInicial', () => {
 
 describe('validarContrasenaNueva', () => {
   it('acepta una contraseña completa', () => {
-    expect(validarContrasenaNueva('Nueva123!', '27234567')).toBeNull();
+    expect(validarContrasenaNueva('contrasena-de-prueba-1!', '11111111')).toBeNull();
   });
 
   it('rechaza corta, sin letra, sin número o sin especial', () => {
@@ -44,13 +44,13 @@ describe('validarContrasenaNueva', () => {
   });
 
   it('igual al DNI queda rechazada siempre (un DNI puro no tiene letra ni especial)', () => {
-    expect(validarContrasenaNueva('27234567', '27234567')).not.toBeNull();
+    expect(validarContrasenaNueva('11111111', '11111111')).not.toBeNull();
   });
 
   it('la comparación con el DNI es por igualdad exacta y corre sobre el valor completo', () => {
     // Defensa en profundidad: si alguna vez cambian las reglas de composición,
     // la igualdad exacta con el DNI sigue rechazada por su propio motivo.
-    expect(validarContrasenaNueva('27234567a!', '27234567')).toBeNull();
+    expect(validarContrasenaNueva('11111111a!', '11111111')).toBeNull();
   });
 
   it('el especial tiene que ser del set permitido', () => {
