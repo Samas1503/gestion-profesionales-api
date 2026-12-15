@@ -319,3 +319,9 @@ Se creó `docs/analisis-y-diseno/` con 34 diagramas Mermaid validados con mermai
 
 - El responsable decidió que, hasta que la etapa 10 se apruebe y se ofrezca la gestión completa, las direcciones institucionales reenvían al correo personal de cada profesional (Cloudflare Email Routing, sin costo). Las direcciones son estables a través de la migración futura y no hay contenido que migrar.
 - Consecuencia de diseño registrada en el backlog: el driver de la etapa 10 contempla tanto casillas reales como reglas de reenvío (Cloudflare expone API de Email Routing), porque el esquema transitorio también podría gestionarse desde el panel.
+
+### 2026-12-14 — Etapa 10: preguntas abiertas resueltas (sigue solo PA-10.1)
+
+- PA-10.2: la casilla es `<username>@<dominio-del-tenant>` — el username ya es único en el sistema, los homónimos desaparecen como problema. Consecuencia: el alta de usuarios debe validar username como local-part de correo válido. Casillas de rol (`secretaria@` etc.) como excepción institucional reasignable.
+- PA-10.3: alta automática al habilitarse el legajo + casillas de rol. PA-10.4: suspensión inmediata en la baja, preservación de 90 días, eliminación definitiva, solo la institución reactiva. PA-10.5: contraseñas mixtas (autogestión + respaldo institucional, cambio forzado en primer ingreso). PA-10.6: DNS asistido por el desarrollador con validación del sistema antes de provisionar. PA-10.7: correos del sistema por proveedor transaccional dedicado, separado de las casillas. PA-10.8: la casilla institucional reemplaza al correo personal como contacto oficial público (padrón y credencial) — la dirección y por tanto el username pasan a ser públicos.
+- Queda solo PA-10.1 (proveedor) pendiente de la comisión. El diseño del driver puede avanzar sin proveedor; el provisionamiento real no.
