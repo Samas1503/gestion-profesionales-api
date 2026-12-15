@@ -27,8 +27,8 @@ export class FormacionDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 
-  @ApiProperty({ enum: ['curso', 'titulo', 'certificacion'] })
-  tipo!: 'curso' | 'titulo' | 'certificacion';
+  @ApiProperty({ enum: ['especializacion', 'diploma', 'curso', 'otro'] })
+  tipo!: 'especializacion' | 'diploma' | 'curso' | 'otro';
 
   @ApiProperty()
   titulo!: string;
@@ -56,6 +56,12 @@ export class FormacionDto {
       'Hay documento de respaldo y está presentado. No implica verificación con la institución emisora.',
   })
   tieneRespaldo!: boolean;
+
+  @ApiProperty({ enum: ['pendiente', 'validada'] })
+  estadoValidacion!: 'pendiente' | 'validada';
+
+  @ApiProperty({ nullable: true, format: 'date-time' })
+  validadaEn!: string | null;
 }
 
 export class DocumentacionResumenDto {
@@ -86,9 +92,6 @@ export class ProfesionalDetalleDto extends ProfesionalDto {
 
   @ApiProperty({ nullable: true })
   fotoUrl!: string | null;
-
-  @ApiProperty({ type: [String] })
-  especialidades!: string[];
 
   @ApiProperty({ nullable: true })
   lugarAtencion!: string | null;
@@ -130,6 +133,9 @@ export class TipoDocumentoFaltanteDto {
 
   @ApiProperty()
   nombre!: string;
+
+  @ApiProperty({ enum: ['sin_presentar', 'en_revision', 'observado', 'rechazado'] })
+  situacion!: 'sin_presentar' | 'en_revision' | 'observado' | 'rechazado';
 }
 
 export class LegajoPropioDto extends ProfesionalDto {
@@ -144,9 +150,6 @@ export class LegajoPropioDto extends ProfesionalDto {
 
   @ApiProperty({ nullable: true })
   fotoUrl!: string | null;
-
-  @ApiProperty({ type: [String] })
-  especialidades!: string[];
 
   @ApiProperty({ nullable: true })
   lugarAtencion!: string | null;

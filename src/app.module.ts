@@ -11,6 +11,9 @@ import { DocumentosModule } from './modules/documentos/documentos.module';
 import { CredencialesModule } from './modules/credenciales/credenciales.module';
 import { TurnosModule } from './modules/turnos/turnos.module';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
+import { PanelModule } from './modules/panel/panel.module';
+import { SolicitudesMatriculacionModule } from './modules/solicitudes-matriculacion/solicitudes-matriculacion.module';
+import { SugerenciasModule } from './modules/sugerencias/sugerencias.module';
 import { PortalPacienteModule } from './modules/portal-paciente/portal-paciente.module';
 import { InternoModule } from './modules/interno/interno.module';
 import { ContenidosModule } from './modules/contenidos/contenidos.module';
@@ -49,18 +52,35 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
         // los eligió con @Limite: sin esta guarda, toda ruta sin anotar quedaría
         // sujeta al throttler más estricto (reserva = 10/min).
         const soloSiOpta =
-          (nombre: NombreLimite) =>
-          (contexto: ExecutionContext): boolean =>
-            reflector.getAllAndOverride<NombreLimite>(CLAVE_LIMITE_ELEGIDO, [
+          (...nombres: string[]) =>
+          (contexto: ExecutionContext): boolean => {
+            const elegido = reflector.getAllAndOverride<NombreLimite>(CLAVE_LIMITE_ELEGIDO, [
               contexto.getHandler(),
               contexto.getClass(),
-            ]) !== nombre;
+            ]);
+            return !elegido || !nombres.includes(elegido);
+          };
         return {
           throttlers: [
             { name: 'global', ttl: 60000, limit: c.throttleGlobalPorMinuto },
-            { name: 'auth', ttl: 60000, limit: c.throttleAuthPorMinuto },
-            { name: 'publico', ttl: 60000, limit: c.throttlePublicoPorMinuto },
-            { name: 'verificacion', ttl: 60000, limit: c.throttleVerificacionPorMinuto },
+            {
+              name: 'auth',
+              ttl: 60000,
+              limit: c.throttleAuthPorMinuto,
+              skipIf: soloSiOpta('auth'),
+            },
+            {
+              name: 'publico',
+              ttl: 60000,
+              limit: c.throttlePublicoPorMinuto,
+              skipIf: soloSiOpta('publico'),
+            },
+            {
+              name: 'verificacion',
+              ttl: 60000,
+              limit: c.throttleVerificacionPorMinuto,
+              skipIf: soloSiOpta('verificacion'),
+            },
             {
               name: 'reserva',
               ttl: 60000,
@@ -72,6 +92,20 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
               ttl: 60000,
               limit: c.throttleWebhookPorMinuto,
               skipIf: soloSiOpta('webhook'),
+            },
+            {
+              name: 'formulario',
+              ttl: 60000,
+              limit: c.throttleFormularioPorMinuto,
+              skipIf: soloSiOpta('formulario'),
+            },
+            {
+              // Segundo cupo del mismo grupo: al optar por `formulario` aplican
+              // ambos, el por minuto y el diario.
+              name: 'formulario-dia',
+              ttl: 24 * 60 * 60000,
+              limit: c.throttleFormularioPorDia,
+              skipIf: soloSiOpta('formulario'),
             },
           ],
         };
@@ -85,6 +119,9 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
     CredencialesModule,
     TurnosModule,
     NotificacionesModule,
+    PanelModule,
+    SolicitudesMatriculacionModule,
+    SugerenciasModule,
     PortalPacienteModule,
     InternoModule,
     ContenidosModule,

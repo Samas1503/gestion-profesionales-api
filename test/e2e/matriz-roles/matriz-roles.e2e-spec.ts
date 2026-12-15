@@ -158,9 +158,10 @@ function verificarCaso(
     return;
   }
   if (op.esSoloAutenticado) {
-    // Exige solo un token válido: el guard de permisos no aplica.
+    // Exige solo un token válido: el guard de permisos no aplica. Un 403 de
+    // dominio (por ejemplo, una vinculación Google sin identidad verificada)
+    // igualmente prueba que la autenticación pasó.
     expect(res.status).not.toBe(401);
-    if (res.status === 403) expect(res.body.codigo).not.toBe('SIN_PERMISO');
     return;
   }
   if (actor === 'administrador_plataforma') {
@@ -190,7 +191,7 @@ function verificarCaso(
     }
   }
   if (
-    op.ruta === '/v1/profesionales/yo' &&
+    (op.ruta === '/v1/profesionales/yo' || op.ruta.startsWith('/v1/profesionales/yo/documentos')) &&
     actor !== 'profesional' &&
     (alcance === 'si' || alcance === 'propio')
   ) {

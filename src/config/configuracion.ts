@@ -32,6 +32,8 @@ export interface Configuracion {
   uploadsMaxBytes: number;
   throttleReservaPorMinuto: number;
   throttleWebhookPorMinuto: number;
+  throttleFormularioPorMinuto: number;
+  throttleFormularioPorDia: number;
   metaWhatsappToken?: string;
   metaWhatsappPhoneNumberId?: string;
   metaWhatsappVerifyToken?: string;

@@ -3,6 +3,9 @@
 -- excluyen siempre: nómina, buscador y perfil público. Las métricas del panel
 -- filtran la misma columna en la aplicación. Las vistas internas de gestión
 -- (legajos de secretaría) no se tocan: alguien tiene que administrarlas.
+-- Las funciones respetan la forma final del ADR 0022 (sin especialidades,
+-- formación solo validada): el merge con la línea de la reunión 13/12 unificó
+-- los cuerpos y producción recibe la misma restitución en 20261215120000.
 
 ALTER TABLE {{schema}}.profesionales
   ADD COLUMN es_prueba boolean NOT NULL DEFAULT false;
@@ -36,7 +39,10 @@ REVOKE ALL ON FUNCTION {{schema}}.padron_publico(uuid) FROM PUBLIC, anon, authen
 GRANT EXECUTE ON FUNCTION {{schema}}.padron_publico(uuid) TO app_user;
 
 -- Perfiles públicos con búsqueda y cursor (nombre, id). Sin cuentas de prueba.
-CREATE OR REPLACE FUNCTION {{schema}}.perfiles_publicos(
+-- Mantiene la forma del ADR 0022 (sin especialidades): CREATE OR REPLACE no
+-- puede cambiar el tipo de retorno, por eso se recrea.
+DROP FUNCTION IF EXISTS {{schema}}.perfiles_publicos(uuid, text, int, text, uuid);
+CREATE FUNCTION {{schema}}.perfiles_publicos(
   p_tenant_id uuid,
   p_q text,
   p_limite int,
@@ -48,8 +54,7 @@ RETURNS TABLE (
   nombre_completo text,
   matricula text,
   estado_habilitacion text,
-  foto_url text,
-  especialidades text[]
+  foto_url text
 )
 LANGUAGE sql
 STABLE
@@ -61,8 +66,7 @@ AS $$
     p.nombre_completo,
     p.matricula,
     p.estado_habilitacion,
-    p.foto_url,
-    p.especialidades
+    p.foto_url
   FROM {{schema}}.profesionales AS p
   WHERE p.tenant_id = p_tenant_id
     AND p.estado_habilitacion = 'habilitado'
@@ -86,14 +90,15 @@ REVOKE ALL ON FUNCTION {{schema}}.perfiles_publicos(uuid, text, int, text, uuid)
 GRANT EXECUTE ON FUNCTION {{schema}}.perfiles_publicos(uuid, text, int, text, uuid) TO app_user;
 
 -- Perfil público por id: las cuentas de prueba no tienen perfil público.
-CREATE OR REPLACE FUNCTION {{schema}}.perfil_publico(p_tenant_id uuid, p_profesional_id uuid)
+-- Misma forma del ADR 0022 (sin especialidades), recreada por el tipo de retorno.
+DROP FUNCTION IF EXISTS {{schema}}.perfil_publico(uuid, uuid);
+CREATE FUNCTION {{schema}}.perfil_publico(p_tenant_id uuid, p_profesional_id uuid)
 RETURNS TABLE (
   id uuid,
   nombre_completo text,
   matricula text,
   estado_habilitacion text,
-  foto_url text,
-  especialidades text[]
+  foto_url text
 )
 LANGUAGE sql
 STABLE
@@ -105,8 +110,7 @@ AS $$
     p.nombre_completo,
     p.matricula,
     p.estado_habilitacion,
-    p.foto_url,
-    p.especialidades
+    p.foto_url
   FROM {{schema}}.profesionales AS p
   WHERE p.tenant_id = p_tenant_id
     AND p.id = p_profesional_id
@@ -118,7 +122,9 @@ $$;
 REVOKE ALL ON FUNCTION {{schema}}.perfil_publico(uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION {{schema}}.perfil_publico(uuid, uuid) TO app_user;
 
--- Formación pública: tampoco se expone la de legajos de prueba.
+-- Formación pública: tampoco se expone la de legajos de prueba. Conserva el
+-- cuerpo final del circuito de validación (estados ampliados del respaldo,
+-- solo formación validada y orden exacto RN-1.21) con el filtro es_prueba.
 CREATE OR REPLACE FUNCTION {{schema}}.formaciones_publicas(p_tenant_id uuid, p_profesional_id uuid)
 RETURNS TABLE (
   tipo text,
@@ -151,7 +157,7 @@ AS $$
         WHERE d.tenant_id = f.tenant_id
           AND d.profesional_id = f.profesional_id
           AND d.id = f.documento_id
-          AND d.estado = 'presentado'
+          AND d.estado IN ('presentado', 'aprobado', 'observado')
           AND d.eliminado_en IS NULL
       )
     ) AS tiene_respaldo
@@ -159,6 +165,7 @@ AS $$
   WHERE f.tenant_id = p_tenant_id
     AND f.profesional_id = p_profesional_id
     AND f.eliminado_en IS NULL
+    AND f.estado_validacion = 'validada'
     AND EXISTS (
       SELECT 1
       FROM {{schema}}.profesionales AS p
@@ -168,7 +175,15 @@ AS $$
         AND p.eliminado_en IS NULL
         AND NOT p.es_prueba
     )
-  ORDER BY coalesce(f.fecha, make_date(f.anio, 1, 1)) DESC NULLS LAST
+  ORDER BY
+    CASE f.tipo
+      WHEN 'especializacion' THEN 0
+      WHEN 'diploma' THEN 1
+      WHEN 'curso' THEN 2
+      ELSE 3
+    END,
+    f.fecha DESC NULLS LAST,
+    f.titulo
 $$;
 
 REVOKE ALL ON FUNCTION {{schema}}.formaciones_publicas(uuid, uuid) FROM PUBLIC, anon, authenticated;

@@ -34,13 +34,6 @@ export class ListarDocumentosQueryDto extends PaginacionQueryDto {
 }
 
 export class ListarFaltantesQueryDto extends PaginacionQueryDto {
-  @ApiPropertyOptional()
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @EsAnioDocumento()
-  anio?: number;
-
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID()

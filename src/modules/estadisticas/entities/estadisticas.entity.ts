@@ -8,7 +8,6 @@ export type ConteoPorEstadoLegajo = {
 
 export type ConteoPorAnio = { anio: number; cantidad: number };
 export type ConteoPorLocalidad = { localidad: string; cantidad: number };
-export type ConteoPorEspecialidad = { especialidad: string; cantidad: number };
 export type ConteoPorMes = { mes: string; cantidad: number };
 export type ConteoPorDia = { dia: string; cantidad: number };
 
@@ -17,7 +16,6 @@ export type BloqueLegajos = {
   porEstado: ConteoPorEstadoLegajo;
   altasPorAnio: ConteoPorAnio[];
   porLocalidad: ConteoPorLocalidad[];
-  especialidades: ConteoPorEspecialidad[];
   sinFechaAlta: number;
 };
 
@@ -36,7 +34,6 @@ export type FaltantePorTipo = {
 };
 
 export type BloqueDocumentacion = {
-  anio: number;
   legajosConFaltantes: number;
   legajosCompletos: number;
   faltantesPorTipo: FaltantePorTipo[];
@@ -81,7 +78,6 @@ export type BloqueActividad = {
 
 export type Estadisticas = {
   generadoEn: string;
-  anio: number;
   legajos: BloqueLegajos | null;
   credenciales: BloqueCredenciales | null;
   documentacion: BloqueDocumentacion | null;

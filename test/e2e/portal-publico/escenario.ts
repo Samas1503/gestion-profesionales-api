@@ -174,7 +174,7 @@ export async function prepararEscenarioPortalPublico(driver: PgliteDriver): Prom
     estado: 'habilitado',
   });
 
-  // Formación de Ana: un título con respaldo presentado y un curso sin respaldo.
+  // Formación pública de Ana: diploma validado con respaldo aprobado y curso validado; otro curso queda pendiente y no se expone.
   await q(
     driver,
     `insert into "${SCHEMA_DEMO}".tipos_documento(id,tenant_id,codigo,nombre,obligatorio) values($1,$2,$3,$4,false)`,
@@ -183,20 +183,19 @@ export async function prepararEscenarioPortalPublico(driver: PgliteDriver): Prom
   await q(
     driver,
     `insert into "${SCHEMA_DEMO}".documentos(id,tenant_id,profesional_id,tipo_documento_id,estado,presentado_en)
-     values ($1,$2,$3,$4,'presentado',now())`,
+     values ($1,$2,$3,$4,'aprobado',now())`,
     [DOC_RESPALDO_ANA, TENANT_DEMO_ID, PROF_ANA, TIPO_TITULO],
   );
   await q(
     driver,
-    `insert into "${SCHEMA_DEMO}".formaciones(tenant_id,profesional_id,tipo,titulo,institucion,fecha,anio,detalle,documento_id)
-     values ($1,$2,'titulo','Podóloga Universitaria','Instituto Ejemplo','2015-12-01',2015,null,$3)`,
+    `insert into "${SCHEMA_DEMO}".formaciones(
+       tenant_id,profesional_id,tipo,titulo,institucion,fecha,anio,horas,detalle,documento_id,estado_validacion,validada_en
+     ) values
+       ($1,$2,'diploma','Diploma de ejemplo','Instituto Ejemplo','2015-12-01',2015,null,null,$3,'validada','2026-01-10T12:00:00Z'),
+       ($1,$2,'diploma','Diploma sin fecha de ejemplo','Instituto Ejemplo',null,2024,null,null,null,'validada','2026-01-11T12:00:00Z'),
+       ($1,$2,'curso','Curso de ejemplo','Instituto Ejemplo','2022-06-01',2022,40,null,null,'validada','2026-01-11T12:00:00Z'),
+       ($1,$2,'curso','Curso pendiente de ejemplo','Instituto Ejemplo','2023-06-01',2023,40,null,null,'pendiente',null)`,
     [TENANT_DEMO_ID, PROF_ANA, DOC_RESPALDO_ANA],
-  );
-  await q(
-    driver,
-    `insert into "${SCHEMA_DEMO}".formaciones(tenant_id,profesional_id,tipo,titulo,institucion,fecha,anio,horas,detalle)
-     values ($1,$2,'curso','Curso de ejemplo','Instituto Ejemplo','2022-06-01',2022,40,null)`,
-    [TENANT_DEMO_ID, PROF_ANA],
   );
 }
 
@@ -213,6 +212,7 @@ export function clavesProhibidas(valor: unknown, ruta = '', esRaiz = true): stri
     'email',
     'domicilio',
     'lugarAtencion',
+    'especialidades',
     'datos',
     'userId',
   ]);

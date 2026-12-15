@@ -35,7 +35,7 @@ export type DatosPersonalesEntity = {
 
 export type FormacionEntity = {
   id: string;
-  tipo: 'curso' | 'titulo' | 'certificacion';
+  tipo: 'especializacion' | 'diploma' | 'curso' | 'otro';
   titulo: string;
   institucion: string;
   fecha: string | null;
@@ -44,21 +44,44 @@ export type FormacionEntity = {
   detalle: string | null;
   documentoId: string | null;
   tieneRespaldo: boolean;
+  estadoValidacion: 'pendiente' | 'validada';
+  validadaEn: string | null;
 };
 
 export type TipoDocumentoFaltanteEntity = {
   id: string;
   codigo: string;
   nombre: string;
+  situacion: 'sin_presentar' | 'en_revision' | 'observado' | 'rechazado';
 };
 
 export type DocumentoParaFaltantesEntity = {
   tipoDocumentoId: string;
-  estado: 'presentado' | 'faltante';
+  estado: 'presentado' | 'aprobado' | 'observado' | 'rechazado';
   anio: number | null;
 };
 
 export type CredencialResumenEntity = {
   id: string;
   emitidaEn: string;
+};
+
+/** Fila interna de la exportación operativa; el CSV se arma en el service. */
+export type ProfesionalExportacionEntity = {
+  id: string;
+  nombreCompleto: string;
+  nombre: string | null;
+  apellido: string | null;
+  matricula: string;
+  estadoHabilitacion: EstadoHabilitacion;
+  fechaAltaMatricula: string | null;
+  obligatoriosSinAprobar: number;
+  credencialVigente: boolean;
+  datosPersonales: {
+    dni: string | null;
+    fechaNacimiento: string | null;
+    telefono: string | null;
+    email: string | null;
+    domicilio: string | null;
+  } | null;
 };

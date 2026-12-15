@@ -20,6 +20,12 @@ export const CATALOGO_ERRORES = {
   MATRICULA_DUPLICADA: { status: 409, titulo: 'Matrícula duplicada' },
   CODIGO_DUPLICADO: { status: 409, titulo: 'Código duplicado' },
   DOCUMENTO_DUPLICADO: { status: 409, titulo: 'Documento duplicado' },
+  DOCUMENTACION_INCOMPLETA: { status: 409, titulo: 'Documentación incompleta' },
+  TRANSICION_INVALIDA: { status: 409, titulo: 'Transición inválida' },
+  SOLICITUD_YA_RESUELTA: { status: 409, titulo: 'Solicitud ya resuelta' },
+  ESTADO_INVALIDO: { status: 409, titulo: 'Estado inválido' },
+  RESPALDO_NO_APROBADO: { status: 422, titulo: 'Respaldo no aprobado' },
+  EXPORTACION_EXCEDIDA: { status: 422, titulo: 'Exportación excedida' },
   CONFIGURACION_INCOMPLETA: { status: 422, titulo: 'Configuración incompleta' },
   PROFESIONAL_NO_VINCULADO: { status: 403, titulo: 'Profesional no vinculado' },
 } as const;

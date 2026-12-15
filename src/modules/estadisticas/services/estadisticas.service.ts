@@ -28,7 +28,7 @@ export class EstadisticasService {
     private readonly repo: EstadisticasRepository,
   ) {}
 
-  async obtener(anio?: number): Promise<Estadisticas> {
+  async obtener(): Promise<Estadisticas> {
     const sesion = contextoRequest.requerirSesion();
     const tenantId = sesion.tenant.id;
     const permisos = sesion.permisos ?? [];
@@ -36,15 +36,11 @@ export class EstadisticasService {
       permisos.some((p) => p.codigo === codigo && p.alcance === 'si');
 
     return this.runner.runEnTenant(async (trx) => {
-      const anioRef = anio ?? (await this.repo.anioActual(trx));
       return {
         generadoEn: new Date().toISOString(),
-        anio: anioRef,
         legajos: tieneSi('profesional.leer') ? await this.legajos(trx, tenantId) : null,
         credenciales: tieneSi('credencial.leer') ? await this.credenciales(trx, tenantId) : null,
-        documentacion: tieneSi('documento.leer')
-          ? await this.documentacion(trx, tenantId, anioRef)
-          : null,
+        documentacion: tieneSi('documento.leer') ? await this.documentacion(trx, tenantId) : null,
         contenidos: tieneSi('contenido.leer') ? await this.contenidos(trx, tenantId) : null,
         usuarios: tieneSi('usuario.leer') ? await this.usuarios(trx, tenantId) : null,
         actividad: tieneSi('auditoria.leer') ? await this.actividad(trx, tenantId) : null,
@@ -54,10 +50,9 @@ export class EstadisticasService {
 
   private async legajos(trx: Trx, tenantId: string): Promise<BloqueLegajos> {
     const resumen = await this.repo.resumenLegajos(trx, tenantId);
-    const [altasPorAnio, porLocalidad, especialidades] = await Promise.all([
+    const [altasPorAnio, porLocalidad] = await Promise.all([
       this.repo.altasPorAnio(trx, tenantId),
       this.repo.legajosPorLocalidad(trx, tenantId),
-      this.repo.especialidadesConteo(trx, tenantId),
     ]);
     return {
       total: resumen.total,
@@ -68,7 +63,6 @@ export class EstadisticasService {
       },
       altasPorAnio,
       porLocalidad,
-      especialidades,
       sinFechaAlta: resumen.sinFechaAlta,
     };
   }
@@ -84,18 +78,13 @@ export class EstadisticasService {
     };
   }
 
-  private async documentacion(
-    trx: Trx,
-    tenantId: string,
-    anio: number,
-  ): Promise<BloqueDocumentacion> {
+  private async documentacion(trx: Trx, tenantId: string): Promise<BloqueDocumentacion> {
     const totalLegajos = (await this.repo.resumenLegajos(trx, tenantId)).total;
     const [legajosConFaltantes, faltantesPorTipo] = await Promise.all([
-      this.repo.legajosConFaltantes(trx, tenantId, anio),
-      this.repo.faltantesPorTipo(trx, tenantId, anio),
+      this.repo.legajosConFaltantes(trx, tenantId),
+      this.repo.faltantesPorTipo(trx, tenantId),
     ]);
     return {
-      anio,
       legajosConFaltantes,
       legajosCompletos: totalLegajos - legajosConFaltantes,
       faltantesPorTipo,

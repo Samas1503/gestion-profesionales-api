@@ -1,10 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsIn,
-  IsISO8601,
   IsInt,
+  IsISO8601,
   IsOptional,
+  IsString,
   IsUUID,
+  Length,
   registerDecorator,
   ValidationOptions,
 } from 'class-validator';
@@ -34,7 +35,7 @@ export function EsAnioDocumento(opciones?: ValidationOptions) {
   };
 }
 
-/** DocumentoAlta (etapa 1 §7). */
+/** DocumentoAlta del personal: toda presentación entra en `presentado`. */
 export class DocumentoAltaDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
@@ -44,32 +45,28 @@ export class DocumentoAltaDto {
   @IsUUID()
   tipoDocumentoId!: string;
 
-  @ApiProperty({ enum: ESTADOS_DOCUMENTO })
-  @IsIn(ESTADOS_DOCUMENTO)
-  estado!: EstadoDocumento;
-
   @ApiPropertyOptional({ description: `Entre ${ANIO_MINIMO} y el año actual más 1` })
   @IsOptional()
   @IsInt()
   @EsAnioDocumento()
   anio?: number;
 
-  @ApiPropertyOptional({
-    format: 'date-time',
-    description: 'Requerido si estado es presentado; por defecto el momento actual',
-  })
+  @ApiPropertyOptional({ format: 'date-time', description: 'Por defecto el momento actual' })
   @IsOptional()
   @IsISO8601()
   presentadoEn?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Archivo propio con contexto documentos/legajo',
+  })
+  @IsOptional()
+  @IsUUID()
+  archivoId?: string;
 }
 
-/** DocumentoCambios: estado, anio y presentadoEn opcionales, al menos uno presente. */
+/** Correcciones administrativas de metadatos; nunca cambian el estado. */
 export class DocumentoCambiosDto {
-  @ApiPropertyOptional({ enum: ESTADOS_DOCUMENTO })
-  @IsOptional()
-  @IsIn(ESTADOS_DOCUMENTO)
-  estado?: EstadoDocumento;
-
   @ApiPropertyOptional({ description: `Entre ${ANIO_MINIMO} y el año actual más 1` })
   @IsOptional()
   @IsInt()
@@ -80,6 +77,48 @@ export class DocumentoCambiosDto {
   @IsOptional()
   @IsISO8601()
   presentadoEn?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  archivoId?: string;
+}
+
+export class DocumentoPresentacionDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  tipoDocumentoId!: string;
+
+  @ApiPropertyOptional({ description: `Entre ${ANIO_MINIMO} y el año actual más 1` })
+  @IsOptional()
+  @IsInt()
+  @EsAnioDocumento()
+  anio?: number;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  archivoId?: string;
+}
+
+export class DocumentoRePresentacionDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  archivoId!: string;
+}
+
+export class DocumentoObservacionDto {
+  @ApiProperty({ minLength: 2, maxLength: 500 })
+  @IsString()
+  @Length(2, 500)
+  motivo!: string;
+}
+
+export class DocumentoRechazoDto {
+  @ApiProperty({ minLength: 2, maxLength: 500 })
+  @IsString()
+  @Length(2, 500)
+  motivo!: string;
 }
 
 export class TipoDocumentoRefDto {
@@ -109,6 +148,15 @@ export class DocumentoDto {
   @ApiProperty({ nullable: true })
   anio!: number | null;
 
+  @ApiProperty({ nullable: true, format: 'uuid' })
+  archivoId!: string | null;
+
+  @ApiProperty({ nullable: true })
+  motivoRevision!: string | null;
+
+  @ApiProperty({ nullable: true, format: 'date-time' })
+  revisadoEn!: string | null;
+
   @ApiProperty({ nullable: true, format: 'date-time' })
   presentadoEn!: string | null;
 }
@@ -132,12 +180,17 @@ export class ProfesionalFaltanteRefDto {
   matricula!: string;
 }
 
+export class TipoDocumentoFaltanteDto extends TipoDocumentoRefDto {
+  @ApiProperty({ enum: ['sin_presentar', 'en_revision', 'observado', 'rechazado'] })
+  situacion!: 'sin_presentar' | 'en_revision' | 'observado' | 'rechazado';
+}
+
 export class FaltanteProfesionalDto {
   @ApiProperty({ type: ProfesionalFaltanteRefDto })
   profesional!: ProfesionalFaltanteRefDto;
 
-  @ApiProperty({ type: [TipoDocumentoRefDto] })
-  tiposFaltantes!: TipoDocumentoRefDto[];
+  @ApiProperty({ type: [TipoDocumentoFaltanteDto] })
+  tiposFaltantes!: TipoDocumentoFaltanteDto[];
 }
 
 export class PaginaFaltantesDto {

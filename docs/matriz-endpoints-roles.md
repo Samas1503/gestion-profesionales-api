@@ -44,6 +44,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/auth/ingreso` | `ingresar` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `POST /v1/auth/mantener-contrasena-inicial` | `mantenerContrasenaInicial` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `GET /v1/auth/me` | `getMe` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
+| `POST /v1/auth/vincular-google` | `vincularCuentaGoogle` | — | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | 401 |
 | `GET /v1/contenidos` | `listContenidos` | `contenido.leer` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/contenidos` | `createContenido` | `contenido.crear` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `GET /v1/contenidos/{contenidoId}` | `getContenido` | `contenido.leer` | Sí | Sí | A definir | No | No | No | No | No | 401 |
@@ -51,14 +52,19 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `DELETE /v1/contenidos/{contenidoId}` | `deleteContenido` | `contenido.eliminar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/contenidos/{contenidoId}/restaurar` | `restoreContenido` | `contenido.restaurar` | Sí | Sí | No | No | No | No | No | No | 401 |
 | `GET /v1/documentos` | `listDocumentos` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
-| `POST /v1/documentos` | `createDocumento` | `documento.crear` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
-| `PATCH /v1/documentos/{documentoId}` | `updateDocumento` | `documento.actualizar` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
+| `POST /v1/documentos` | `createDocumento` | `documento.crear` | Sí | Sí | Sí | No | No | No | No | No | 401 |
+| `PATCH /v1/documentos/{documentoId}` | `updateDocumento` | `documento.actualizar` | Sí | Sí | Sí | No | No | No | No | No | 401 |
+| `POST /v1/documentos/{documentoId}/aprobar` | `aprobarDocumento` | `documento.revisar` | Sí | Sí | No | A definir | No | No | No | No | 401 |
+| `POST /v1/documentos/{documentoId}/observar` | `observarDocumento` | `documento.revisar` | Sí | Sí | No | A definir | No | No | No | No | 401 |
+| `POST /v1/documentos/{documentoId}/rechazar` | `rechazarDocumento` | `documento.revisar` | Sí | Sí | No | A definir | No | No | No | No | 401 |
 | `GET /v1/documentos/faltantes` | `listDocumentosFaltantes` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `GET /v1/estadisticas` | `getEstadisticas` | `estadistica.leer` | Sí | Sí | Sí | Sí | No | No | No | No | 401 |
 | `GET /v1/finanzas/movimientos` | `FinanzasController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
 | `GET /v1/historias-clinicas` | `HistoriaClinicaController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
 | `GET /v1/notificaciones` | `listNotificaciones` | `notificacion.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/pacientes/{pacienteId}/turnos` | `listTurnosPaciente` | `paciente.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/panel/documentacion-faltante` | `getPanelDocumentacionFaltante` | `panel.leer` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
+| `GET /v1/panel/resumen` | `getPanelResumen` | `panel.leer` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
 | `POST /v1/personal` | `designarPersonal` | `personal.designar` | No | No | No | Sí | No | No | No | No | 401 |
 | `GET /v1/profesionales` | `listProfesionales` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `POST /v1/profesionales` | `createProfesional` | `profesional.crear` | Sí | Sí | No | No | No | No | No | No | 401 |
@@ -71,14 +77,21 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `PATCH /v1/profesionales/{profesionalId}/formacion/{formacionId}` | `updateFormacion` | `formacion.actualizar` | Sí | Sí | No | No | No | No | No | No | 401 |
 | `DELETE /v1/profesionales/{profesionalId}/formacion/{formacionId}` | `deleteFormacion` | `formacion.eliminar` | Sí | Sí | No | No | No | No | No | No | 401 |
 | `POST /v1/profesionales/{profesionalId}/formacion/{formacionId}/restaurar` | `restoreFormacion` | `formacion.restaurar` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `POST /v1/profesionales/{profesionalId}/formacion/{formacionId}/revocar-validacion` | `revocarValidacionFormacion` | `formacion.validar` | Sí | Sí | No | A definir | No | No | No | No | 401 |
+| `POST /v1/profesionales/{profesionalId}/formacion/{formacionId}/validar` | `validarFormacion` | `formacion.validar` | Sí | Sí | No | A definir | No | No | No | No | 401 |
+| `GET /v1/profesionales/exportacion` | `exportProfesionalesCsv` | `profesional.exportar` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
 | `GET /v1/profesionales/yo` | `getMiLegajo` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `GET /v1/profesionales/yo/credencial` | `getMiCredencial` | `credencial.leer` | Sí | Sí | No | No | Propio | No | No | No | 401 |
+| `GET /v1/profesionales/yo/documentos` | `listMisDocumentos` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
+| `POST /v1/profesionales/yo/documentos` | `createMiDocumento` | `documento.presentar` | No | No | No | No | Propio | No | No | No | 401 |
+| `PATCH /v1/profesionales/yo/documentos/{documentoId}` | `updateMiDocumento` | `documento.presentar` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/publico/{tenantSlug}/contenidos` | `listContenidosPublicos` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/contenidos/{contenidoId}` | `getContenidoPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/contenidos/{contenidoId}/portada` | `getPortadaContenidoPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/padron` | `getPadronPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/profesionales` | `listPerfilesPublicos` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/profesionales/{profesionalId}` | `getPerfilPublico` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `POST /v1/publico/{tenantSlug}/solicitudes-matriculacion` | `createSolicitudMatriculacion` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `POST /v1/publico/{tenantSlug}/turnos` | `createReservaPublica` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `POST /v1/publico/{tenantSlug}/turnos/acciones/{token}` | `portalPacienteAccion` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/turnos/disponibilidad` | `getDisponibilidadPublica` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
@@ -89,6 +102,15 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/publico/{tenantSlug}/turnos/paciente/otp` | `portalPacienteOtp` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `POST /v1/publico/{tenantSlug}/turnos/paciente/sesion` | `portalPacienteSesion` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/publico/{tenantSlug}/turnos/profesionales` | `listProfesionalesAgenda` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
+| `GET /v1/solicitudes-matriculacion` | `listSolicitudesMatriculacion` | `solicitud_matriculacion.leer` | Sí | Sí | No | A definir | No | No | No | No | 401 |
+| `GET /v1/solicitudes-matriculacion/{solicitudId}` | `getSolicitudMatriculacion` | `solicitud_matriculacion.leer` | Sí | Sí | No | A definir | No | No | No | No | 401 |
+| `POST /v1/solicitudes-matriculacion/{solicitudId}/resolver` | `resolverSolicitudMatriculacion` | `solicitud_matriculacion.resolver` | Sí | Sí | No | A definir | No | No | No | No | 401 |
+| `GET /v1/sugerencias` | `listSugerencias` | `sugerencia.leer` | Sí | A definir | A definir | A definir | No | No | No | No | 401 |
+| `POST /v1/sugerencias` | `createSugerencia` | `sugerencia.registrar` | No | No | No | No | Propio | A definir | No | A definir | 401 |
+| `GET /v1/sugerencias/{sugerenciaId}` | `getSugerencia` | `sugerencia.leer` | Sí | A definir | A definir | A definir | No | No | No | No | 401 |
+| `PATCH /v1/sugerencias/{sugerenciaId}` | `updateSugerencia` | `sugerencia.gestionar` | Sí | A definir | A definir | A definir | No | No | No | No | 401 |
+| `DELETE /v1/sugerencias/{sugerenciaId}` | `deleteSugerencia` | `sugerencia.gestionar` | Sí | A definir | A definir | A definir | No | No | No | No | 401 |
+| `POST /v1/sugerencias/{sugerenciaId}/restaurar` | `restoreSugerencia` | `sugerencia.restaurar` | Sí | No | No | No | No | No | No | No | 401 |
 | `GET /v1/tenants/actual` | `getCurrentTenant` | `tenant.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `GET /v1/tipos-documento` | `listTiposDocumento` | `tipo_documento.leer` | Sí | Sí | Sí | No | No | No | No | No | 401 |
 | `POST /v1/tipos-documento` | `createTipoDocumento` | `tipo_documento.crear` | Sí | Sí | A definir | No | No | No | No | No | 401 |

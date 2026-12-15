@@ -43,7 +43,6 @@ describe('listPerfilesPublicos', () => {
     expect(ids).not.toContain(PROF_CARLA); // no habilitada
     for (const item of res.body.datos) {
       expect(Object.keys(item).sort()).toEqual([
-        'especialidades',
         'estadoHabilitacion',
         'fotoUrl',
         'id',
@@ -105,14 +104,17 @@ describe('getPerfilPublico', () => {
     expect(res.body.id).toBe(PROF_ANA);
     expect(res.body.nombreCompleto).toBe('Ana Ejemplo');
     expect(Array.isArray(res.body.formacion)).toBe(true);
-    expect(res.body.formacion.length).toBe(2);
-    // Orden de la función: fecha más reciente primero (curso 2022 antes que título 2015).
-    const [curso, titulo] = res.body.formacion;
+    expect(res.body.formacion.length).toBe(3);
+    // RN-1.21: diploma antes que curso; solo entran filas validadas.
+    const [diploma, diplomaSinFecha, curso] = res.body.formacion;
+    expect(diploma.tipo).toBe('diploma');
+    expect(diploma.tieneRespaldo).toBe(true);
+    expect(diplomaSinFecha.tipo).toBe('diploma');
+    expect(diplomaSinFecha.fecha).toBeNull();
     expect(curso.tipo).toBe('curso');
     expect(curso.institucion).toBe('Instituto Ejemplo');
     expect(curso.tieneRespaldo).toBe(false);
-    expect(titulo.tipo).toBe('titulo');
-    expect(titulo.tieneRespaldo).toBe(true);
+    expect(JSON.stringify(res.body.formacion)).not.toContain('Curso pendiente');
     for (const f of res.body.formacion) {
       expect(f).not.toHaveProperty('id');
       expect(f).not.toHaveProperty('documentoId');

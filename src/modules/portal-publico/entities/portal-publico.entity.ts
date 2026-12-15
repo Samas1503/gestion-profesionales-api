@@ -18,10 +18,9 @@ export type PerfilPublicoResumenEntidad = {
   matricula: string;
   estadoHabilitacion: EstadoHabilitacionPublica;
   fotoUrl: string | null;
-  especialidades: string[];
 };
 
-export type TipoFormacion = 'curso' | 'titulo' | 'certificacion';
+export type TipoFormacion = 'especializacion' | 'diploma' | 'curso' | 'otro';
 
 export type FormacionPublicaEntidad = {
   tipo: TipoFormacion;

@@ -23,7 +23,6 @@ export const TIPO_IDENTIDAD = '41000000-0000-4000-8000-000000000002';
 export const TIPO_CERTIFICADO = '41000000-0000-4000-8000-000000000003';
 export const TIPO_B_TITULO = '41000000-0000-4000-8000-000000000101';
 export const DOC_A1_TITULO = '51000000-0000-4000-8000-000000000001';
-export const DOC_A1_IDENTIDAD_FALTANTE = '51000000-0000-4000-8000-000000000002';
 
 // ADR 0020: las tablas de negocio viven en el schema del tenant
 // (`tenant_<slug_seguro>_<uuid12>`); el control plane queda en public.*.
@@ -60,12 +59,11 @@ async function insertarUsuarioValidado(
 
 /**
  * Escenario ficticio para documentos. Tipos obligatorios: titulo e identidad;
- * certificado no es obligatorio.
- * - A1: titulo presentado 2025; identidad con fila faltante 2025 sin presentado.
- * - A2: titulo presentado 2025 y fila faltante de titulo 2024 (no cubierta);
- *   identidad presentado 2025.
- * - A3: titulo presentado 2025 y fila faltante de titulo 2025 (cubierta);
- *   identidad presentado 2025. No aparece en faltantes.
+ * certificado no es obligatorio. Desde RN-1.18 el faltante se deriva de la
+ * ausencia de un documento aprobado; no existen filas en estado `faltante`.
+ * - A1: titulo presentado en revisión; identidad nunca presentada.
+ * - A2: titulo aprobado; identidad presentada en revisión.
+ * - A3: titulo e identidad aprobados. No aparece en faltantes.
  * - B1: legajo del tenant B, con su propio tipo, para aislamiento.
  */
 export async function prepararEscenarioDocumentos(driver: PgliteDriver): Promise<void> {
@@ -157,23 +155,11 @@ export async function prepararEscenarioDocumentos(driver: PgliteDriver): Promise
     `insert into ${SCHEMA_A}.documentos(id,tenant_id,profesional_id,tipo_documento_id,estado,anio,presentado_en)
      values
        ($1,$2,$3,$4,'presentado',2025,'2025-03-01T12:00:00Z'),
-       ($5,$2,$3,$6,'faltante',2025,null),
-       ('51000000-0000-4000-8000-000000000003',$2,$7,$4,'presentado',2025,'2025-02-01T12:00:00Z'),
-       ('51000000-0000-4000-8000-000000000004',$2,$7,$4,'faltante',2024,null),
-       ('51000000-0000-4000-8000-000000000005',$2,$7,$6,'presentado',2025,'2025-02-02T12:00:00Z'),
-       ('51000000-0000-4000-8000-000000000006',$2,$8,$4,'presentado',2025,'2025-01-01T12:00:00Z'),
-       ('51000000-0000-4000-8000-000000000007',$2,$8,$4,'faltante',2025,null),
-       ('51000000-0000-4000-8000-000000000008',$2,$8,$6,'presentado',2025,'2025-01-02T12:00:00Z')`,
-    [
-      DOC_A1_TITULO,
-      TENANT_DEMO_ID,
-      PROF_A1,
-      TIPO_TITULO,
-      DOC_A1_IDENTIDAD_FALTANTE,
-      TIPO_IDENTIDAD,
-      PROF_A2,
-      PROF_A3,
-    ],
+       ('51000000-0000-4000-8000-000000000003',$2,$5,$4,'aprobado',2025,'2025-02-01T12:00:00Z'),
+       ('51000000-0000-4000-8000-000000000005',$2,$5,$6,'presentado',2025,'2025-02-02T12:00:00Z'),
+       ('51000000-0000-4000-8000-000000000006',$2,$7,$4,'aprobado',2025,'2025-01-01T12:00:00Z'),
+       ('51000000-0000-4000-8000-000000000008',$2,$7,$6,'aprobado',2025,'2025-01-02T12:00:00Z')`,
+    [DOC_A1_TITULO, TENANT_DEMO_ID, PROF_A1, TIPO_TITULO, PROF_A2, TIPO_IDENTIDAD, PROF_A3],
   );
 }
 

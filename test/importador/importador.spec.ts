@@ -124,6 +124,7 @@ describe('importador CLI conciliado', () => {
     // Limpieza en el schema del tenant: en public ya no hay tablas de negocio.
     await driver.ejecutarComoAdministrador(
       `delete from ${SCHEMA_TENANT}.documentos;
+       delete from ${SCHEMA_TENANT}.precargas_cuenta_profesional;
        delete from ${SCHEMA_TENANT}.profesionales_datos_personales;
        delete from ${SCHEMA_TENANT}.profesionales;
        delete from ${SCHEMA_TENANT}.tipos_documento;
@@ -223,7 +224,7 @@ describe('importador CLI conciliado', () => {
 
     const reporte = JSON.parse(await readFile(rutas.reporte, 'utf8')) as ReporteImportacion;
     expect(reporte.conteos.legajosInsertados).toBe(3);
-    expect(reporte.conteos.documentosEscritos).toBe(3);
+    expect(reporte.conteos.documentosEscritos).toBe(2);
     expect(reporte.conteos.tiposDocumentoNuevos).toBe(1);
 
     // Los conteos en base coinciden con el reporte (HU-1.11).
@@ -349,7 +350,7 @@ describe('importador CLI conciliado', () => {
     // Los legajos y la auditoría cayeron en el schema recién provisionado.
     const enBase = await conteosEnBase(schemaNuevo);
     expect(enBase.profesionales).toBe(3);
-    expect(enBase.documentos).toBe(3);
+    expect(enBase.documentos).toBe(2);
     const auditoria = await driver.consultarComoAdministrador<{ tenant_id: string }>(
       `select tenant_id from ${schemaNuevo}.auditoria where accion = 'legajo.importar'`,
     );

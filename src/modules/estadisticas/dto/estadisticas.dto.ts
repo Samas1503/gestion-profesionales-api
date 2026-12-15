@@ -1,6 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   ActividadReciente,
   BloqueActividad,
@@ -10,22 +8,6 @@ import {
   BloqueLegajos,
   BloqueUsuarios,
 } from '../entities/estadisticas.entity';
-
-/** Query de GET /v1/estadisticas. `anio` solo alimenta el bloque documentacion. */
-export class EstadisticasQueryDto {
-  @ApiPropertyOptional({
-    description:
-      'Año de referencia del bloque documentacion. Default: año actual en America/Argentina/Jujuy.',
-    minimum: 1900,
-    maximum: 2200,
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1900)
-  @Max(2200)
-  anio?: number;
-}
 
 export class ConteoPorEstadoLegajoDto {
   @ApiProperty() habilitado!: number;
@@ -43,17 +25,11 @@ export class ConteoPorLocalidadDto {
   @ApiProperty() cantidad!: number;
 }
 
-export class ConteoPorEspecialidadDto {
-  @ApiProperty() especialidad!: string;
-  @ApiProperty() cantidad!: number;
-}
-
 export class BloqueLegajosDto implements BloqueLegajos {
   @ApiProperty() total!: number;
   @ApiProperty({ type: ConteoPorEstadoLegajoDto }) porEstado!: ConteoPorEstadoLegajoDto;
   @ApiProperty({ type: [ConteoPorAnioDto] }) altasPorAnio!: ConteoPorAnioDto[];
   @ApiProperty({ type: [ConteoPorLocalidadDto] }) porLocalidad!: ConteoPorLocalidadDto[];
-  @ApiProperty({ type: [ConteoPorEspecialidadDto] }) especialidades!: ConteoPorEspecialidadDto[];
   @ApiProperty({ description: 'Legajos sin fecha_alta_matricula cargada' }) sinFechaAlta!: number;
 }
 
@@ -81,7 +57,6 @@ export class FaltantePorTipoDto {
 }
 
 export class BloqueDocumentacionDto implements BloqueDocumentacion {
-  @ApiProperty() anio!: number;
   @ApiProperty() legajosConFaltantes!: number;
   @ApiProperty() legajosCompletos!: number;
   @ApiProperty({ type: [FaltantePorTipoDto] }) faltantesPorTipo!: FaltantePorTipoDto[];
@@ -166,7 +141,6 @@ export class BloqueActividadDto implements BloqueActividad {
  */
 export class EstadisticasDto {
   @ApiProperty({ description: 'ISO 8601 con offset' }) generadoEn!: string;
-  @ApiProperty() anio!: number;
   @ApiProperty({ type: BloqueLegajosDto, nullable: true }) legajos!: BloqueLegajosDto | null;
   @ApiProperty({ type: BloqueCredencialesDto, nullable: true })
   credenciales!: BloqueCredencialesDto | null;

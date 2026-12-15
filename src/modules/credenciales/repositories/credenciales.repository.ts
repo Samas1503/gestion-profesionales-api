@@ -68,6 +68,31 @@ export class CredencialesRepository {
     return filas.length > 0;
   }
 
+  /** Tipos obligatorios sin documento aprobado (RN-1.18), ordenados por código. */
+  async tiposObligatoriosSinAprobar(
+    trx: Trx,
+    tenantId: string,
+    profesionalId: string,
+  ): Promise<{ codigo: string; nombre: string }[]> {
+    return trx.query<{ codigo: string; nombre: string }>(
+      `select t.codigo, t.nombre
+       from tipos_documento t
+       where t.tenant_id = $1
+         and t.obligatorio = true
+         and t.eliminado_en is null
+         and not exists (
+           select 1 from documentos d
+           where d.tenant_id = t.tenant_id
+             and d.profesional_id = $2
+             and d.tipo_documento_id = t.id
+             and d.estado = 'aprobado'
+             and d.eliminado_en is null
+         )
+       order by t.codigo`,
+      [tenantId, profesionalId],
+    );
+  }
+
   /**
    * Preferencias del tenant (URL base de verificación, etc.). La
    * configuración vive en la tabla tenant `configuracion`, una sola fila

@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
 import { Trx } from '../../../database/db-driver';
 import { ErrorDeBaseDeDatos, traducirViolacion } from '../../../database/errores-base-de-datos';
+import { EstadoDocumento } from '../../documentos/entities/documento.entity';
 import {
+  EstadoValidacionFormacion,
   FormacionCambiosEntity,
   FormacionEntity,
   TipoFormacion,
@@ -19,12 +21,22 @@ type FilaFormacion = {
   detalle: string | null;
   documento_id: string | null;
   tiene_respaldo: boolean;
+  estado_validacion: EstadoValidacionFormacion;
+  validada_en: unknown;
 };
 
 function fechaDeBase(valor: unknown): string | null {
   if (valor === null || valor === undefined || valor === '') return null;
   if (valor instanceof Date) return valor.toISOString().slice(0, 10);
   return String(valor).slice(0, 10);
+}
+
+function fechaHoraDeBase(valor: unknown): string | null {
+  if (valor === null || valor === undefined || valor === '') return null;
+  if (valor instanceof Date) return valor.toISOString();
+  const texto = String(valor);
+  const fecha = new Date(texto);
+  return Number.isNaN(fecha.getTime()) ? texto : fecha.toISOString();
 }
 
 function numeroONull(valor: number | string | null): number | null {
@@ -43,11 +55,13 @@ function entidad(f: FilaFormacion): FormacionEntity {
     detalle: f.detalle,
     documentoId: f.documento_id,
     tieneRespaldo: Boolean(f.tiene_respaldo),
+    estadoValidacion: f.estado_validacion,
+    validadaEn: fechaHoraDeBase(f.validada_en),
   };
 }
 
 const CAMPOS = `f.id, f.tipo, f.titulo, f.institucion, f.fecha, f.anio, f.horas, f.detalle,
-  f.documento_id,
+  f.documento_id, f.estado_validacion, f.validada_en,
   (
     f.documento_id is not null
     and exists (
@@ -55,7 +69,7 @@ const CAMPOS = `f.id, f.tipo, f.titulo, f.institucion, f.fecha, f.anio, f.horas,
       where d.tenant_id = f.tenant_id
         and d.profesional_id = f.profesional_id
         and d.id = f.documento_id
-        and d.estado = 'presentado'
+        and d.estado in ('presentado', 'aprobado', 'observado')
         and d.eliminado_en is null
     )
   ) as tiene_respaldo`;
@@ -87,8 +101,8 @@ export class FormacionRepository {
     tenantId: string,
     profesionalId: string,
     documentoId: string,
-  ): Promise<{ id: string; estado: 'presentado' | 'faltante' } | null> {
-    const filas = await trx.query<{ id: string; estado: 'presentado' | 'faltante' }>(
+  ): Promise<{ id: string; estado: EstadoDocumento } | null> {
+    const filas = await trx.query<{ id: string; estado: EstadoDocumento }>(
       `select id, estado from documentos
        where tenant_id = $1 and profesional_id = $2 and id = $3 and eliminado_en is null`,
       [tenantId, profesionalId, documentoId],
@@ -201,6 +215,8 @@ export class FormacionRepository {
       partes.push(`${columnas[campo]} = $${params.length}${castPorCampo[campo] ?? ''}`);
     }
     if (!partes.length) return this.buscarPorId(trx, tenantId, profesionalId, id);
+    // RN-1.20: cualquier edición de contenido invalida la correspondencia validada.
+    partes.push(`estado_validacion = 'pendiente'`, 'validada_en = null');
     try {
       const filas = await trx.query<{ id: string }>(
         `update formaciones
@@ -214,6 +230,23 @@ export class FormacionRepository {
     } catch (error) {
       traducirReferencia(error);
     }
+  }
+
+  async marcarValidacion(
+    trx: Trx,
+    tenantId: string,
+    profesionalId: string,
+    id: string,
+    validada: boolean,
+  ): Promise<FormacionEntity | null> {
+    await trx.query(
+      `update formaciones
+       set estado_validacion = $4,
+           validada_en = case when $4 = 'validada' then now() else null end
+       where tenant_id = $1 and profesional_id = $2 and id = $3 and eliminado_en is null`,
+      [tenantId, profesionalId, id, validada ? 'validada' : 'pendiente'],
+    );
+    return this.buscarPorId(trx, tenantId, profesionalId, id);
   }
 
   /**

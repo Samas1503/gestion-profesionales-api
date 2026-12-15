@@ -78,10 +78,12 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     let codigo: CodigoError = 'ERROR_INTERNO';
     let detalle: string = CATALOGO_ERRORES.ERROR_INTERNO.titulo;
     let errores: ErrorValidacion[] | undefined;
+    let extensiones: Record<string, unknown> | undefined;
 
     if (exception instanceof ErrorDeDominio) {
       codigo = exception.codigo;
       detalle = exception.detalle ?? CATALOGO_ERRORES[codigo].titulo;
+      extensiones = exception.extensiones;
     } else if (exception instanceof ErrorTenantSinSchema) {
       // La institución existe pero su schema no está activo/provisionado: es una
       // condición operativa transitoria o de administración, no un error del cliente.
@@ -122,6 +124,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         codigo,
         requestId,
         ...(errores ? { errores } : {}),
+        ...(extensiones ?? {}),
       });
   }
 }

@@ -13,5 +13,7 @@ export function mapearFormacion(e: FormacionEntity): FormacionDto {
     detalle: e.detalle,
     documentoId: e.documentoId,
     tieneRespaldo: e.tieneRespaldo,
+    estadoValidacion: e.estadoValidacion,
+    validadaEn: e.validadaEn,
   };
 }

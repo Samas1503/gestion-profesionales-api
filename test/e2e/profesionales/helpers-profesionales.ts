@@ -211,17 +211,16 @@ export async function prepararEscenarioProfesionales(driver: PgliteDriver): Prom
     driver,
     `insert into ${SCHEMA_A}.documentos(id,tenant_id,profesional_id,tipo_documento_id,estado,anio,presentado_en)
      values
-       ($1,$2,$3,$4,'presentado',2025,now()),
-       ('50000000-0000-4000-8000-000000000002',$2,$3,$5,'faltante',2025,null),
-       ('50000000-0000-4000-8000-000000000003',$2,$6,$4,'presentado',2025,now()),
-       ('50000000-0000-4000-8000-000000000004',$2,$6,$5,'presentado',2025,now())`,
+       ($1,$2,$3,$4,'aprobado',2025,now()),
+       ('50000000-0000-4000-8000-000000000003',$2,$6,$4,'aprobado',2025,now()),
+       ('50000000-0000-4000-8000-000000000004',$2,$6,$5,'aprobado',2025,now())`,
     [DOC_TITULO_A1, TENANT_DEMO_ID, PROF_A1, TIPO_TITULO, TIPO_IDENTIDAD, PROF_A2],
   );
   await q(
     driver,
     `insert into ${SCHEMA_A}.formaciones(
        id,tenant_id,profesional_id,tipo,titulo,institucion,fecha,anio,horas,detalle,documento_id
-     ) values ($1,$2,$3,'titulo','Podólogo Universitario','Universidad Ejemplo',null,2015,null,null,$4)`,
+     ) values ($1,$2,$3,'diploma','Podólogo Universitario','Universidad Ejemplo',null,2015,null,null,$4)`,
     [FORM_A1, TENANT_DEMO_ID, PROF_A1, DOC_TITULO_A1],
   );
   // Credencial creada directo por el fixture: además de la fila del schema

@@ -9,6 +9,7 @@ import {
   EstadoHabilitacion,
   FormacionEntity,
   ProfesionalEntity,
+  ProfesionalExportacionEntity,
   ProfesionalResumenEntity,
   TipoDocumentoFaltanteEntity,
 } from '../entities/profesional.entity';
@@ -86,7 +87,6 @@ export type ProfesionalInsert = {
   apellido: string | null;
   fechaAltaMatricula: string | null;
   fotoUrl: string | null;
-  especialidades: string[];
   lugarAtencion: string | null;
 };
 
@@ -179,8 +179,8 @@ export class ProfesionalesRepository {
       const filas = await trx.query<FilaProfesional>(
         `insert into profesionales (
            tenant_id, nombre_completo, matricula, estado_habilitacion, datos,
-           nombre, apellido, fecha_alta_matricula, foto_url, especialidades, lugar_atencion
-         ) values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10::text[],$11)
+           nombre, apellido, fecha_alta_matricula, foto_url, lugar_atencion
+         ) values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10)
          returning ${COLUMNAS}`,
         [
           tenantId,
@@ -192,7 +192,6 @@ export class ProfesionalesRepository {
           e.apellido,
           e.fechaAltaMatricula,
           e.fotoUrl,
-          e.especialidades,
           e.lugarAtencion,
         ],
       );
@@ -227,7 +226,6 @@ export class ProfesionalesRepository {
       apellido: 'apellido',
       fechaAltaMatricula: 'fecha_alta_matricula',
       fotoUrl: 'foto_url',
-      especialidades: 'especialidades',
       lugarAtencion: 'lugar_atencion',
     };
     const partes: string[] = [];
@@ -238,7 +236,7 @@ export class ProfesionalesRepository {
     ][]) {
       if (!(campo in cambios) || cambios[campo] === undefined) continue;
       params.push(campo === 'datos' ? JSON.stringify(cambios[campo]) : cambios[campo]);
-      const cast = campo === 'datos' ? '::jsonb' : campo === 'especialidades' ? '::text[]' : '';
+      const cast = campo === 'datos' ? '::jsonb' : '';
       partes.push(`${columna} = $${params.length}${cast}`);
     }
     if (!partes.length) return;
@@ -339,7 +337,7 @@ export class ProfesionalesRepository {
   ): Promise<DocumentoParaFaltantesEntity[]> {
     const filas = await trx.query<{
       tipo_documento_id: string;
-      estado: 'presentado' | 'faltante';
+      estado: 'presentado' | 'aprobado' | 'observado' | 'rechazado';
       anio: number | null;
     }>(
       `select tipo_documento_id, estado, anio
@@ -358,7 +356,8 @@ export class ProfesionalesRepository {
     const filas = await trx.query<{ total: number | string }>(
       `select count(*)::int as total
        from documentos
-       where tenant_id = $1 and profesional_id = $2 and estado = 'presentado'
+       where tenant_id = $1 and profesional_id = $2
+         and estado in ('presentado', 'aprobado', 'observado')
          and eliminado_en is null`,
       [tenantId, profesionalId],
     );
@@ -381,9 +380,11 @@ export class ProfesionalesRepository {
       detalle: string | null;
       documento_id: string | null;
       tiene_respaldo: boolean;
+      estado_validacion: 'pendiente' | 'validada';
+      validada_en: unknown;
     }>(
       `select f.id, f.tipo, f.titulo, f.institucion, f.fecha, f.anio, f.horas, f.detalle,
-              f.documento_id,
+              f.documento_id, f.estado_validacion, f.validada_en,
               (
                 f.documento_id is not null
                 and exists (
@@ -391,13 +392,14 @@ export class ProfesionalesRepository {
                   where d.tenant_id = f.tenant_id
                     and d.profesional_id = f.profesional_id
                     and d.id = f.documento_id
-                    and d.estado = 'presentado'
+                    and d.estado in ('presentado', 'aprobado', 'observado')
                     and d.eliminado_en is null
                 )
               ) as tiene_respaldo
        from formaciones f
        where f.tenant_id = $1 and f.profesional_id = $2 and f.eliminado_en is null
-       order by coalesce(f.fecha, make_date(coalesce(f.anio, 1), 1, 1)) desc nulls last, f.created_at, f.id`,
+       order by case f.tipo when 'especializacion' then 0 when 'diploma' then 1 when 'curso' then 2 else 3 end,
+                f.fecha desc nulls last, f.titulo, f.id`,
       [tenantId, profesionalId],
     );
     return filas.map((f) => ({
@@ -411,7 +413,163 @@ export class ProfesionalesRepository {
       detalle: f.detalle,
       documentoId: f.documento_id,
       tieneRespaldo: Boolean(f.tiene_respaldo),
+      estadoValidacion: f.estado_validacion,
+      validadaEn:
+        f.validada_en === null
+          ? null
+          : f.validada_en instanceof Date
+            ? f.validada_en.toISOString()
+            : new Date(String(f.validada_en)).toISOString(),
     }));
+  }
+
+  /** Zona horaria configurada del tenant en control plane, para nombrar exportaciones. */
+  async zonaHorariaTenant(trx: Trx, tenantId: string): Promise<string> {
+    const filas = await trx.query<{ zona_horaria: string }>(
+      'select zona_horaria from public.tenants where id = $1',
+      [tenantId],
+    );
+    return filas[0]?.zona_horaria ?? 'UTC';
+  }
+
+  /**
+   * Exportación operativa (RN-1.24): una fila por legajo vigente. El SQL no
+   * decide qué columnas personales se publican; las trae y el service las
+   * descarta si el actor no tiene datos_personales.leer.
+   */
+  async listarParaExportacion(
+    trx: Trx,
+    tenantId: string,
+    estadoHabilitacion: EstadoHabilitacion | undefined,
+    limite: number,
+  ): Promise<ProfesionalExportacionEntity[]> {
+    const filas = await trx.query<{
+      id: string;
+      nombre_completo: string;
+      nombre: string | null;
+      apellido: string | null;
+      matricula: string;
+      estado_habilitacion: EstadoHabilitacion;
+      fecha_alta_matricula: unknown;
+      obligatorios_sin_aprobar: string | number;
+      credencial_vigente: boolean;
+      dni: string | null;
+      fecha_nacimiento: unknown;
+      telefono: string | null;
+      email: string | null;
+      domicilio: string | null;
+    }>(
+      `with obligatorios as (
+         select t.id
+         from tipos_documento t
+         where t.tenant_id = $1 and t.obligatorio and t.eliminado_en is null
+       ), aprobados as (
+         select d.profesional_id, count(distinct d.tipo_documento_id) as cantidad
+         from documentos d
+         join obligatorios o on o.id = d.tipo_documento_id
+         where d.tenant_id = $1 and d.estado = 'aprobado' and d.eliminado_en is null
+         group by d.profesional_id
+       ), total_obligatorios as (
+         select count(*) as cantidad from obligatorios
+       )
+       select p.id, p.nombre_completo, p.nombre, p.apellido, p.matricula,
+              p.estado_habilitacion, p.fecha_alta_matricula,
+              ((select cantidad from total_obligatorios) - coalesce(a.cantidad, 0)) as obligatorios_sin_aprobar,
+              exists(
+                select 1 from credenciales c
+                where c.tenant_id = p.tenant_id and c.profesional_id = p.id and c.revocada_en is null
+              ) as credencial_vigente,
+              dp.dni, dp.fecha_nacimiento, dp.telefono, dp.email, dp.domicilio
+       from profesionales p
+       left join aprobados a on a.profesional_id = p.id
+       left join profesionales_datos_personales dp
+         on dp.tenant_id = p.tenant_id and dp.profesional_id = p.id
+       where p.tenant_id = $1
+         and p.eliminado_en is null
+         and ($2::text is null or p.estado_habilitacion = $2)
+       order by case when p.apellido is null then 1 else 0 end,
+                lower(p.apellido) asc nulls last,
+                lower(p.nombre) asc nulls last,
+                case when p.apellido is null then lower(p.nombre_completo) end,
+                p.matricula
+       limit $3`,
+      [tenantId, estadoHabilitacion ?? null, limite],
+    );
+    return filas.map((f) => ({
+      id: f.id,
+      nombreCompleto: f.nombre_completo,
+      nombre: f.nombre,
+      apellido: f.apellido,
+      matricula: f.matricula,
+      estadoHabilitacion: f.estado_habilitacion,
+      fechaAltaMatricula: fecha(f.fecha_alta_matricula),
+      obligatoriosSinAprobar: Number(f.obligatorios_sin_aprobar),
+      credencialVigente: Boolean(f.credencial_vigente),
+      datosPersonales:
+        f.dni === null &&
+        f.fecha_nacimiento === null &&
+        f.telefono === null &&
+        f.email === null &&
+        f.domicilio === null
+          ? null
+          : {
+              dni: f.dni,
+              fechaNacimiento: fecha(f.fecha_nacimiento),
+              telefono: f.telefono,
+              email: f.email,
+              domicilio: f.domicilio,
+            },
+    }));
+  }
+
+  async precargaCuentaPorProfesional(
+    trx: Trx,
+    tenantId: string,
+    profesionalId: string,
+  ): Promise<{
+    id: string;
+    estado: 'pendiente' | 'vinculada' | 'bloqueada';
+    email: string | null;
+  } | null> {
+    const filas = await trx.query<{
+      id: string;
+      estado: 'pendiente' | 'vinculada' | 'bloqueada';
+      email: string | null;
+    }>(
+      `select id, estado, email
+       from precargas_cuenta_profesional
+       where tenant_id = $1 and profesional_id = $2`,
+      [tenantId, profesionalId],
+    );
+    return filas[0] ?? null;
+  }
+
+  async insertarPrecargaCuenta(
+    trx: Trx,
+    tenantId: string,
+    profesionalId: string,
+    email: string | null,
+  ): Promise<void> {
+    await trx.query(
+      `insert into precargas_cuenta_profesional(tenant_id, profesional_id, email, estado)
+       values ($1,$2,$3,'pendiente')
+       on conflict (tenant_id, profesional_id) do nothing`,
+      [tenantId, profesionalId, email],
+    );
+  }
+
+  async actualizarEmailPrecargaPendiente(
+    trx: Trx,
+    tenantId: string,
+    profesionalId: string,
+    email: string | null,
+  ): Promise<void> {
+    await trx.query(
+      `update precargas_cuenta_profesional
+       set email = $3
+       where tenant_id = $1 and profesional_id = $2 and estado = 'pendiente'`,
+      [tenantId, profesionalId, email],
+    );
   }
 
   async credencialVigente(

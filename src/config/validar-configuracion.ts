@@ -261,6 +261,8 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     throttleVerificacionPorDia: numero(env, 'THROTTLE_VERIFICACION_POR_DIA', 300),
     throttleReservaPorMinuto: numero(env, 'THROTTLE_RESERVA_POR_MINUTO', 10),
     throttleWebhookPorMinuto: numero(env, 'THROTTLE_WEBHOOK_POR_MINUTO', 240),
+    throttleFormularioPorMinuto: numero(env, 'THROTTLE_FORMULARIO_POR_MINUTO', 5),
+    throttleFormularioPorDia: numero(env, 'THROTTLE_FORMULARIO_POR_DIA', 10),
     auditoriaRetencionDias,
     auditoriaCadenaHash: bool(env, 'AUDITORIA_CADENA_HASH', true),
     uploadsDir: texto(env, 'UPLOADS_DIR', 'uploads'),

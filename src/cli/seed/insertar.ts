@@ -205,6 +205,25 @@ export async function insertarProfesionales(
         p.datosPersonales.domicilio,
       ],
     );
+    if (p.estadoHabilitacion === 'habilitado') {
+      // ADR 0023: la precarga ficticia acompaña al legajo habilitado. El legajo
+      // demo ya vinculado al usuario dev queda como vinculada; los demás quedan
+      // pendientes para probar el primer ingreso federado.
+      await q(
+        driver,
+        `insert into ${tablaTenant(p.tenantId, 'precargas_cuenta_profesional')} (
+           tenant_id, profesional_id, email, estado, user_id, vinculada_en
+         ) values ($1,$2,$3,$4,$5, case when $4 = 'vinculada' then now() else null end)
+         on conflict (tenant_id, profesional_id) do nothing`,
+        [
+          p.tenantId,
+          p.id,
+          p.datosPersonales.email.trim().toLowerCase(),
+          p.userId ? 'vinculada' : 'pendiente',
+          p.userId,
+        ],
+      );
+    }
   }
 }
 
@@ -233,7 +252,7 @@ export async function insertarDocumentos(
       driver,
       `insert into ${tablaTenant(d.tenantId, 'documentos')} (
          id, tenant_id, profesional_id, tipo_documento_id, estado, anio, presentado_en
-       ) values ($1,$2,$3,$4,$5,$6, case when $5 = 'presentado' then now() else null end)
+       ) values ($1,$2,$3,$4,$5,$6, now())
        on conflict do nothing`,
       [d.id, d.tenantId, d.profesionalId, d.tipoDocumentoId, d.estado, d.anio],
     );
@@ -276,8 +295,8 @@ export async function insertarFormaciones(
     await q(
       driver,
       `insert into ${tablaTenant(f.tenantId, 'formaciones')} (
-         id, tenant_id, profesional_id, tipo, titulo, institucion, fecha, anio, horas, detalle, documento_id
-       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+         id, tenant_id, profesional_id, tipo, titulo, institucion, fecha, anio, horas, detalle, documento_id, estado_validacion, validada_en
+       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, case when $12 = 'validada' then now() else null end)
        on conflict do nothing`,
       [
         f.id,
@@ -291,6 +310,7 @@ export async function insertarFormaciones(
         f.horas,
         f.detalle,
         f.documentoId,
+        f.estadoValidacion,
       ],
     );
   }

@@ -19,6 +19,7 @@ import {
   FormacionAltaDto,
   FormacionCambiosDto,
   FormacionDto,
+  RevocarValidacionFormacionDto,
 } from '../dto/formacion.dto';
 import { mapearFormacion } from '../mappers/formacion.mapper';
 import { FormacionService } from '../services/formacion.service';
@@ -55,6 +56,39 @@ export class FormacionController {
     @Body() body: FormacionCambiosDto,
   ): Promise<FormacionDto> {
     return mapearFormacion(await this.service.actualizar(profesionalId, formacionId, body));
+  }
+
+  @Post(':formacionId/validar')
+  @HttpCode(200)
+  @RequierePermiso('formacion.validar')
+  @AccionAuditoria('formacion.validar')
+  @ApiOperation({ operationId: 'validarFormacion' })
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: FormacionDto })
+  @ApiRespuestasProblema(400, 401, 403, 404, 422, 429)
+  async validar(
+    @Param('profesionalId', ParseUUIDPipe) profesionalId: string,
+    @Param('formacionId', ParseUUIDPipe) formacionId: string,
+  ): Promise<FormacionDto> {
+    return mapearFormacion(await this.service.validar(profesionalId, formacionId));
+  }
+
+  @Post(':formacionId/revocar-validacion')
+  @HttpCode(200)
+  @RequierePermiso('formacion.validar')
+  @AccionAuditoria('formacion.revocar_validacion')
+  @ApiOperation({ operationId: 'revocarValidacionFormacion' })
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: FormacionDto })
+  @ApiRespuestasProblema(400, 401, 403, 404, 429)
+  async revocarValidacion(
+    @Param('profesionalId', ParseUUIDPipe) profesionalId: string,
+    @Param('formacionId', ParseUUIDPipe) formacionId: string,
+    @Body() body: RevocarValidacionFormacionDto,
+  ): Promise<FormacionDto> {
+    return mapearFormacion(
+      await this.service.revocarValidacion(profesionalId, formacionId, body.motivo),
+    );
   }
 
   @Delete(':formacionId')

@@ -429,3 +429,45 @@ describe('auditoría de emisión y revocación', () => {
     }
   });
 });
+
+describe('HU-1.18: bloqueo por documentación incompleta', () => {
+  it('HU-1.18: documentación presentada pero no aprobada bloquea antes de tocar la vigente', async () => {
+    const antes = await contarCredenciales(driver, PROF_A3);
+    const vigentesAntes = await contarVigentes(driver, PROF_A3);
+    const res = await request(app.getHttpServer())
+      .post(`/v1/profesionales/${PROF_A3}/credencial`)
+      .set(como('secretaria'))
+      .expect(409);
+
+    expect(res.body.type).toBe('urn:problema:documentacion_incompleta');
+    expect(res.body.codigo).toBe('DOCUMENTACION_INCOMPLETA');
+    expect(res.body.documentosFaltantes).toEqual([
+      { codigo: 'documento_identidad', nombre: 'Documento de identidad' },
+      { codigo: 'titulo', nombre: 'Título habilitante' },
+    ]);
+    expect(await contarCredenciales(driver, PROF_A3)).toBe(antes);
+    expect(await contarVigentes(driver, PROF_A3)).toBe(vigentesAntes);
+
+    // Cuando ambos respaldos quedan aprobados, la misma operación ya puede emitir.
+    await request(app.getHttpServer())
+      .post('/v1/documentos/51000000-0000-4000-8000-000000000005/aprobar')
+      .set(como('secretaria'))
+      .expect(200);
+    const identidad = await request(app.getHttpServer())
+      .post('/v1/documentos')
+      .set(como('secretaria'))
+      .send({
+        profesionalId: PROF_A3,
+        tipoDocumentoId: '41000000-0000-4000-8000-000000000002',
+      })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`/v1/documentos/${identidad.body.id}/aprobar`)
+      .set(como('secretaria'))
+      .expect(200);
+    await request(app.getHttpServer())
+      .post(`/v1/profesionales/${PROF_A3}/credencial`)
+      .set(como('secretaria'))
+      .expect(201);
+  });
+});

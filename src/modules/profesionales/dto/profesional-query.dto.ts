@@ -18,3 +18,15 @@ export class ListProfesionalesQueryDto extends PaginacionQueryDto {
   @IsIn(['habilitado', 'no_habilitado', 'pendiente'])
   estadoHabilitacion?: 'habilitado' | 'no_habilitado' | 'pendiente';
 }
+
+export class ExportProfesionalesQueryDto {
+  @ApiPropertyOptional({ enum: ['csv'], default: 'csv' })
+  @IsOptional()
+  @IsIn(['csv'])
+  formato?: 'csv';
+
+  @ApiPropertyOptional({ enum: ['habilitado', 'no_habilitado', 'pendiente'] })
+  @IsOptional()
+  @IsIn(['habilitado', 'no_habilitado', 'pendiente'])
+  estadoHabilitacion?: 'habilitado' | 'no_habilitado' | 'pendiente';
+}

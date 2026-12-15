@@ -124,7 +124,7 @@ export async function crearBaseRls(): Promise<{
   await insertar(
     driver,
     `insert into ${SCHEMA_A}.documentos (id, tenant_id, profesional_id, tipo_documento_id, estado, anio, presentado_en) values
-     ($1, $2, $3, $4, 'presentado', 2025, now())`,
+     ($1, $2, $3, $4, 'aprobado', 2025, now())`,
     [DOC_A1_TITULO, TENANT_A, PROF_A1, TIPO_TITULO_A],
   );
 
@@ -146,8 +146,8 @@ export async function crearBaseRls(): Promise<{
 
   await insertar(
     driver,
-    `insert into ${SCHEMA_A}.formaciones (tenant_id, profesional_id, tipo, titulo, institucion, anio, documento_id) values
-     ($1, $2, 'titulo', 'Podólogo Universitario', 'Universidad Ejemplo', 2015, $3)`,
+    `insert into ${SCHEMA_A}.formaciones (tenant_id, profesional_id, tipo, titulo, institucion, anio, documento_id, estado_validacion, validada_en) values
+     ($1, $2, 'diploma', 'Podólogo Universitario', 'Universidad Ejemplo', 2015, $3, 'validada', now())`,
     [TENANT_A, PROF_A1, DOC_A1_TITULO],
   );
 

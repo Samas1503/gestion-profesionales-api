@@ -22,13 +22,10 @@ export class PerfilPublicoResumenDto {
 
   @ApiProperty({ nullable: true })
   fotoUrl!: string | null;
-
-  @ApiProperty({ type: [String] })
-  especialidades!: string[];
 }
 
 export class FormacionPublicaDto {
-  @ApiProperty({ enum: ['curso', 'titulo', 'certificacion'] })
+  @ApiProperty({ enum: ['especializacion', 'diploma', 'curso', 'otro'] })
   tipo!: TipoFormacion;
 
   @ApiProperty()

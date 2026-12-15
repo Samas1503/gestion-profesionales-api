@@ -1,6 +1,7 @@
 import { applyDecorators, SetMetadata } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-export type NombreLimite = 'global' | 'auth' | 'verificacion' | 'publico' | 'reserva' | 'webhook';
+export type NombreLimite =
+  'global' | 'auth' | 'verificacion' | 'publico' | 'reserva' | 'webhook' | 'formulario';
 
 /**
  * Marca qué límite eligió la ruta. Los throttlers acotados a un flujo
@@ -20,5 +21,7 @@ export const Limite = (nombre: NombreLimite) =>
       publico: nombre !== 'publico',
       reserva: nombre !== 'reserva',
       webhook: nombre !== 'webhook',
+      formulario: nombre !== 'formulario',
+      'formulario-dia': nombre !== 'formulario',
     }),
   );

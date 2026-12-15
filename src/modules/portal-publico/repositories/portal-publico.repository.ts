@@ -15,7 +15,6 @@ type FilaPerfil = {
   matricula: string;
   estado_habilitacion: PerfilPublicoResumenEntidad['estadoHabilitacion'];
   foto_url: string | null;
-  especialidades: string[] | null;
 };
 
 type FilaFormacion = {
@@ -42,7 +41,6 @@ function mapearPerfil(f: FilaPerfil): PerfilPublicoResumenEntidad {
     matricula: f.matricula,
     estadoHabilitacion: f.estado_habilitacion,
     fotoUrl: f.foto_url,
-    especialidades: f.especialidades ?? [],
   };
 }
 

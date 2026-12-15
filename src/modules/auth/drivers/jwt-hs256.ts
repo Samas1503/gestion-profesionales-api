@@ -26,15 +26,31 @@ function firma(secreto: string, x: string) {
   return createHmac('sha256', secreto).update(x).digest('base64url');
 }
 
+/** Claims opcionales transportados por el token (identidad federada en dev). */
+export type ClaimsJwt = {
+  email?: string;
+  emailVerificado?: boolean;
+  proveedorExterno?: string;
+};
+
 export function firmarJwtHs256(
   secreto: string,
   userId: string,
   issuer: string,
   duracionSegundos: number,
+  claims: ClaimsJwt = {},
 ): string {
   const iat = Math.floor(Date.now() / 1000),
     exp = iat + duracionSegundos,
-    c = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId, iat, exp, iss: issuer })}`;
+    c = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({
+      sub: userId,
+      iat,
+      exp,
+      iss: issuer,
+      ...(claims.email !== undefined ? { email: claims.email } : {}),
+      ...(claims.emailVerificado !== undefined ? { email_verified: claims.emailVerificado } : {}),
+      ...(claims.proveedorExterno !== undefined ? { provider: claims.proveedorExterno } : {}),
+    })}`;
   return `${c}.${firma(secreto, c)}`;
 }
 
@@ -42,7 +58,12 @@ export async function verificarJwtHs256(
   secreto: string,
   token: string,
   issuer: string,
-): Promise<{ userId: string }> {
+): Promise<{
+  userId: string;
+  email?: string;
+  emailVerificado?: boolean;
+  proveedorExterno?: string;
+}> {
   const [a, p, f, extra] = token.split('.');
   if (!a || !p || !f || extra !== undefined) throw new Error('token inválido');
   const h = parsearJson(a) as { alg?: string; typ?: string };
@@ -56,6 +77,9 @@ export async function verificarJwtHs256(
     exp?: unknown;
     iat?: unknown;
     iss?: unknown;
+    email?: unknown;
+    email_verified?: unknown;
+    provider?: unknown;
   };
   const ahora = Math.floor(Date.now() / 1000);
   if (
@@ -68,5 +92,10 @@ export async function verificarJwtHs256(
     !uuid.test(x.sub)
   )
     throw new Error('token inválido');
-  return { userId: x.sub };
+  return {
+    userId: x.sub,
+    ...(typeof x.email === 'string' ? { email: x.email } : {}),
+    ...(typeof x.email_verified === 'boolean' ? { emailVerificado: x.email_verified } : {}),
+    ...(typeof x.provider === 'string' ? { proveedorExterno: x.provider } : {}),
+  };
 }

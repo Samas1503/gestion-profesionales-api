@@ -91,19 +91,19 @@ describe('RLS: adenda del legajo (datos personales y formaciones)', () => {
       comoRol(driver, sistema(TENANT_A), (trx) =>
         trx.query(
           `insert into formaciones (tenant_id, profesional_id, tipo, titulo, institucion, anio, documento_id)
-           values ($1, $2, 'titulo', 'Título ficticio ajeno', 'Universidad Ejemplo', 2018, $3)`,
+           values ($1, $2, 'diploma', 'Título ficticio ajeno', 'Universidad Ejemplo', 2018, $3)`,
           [TENANT_A, PROF_A2, documentoDeOtro[0].id],
         ),
       ),
     ).rejects.toMatchObject({ codigo: '23503' });
   });
 
-  it('horas en un titulo viola el CHECK (23514)', async () => {
+  it('horas en un diploma viola el CHECK (23514)', async () => {
     await expect(
       comoRol(driver, sistema(TENANT_A), (trx) =>
         trx.query(
           `insert into formaciones (tenant_id, profesional_id, tipo, titulo, institucion, anio, horas)
-           values ($1, $2, 'titulo', 'Título ficticio con horas', 'Universidad Ejemplo', 2018, 40)`,
+           values ($1, $2, 'diploma', 'Título ficticio con horas', 'Universidad Ejemplo', 2018, 40)`,
           [TENANT_A, PROF_A1],
         ),
       ),
@@ -155,7 +155,6 @@ describe('RLS: adenda del legajo (datos personales y formaciones)', () => {
     expect(filas.length).toBeGreaterThan(0);
     for (const fila of filas) {
       expect(Object.keys(fila).sort()).toEqual([
-        'especialidades',
         'estado_habilitacion',
         'foto_url',
         'id',
@@ -191,7 +190,7 @@ describe('RLS: adenda del legajo (datos personales y formaciones)', () => {
   it('formaciones_publicas no devuelve nada de un no habilitado', async () => {
     await driver.consultarComoAdministrador(
       `insert into ${SCHEMA_A}.formaciones (tenant_id, profesional_id, tipo, titulo, institucion, anio)
-       values ($1, $2, 'titulo', 'Título ficticio oculto', 'Universidad Ejemplo', 2016)`,
+       values ($1, $2, 'diploma', 'Título ficticio oculto', 'Universidad Ejemplo', 2016)`,
       [TENANT_A, PROF_A2],
     );
     const filas = await driver.consultarComoAdministrador<Record<string, unknown>>(

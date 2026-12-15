@@ -122,7 +122,6 @@ describe('matriz de acceso del módulo documentos', () => {
         .send({
           profesionalId: PROF_A1,
           tipoDocumentoId: TIPO_CERTIFICADO,
-          estado: 'faltante',
           anio: 2020 + LECTURA.indexOf(rol),
         })
         .expect(201);
@@ -134,7 +133,6 @@ describe('matriz de acceso del módulo documentos', () => {
         .send({
           profesionalId: PROF_A1,
           tipoDocumentoId: TIPO_CERTIFICADO,
-          estado: 'faltante',
           anio: 2026,
         })
         .expect(403);
@@ -145,7 +143,6 @@ describe('matriz de acceso del módulo documentos', () => {
         .send({
           profesionalId: PROF_A1,
           tipoDocumentoId: TIPO_CERTIFICADO,
-          estado: 'faltante',
           anio: 2026,
         })
         .expect(401);
@@ -229,7 +226,6 @@ describe('aislamiento entre tenants (secretaria-b)', () => {
       .send({
         profesionalId: PROF_A1,
         tipoDocumentoId: TIPO_B_TITULO,
-        estado: 'faltante',
         anio: 2026,
       })
       .expect(422);
@@ -242,7 +238,6 @@ describe('aislamiento entre tenants (secretaria-b)', () => {
       .send({
         profesionalId: PROF_B1,
         tipoDocumentoId: TIPO_TITULO,
-        estado: 'faltante',
         anio: 2026,
       })
       .expect(422);
