@@ -53,11 +53,7 @@ export function generarContrasenaInicial(): string {
 }
 
 export type ErrorContrasenaNueva =
-  | 'MUY_CORTA'
-  | 'SIN_LETRA'
-  | 'SIN_NUMERO'
-  | 'SIN_ESPECIAL'
-  | 'IGUAL_AL_DNI';
+  'MUY_CORTA' | 'SIN_LETRA' | 'SIN_NUMERO' | 'SIN_ESPECIAL' | 'IGUAL_AL_DNI';
 
 /**
  * Valida la contraseña nueva contra las reglas. `dni` es el DNI normalizado

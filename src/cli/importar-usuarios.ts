@@ -194,10 +194,7 @@ export function serializarCredenciales(credenciales: CredencialGenerada[]): stri
  * merge por username: las filas nuevas reemplazan a las del mismo username
  * y se conservan las de corridas anteriores. Nunca imprime el contenido.
  */
-export function escribirArchivoCredenciales(
-  ruta: string,
-  nuevas: CredencialGenerada[],
-): void {
+export function escribirArchivoCredenciales(ruta: string, nuevas: CredencialGenerada[]): void {
   const anteriores: CredencialGenerada[] = [];
   if (existsSync(ruta)) {
     const filas = parsearCsv(readFileSync(ruta, 'utf8'), ',');
@@ -249,9 +246,11 @@ async function main(): Promise<void> {
     return;
   }
   const raizRepo = resolve(__dirname, '..', '..');
-  const modos = [args.csv ? 'csv' : null, args.padron ? 'padron' : null, args.admin ? 'admin' : null].filter(
-    Boolean,
-  );
+  const modos = [
+    args.csv ? 'csv' : null,
+    args.padron ? 'padron' : null,
+    args.admin ? 'admin' : null,
+  ].filter(Boolean);
   if (!args.tenant || modos.length !== 1) {
     console.error('Falta --tenant o hay que elegir exactamente un modo: --csv, --padron o --admin');
     process.exit(2);

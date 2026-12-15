@@ -16,11 +16,7 @@ export type TipoIdentificador = 'username' | 'dni' | 'correo';
 
 /** Quita tildes y diacríticos; la ñ pasa a n antes de descomponer. */
 export function sinTildes(valor: string): string {
-  return valor
-    .replace(/ñ/g, 'n')
-    .replace(/Ñ/g, 'n')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+  return valor.replace(/ñ/g, 'n').replace(/Ñ/g, 'n').normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
 /** DNI normalizado: solo dígitos, sin puntos, espacios ni guiones. */
@@ -57,7 +53,9 @@ export function generarUsernameBase(nombres: string, apellido: string): string |
   const primerNombre = nombres.trim().split(/\s+/)[0] ?? '';
   const primerApellido = apellido.trim().split(/\s+/)[0] ?? '';
   const inicial = sinTildes(primerNombre.charAt(0)).toLowerCase();
-  const resto = sinTildes(primerApellido).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const resto = sinTildes(primerApellido)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
   if (!/^[a-z]$/.test(inicial) || !resto) return null;
   const base = `${inicial}${resto}`;
   return base.length <= 36 ? base : base.slice(0, 36);

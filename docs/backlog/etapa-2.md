@@ -30,7 +30,6 @@ Hecho (2026-12-12/13, verificado en la suite integrada):
 
 Pendiente:
 
-
 - [ ] Pack tenant de agenda en `db/migrations/tenant/`: horarios con vigencia, bloqueos, turnos, ocupaciones, notificaciones, acciones_turno, webhook_eventos, otp_paciente, conversaciones_chatbot y tablas de Calendar, con RLS y políticas de lectura institucional.
 - [ ] Disponibilidad: franjas vigentes partidas por duración, menos ocupaciones, en la zona del tenant; ventana de 15 días.
 - [ ] Reserva con DNI que inserta el turno y responde 409 si el hueco ya no está; tope de 2 por documento.

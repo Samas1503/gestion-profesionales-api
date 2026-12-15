@@ -75,7 +75,9 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
   const supabaseUrl = texto(env, 'SUPABASE_URL') || undefined;
   const authJwtSecret = texto(env, 'AUTH_JWT_SECRET') || undefined;
   if (authDriver === 'propio' && (!authJwtSecret || authJwtSecret.length < 32)) {
-    error('AUTH_JWT_SECRET es obligatoria con AUTH_DRIVER=propio y debe tener al menos 32 caracteres');
+    error(
+      'AUTH_JWT_SECRET es obligatoria con AUTH_DRIVER=propio y debe tener al menos 32 caracteres',
+    );
   }
   if (authDriver === 'supabase') {
     if (!supabaseUrl) error('SUPABASE_URL es obligatoria con AUTH_DRIVER=supabase');

@@ -90,11 +90,11 @@ export class AuditoriaService {
    */
   registrarEventoAuth(
     accion:
-    | 'auth.login'
-    | 'auth.login_fallido'
-    | 'auth.logout'
-    | 'auth.password_cambiada'
-    | 'auth.password_inicial_mantenida',
+      | 'auth.login'
+      | 'auth.login_fallido'
+      | 'auth.logout'
+      | 'auth.password_cambiada'
+      | 'auth.password_inicial_mantenida',
     _userId?: string,
   ): void {
     const ctx = contextoRequest.obtener();

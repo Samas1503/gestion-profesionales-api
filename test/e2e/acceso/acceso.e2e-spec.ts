@@ -42,9 +42,7 @@ async function insertarUsuarioConAcceso(hash: string): Promise<void> {
 }
 
 function ingresar(identificador: string, contrasena: string) {
-  return request(app.getHttpServer())
-    .post('/v1/auth/ingreso')
-    .send({ identificador, contrasena });
+  return request(app.getHttpServer()).post('/v1/auth/ingreso').send({ identificador, contrasena });
 }
 
 async function tokenDe(identificador: string, contrasena: string): Promise<string> {

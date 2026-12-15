@@ -2742,14 +2742,7 @@ components:
           items:
             type: string
             enum:
-              [
-                presidencia,
-                secretaria,
-                tesoreria,
-                administrador_institucion,
-                profesional,
-                paciente,
-              ]
+              [presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente]
         permisos:
           type: array
           items:

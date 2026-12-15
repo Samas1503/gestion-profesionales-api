@@ -35,7 +35,11 @@ export type ResultadoParcial = {
   errores: string[];
 };
 
-type TenantFila = { id: string; schema_nombre: string | null; estado_provisionamiento: string | null };
+type TenantFila = {
+  id: string;
+  schema_nombre: string | null;
+  estado_provisionamiento: string | null;
+};
 
 async function tenantPorSlug(
   driver: DriverImportacion,
@@ -168,7 +172,15 @@ async function upsertLegajo(
                datos = profesionales.datos || $6::jsonb,
                user_id = coalesce(user_id, $7)
            where tenant_id = $1 and id = $2`,
-          [e.tenantId, profesionalId, nombreCompleto, e.nombres, e.apellido, JSON.stringify(datos), e.userId],
+          [
+            e.tenantId,
+            profesionalId,
+            nombreCompleto,
+            e.nombres,
+            e.apellido,
+            JSON.stringify(datos),
+            e.userId,
+          ],
         );
       } else {
         profesionalId = randomUUID();
@@ -176,7 +188,16 @@ async function upsertLegajo(
           `insert into profesionales
              (id, tenant_id, user_id, nombre_completo, matricula, estado_habilitacion, datos, nombre, apellido)
            values ($1, $2, $3, $4, $5, 'habilitado', $6::jsonb, $7, $8)`,
-          [profesionalId, e.tenantId, e.userId, nombreCompleto, e.matricula, JSON.stringify(datos), e.nombres, e.apellido],
+          [
+            profesionalId,
+            e.tenantId,
+            e.userId,
+            nombreCompleto,
+            e.matricula,
+            JSON.stringify(datos),
+            e.nombres,
+            e.apellido,
+          ],
         );
       }
       await trx.query(
