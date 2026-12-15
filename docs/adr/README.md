@@ -39,3 +39,14 @@ La 0012 (drivers de base y de auth) la agrega `feat/fase-1`.
 | ------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | [0020](0020-schema-por-institucion-con-control-plane-en-public.md) | Schema por institución, control plane en `public` y data plane tenant |
 | [0021](0021-nombres-legibles-de-schemas-tenant.md)                 | Schemas tenant legibles `tenant_<slug_seguro>_<uuid12>`               |
+
+### Decisiones del 2026-12-14 (reunión del 13/12 con el Colegio)
+
+| ADR                                                               | Decisión                                                                                        |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [0022](0022-especialidades-diferidas-en-perfiles.md)              | Especialidades diferidas en los perfiles: al inicio todos ejercen podología general             |
+| [0023](0023-cuenta-de-google-por-matriculado.md)                  | Cada matriculado tiene un usuario automático con ingreso por cuenta de Google                   |
+| [0024](0024-quejas-y-sugerencias-solo-directivos.md)              | Quejas y sugerencias visibles solo para directivos                                              |
+| [0025](0025-dictado-por-voz-con-ia-propia-post-etapa-6.md)        | Dictado por voz de la historia clínica con IA propia de cada profesional, después de la etapa 6 |
+| [0026](0026-tipos-de-turno-configurables-por-profesional.md)      | Tipos de turno y duraciones configurables por profesional                                       |
+| [0027](0027-dominio-propio-requerido-para-credenciales-reales.md) | Las credenciales con datos reales se generan recién con el dominio propio del Colegio           |

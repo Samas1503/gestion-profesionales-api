@@ -10,6 +10,18 @@ Referencias: [roadmap de la etapa](../roadmap/etapa-4-historia-clinica.md), [bac
 
 **2026-12-10 — Nota de arquitectura.** ADR 0020 ya está implementado: cuando esta etapa se implemente, sus tablas clínicas y de pacientes pertenecen al schema tenant de cada institución y los catálogos globales al control plane. El SQL de referencia de esta spec y sus anexos usa `public.<tabla>` por el diseño compartido original; se interpreta corregido por esa separación y no debe aplicarse tal cual en `public`.
 
+## Actualización 2026-12-14 — reunión del 13/12 con el Colegio
+
+Fuente: puntos 9 y 10 de [reunión 2026-12-13](../referencias/reunion-2026-12-13.md). Es especificación, no implementación. Donde una sección anterior difiere, manda esta actualización.
+
+1. **Diabetes con clasificación estructurada.** Decisión de modelado: el estado de diabetes se guarda de forma canónica en el núcleo relacional (`hc_antecedentes`), no solo en `hc_respuestas`, porque es un dato longitudinal que condiciona la atención, debe poder consultarse con SQL/RLS y no tiene que depender de la versión de plantilla para existir. Tampoco es un diagnóstico ni una columna única sobrescribible del paciente: la clasificación puede cambiar y cada relevamiento debe quedar append-only con el encuentro que lo registró. La plantilla configurable es el mecanismo normal de captura (`opcion_unica` con `nucleo_destino` a `hc_antecedentes`); el núcleo define el dominio cerrado `sin_diabetes`, `diabetes_insulinodependiente`, `diabetes_no_insulinodependiente` y `diabetes_no_informado`. Si debe ser obligatoria o editable por un control fijo además de la plantilla queda abierto como **PA-4.11**. El dato se destaca en la interfaz de atención por su importancia clínica para el pie diabético, sin definir protocolos clínicos automáticos.
+2. **Diagnóstico CIE-10 requerido.** Todo encuentro debe tener al menos un diagnóstico con código CIE-10 asignable antes de cerrarse. El cierre sin diagnóstico codificado responde `422 DIAGNOSTICO_CIE10_FALTANTE` y deja el encuentro en `borrador` (RN-4.21). Si falta un campo de diagnóstico que la plantilla marca obligatorio, la validación de esquema responde primero `RESPUESTAS_INCOMPLETAS`; el error de dominio cubre el documento válido que igualmente no materializa ningún diagnóstico. El código interno del Colegio del [anexo C](etapa-4-anexo-c-codigo-interno-afecciones.md) es complementario: nunca reemplaza al CIE-10 ni se expone al paciente (decisión ya tomada el 2026-12-09, aquí solo referenciada).
+3. **Historia generada desde la agenda.** La historia no se crea al reservar: se crea o reutiliza cuando el profesional inicia la atención del turno con `POST /v1/turnos/{turnoId}/atencion`, usando los datos del paciente ya cargados por la reserva. El vínculo se guarda como `encuentros.turno_id` (FK del encuentro hacia el turno), nullable y única cuando existe. Un turno puede quedar sin encuentro (cancelado o no atendido; la etapa 2 no modela hoy un estado de ausencia) y un encuentro manual o de urgencia puede existir sin turno. La primera visita como tipo de turno más largo y la marca declarativa `turnos.es_primera_visita` pertenecen a la etapa 2 (ver la [sección 16 de la spec de etapa 2](etapa-2-agenda-de-turnos.md#16-actualización-2026-12-14--reunión-del-1312-con-el-colegio) y [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md)); acá solo se consumen como referencia, sin copiar duraciones ni nombres de tipos al contenido clínico.
+4. **Simulador 3D del pie.** Los diagnósticos y afecciones con zona y lateralidad se visualizan sobre el modelo 3D con su código CIE-10 (por ejemplo `L60.0` para uña encarnada); la capa del código interno se superpone solo para profesionales habilitados y nunca para pacientes. La capa CIE-10 la entrega `GET /v1/historias-clinicas/{historiaId}/mapa-3d/marcas` según el [anexo A](etapa-4-anexo-mapa-corporal-y-afecciones.md); la capa interna se obtiene por `GET /v1/historias-clinicas/{historiaId}/afecciones-internas` según el [anexo C](etapa-4-anexo-c-codigo-interno-afecciones.md), sin mezclar contratos ni inferir equivalencias. La ampliación del impacto al resto del cuerpo pertenece a la [etapa 8 — simulador 3D ampliado](etapa-8-simulador-3d-ampliado.md) (solo referencia; no forma parte de esta etapa).
+5. **Reunión con expertos.** Las descripciones de afecciones que aporten podólogos matriculados expertos quedan bloqueadas por **PA-4.12** hasta esa validación. Numeración: **PA-4.12** (sin letra) es la validación clínica transversal del núcleo; **PA-4A.12** del anexo A es solo la pregunta sobre una zona propia de tobillo. Esta spec no inventa descripciones clínicas.
+
+Esta actualización **no agrega permisos nuevos**: se usan `historia.leer`, `historia.escribir`, `historia.exportar` y los ya definidos para afecciones internas y plantillas.
+
 ## 1. Objetivo y alcance
 
 Permitir al profesional crear y consultar historias clínicas de sus pacientes, registrar **encuentros** (evaluación inicial, control, urgencia) con respuestas guiadas por la plantilla vigente, evoluciones append-only, consentimientos firmados, firmas y adjuntos; garantizar la inalterabilidad del registro, el acceso exclusivo del profesional tratante y la trazabilidad completa, cumpliendo la Ley 26.529 y la Ley 25.326.
@@ -19,6 +31,10 @@ Criterios de la propuesta:
 - CA-4.1 El profesional puede crear y consultar la historia clínica de sus pacientes.
 - CA-4.2 La ficha gráfica permite indicar la zona afectada y queda guardada en la historia clínica.
 - CA-4.3 Solo el profesional autorizado accede a la historia clínica de sus pacientes.
+- CA-4.4 (2026-12-14) Al iniciar la atención del primer turno, el sistema crea o reutiliza la historia con los datos del paciente ya registrados por la reserva; cada turno atendido siguiente puede quedar vinculado a un encuentro de esa historia.
+- CA-4.5 (2026-12-14) Todo encuentro cerrado tiene al menos un diagnóstico codificado con CIE-10 asignable.
+- CA-4.6 (2026-12-14) La clasificación de diabetes (`sin_diabetes`, insulinodependiente, no insulinodependiente o no informada) queda registrada de forma estructurada y visible para el profesional durante la atención.
+- CA-4.7 (2026-12-14) El profesional puede visualizar en el modelo 3D del pie las marcas y diagnósticos ubicados con su código, sin exponer el código interno a pacientes.
 
 El diseño es **híbrido** (análisis c.2): el núcleo relacional de esta spec guarda lo que se filtra, reporta o protege con reglas propias (diagnósticos, alergias, medicación, antecedentes, procedimientos, derivaciones, consentimientos, firmas, adjuntos, evoluciones), y `hc_respuestas` del anexo B guarda el documento completo del encuentro en JSONB validado contra el JSON Schema de la versión de plantilla.
 
@@ -29,6 +45,9 @@ El diseño es **híbrido** (análisis c.2): el núcleo relacional de esta spec g
 | Búsqueda exacta de paciente por documento                     | Listado completo del directorio de pacientes                     | No pedido; minimización                                                            |
 | Alta y edición básica de paciente, contactos y responsables   | Foto del paciente                                                | PA-4.4 y almacén de archivos                                                       |
 | Historias, encuentros, evoluciones, núcleo clínico relacional | Definición de plantillas, secciones, campos, catálogos y layouts | Anexo B: [plantillas configurables](etapa-4-anexo-b-plantillas-configurables.md)   |
+| Integración de atención con turnos (`encuentros.turno_id`)    | Tipos de turno, estados de agenda y validación de pacientes      | Etapa 2 y [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md)  |
+| Clasificación estructurada de diabetes en `hc_antecedentes`   | Protocolos clínicos o alertas automáticas por pie diabético      | PA-4.11 / validación clínica; la interfaz solo destaca el dato                     |
+| Diagnóstico CIE-10 obligatorio al cerrar el encuentro         | Selección clínica del código correcto para cada caso             | Criterio profesional y PA-4.12; el sistema valida existencia/asignabilidad         |
 | Proyección de `nucleo_destino` al cerrar el encuentro         | `hc_respuestas`, JSON Schema, `PUT …/respuestas`                 | Anexo B (esta spec solo consume el resultado)                                      |
 | Consentimientos firmados, firmas y revocación                 | Textos legales y plantillas de consentimiento                    | Anexo B (`consentimiento_plantillas`)                                              |
 | Adjuntos clínicos con consentimiento de fotos                 | Almacén de archivos concreto                                     | PA-4.6                                                                             |
@@ -46,16 +65,16 @@ El diseño es **híbrido** (análisis c.2): el núcleo relacional de esta spec g
 
 Roles finales según la decisión 2026-12-09: `presidencia`, `secretaria`, `tesoreria`, `administrador_institucion`, `profesional`, `paciente` (por tenant), `administrador_plataforma` (sin tenant) y **público**. **No existe el rol `comision`.**
 
-| Rol                       | Qué hace en esta etapa                                                                                                                 | Fuente                                                                                                  |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| profesional               | Propio: busca/crea pacientes, abre historias, registra encuentros, evoluciones, consentimientos, firmas y adjuntos                     | Matriz: `historia.leer`/`escribir`/`exportar` en Propio, `consentimiento.registrar`/`revocar` en Propio |
-| administrador_institucion | Configura plantillas, catálogos y obligatoriedad **sin ver datos clínicos**                                                            | Matriz: `plantilla_hc.*`, `catalogo_hc.ajustar`                                                         |
-| administrador_plataforma  | Plantillas base de plataforma; sin acceso a historias                                                                                  | Matriz: `plantilla_hc.base`                                                                             |
-| presidencia               | Sin acceso a datos clínicos                                                                                                            | Matriz: No                                                                                              |
-| secretaria                | Sin acceso a datos clínicos                                                                                                            | Matriz: No                                                                                              |
-| tesoreria                 | Sin acceso a datos clínicos                                                                                                            | Matriz: No                                                                                              |
-| paciente                  | Acceso a su **propia** historia **A definir** (titularidad, Ley 26.529): PA-4.7. **Nunca** al código interno de afecciones del anexo C | Matriz: A definir                                                                                       |
-| público                   | Sin acceso                                                                                                                             | Matriz: No                                                                                              |
+| Rol                       | Qué hace en esta etapa                                                                                                                                                       | Fuente                                                                                                  |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| profesional               | Propio: busca/crea pacientes, inicia atención desde sus turnos, abre historias, registra encuentros, evoluciones, consentimientos, firmas, adjuntos y lee marcas del mapa 3D | Matriz: `historia.leer`/`escribir`/`exportar` en Propio, `consentimiento.registrar`/`revocar` en Propio |
+| administrador_institucion | Configura plantillas, catálogos y obligatoriedad **sin ver datos clínicos**                                                                                                  | Matriz: `plantilla_hc.*`, `catalogo_hc.ajustar`                                                         |
+| administrador_plataforma  | Plantillas base de plataforma; sin acceso a historias                                                                                                                        | Matriz: `plantilla_hc.base`                                                                             |
+| presidencia               | Sin acceso a datos clínicos                                                                                                                                                  | Matriz: No                                                                                              |
+| secretaria                | Sin acceso a datos clínicos                                                                                                                                                  | Matriz: No                                                                                              |
+| tesoreria                 | Sin acceso a datos clínicos                                                                                                                                                  | Matriz: No                                                                                              |
+| paciente                  | Acceso a su **propia** historia **A definir** (titularidad, Ley 26.529): PA-4.7. **Nunca** al código interno de afecciones del anexo C                                       | Matriz: A definir                                                                                       |
+| público                   | Sin acceso                                                                                                                                                                   | Matriz: No                                                                                              |
 
 Un usuario con rol `profesional` sin legajo vinculado por `profesionales.user_id` recibe `403 PROFESIONAL_NO_VINCULADO`.
 
@@ -209,6 +228,60 @@ Traza a CA-4.3.
 **Cuando** envía `GET /v1/historias-clinicas/{historiaId}` o `GET /v1/encuentros/{encuentroId}`.  
 **Entonces** recibe `403 SIN_PERMISO` y ninguna respuesta le revela contenido clínico, aunque puede administrar plantillas según el anexo B.
 
+### HU-4.18 — Iniciar la atención del primer turno crea la historia
+
+Traza a CA-4.4 (2026-12-14).
+
+**Dado** un turno propio de tipo marcado como primera visita para la paciente ficticia `Ana Ejemplo`, DNI `00000000`, cuyos datos mínimos ya existen en `pacientes` por la reserva, y no existe historia de esa paciente con el profesional.  
+**Cuando** el profesional envía `POST /v1/turnos/{turnoId}/atencion` con `Idempotency-Key` y `{"motivo":"Consulta de prueba","tiempoEvolucion":"2 semanas de prueba"}`.  
+**Entonces** recibe `201 AtencionTurno` con `pacienteId`, `historiaId`, `encuentroId`, `historiaCreada: true` y `encuentroCreado: true`; la historia tiene `numeroHistoria` generado por el servidor y el encuentro queda en `borrador`, con `tipo: "evaluacion_inicial"` y `turnoId` del turno.  
+**Y cuando** reintenta con la misma `Idempotency-Key`, **entonces** recibe la respuesta almacenada del primer intento sin ejecutar de nuevo la transacción.  
+**Y cuando** inicia de nuevo el mismo turno con otra `Idempotency-Key`, **entonces** recibe `200` con los mismos ids, `historiaCreada: false`, `encuentroCreado: false` y no se duplican paciente, historia ni encuentro.  
+**Y cuando** el turno está cancelado antes de iniciar la atención, **entonces** recibe `422 TURNO_NO_ATENDIBLE` y no se crea ninguna fila clínica. La etapa 2 no define hoy un estado de ausencia; si lo agrega, también será no atendible salvo decisión contraria.  
+**Y cuando** el turno se cancela después de creado el encuentro y el profesional repite el inicio, **entonces** recibe `200` con la atención ya existente: la cancelación de agenda no borra ni esconde el registro clínico ya creado.  
+**Y cuando** no envía `plantillaVersionId` y no hay exactamente una plantilla compatible para autoresolver, **entonces** recibe `422 PLANTILLA_NO_VIGENTE` y no se crean historia ni encuentro.
+
+### HU-4.19 — Cada turno atendido suma un encuentro a la historia existente
+
+Traza a CA-4.4 (2026-12-14).
+
+**Dado** una historia propia ya creada para `Ana Ejemplo`, con al menos un encuentro previo, y un segundo turno propio de la misma paciente.  
+**Cuando** el profesional inicia la atención con `POST /v1/turnos/{turnoId}/atencion` y un motivo de prueba.  
+**Entonces** recibe `201` con `historiaCreada: false`, `encuentroCreado: true`, el mismo `historiaId` y un encuentro nuevo en `borrador`, por defecto de `tipo: "control"`, vinculado al segundo turno.  
+**Y** un turno que nunca se atiende o está cancelado no tiene encuentro; la ausencia de encuentro no altera el turno.  
+**Y cuando** el profesional registra una urgencia sin turno por `POST /v1/historias-clinicas/{historiaId}/encuentros`, **entonces** el encuentro se crea con `turnoId: null`.
+
+### HU-4.20 — Clasificación estructurada de diabetes
+
+Traza a CA-4.6 (2026-12-14) y queda condicionada por PA-4.11 en cuanto al circuito de captura definitivo.
+
+**Dado** un encuentro propio en `borrador` cuya plantilla incluye la pregunta `clasificacion_diabetes` con `nucleo_destino: hc_antecedentes`.  
+**Cuando** el profesional guarda `{"clasificacion_diabetes":"diabetes_insulinodependiente"}` y cierra válidamente el encuentro.  
+**Entonces** en la misma transacción existe una fila de `hc_antecedentes` con `item_codigo: "diabetes_insulinodependiente"`, `ambito: "personal"` y el `encuentro_id` que la registró.  
+**Y cuando** consulta `GET /v1/historias-clinicas/{historiaId}`, **entonces** la respuesta incluye `clasificacionDiabetes` con ese valor, la fecha y el encuentro de origen para que la interfaz lo destaque.  
+**Y cuando** en un encuentro posterior se registra otra clasificación del mismo conjunto, **entonces** ambas filas se conservan y la vigente para visualización es la más reciente no anulada.
+
+### HU-4.21 — El cierre exige diagnóstico codificado CIE-10
+
+Traza a CA-4.5 (2026-12-14).
+
+**Dado** un encuentro propio en `borrador` con firma profesional, cuya plantilla de prueba tiene un campo `cie10` disponible pero no obligatorio, con el resto de los obligatorios completos y sin ningún diagnóstico CIE-10.  
+**Cuando** el profesional envía `POST /v1/encuentros/{encuentroId}/cerrar`.  
+**Entonces** recibe `422 DIAGNOSTICO_CIE10_FALTANTE`, el encuentro sigue en `borrador` y no se materializa ninguna fila del núcleo.  
+**Y dado** que luego guarda `impresion_podologica_cie10` con `[{"codigo":"L60.0","versionCatalogo":"<edición activa>"}]` y la zona/lateralidad cuando corresponde, **cuando** repite el cierre, **entonces** recibe `200` y existe una fila en `hc_diagnosticos` con ese código asignable y el `encuentro_id`.  
+**Y cuando** el código no existe o no es asignable, **entonces** recibe el error del anexo A (`CODIGO_NO_CATALOGADO` o `CODIGO_NO_ASIGNABLE`) y el encuentro no se cierra.  
+**Y** en la instancia podológica, donde el campo `impresion_podologica_cie10` es obligatorio, su ausencia se informa primero como `422 RESPUESTAS_INCOMPLETAS`; `DIAGNOSTICO_CIE10_FALTANTE` queda para el documento que supera la validación de esquema pero no materializa ningún diagnóstico asignable.
+
+### HU-4.22 — Marcas codificadas para el modelo 3D del pie
+
+Traza a CA-4.7 (2026-12-14).
+
+**Dado** un encuentro cerrado de una historia propia con un diagnóstico `L60.0` ubicado en `PIE-UNA-1` y una afección vigente registrada por el anexo A.  
+**Cuando** el profesional envía `GET /v1/historias-clinicas/{historiaId}/mapa-3d/marcas`.  
+**Entonces** recibe `200 Pagina<MarcaMapa3d>` con marcas CIE-10 que incluyen `codigo`, título del catálogo, `zonaCodigo`, `lateralidad`, `origen` y `encuentroId` cuando corresponde, sin notas clínicas innecesarias para el render.  
+**Y** las marcas del código interno se obtienen por la capa separada del anexo C, solo si el profesional tiene acceso; un paciente o rol sin permiso nunca las recibe.  
+**Y cuando** un diagnóstico no tiene zona, **entonces** aparece en la respuesta como `zonaCodigo: null` para que la interfaz lo muestre en una lista de «sin ubicación en el mapa», sin inventar una ubicación.
+
 ## 5. Reglas de negocio
 
 - RN-4.1 Una historia por `(tenant, paciente, profesional)`. Unicidad de establecimiento sujeta a PA-4.5.
@@ -229,6 +302,24 @@ Traza a CA-4.3.
 - RN-4.16 Las tablas clínicas del núcleo llevan las columnas de borrado lógico (`eliminado_en`, `eliminado_por`, `motivo_eliminacion`) **por consistencia de plataforma** (anexo de borrado lógico), pero un trigger anti-borrado impide UPDATE/DELETE en ellas: la corrección es por anulación referenciada, no por eliminación. Las excepciones son `marcas_afeccion_interna` del anexo C, cuya anulación usa borrado lógico con motivo según su propia spec.
 - RN-4.17 `pacientes` se amplía con fecha de nacimiento, ocupación y `user_id` opcional (vínculo con el rol `paciente`, para el acceso del titular de PA-4.7). El `user_id` no habilita acceso alguno mientras PA-4.7 esté abierta.
 - RN-4.18 El código interno de afecciones del anexo C (`marcas_afeccion_interna`) se enlaza a la historia y opcionalmente al encuentro de este núcleo, pero es un complemento reservado a profesionales: nunca aparece en exportaciones ni accesos del paciente.
+- RN-4.19 **Clasificación de diabetes en el núcleo (2026-12-14).** La clasificación se guarda de forma canónica en `hc_antecedentes`, no solo en JSONB, porque condiciona la atención y debe poder consultarse con SQL/RLS aunque cambie la plantilla. Se descartan dos variantes: guardarla solo como respuesta configurable (no sería consultable ni tendría una vigencia uniforme fuera del documento) y guardarla como columna única del paciente o de la historia (sobrescribiría el estado anterior y rompería la trazabilidad append-only). Cada relevamiento es entonces una fila nueva del núcleo. El conjunto controlado es exactamente: `sin_diabetes`, `diabetes_insulinodependiente`, `diabetes_no_insulinodependiente` y `diabetes_no_informado`. Esos cuatro códigos forman un **dominio reservado del núcleo**: el catálogo cerrado del anexo B publica sus etiquetas y opciones, pero la pertenencia al dominio la valida el servidor al materializar y un tenant no puede reutilizar esos códigos para otro concepto. La fila lleva `ambito: "personal"` y el `encuentro_id` que la registró. Estos códigos representan **estado de relevamiento**, no diagnósticos: no infieren ni reemplazan códigos CIE-10 (`E10`–`E14` u otros) ni crean filas en `hc_diagnosticos`. La clasificación vigente para mostrar es la más reciente no anulada del conjunto **dentro de esa historia**; el historial completo se conserva append-only y no se copia automáticamente a historias de otros profesionales. En la instancia podológica, esta pregunta reemplaza a la casilla personal genérica `diabetes`; el ítem genérico se conserva para antecedentes familiares y para otras instituciones. La clasificación tampoco crea, anula ni infiere la marca interna 13 «paciente diabético» del anexo C: esa simbología sigue siendo manual y nunca es la fuente canónica del estado de diabetes; mantenerla manual, derivarla visualmente o retirarla se decide con validación experta.
+- RN-4.20 **Captura y destacado de diabetes (2026-12-14).** La mecánica técnica propuesta es una pregunta `opcion_unica` de plantilla con `nucleo_destino: hc_antecedentes` que materializa una sola fila del conjunto de RN-4.19 al cerrar el encuentro. Si la decisión clínica exige un control fijo fuera de la plantilla, ese control escribirá exactamente el mismo núcleo y no duplicará la pregunta. Si el campo no se responde o no aplica en un encuentro, no se materializa ninguna fila y la clasificación anterior sigue vigente: la ausencia nunca se interpreta como borrado ni como `diabetes_no_informado`. La obligatoriedad, el momento de actualización y si conviven ambos caminos quedan en **PA-4.11**. Cuando la clasificación vigente es insulinodependiente o no insulinodependiente, la interfaz de atención la destaca de forma visible junto a la historia/encuentro; cuando es `diabetes_no_informado`, lo muestra como dato no relevado. No se definen protocolos, alertas clínicas automáticas ni conductas: eso requiere validación profesional.
+- RN-4.21 **CIE-10 obligatorio para cerrar (2026-12-14).** `POST /v1/encuentros/{encuentroId}/cerrar` solo puede commitear si, después de materializar `nucleo_destino` y antes de marcar `cerrado`, existe al menos una fila no anulada de `hc_diagnosticos` para ese encuentro con `codigo` CIE-10 existente y `asignable = true` en la versión de catálogo registrada. Si no existe, responde `422 DIAGNOSTICO_CIE10_FALTANTE` y toda la transacción hace rollback. El orden de evaluación es determinístico: primero se validan el esquema y los `required` de la versión (una ausencia de campo obligatorio produce `RESPUESTAS_INCOMPLETAS`) y después esta invariante de dominio; por eso `DIAGNOSTICO_CIE10_FALTANTE` corresponde cuando el documento ya es válido para la plantilla pero igualmente no materializa ningún diagnóstico asignable. Puede haber varios diagnósticos; el sistema no decide cuál es clínicamente correcto ni inventa un código para «sin diagnóstico». El código interno del anexo C nunca cumple este requisito.
+- RN-4.22 **Atención desde un turno (2026-12-14).** `POST /v1/turnos/{turnoId}/atencion` exige `Idempotency-Key` conforme a RN-0.26 y ejecuta una sola transacción:
+  1. Valida que el turno exista y sea propio. Si ya tiene encuentro, no crea ni modifica nada y pasa al paso 6.
+  2. Si todavía no tiene encuentro, verifica que el turno sea atendible según la regla de estado de abajo y toma el `paciente_id` ya creado por la reserva: nunca crea otro paciente para ese turno.
+  3. Obtiene o crea en forma atómica la historia `(tenant, paciente, profesional)` con su `numero_historia` —el alta usa la unicidad de esa clave como resolución de conflicto y relee la fila ganadora— y bloquea esa fila antes de decidir el tipo del encuentro, así dos inicios concurrentes sobre la misma historia no leen ambos «sin encuentros previos».
+  4. Resuelve la plantilla. Si el cuerpo no trae `plantillaVersionId`, autoresuelve solo cuando las especialidades del profesional producen exactamente una candidata según RN-4B.27. Si sí la trae, basta validar que sea una versión publicada del mismo tenant, sin exigir coincidencia de texto libre con la especialidad.
+  5. Inserta el encuentro en `borrador` con el `motivo` informado por el profesional. El sistema **no** crea historia al reservar ni completa el motivo con el nombre del tipo de turno: no inventa contenido clínico.
+  6. La repetición sobre el mismo turno devuelve la atención ya creada sin duplicar filas. La unicidad de `encuentros.turno_id` es la defensa de concurrencia aunque la clave de idempotencia sea distinta; el alta usa resolución de conflicto o un reintento serializable para devolver la fila ganadora en lugar de exponer un error de carrera. En esa repetición el servidor no cambia motivo ni plantilla del encuentro y no vuelve a exigir que la plantilla original siga vigente. La repetición con otra clave devuelve el estado actual del encuentro; la repetición con la misma clave devuelve la respuesta almacenada original según RN-0.26.
+
+  La comprobación de un encuentro existente se hace **antes** de evaluar el estado actual del turno: si agenda lo cancela o reprograma después de creado el encuentro, una repetición recupera la atención con 200 en vez de castigar el registro clínico ya existente; solo un turno sin encuentro debe estar atendible para crear uno. A efectos de esta integración, «atendible» significa un estado de agenda distinto de `cancelado` (en la operación actual `nuevo` o `confirmado`; el enum de agenda también contempla `reservado`, que si se llega a usar sigue sin ser cancelado). Iniciar la atención **no modifica** el estado del turno porque la etapa 2 no define `en_atencion` ni `atendido`, y esta especificación no inventa esa transición. Tampoco agrega una ventana horaria propia: la interfaz de agenda decide cuándo mostrar la acción, pero el backend no inventa una tolerancia en minutos que la etapa 2 no definió.
+
+- RN-4.23 **Dirección de la FK turno–encuentro (2026-12-14).** La referencia vive en `encuentros.turno_id` y apunta a `turnos (tenant_id, id)` del mismo tenant. Es nullable y única cuando existe: un turno tiene a lo sumo un encuentro y un encuentro puede no tener turno. La escritura valida además que el paciente y el profesional del turno coincidan con los de la historia/encuentro (validación de servicio reforzada por trigger o constraint en la migración definitiva). No se agrega `encuentro_id` a `turnos`: la agenda no debe exponer la existencia de registro clínico a roles con lectura de agenda.
+- RN-4.24 **Tipo de encuentro y ciclo de vida del turno (2026-12-14).** Si la historia no tiene ningún encuentro previo, el creado desde agenda nace como `evaluacion_inicial`; si ya tiene al menos uno —haya venido de agenda o de alta manual—, nace como `control`, y `urgencia` no se infiere automáticamente (una urgencia sin turno se registra por el alta manual de encuentro). La marca `turnos.es_primera_visita` de la etapa 2 —copia del tipo al reservar— orienta la duración y la experiencia de agenda, pero no reemplaza la comprobación clínica de si ya hubo atención en la historia. Cancelar un turno antes de iniciar la atención impide crear el encuentro. Reprogramarlo no rompe el vínculo: es el mismo turno con otro `inicio/fin` y sigue atendible si no está cancelado. Una vez creado, el encuentro sigue su propio ciclo clínico y ninguna acción posterior de agenda lo edita, lo cierra ni lo desvincula automáticamente.
+- RN-4.25 **Agenda sin datos clínicos (2026-12-14).** Las respuestas de turnos y agendas no incluyen `encuentroId`, diagnósticos, clasificación de diabetes ni indicadores clínicos. La existencia del vínculo solo se expone en endpoints clínicos protegidos por `historia.leer`/`historia.escribir` con alcance Propio.
+- RN-4.26 **Ubicación opcional del diagnóstico (2026-12-14).** `hc_diagnosticos.zona_codigo` y `hc_diagnosticos.lateralidad` son opcionales, se capturan solo si el profesional los informa en el campo `cie10` de la plantilla y se guardan juntos o no se guardan. El sistema nunca infiere zona, dedo ni lateralidad desde el código CIE-10. La proyección de estas columnas para el modelo 3D se define en el anexo A.
+- RN-4.27 **Datos del paciente en la primera atención desde agenda (2026-12-14).** El inicio de atención referencia el mismo `paciente_id` creado o reutilizado por la reserva de la etapa 2: no copia datos filiatorios dentro del encuentro, no crea un paciente paralelo ni completa campos por inferencia. Si la reserva solo tenía el mínimo indispensable, los datos faltantes (por ejemplo fecha de nacimiento, ocupación o teléfono de contacto) quedan faltantes hasta que el profesional los complete por `PATCH /v1/pacientes/{pacienteId}` antes o durante la atención. Esas correcciones administrativas del paciente no reabren ni modifican encuentros cerrados y tampoco alteran la regla append-only del registro clínico.
 
 ## 6. Cambios al modelo de datos
 
@@ -300,10 +391,11 @@ CREATE TABLE public.encuentros (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL,
   profesional_id uuid NOT NULL,
+  turno_id uuid,                  -- origen en agenda (2026-12-14); nulo en atención manual/urgencia
   tipo text NOT NULL CHECK (tipo IN ('evaluacion_inicial','control','urgencia')),
   motivo text NOT NULL,
   tiempo_evolucion text,          -- «tiempo de evolución» del motivo de consulta (interfaz común)
-  plantilla_version_id uuid,      -- versión publicada vigente al crear (anexo B)
+  plantilla_version_id uuid NOT NULL, -- versión publicada vigente al crear (anexo B)
   estado text NOT NULL DEFAULT 'borrador' CHECK (estado IN ('borrador','cerrado')),
   cerrado_en timestamptz,         -- solo del servidor, al cerrar
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text, -- inertes por trigger anti-borrado
@@ -311,9 +403,17 @@ CREATE TABLE public.encuentros (
   PRIMARY KEY (tenant_id, id),
   FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id),
   FOREIGN KEY (tenant_id, profesional_id) REFERENCES public.profesionales(tenant_id, id),
+  FOREIGN KEY (tenant_id, turno_id) REFERENCES public.turnos(tenant_id, id),
   CHECK ((estado = 'cerrado') = (cerrado_en IS NOT NULL))
 );
+
+-- Un turno origina a lo sumo un encuentro (RN-4.23).
+CREATE UNIQUE INDEX encuentros_turno_unico
+  ON public.encuentros (tenant_id, turno_id)
+  WHERE turno_id IS NOT NULL;
 ```
+
+La FK simple no alcanza para garantizar que el turno corresponde al mismo paciente y profesional de la historia: la migración definitiva agrega esa validación en el servicio de inicio de atención y la refuerza con un trigger `BEFORE INSERT` sobre `encuentros` (RN-4.23). No se crea ninguna FK inversa en `turnos`.
 
 ### 6.4 Tablas del núcleo clínico
 
@@ -326,12 +426,21 @@ CREATE TABLE public.hc_antecedentes (
   ambito text NOT NULL CHECK (ambito IN ('personal','familiar')),
   familiar text,                   -- vínculo del familiar, cuando ambito = familiar
   observacion text,
-  anulado_por uuid,                -- corrección por anulación: fila que la anula
+  anulado_por uuid,                -- metadato solo si se adopta UPDATE; decisión pendiente en 6.6
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
   FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id)
 );
+
+-- Clasificación de diabetes (RN-4.19, 2026-12-14): no hay tabla ni columna nueva.
+-- item_codigo ∈ {'sin_diabetes','diabetes_insulinodependiente',
+--   'diabetes_no_insulinodependiente','diabetes_no_informado'}, ambito = 'personal'
+-- y encuentro_id del encuentro que la registró. La clasificación vigente es una
+-- lectura derivada de la fila más reciente no anulada de ese conjunto.
+-- Esos cuatro códigos son un dominio reservado del núcleo: el catálogo cerrado del
+-- anexo B publica etiquetas/opciones y la aplicación valida pertenencia y reuso
+-- prohibido al materializar nucleo_destino.
 
 CREATE TABLE public.hc_alergias (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
@@ -362,13 +471,14 @@ CREATE TABLE public.hc_diagnosticos (
   codigo text NOT NULL,            -- CIE-10 de catalogo_codigos (anexo A)
   version_catalogo text NOT NULL,  -- edición del catálogo usada
   lateralidad text CHECK (lateralidad IN ('izquierdo','derecho')),
-  zona_codigo text,                -- catalogo_zonas.codigo (anexo A)
+  zona_codigo text REFERENCES public.catalogo_zonas(codigo), -- anexo A; opcional, sin inferencia
   anulado_por uuid,
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
   FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id),
-  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id)
+  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id),
+  CHECK ((zona_codigo IS NULL) = (lateralidad IS NULL)) -- ubicación opcional, pero completa (2026-12-14)
 );
 
 CREATE TABLE public.hc_procedimientos (
@@ -467,7 +577,7 @@ END $$;
 -- hc_derivaciones, consentimientos, firmas, adjuntos_clinicos.
 ```
 
-Excepciones controladas al trigger (implementadas con una segunda función o columnas de control de servicio): la transición `borrador` → `cerrado` del encuentro, la revocación del consentimiento (única actualización permitida, solo de `estado`, `revocado_en` y `motivo_revocacion`, ejecutada por la función de revocación) y las marcas de anulación (`anulado_por`) si se materializan como UPDATE. Decisión de implementación: preferir que la anulación sea una **fila nueva** que referencia la anulada, para no abrir UPDATE. Se documenta en la migración definitiva.
+Excepciones controladas al trigger (implementadas con una segunda función o columnas de control de servicio): la transición `borrador` → `cerrado` del encuentro, la revocación del consentimiento (única actualización permitida, solo de `estado`, `revocado_en` y `motivo_revocacion`, ejecutada por la función de revocación) y las marcas de anulación (`anulado_por`) si se materializan como UPDATE de metadatos. Decisión de implementación pendiente: preferir que la anulación sea una **fila nueva** que referencia la anulada para no abrir UPDATE; si se adopta esa variante, la migración definitiva debe agregar la referencia inversa explícita (por ejemplo `anula_a`), porque la columna `anulado_por` del SQL de referencia solo alcanza para la variante de UPDATE de metadatos. En esta spec «no anulada» es una condición lógica, no una forma de consulta definitiva.
 
 ### 6.7 RLS y grants
 
@@ -484,7 +594,11 @@ CREATE POLICY encuentros_profesional ON public.encuentros
                    AND h.id = encuentros.historia_id
                    AND h.profesional_id = (SELECT app.current_profesional_id())))
   WITH CHECK (tenant_id = (SELECT app.current_tenant_id())
-     AND profesional_id = (SELECT app.current_profesional_id()));
+     AND profesional_id = (SELECT app.current_profesional_id())
+     AND EXISTS (SELECT 1 FROM public.historias_clinicas h
+                 WHERE h.tenant_id = encuentros.tenant_id
+                   AND h.id = encuentros.historia_id
+                   AND h.profesional_id = encuentros.profesional_id));
 
 GRANT SELECT, INSERT ON public.encuentros TO app_user;
 -- Sin UPDATE ni DELETE para app_user en tablas clínicas (RN-4.3, RN-4.16).
@@ -503,21 +617,23 @@ La política es RESTRICTIVE en el sentido del anexo de borrado lógico: no exist
 
 Todos requieren rol `profesional` (salvo indicación), throttler `global` y `Cache-Control: no-store`. Los de configuración de plantillas (`GET/POST /v1/plantillas-hc`, `…/versiones`, `…/publicar`, `…/retirar`, `PUT /v1/plantillas-hc/{plantillaId}/obligatoriedad`, catálogos y `PUT /v1/encuentros/{encuentroId}/respuestas`, `GET …/exportacion`) son del **anexo B** y no se repiten acá.
 
-| Método | Ruta                                             | Novedad                          |
-| ------ | ------------------------------------------------ | -------------------------------- |
-| GET    | `/v1/pacientes`                                  | búsqueda exacta por documento    |
-| POST   | `/v1/pacientes`                                  | alta por función DEFINER         |
-| PATCH  | `/v1/pacientes/{pacienteId}`                     | datos básicos y contactos        |
-| GET    | `/v1/historias-clinicas`                         | listado propio por cursor        |
-| POST   | `/v1/historias-clinicas`                         | alta, genera `numeroHistoria`    |
-| GET    | `/v1/historias-clinicas/{historiaId}`            | detalle, lectura auditada        |
-| POST   | `/v1/historias-clinicas/{historiaId}/entradas`   | evolución suelta con fichas      |
-| POST   | `/v1/historias-clinicas/{historiaId}/encuentros` | abre encuentro en `borrador`     |
-| GET    | `/v1/encuentros/{encuentroId}`                   | detalle del encuentro            |
-| POST   | `/v1/encuentros/{encuentroId}/cerrar`            | cierre inmutable + proyección    |
-| POST   | `/v1/encuentros/{encuentroId}/evoluciones`       | evolución vinculada al encuentro |
-| POST   | `/v1/pacientes/{pacienteId}/consentimientos`     | registra consentimiento firmado  |
-| POST   | `/v1/consentimientos/{consentimientoId}/revocar` | revoca con motivo                |
+| Método | Ruta                                                 | Novedad                                              |
+| ------ | ---------------------------------------------------- | ---------------------------------------------------- |
+| GET    | `/v1/pacientes`                                      | búsqueda exacta por documento                        |
+| POST   | `/v1/pacientes`                                      | alta por función DEFINER                             |
+| PATCH  | `/v1/pacientes/{pacienteId}`                         | datos básicos y contactos                            |
+| GET    | `/v1/historias-clinicas`                             | listado propio por cursor                            |
+| POST   | `/v1/historias-clinicas`                             | alta, genera `numeroHistoria`                        |
+| GET    | `/v1/historias-clinicas/{historiaId}`                | detalle, lectura auditada                            |
+| POST   | `/v1/historias-clinicas/{historiaId}/entradas`       | evolución suelta con fichas                          |
+| POST   | `/v1/historias-clinicas/{historiaId}/encuentros`     | abre encuentro en `borrador`                         |
+| POST   | `/v1/turnos/{turnoId}/atencion`                      | inicia atención desde la agenda (2026-12-14)         |
+| GET    | `/v1/historias-clinicas/{historiaId}/mapa-3d/marcas` | marcas CIE-10 para el render 3D (detalle en anexo A) |
+| GET    | `/v1/encuentros/{encuentroId}`                       | detalle del encuentro                                |
+| POST   | `/v1/encuentros/{encuentroId}/cerrar`                | cierre inmutable + proyección                        |
+| POST   | `/v1/encuentros/{encuentroId}/evoluciones`           | evolución vinculada al encuentro                     |
+| POST   | `/v1/pacientes/{pacienteId}/consentimientos`         | registra consentimiento firmado                      |
+| POST   | `/v1/consentimientos/{consentimientoId}/revocar`     | revoca con motivo                                    |
 
 DTOs:
 
@@ -531,15 +647,19 @@ DTOs:
 
 `HistoriaResumen`: `id`, `numeroHistoria`, `paciente: {id,nombreCompleto,documentoNumero}`, `creadaEn`, `ultimaEntradaEn`.
 
-`EncuentroAlta`: `tipo` requerido (`evaluacion_inicial`/`control`/`urgencia`), `motivo` requerido (1 a 2.000), `tiempoEvolucion` opcional (máx. 200), `plantillaVersionId` uuid requerido.
+`EncuentroAlta`: `tipo` requerido (`evaluacion_inicial`/`control`/`urgencia`), `motivo` requerido (1 a 2.000), `tiempoEvolucion` opcional (máx. 200), `plantillaVersionId` uuid requerido. No acepta `turnoId`: el vínculo con agenda se crea solo por `POST /v1/turnos/{turnoId}/atencion` (RN-4.22).
 
-`Encuentro`: `id`, `historiaId`, `tipo`, `motivo`, `tiempoEvolucion`, `plantillaVersionId`, `estado`, `cerradoEn|null`, `creadoEn`, y en detalle las colecciones del núcleo proyectadas (`diagnosticos`, `procedimientos`, `derivaciones`, `evoluciones`) más la referencia a `hc_respuestas` del anexo B.
+`AtencionTurnoAlta` (2026-12-14): `motivo` requerido (1 a 2.000), `tiempoEvolucion` opcional (máx. 200), `plantillaVersionId` uuid opcional; si falta, el servidor resuelve la versión vigente según RN-4B.27 solo cuando hay exactamente una candidata compatible con las especialidades del profesional, y si no puede resolverla responde `422 PLANTILLA_NO_VIGENTE` para que el cliente la elija explícitamente. Si viene informada, se acepta una versión publicada del mismo tenant aunque el texto libre de especialidad no coincida. No acepta fecha, tipo de encuentro ni datos clínicos de respuestas.
+
+`AtencionTurno` (2026-12-14): `turnoId`, `pacienteId`, `historiaId`, `numeroHistoria`, `encuentroId`, `historiaCreada` booleano, `encuentroCreado` booleano y `encuentro` resumido con `tipo`, `estado` y `plantillaVersionId`.
+
+`Encuentro`: `id`, `historiaId`, `turnoId|null`, `tipo`, `motivo`, `tiempoEvolucion`, `plantillaVersionId`, `estado`, `cerradoEn|null`, `creadoEn`, y en detalle las colecciones del núcleo proyectadas (`diagnosticos`, `procedimientos`, `derivaciones`, `evoluciones`) más la referencia a `hc_respuestas` del anexo B.
 
 `EntradaAlta` (evolución): `nota` requerida (1 a 10.000), `fichas` array opcional de `{zona, detalle?}` (0 a 20; `zona` = código de `catalogo_zonas`), `corrigeEntradaId` uuid opcional. En evolución de encuentro puede incluir `dolor` 0–10 y campos bilaterales según la plantilla de evolución (anexo B): el núcleo los guarda en la nota estructurada de la plantilla, no en columnas fijas, salvo `nota`.
 
 `Entrada`: `id`, `nota`, `creadaEn`, `encuentroId|null`, `corrigeEntradaId|null`, `corregidaPor`, `fichas: [{id,zona,detalle}]`.
 
-`HistoriaDetalle`: `id`, `numeroHistoria`, `paciente`, `entradas: Pagina<Entrada>`, `encuentros: Pagina<EncuentroResumen>`.
+`HistoriaDetalle`: `id`, `numeroHistoria`, `paciente`, `clasificacionDiabetes|null` (2026-12-14: `valor`, `registradoEn`, `encuentroId`, derivada de RN-4.19), `entradas: Pagina<Entrada>`, `encuentros: Pagina<EncuentroResumen>`. `clasificacionDiabetes.valor` es uno de `sin_diabetes`, `diabetes_insulinodependiente`, `diabetes_no_insulinodependiente`, `diabetes_no_informado`; `null` significa que aún no se registró y la interfaz lo trata como no relevado sin inventar una respuesta.
 
 `ConsentimientoAlta`: `plantillaVersionId` requerido, `procedimientos` array de texto (0 a 30), `autorizaFotos` booleano requerido, `responsableId` uuid opcional (debe ser responsable del paciente), `observaciones` opcional (máx. 2.000), `firma` requerida: `{firmante, trazo|imagenRef}`.
 
@@ -553,40 +673,45 @@ Fichas de endpoints:
 - `POST /v1/pacientes`: 201 mediante `app.registrar_paciente`; `409 PACIENTE_EXISTENTE` con `pacienteId`; 400 por validación.
 - `PATCH /v1/pacientes/{pacienteId}`: 200; 404 si no está vinculado al profesional.
 - `POST /v1/historias-clinicas`: body `{pacienteId}`; 201 con `numeroHistoria`; `409 HISTORIA_EXISTENTE` con `historiaId`; `422 REFERENCIA_INVALIDA`.
-- `POST /v1/historias-clinicas/{historiaId}/encuentros`: 201 `Encuentro` en `borrador`; 404 historia ajena; `422 PLANTILLA_NO_VIGENTE` si la versión no está publicada.
+- `POST /v1/historias-clinicas/{historiaId}/encuentros`: 201 `Encuentro` en `borrador`; 404 historia ajena; `422 PLANTILLA_NO_VIGENTE` si la versión no está publicada. Crea encuentros manuales con `turnoId: null`; el alta vinculada a agenda se hace por la ruta siguiente.
+- `POST /v1/turnos/{turnoId}/atencion` (2026-12-14): permiso `historia.escribir` en alcance Propio y turno del mismo profesional; exige `Idempotency-Key` (`428` si falta); 201 `AtencionTurno` al crear la atención o 200 con los mismos ids y `historiaCreada`/`encuentroCreado` en `false` si el turno ya tenía encuentro (este reintento se resuelve antes de evaluar el estado actual del turno); 404 uniforme para turno ajeno/inexistente; `422 TURNO_NO_ATENDIBLE` si no tiene encuentro y está cancelado o en otro estado no atendible; `422 PLANTILLA_NO_VIGENTE` si no hay versión utilizable o la elegida no está publicada; `422 REFERENCIA_INVALIDA` si la versión elegida es de otro tenant o si el paciente/profesional del turno no concuerda con la historia precargada. La operación es transaccional según RN-4.22.
+- `GET /v1/historias-clinicas/{historiaId}/mapa-3d/marcas` (2026-12-14): 200 con la capa CIE-10 para el render; 404 uniforme si la historia es ajena o inexistente. Contrato completo en el anexo A.
 - `GET /v1/encuentros/{encuentroId}`: 200; 404 uniforme si ajeno o inexistente; lectura auditada.
-- `POST /v1/encuentros/{encuentroId}/cerrar`: 200 con `estado cerrado`; `409 ENCUENTRO_CERRADO` si ya estaba cerrado; `422 RESPUESTAS_INCOMPLETAS` con `errores[]` de punteros JSON (formato del anexo B); `422 FIRMA_FALTANTE`; materialización de `nucleo_destino` en la misma transacción (RN-4.12).
+- `POST /v1/encuentros/{encuentroId}/cerrar`: 200 con `estado cerrado`; `409 ENCUENTRO_CERRADO` si ya estaba cerrado; `422 RESPUESTAS_INCOMPLETAS` con `errores[]` de punteros JSON (formato del anexo B); `422 FIRMA_FALTANTE`; `422 DIAGNOSTICO_CIE10_FALTANTE` si no quedó materializado al menos un diagnóstico CIE-10 asignable (RN-4.21); materialización de `nucleo_destino` en la misma transacción (RN-4.12).
 - `POST /v1/encuentros/{encuentroId}/evoluciones`: 201 `Entrada` con `encuentroId`; `409 ENCUENTRO_CERRADO` no aplica: la evolución posterior a consultas sí puede agregarse según plantilla de evolución del anexo B; la decisión de si el encuentro cerrado admite evoluciones nuevas o estas exigen un encuentro nuevo es PA-4.9.
 - `POST /v1/pacientes/{pacienteId}/consentimientos`: 201; `422 REFERENCIA_INVALIDA` si el responsable no corresponde al paciente o la versión no está publicada; exige firma.
 - `POST /v1/consentimientos/{consentimientoId}/revocar`: 200; 404 uniforme si ajeno; `409 CONSENTIMIENTO_YA_REVOCADO`.
 
 ### Cambios al contrato `docs/openapi/v1.yaml`
 
-Los cambios efectivos al contrato se aplican en la rama de implementación de cada etapa (esta rama no toca el YAML). Se prevén: `listPacientes`, `createPaciente`, `updatePaciente`, `getHistoria`, `createEntrada`, `createEncuentro`, `getEncuentro`, `cerrarEncuentro`, `createEvolucion`, `createConsentimiento`, `revocarConsentimiento`; completar schemas de `listHistorias` y `createHistoria`; quitar `POST /v1/historias-clinicas/{historiaId}/fichas` (`createFicha`) porque la ficha pertenece a una entrada; agregar los schemas de esta sección y `Pagina`/`Problema` si faltaran.
+Los cambios efectivos al contrato se aplican en la rama de implementación de cada etapa (esta rama no toca el YAML). Se prevén: `listPacientes`, `createPaciente`, `updatePaciente`, `getHistoria`, `createEntrada`, `createEncuentro`, `createAtencionTurno` (2026-12-14), `listMarcasMapa3d` (2026-12-14), `getEncuentro`, `cerrarEncuentro`, `createEvolucion`, `createConsentimiento`, `revocarConsentimiento`; completar schemas de `listHistorias` y `createHistoria`; quitar `POST /v1/historias-clinicas/{historiaId}/fichas` (`createFicha`) porque la ficha pertenece a una entrada; agregar los schemas de esta sección y `Pagina`/`Problema` si faltaran.
 
 ## 8. Validaciones y errores
 
-| Campo             | Regla                                                                 |
-| ----------------- | --------------------------------------------------------------------- |
-| documentoTipo     | mayúsculas, default DNI                                               |
-| documentoNumero   | DNI exactamente 7 u 8 dígitos normalizados                            |
-| nombreCompleto    | 2 a 200                                                               |
-| telefono          | E.164 opcional                                                        |
-| fechaNacimiento   | fecha pasada, edad resultante 0 a 120 años                            |
-| peso              | si la plantilla lo pide: número 0,5 a 500 kg (validación del esquema) |
-| estatura          | si la plantilla lo pide: número 30 a 250 cm (validación del esquema)  |
-| dolor             | escala entera 0–10 (tipo `escala` del anexo B)                        |
-| tipo de encuentro | enum `evaluacion_inicial`/`control`/`urgencia`                        |
-| motivo            | 1 a 2.000                                                             |
-| tiempoEvolucion   | máx. 200                                                              |
-| fechas clínicas   | ISO 8601; `proximoControl` no puede ser pasada al momento del alta    |
-| nota              | 1 a 10.000 caracteres                                                 |
-| fichas            | 0 a 20 por entrada; `zona` = `catalogo_zonas.codigo` existente        |
-| detalle           | máximo 2.000                                                          |
-| corrigeEntradaId  | entrada del mismo profesional y misma historia                        |
-| lateralidad       | enum `izquierdo`/`derecho` donde aplique                              |
-| autorizaFotos     | booleano requerido, nunca por defecto                                 |
-| motivo revocación | 1 a 500                                                               |
+| Campo                  | Regla                                                                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| documentoTipo          | mayúsculas, default DNI                                                                                                                                         |
+| documentoNumero        | DNI exactamente 7 u 8 dígitos normalizados                                                                                                                      |
+| nombreCompleto         | 2 a 200                                                                                                                                                         |
+| telefono               | E.164 opcional                                                                                                                                                  |
+| fechaNacimiento        | fecha pasada, edad resultante 0 a 120 años                                                                                                                      |
+| peso                   | si la plantilla lo pide: número 0,5 a 500 kg (validación del esquema)                                                                                           |
+| estatura               | si la plantilla lo pide: número 30 a 250 cm (validación del esquema)                                                                                            |
+| dolor                  | escala entera 0–10 (tipo `escala` del anexo B)                                                                                                                  |
+| tipo de encuentro      | enum `evaluacion_inicial`/`control`/`urgencia`                                                                                                                  |
+| plantillaVersionId     | versión publicada del mismo tenant; la compatibilidad por especialidad solo condiciona la autoresolución, no la elección explícita del profesional (2026-12-14) |
+| motivo                 | 1 a 2.000                                                                                                                                                       |
+| tiempoEvolucion        | máx. 200                                                                                                                                                        |
+| fechas clínicas        | ISO 8601; `proximoControl` no puede ser pasada al momento del alta                                                                                              |
+| nota                   | 1 a 10.000 caracteres                                                                                                                                           |
+| fichas                 | 0 a 20 por entrada; `zona` = `catalogo_zonas.codigo` existente                                                                                                  |
+| detalle                | máximo 2.000                                                                                                                                                    |
+| corrigeEntradaId       | entrada del mismo profesional y misma historia                                                                                                                  |
+| lateralidad            | enum `izquierdo`/`derecho` donde aplique                                                                                                                        |
+| clasificacion_diabetes | uno de `sin_diabetes`, `diabetes_insulinodependiente`, `diabetes_no_insulinodependiente`, `diabetes_no_informado` (2026-12-14)                                  |
+| turnoId de atención    | para crear: turno existente, propio, atendible y sin otro encuentro; si ya tiene encuentro, la operación devuelve ese vínculo (2026-12-14)                      |
+| autorizaFotos          | booleano requerido, nunca por defecto                                                                                                                           |
+| motivo revocación      | 1 a 500                                                                                                                                                         |
 
 Errores `application/problem+json` (formato de etapa 0):
 
@@ -596,11 +721,13 @@ Errores `application/problem+json` (formato de etapa 0):
 | PACIENTE_EXISTENTE            | 409    | documento ya registrado en tenant                                                                                        |
 | HISTORIA_EXISTENTE            | 409    | ya existe historia para paciente/profesional                                                                             |
 | REFERENCIA_INVALIDA           | 422    | paciente, entrada de corrección, responsable o versión inválida                                                          |
-| PLANTILLA_NO_VIGENTE          | 422    | versión de plantilla no publicada (borrador o retirada)                                                                  |
+| PLANTILLA_NO_VIGENTE          | 422    | versión de plantilla no publicada (borrador o retirada) o sin candidata unívoca al autoresolver                          |
 | ENCUENTRO_CERRADO             | 409    | escritura o cierre sobre encuentro cerrado                                                                               |
 | RESPUESTAS_INCOMPLETAS        | 422    | faltan obligatorios al cerrar; `errores[]` con punteros JSON como `/pulso_pedio/derecho`; el encuentro sigue en borrador |
 | RESPUESTAS_INVALIDAS          | 400    | `PUT …/respuestas` con un valor fuera del esquema; `errores[]` con punteros JSON (anexo B)                               |
 | FIRMA_FALTANTE                | 422    | cierre sin firma del profesional, o consentimiento sin firma                                                             |
+| DIAGNOSTICO_CIE10_FALTANTE    | 422    | cierre sin al menos un diagnóstico CIE-10 asignable; el encuentro sigue en borrador (2026-12-14)                         |
+| TURNO_NO_ATENDIBLE            | 422    | inicio de atención sobre turno cancelado o no disponible para atención (2026-12-14)                                      |
 | CONSENTIMIENTO_FOTOS_FALTANTE | 422    | adjunto con imagen sin consentimiento vigente que autorice fotos                                                         |
 | CONSENTIMIENTO_YA_REVOCADO    | 409    | revocación repetida                                                                                                      |
 | NO_ENCONTRADO                 | 404    | historia/paciente/encuentro inexistente o ajeno                                                                          |
@@ -619,24 +746,27 @@ Errores `application/problem+json` (formato de etapa 0):
 
 ### Amenazas y mitigaciones
 
-| Amenaza                                             | Mitigación concreta                                            | Test                                       |
-| --------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------ |
-| Acceso a datos de salud de otro profesional         | RLS por profesional, roles y 404 uniforme                      | `test/rls/historias.rls-spec.ts`           |
-| Acceso de roles institucionales                     | matriz No y RLS; administrador solo configuración              | `test/rls/historias.rls-spec.ts`           |
-| Escalamiento por rol combinado                      | `profesional_id` sale de legajo vinculado, no del rol          | `test/e2e/historia-authz.e2e-spec.ts`      |
-| IDOR por ids de historia/encuentro/entrada          | FK compuestas y RLS                                            | `test/e2e/historias.e2e-spec.ts`           |
-| Enumeración de pacientes por DNI                    | búsqueda exacta, solo profesional, función auditada            | `test/e2e/pacientes.e2e-spec.ts`           |
-| Alteración de asientos                              | REVOKE UPDATE/DELETE, trigger anti-borrado, cierre inmutable   | `test/rls/historia-append-only.spec.ts`    |
-| Edición de un encuentro cerrado                     | 409 + trigger                                                  | `test/e2e/encuentros.e2e-spec.ts`          |
-| Adjuntos sin consentimiento                         | FK a consentimiento + validación de vigencia y `autorizaFotos` | `test/e2e/adjuntos.e2e-spec.ts`            |
-| Datos clínicos en cache                             | `no-store`                                                     | test e2e de headers                        |
-| Contenido clínico en logs/auditoría                 | logging prohibido y auditoría sin valores                      | `test/unit/auditoria.spec.ts`              |
-| Exposición en branches/backups                      | previews sin datos reales, dumps cifrados                      | revisión operativa                         |
-| Acceso del paciente al código interno de afecciones | anexo C nunca expone marcas al rol paciente                    | `test/rls/afecciones-internas.rls-spec.ts` |
+| Amenaza                                                      | Mitigación concreta                                                                      | Test                                             |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Acceso a datos de salud de otro profesional                  | RLS por profesional, roles y 404 uniforme                                                | `test/rls/historias.rls-spec.ts`                 |
+| Acceso de roles institucionales                              | matriz No y RLS; administrador solo configuración                                        | `test/rls/historias.rls-spec.ts`                 |
+| Escalamiento por rol combinado                               | `profesional_id` sale de legajo vinculado, no del rol                                    | `test/e2e/historia-authz.e2e-spec.ts`            |
+| IDOR por ids de historia/encuentro/entrada                   | FK compuestas y RLS                                                                      | `test/e2e/historias.e2e-spec.ts`                 |
+| Enumeración de pacientes por DNI                             | búsqueda exacta, solo profesional, función auditada                                      | `test/e2e/pacientes.e2e-spec.ts`                 |
+| Alteración de asientos                                       | REVOKE UPDATE/DELETE, trigger anti-borrado, cierre inmutable                             | `test/rls/historia-append-only.spec.ts`          |
+| Edición de un encuentro cerrado                              | 409 + trigger                                                                            | `test/e2e/encuentros.e2e-spec.ts`                |
+| Adjuntos sin consentimiento                                  | FK a consentimiento + validación de vigencia y `autorizaFotos`                           | `test/e2e/adjuntos.e2e-spec.ts`                  |
+| Datos clínicos en cache                                      | `no-store`                                                                               | test e2e de headers                              |
+| Contenido clínico en logs/auditoría                          | logging prohibido y auditoría sin valores                                                | `test/unit/auditoria.spec.ts`                    |
+| Exposición en branches/backups                               | previews sin datos reales, dumps cifrados                                                | revisión operativa                               |
+| Acceso del paciente al código interno de afecciones          | anexo C nunca expone marcas al rol paciente                                              | `test/rls/afecciones-internas.rls-spec.ts`       |
+| Lectura de agenda revela existencia de atención clínica      | la FK vive en `encuentros.turno_id`; `turnos` no expone `encuentroId` (RN-4.23/RN-4.25)  | `test/e2e/agenda-sin-datos-clinicos.e2e-spec.ts` |
+| Duplicación de historia/encuentro por doble clic o reintento | unicidad por historia y por `turno_id`; reintento devuelve la atención existente         | `test/e2e/atencion-turnos.e2e-spec.ts`           |
+| Clasificación de diabetes en auditoría o logs                | la lectura/escritura audita ids y nombres de campos, nunca el valor ni el estado clínico | `test/unit/auditoria.spec.ts`                    |
 
 ### Auditoría sin datos clínicos
 
-Siguiendo el anexo de auditoría: toda lectura (`historia.consultar`, `encuentro.consultar`) y escritura (`historia.crear`, `encuentro.crear`, `encuentro.cerrar`, `evolucion.crear`, `consentimiento.registrar`, `consentimiento.revocar`, `adjunto.registrar`, búsqueda y alta de paciente) genera fila con actor, tenant, ip, user_agent, método, ruta plantilla, resultado y status. El `detalle` solo lleva ids y nombres de campos: **nunca** nota, motivo, zona, diagnóstico, observaciones ni documento del paciente. Las denegaciones 401/403 también se registran.
+Siguiendo el anexo de auditoría: toda lectura (`historia.consultar`, `encuentro.consultar`) y escritura (`historia.crear`, `encuentro.crear`, `turno.iniciar_atencion` — 2026-12-14, `encuentro.cerrar`, `evolucion.crear`, `consentimiento.registrar`, `consentimiento.revocar`, `adjunto.registrar`, búsqueda y alta de paciente) genera fila con actor, tenant, ip, user_agent, método, ruta plantilla, resultado y status. El `detalle` solo lleva ids y nombres de campos: **nunca** nota, motivo, zona, diagnóstico, clasificación de diabetes, observaciones ni documento del paciente. Las denegaciones 401/403 también se registran.
 
 ## 10. Requisitos no funcionales
 
@@ -659,26 +789,38 @@ Siguiendo el anexo de auditoría: toda lectura (`historia.consultar`, `encuentro
 - Contrato: operations y schemas.
 - Seguridad: 404 uniforme para ajena/inexistente, secretaría 403, `no-store`, auditoría en lecturas sin contenido clínico.
 - Cierre transaccional: mock que falla en la materialización de `nucleo_destino` deja el encuentro en `borrador` y sin filas del núcleo.
+- Cierre sin diagnóstico (2026-12-14): un encuentro válido para la plantilla pero sin `hc_diagnosticos` recibe `422 DIAGNOSTICO_CIE10_FALTANTE`, queda en `borrador` y no persiste proyecciones; con `L60.0` asignable cierra y materializa la fila. Si el campo CIE-10 era obligatorio y falta en el documento, el error de esquema es `RESPUESTAS_INCOMPLETAS` y la invariante de dominio no se alcanza.
+- Atención desde agenda (2026-12-14): primer turno reutiliza el paciente ya creado por la reserva, crea la historia solo si corresponde y crea el encuentro en una transacción; el mismo `Idempotency-Key` devuelve la respuesta almacenada y otra clave sobre el mismo turno devuelve 200 sin duplicar; dos inicios concurrentes sobre la misma historia no producen dos `evaluacion_inicial`; un turno cancelado después de creado el encuentro permite recuperar esa atención, pero cancelado antes da `422 TURNO_NO_ATENDIBLE`; turno ajeno da 404; una `plantillaVersionId` explícita, publicada y del mismo tenant se acepta aunque el texto libre de especialidad no coincida; la respuesta de agenda no contiene `encuentroId` ni datos clínicos.
+- Diabetes (2026-12-14): la materialización de `clasificacion_diabetes` crea exactamente una fila de `hc_antecedentes` del conjunto controlado con `ambito personal`; un valor fuera del conjunto se rechaza; los cuatro códigos reservados no pueden reutilizarse por catálogos de tenant ni por otro campo con destino a `hc_antecedentes`; la clasificación vigente cambia solo por una fila posterior no anulada; cerrar un encuentro sin esa respuesta no borra ni cambia la vigente; la auditoría no contiene el valor.
+- Mapa 3D (2026-12-14): la lectura de marcas devuelve diagnósticos/afecciones con zona y código, omite notas, representa `zonaCodigo: null` sin inventar ubicación y nunca mezcla marcas internas en la capa CIE-10.
 - Propiedades si PA-0.7: para secuencias generadas de altas, cierres y correcciones, la cantidad de entradas solo crece y ninguna entrada existente cambia.
 
 ## 12. Dependencias
 
-- Etapa 0 (plataforma, auditoría, borrado lógico, usuarios y permisos), etapa 1 para legajo vinculado al usuario y etapa 2 por la tabla `pacientes`.
-- Anexo A (catálogos de zonas y CIE-10), anexo B (plantillas, `hc_respuestas`, validación de esquema, exportación), anexo C (marcas enlazadas a historia/encuentro).
+- Etapa 0 (plataforma, auditoría, borrado lógico, usuarios y permisos), etapa 1 para legajo vinculado al usuario y etapa 2 por la tabla `pacientes`, la tabla `turnos` y la marca de primera visita copiada en `turnos.es_primera_visita` según la [sección 16 de la spec de etapa 2](etapa-2-agenda-de-turnos.md#16-actualización-2026-12-14--reunión-del-1312-con-el-colegio) y ADR 0026 (integración 2026-12-14). En etapa 2 `turnos.paciente_id` es obligatorio y `app.reservar_turno` crea o reutiliza el paciente mínimo por documento; por eso la atención clínica nunca crea otro paciente para ese turno.
+- Anexo A (catálogos de zonas y CIE-10, marcas para el modelo 3D), anexo B (plantillas, `hc_respuestas`, validación de esquema, exportación), anexo C (marcas enlazadas a historia/encuentro).
 - Frontend `/profesional/mis-pacientes` y `/panel/historia-clinica`, que no debe abrir historias ajenas.
 
 ## 13. Riesgos y mitigaciones
 
-| Riesgo                                       | Mitigación                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| Contenido clínico indeleble por error        | corrección por nueva entrada/anulación y capacitación                     |
-| Necesidad legal de exportar historia         | PA-4.1 antes de operación real                                            |
-| Clave de cifrado mal custodiada si se agrega | PA-4.2; no implementar sin diseño                                         |
-| Historia compartida cambia modelo            | PA-4.5 y pregunta existente                                               |
-| Acceso tras baja de habilitación ambiguo     | estado actual documentado y tarea bloqueada por PA-4.3                    |
-| Cierre parcial con proyección inconsistente  | transacción única con rollback completo (RN-4.12)                         |
-| Revocación de fotos con adjuntos ya cargados | no se admiten adjuntos nuevos; el destino de los existentes es PA-4.10    |
-| Almacén de adjuntos sin definir              | PA-4.6 bloquea fotos reales; las firmas usan trazo o referencia pendiente |
+| Riesgo                                                                    | Mitigación                                                                                                                                          |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contenido clínico indeleble por error                                     | corrección por nueva entrada/anulación y capacitación                                                                                               |
+| Necesidad legal de exportar historia                                      | PA-4.1 antes de operación real                                                                                                                      |
+| Clave de cifrado mal custodiada si se agrega                              | PA-4.2; no implementar sin diseño                                                                                                                   |
+| Historia compartida cambia modelo                                         | PA-4.5 y pregunta existente                                                                                                                         |
+| Acceso tras baja de habilitación ambiguo                                  | estado actual documentado y tarea bloqueada por PA-4.3                                                                                              |
+| Cierre parcial con proyección inconsistente                               | transacción única con rollback completo (RN-4.12)                                                                                                   |
+| Revocación de fotos con adjuntos ya cargados                              | no se admiten adjuntos nuevos; el destino de los existentes es PA-4.10                                                                              |
+| Almacén de adjuntos sin definir                                           | PA-4.6 bloquea fotos reales; las firmas usan trazo o referencia pendiente                                                                           |
+| Atención iniciada sobre el turno equivocado                               | validación de paciente/profesional y unicidad por turno; la corrección clínica sigue append-only (2026-12-14)                                       |
+| Paciente no se presenta después de iniciar un borrador                    | la interfaz debe pedir confirmación antes de iniciar; la agenda no modela ausencia y esta spec no inventa baja automática del borrador (2026-12-14) |
+| Contenido clínico inventado por automatización                            | la historia/encuentro se crean vacíos de respuestas y el motivo lo informa el profesional; nunca se copia el nombre del tipo de turno (2026-12-14)  |
+| Plantilla publicada sin campo CIE-10 deja encuentros imposibles de cerrar | validación de definición al publicar en el anexo B y error explícito `DIAGNOSTICO_CIE10_FALTANTE` (2026-12-14)                                      |
+| Falsa sensación de alerta clínica automática por diabetes                 | la interfaz solo destaca el estado relevado; protocolos y conductas quedan para validación profesional (PA-4.11/PA-4.12)                            |
+| Diagnóstico obligatorio sin zona exacta no representable en el pie        | el contrato del mapa admite `zonaCodigo: null` y lo muestra como no ubicado, sin inferencias (2026-12-14)                                           |
+| Confusión entre CIE-10 y código interno en el mapa                        | capas separadas, sin equivalencia automática; el interno nunca reemplaza al CIE-10 ni se expone al paciente                                         |
+| Doble representación de diabetes estructurada y marca interna 13          | no hay sincronización automática; la clasificación es la fuente canónica y la convivencia visual se valida con expertos (PA-4.12)                   |
 
 ## 14. Preguntas abiertas
 
@@ -694,6 +836,8 @@ Dentro de esta spec (no se inventan decisiones clínicas):
 - PA-4.8: menores y pacientes con tutor: qué firma exige cada caso y catálogo de vínculos de `pacientes_responsables` (consultar a María C. Pardo y al Colegio).
 - PA-4.9: si un encuentro cerrado admite evoluciones posteriores o cada evolución exige un encuentro nuevo de tipo `control`.
 - PA-4.10: destino de los adjuntos existentes cuando se revoca la autorización de fotografías.
+- PA-4.11 (2026-12-14): cómo se registra la clasificación de diabetes en la práctica clínica: si la pregunta de plantilla propuesta es obligatoria en la evaluación inicial, si se actualiza en controles, si debe existir además un control fijo fuera de la plantilla y quién puede corregirla. La mecánica técnica ya propuesta es RN-4.19/RN-4.20: almacenamiento canónico en `hc_antecedentes` y materialización por `nucleo_destino`.
+- PA-4.12 (2026-12-14): reunión planificada con podólogos matriculados expertos para validar descripciones de afecciones, su correspondencia de zonas, la forma de mostrarlas en el simulador 3D y la convivencia o reemplazo visual de la marca interna 13 frente a la clasificación estructurada de diabetes. No se redactan descripciones clínicas hasta esa validación. **No confundir con PA-4A.12**: esa pregunta del anexo A trata únicamente si el tobillo necesita una zona propia (`PIE-TOBILLO`) o sigue dentro de `PIE-RETROPIE-DORSAL`.
 - Existentes: [catálogo de zonas, historia compartida y Geblix](../preguntas-abiertas.md#historia-clinica).
 
 ## 15. Desglose de tareas
@@ -718,23 +862,28 @@ Dentro de esta spec (no se inventan decisiones clínicas):
 | T-4.16 | Consentimientos: registro con firma y revocación                                                       | HU-4.13, HU-4.14 y HU-4.15 pasan                                              |
 | T-4.17 | Adjuntos clínicos con validación de autorización de fotos                                              | HU-4.16 pasa; bloqueada por PA-4.6 para almacén real                          |
 | T-4.18 | Acceso del paciente a su historia                                                                      | Bloqueada por PA-4.7                                                          |
+| T-4.19 | Integración turno–encuentro: `turno_id`, unicidad, validaciones y `POST /v1/turnos/{turnoId}/atencion` | HU-4.18 y HU-4.19 pasan; agenda sin `encuentroId` verificado                  |
+| T-4.20 | Clasificación de diabetes: dominio reservado, conjunto controlado, materialización y lectura derivada  | HU-4.20 pasa; bloqueada la obligatoriedad por PA-4.11                         |
+| T-4.21 | Cierre con diagnóstico CIE-10 obligatorio y precedencia de errores de esquema/dominio                  | HU-4.21 pasa; rollback completo verificado                                    |
+| T-4.22 | Lectura de marcas CIE-10 para el modelo 3D                                                             | HU-4.22 pasa, coordinado con anexo A                                          |
+| T-4.23 | Incorporación de descripciones validadas por expertos                                                  | Bloqueada por PA-4.12                                                         |
 
 ## Notas de interoperabilidad FHIR
 
 Notas orientativas, sin implementar: no hay exportación FHIR en esta etapa; el mapeo guía el diseño y el `fhir_path` opcional de los campos de plantilla (anexo B).
 
-| Núcleo                               | Recurso FHIR orientativo                    | Comentario                                             |
-| ------------------------------------ | ------------------------------------------- | ------------------------------------------------------ |
-| `pacientes`                          | `Patient`                                   | identificador = documento                              |
-| `encuentros`                         | `Encounter`                                 | `tipo` de visita, `cerrado` = `finished`               |
-| `hc_diagnosticos`, `hc_antecedentes` | `Condition` (CIE-10), `FamilyMemberHistory` | antecedente familiar = historia familiar               |
-| examen y respuestas de plantilla     | `Observation`                               | con componente de lateralidad y zona                   |
-| `hc_alergias`                        | `AllergyIntolerance`                        | sustancia y reacción                                   |
-| `hc_medicaciones`                    | `MedicationStatement`                       | medicación habitual                                    |
-| `hc_procedimientos`                  | `Procedure`                                 | procedimientos del catálogo                            |
-| `consentimientos`                    | `Consent`                                   | incluye autorización de fotos y revocación             |
-| `adjuntos_clinicos`                  | `DocumentReference` / `Media`               | referencia al almacén (PA-4.6)                         |
-| `firmas`, profesional                | `Practitioner`                              | datos del perfil del profesional, nunca impresos fijos |
+| Núcleo                               | Recurso FHIR orientativo                    | Comentario                                                                                                      |
+| ------------------------------------ | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `pacientes`                          | `Patient`                                   | identificador = documento                                                                                       |
+| `encuentros`                         | `Encounter`                                 | `tipo` de visita, `cerrado` = `finished`                                                                        |
+| `hc_diagnosticos`, `hc_antecedentes` | `Condition` (CIE-10), `FamilyMemberHistory` | antecedente familiar = historia familiar; la clasificación de diabetes no se mapea como `Condition` por sí sola |
+| examen y respuestas de plantilla     | `Observation`                               | con componente de lateralidad y zona                                                                            |
+| `hc_alergias`                        | `AllergyIntolerance`                        | sustancia y reacción                                                                                            |
+| `hc_medicaciones`                    | `MedicationStatement`                       | medicación habitual                                                                                             |
+| `hc_procedimientos`                  | `Procedure`                                 | procedimientos del catálogo                                                                                     |
+| `consentimientos`                    | `Consent`                                   | incluye autorización de fotos y revocación                                                                      |
+| `adjuntos_clinicos`                  | `DocumentReference` / `Media`               | referencia al almacén (PA-4.6)                                                                                  |
+| `firmas`, profesional                | `Practitioner`                              | datos del perfil del profesional, nunca impresos fijos                                                          |
 
 ## Diagramas
 
@@ -748,6 +897,7 @@ erDiagram
     pacientes ||--o{ historias_clinicas : "historias"
     profesionales ||--o{ historias_clinicas : "atiende"
     historias_clinicas ||--o{ encuentros : "encuentros"
+    turnos |o--o| encuentros : "origina (opcional, 2026-12-14)"
     encuentros ||--o{ entradas_historia : "evoluciones"
     historias_clinicas ||--o{ entradas_historia : "evoluciones sueltas"
     entradas_historia ||--o{ entradas_historia : "corrige"
@@ -795,19 +945,26 @@ sequenceDiagram
     participant DB as Base (RLS, app_user)
     participant AUD as Auditoría
 
-    P->>API: GET /v1/pacientes?documento...
-    API->>DB: app.buscar_paciente_por_documento()
-    DB-->>API: 0 o 1 paciente
-    API->>AUD: búsqueda auditada (sin datos)
-    API-->>P: 200 Pagina
-
-    P->>API: POST /v1/historias-clinicas {pacienteId}
-    API->>DB: insert historia + numero_historia
-    API-->>P: 201 HistoriaResumen
-
-    P->>API: POST .../encuentros {tipo, motivo, plantillaVersionId}
-    API->>DB: insert encuentro (borrador)
-    API-->>P: 201 Encuentro
+    alt Atención originada en agenda (2026-12-14)
+        P->>API: POST /v1/turnos/{turnoId}/atencion (Idempotency-Key) {motivo}
+        API->>DB: valida turno propio; si no hay encuentro, verifica atendible
+        API->>DB: obtiene/crea historia y resuelve plantilla única o explícita
+        API->>DB: insert encuentro borrador con turno_id (o reutiliza existente)
+        API->>AUD: turno.iniciar_atencion (sin datos clínicos)
+        API-->>P: 201/200 AtencionTurno
+    else Atención manual sin turno
+        P->>API: GET /v1/pacientes?documento...
+        API->>DB: app.buscar_paciente_por_documento()
+        DB-->>API: 0 o 1 paciente
+        API->>AUD: búsqueda auditada (sin datos)
+        API-->>P: 200 Pagina
+        P->>API: POST /v1/historias-clinicas {pacienteId}
+        API->>DB: insert historia + numero_historia
+        API-->>P: 201 HistoriaResumen
+        P->>API: POST .../encuentros {tipo, motivo, plantillaVersionId}
+        API->>DB: insert encuentro (borrador, turno_id NULL)
+        API-->>P: 201 Encuentro
+    end
 
     loop Guardado parcial (anexo B)
         P->>API: PUT /v1/encuentros/{id}/respuestas
@@ -817,6 +974,7 @@ sequenceDiagram
     P->>API: firma profesional + POST /v1/encuentros/{id}/cerrar
     API->>DB: transacción: valida esquema required + firma,
     API->>DB: materializa nucleo_destino en hc_diagnosticos/hc_procedimientos/...
+    API->>DB: exige al menos un diagnóstico CIE-10 asignable (2026-12-14)
     API->>DB: update estado=cerrado, cerrado_en=now()
     API->>AUD: encuentro.cerrar (sin datos clínicos)
     API-->>P: 200 Encuentro cerrado e inmutable

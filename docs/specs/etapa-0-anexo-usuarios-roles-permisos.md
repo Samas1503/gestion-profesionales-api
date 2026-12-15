@@ -6,6 +6,84 @@ Fecha: 2026-12-09. Complementa la [spec de etapa 0](etapa-0-fundacion-arquitectu
 
 **2026-12-10 — Nota de arquitectura.** ADR 0020 confirmó que catálogos y asignaciones de roles quedan en `public` como control plane, y ya está implementado. En la implementación: el estado de validación vigente vive en `public.usuario_institucion` (lo mínimo para resolver acceso) y el historial en `validaciones_registro_usuario` del schema tenant; `profesional_id` se resuelve en una consulta separada dentro del schema tenant (no en `membresias_de_usuario`); y la auditoría operativa va a `<schema>.auditoria`, no a `public.auditoria`. Las referencias de este anexo a tablas de negocio en `public` se interpretan corregidas por esa separación.
 
+## Actualización 2026-12-14 — Usuario automático por matriculado con cuenta de Google
+
+Fuente: [reunión con el Colegio del 2026-12-13](../referencias/reunion-2026-12-13.md). Decisión registrada en [ADR 0023](../adr/0023-cuenta-de-google-por-matriculado.md). Esta sección amplía RT-0.1 y el circuito de usuarios para los legajos; no reemplaza el resto del anexo ni habilita implementación por sí sola.
+
+### Alcance de la decisión
+
+- Cuando el circuito vigente de la etapa 1 aprueba el alta de un matriculado —o valida su legajo, según la operación que esa etapa defina como aprobación— el sistema genera automáticamente la cuenta profesional vinculada al legajo. El matriculado no completa un registro manual y el personal no crea una contraseña.
+- El ingreso es con cuenta de Google mediante OAuth/OIDC. En la arquitectura vigente, Google es un proveedor federado del proveedor externo de identidad: Supabase Auth sigue siendo el emisor de la sesión que consume la API ([ADR 0003](../adr/0003-supabase-auth-y-jwt.md)), detrás del `AuthDriver` ([ADR 0012](../adr/0012-drivers-de-base-y-de-autenticacion.md)). La API no maneja contraseñas propias ni credenciales de Google.
+- La automatización alcanza solo al usuario del matriculado. El alta de usuarios del personal administrativo sigue como estaba: designación y validación institucional según las reglas de este anexo, sin generación automática por legajo.
+- No se agregan permisos ni cambia la tabla de roles. El usuario generado recibe el rol de tenant `profesional`; sus accesos siguen saliendo de la matriz `recurso.accion` ya catalogada.
+
+### Disparador y cuenta automática
+
+1. El disparador es la primera transición del legajo al estado de aprobación/validación que la etapa 1 fije como habilitante para usar el sistema. Si esa etapa cambia el circuito, el punto exacto se implementa allí, pero la invariante de esta sección no cambia: la generación ocurre una sola vez por legajo y como consecuencia de la decisión institucional, nunca por autoregistro.
+2. En esa misma transacción de negocio el sistema deja una **precarga de cuenta automática** asociada al tenant, al legajo y al email de ingreso declarado en el legajo. Es una proyección lógica de la cuenta: todavía no permite entrar porque el identificador estable del proveedor externo (`sub`) solo se conoce cuando la persona completa el primer ingreso con Google.
+3. Como `public.usuarios.id` tiene que coincidir con el `sub` del proveedor externo (RN-0.R1), la fila de `public.usuarios` se materializa en el primer ingreso válido. Hasta ese momento no hay sesión, membresía usable ni acceso de negocio. Esta materialización diferida no es un registro manual: la persona no elige tenant, rol ni legajo.
+4. La precarga queda pendiente hasta el primer ingreso, queda vinculada al completarse o queda bloqueada si hay conflicto de identidad. Una precarga bloqueada no se reutiliza ni se corrige por el propio usuario: la revisa el personal autorizado, porque el dato de contacto forma parte del legajo.
+5. Si el email del legajo falta, no es válido o no corresponde a una cuenta de Google verificada, la precarga no puede completarse. La corrección del email se hace por el circuito autorizado de edición del legajo y queda auditada.
+
+### Vinculación de la cuenta de Google
+
+La vinculación se hace en el **primer ingreso** con la cuenta de Google cuyo email verificado coincida con el email declarado en el legajo. Un aviso por email puede enviarse como notificación o invitación operativa, pero no aporta una prueba adicional ni reemplaza esta regla.
+
+1. La persona elige «Ingresar con Google» en el frontend. El flujo OAuth/OIDC lo ejecuta el proveedor externo de identidad; la API sigue validando el JWT emitido por ese proveedor con las reglas ya definidas.
+2. En el primer ingreso, el backend toma del token/identidad externa el `sub`, el email y la señal de email verificado. Exige que la identidad provenga de Google y que el email esté verificado. No acepta un email enviado por el cliente ni un `user_id` elegido por el cliente.
+3. La comparación usa el email normalizado con una regla técnica única: recorte de espacios y minúsculas. No se aplican normalizaciones propias de un proveedor puntual —por ejemplo quitar puntos o alias— porque dependerían del dominio de correo y no son parte del dato declarado.
+4. Tiene que existir exactamente una precarga pendiente del tenant con ese email. Si hay cero, más de una, o la precarga apunta a un legajo ya vinculado a otro usuario, no se vincula nada y el caso queda bloqueado para revisión. La respuesta no revela datos del legajo.
+5. Con una sola coincidencia, el backend completa en una sola transacción:
+   - crea o reutiliza `public.usuarios` con `id = sub` del proveedor externo;
+   - crea o reconcilia la pertenencia usuario-institución como validada, porque la validación institucional ya ocurrió al aprobar el legajo;
+   - asigna el rol `profesional` en ese tenant, evitando duplicados si la persona ya tenía una membresía pendiente o validada;
+   - vincula `profesionales.user_id` del legajo con ese usuario;
+   - marca la precarga como vinculada;
+   - registra auditoría en la misma transacción.
+6. Si la persona ya se había registrado manualmente y quedó pendiente con la misma cuenta externa, el proceso automático reconcilia ese registro en vez de crear otro: la validación hereda la aprobación del legajo y la trazabilidad conserva tanto la validación anterior como la vinculación automática.
+7. Si el usuario externo ya está vinculado a otro legajo del mismo tenant, si el email aparece en varios legajos candidatos o si la cuenta externa no coincide con la precarga, la operación falla cerrada. El desbloqueo es una revisión institucional auditada, no una edición libre del vínculo.
+8. La materialización es una operación de escritura del primer ingreso. No debe implementarse como efecto colateral de un `GET`; la ruta o hook exacto se documenta en OpenAPI cuando se implemente.
+
+Secuencia lógica:
+
+```mermaid
+sequenceDiagram
+  participant M as Matriculado
+  participant F as Frontend
+  participant P as Google/Supabase Auth
+  participant API as API
+  participant DB as Postgres
+
+  Note over API,DB: La etapa 1 aprueba el legajo:<br/>precarga automática pendiente
+  M->>F: Ingresar con Google
+  F->>P: OAuth/OIDC
+  P-->>F: sesión del proveedor externo
+  F->>API: primer ingreso con Bearer
+  API->>DB: busca precarga por email verificado normalizado
+  alt exactamente una precarga pendiente
+    API->>DB: usuario + pertenencia validada + rol profesional + vínculo legajo + auditoría
+    DB-->>API: confirmada en una transacción
+    API-->>M: sesión con rol profesional
+  else sin coincidencia, ambigua o en conflicto
+    API->>DB: marca/bloqueo auditado según corresponda
+    API-->>M: no se habilita acceso de negocio
+  end
+```
+
+### Invariantes posteriores a la vinculación
+
+- Después de vinculada, la identidad estable es el `sub` externo y el vínculo `profesionales.user_id`; el email del legajo fue solo la prueba inicial. Cambiar el email del legajo no cambia automáticamente la cuenta vinculada ni habilita otra cuenta.
+- Un mismo usuario externo puede tener membresías en varios tenants, como ya permite el modelo. Lo que no puede tener es dos legajos del mismo tenant vinculados a la vez.
+- La aprobación del legajo sustituye la validación manual de registro **solo** para esta cuenta automática de profesional. El registro manual de otras personas y la validación por secretaría o `administrador_institucion` siguen iguales.
+- Suspender la membresía, retirar el rol o deshabilitar el legajo siguiendo los circuitos existentes no elimina la precarga histórica ni el rastro de auditoría. Una rehabilitación no crea una segunda cuenta si el vínculo anterior sigue vigente.
+- La cuenta automática no recibe permisos extra ni acceso al legajo completo por fuera de la matriz. En particular, los datos personales y documentales se filtran por las mismas reglas de rol y alcance Propio.
+
+### Auditoría y preguntas abiertas
+
+La generación y la vinculación se auditan en la misma transacción que el cambio que las produce. Las acciones previstas son `usuario.generar_automatico` al aprobarse el legajo y `usuario.vincular_google` al completarse el primer ingreso; el detalle se limita a identificadores técnicos, resultado y motivo de bloqueo. Nunca registra tokens, códigos OAuth, contraseñas ni datos clínicos. Si se registra email, se aplica la misma minimización que al resto de la auditoría y no se copia en logs.
+
+- **PA-0.16** Matriculados sin cuenta de Google: definir si tendrán una vía alternativa de ingreso o si el Colegio decide que la cuenta de Google es requisito para usar el sistema. Hasta resolverla, no se implementa una vía alternativa ni se inventan excepciones manuales.
+
 ## 1. Objetivo
 
 Fundación completa de usuarios y roles: identidad sin contraseñas propias, membresía validada por la institución, roles por tenant y uno de plataforma, permisos `recurso.accion` cargados como datos y aplicados en tres capas (guard, RLS, filtrado de campos), con garantía de no escalamiento y todo auditado. Las etapas 1–6 **solo reciben filas de permisos y relaciones** en el seed de `rol_permiso`; este anexo no habilita su funcionalidad.
@@ -27,7 +105,7 @@ Fundación completa de usuarios y roles: identidad sin contraseñas propias, mem
 - **RN-0.R9** No escalamiento. Nadie se asigna ni se retira roles a sí mismo. Conjuntos asignables: `administrador_plataforma` → `administrador_institucion`; `administrador_institucion` → `presidencia`, `secretaria`, `tesoreria`, `profesional`, `paciente` y designaciones de personal; `secretaria` → `profesional` y `paciente`. Fuera del conjunto: `403 ROL_NO_ASIGNABLE`. El retiro de un rol surte efecto inmediato (no se cachean membresías, RN-0.8 de la spec principal).
 - **RN-0.R10** La designación de personal administrativo es la asignación de un rol de personal (`secretaria`, `tesoreria`, u otro rol administrativo del tenant) hecha por `administrador_institucion`, registrada en `designaciones_personal` y auditada con quién, a quién (identificador, sin datos personales), qué rol y cuándo. No requiere solicitud de alta ni aprobación de plataforma (spec etapa 6, sección 2.8). Las cuentas de personal no cuentan como socios activos.
 - **RN-0.R11** Tres capas, todas obligatorias: (1) `@RequierePermiso('recurso.accion')` en cada handler — una ruta sin decorador ni `@Publico()` falla el test de arquitectura; (2) RLS por tenant y alcance Propio con `app.tiene_permiso` / `app.usuario_actual`; (3) filtrado de campos en el mapper: DNI y datos personales solo para roles autorizados, ningún dato clínico para roles administrativos.
-- **RN-0.R12** El registro de usuario es público y acotado: rate limit del grupo `auth` (RN-0.22). El alta no valida nada por sí sola: la membresía nace `pendiente` y el usuario no accede a negocio hasta la validación.
+- **RN-0.R12** El registro de usuario es público y acotado: rate limit del grupo `auth` (RN-0.22). El alta no valida nada por sí sola: la membresía nace `pendiente` y el usuario no accede a negocio hasta la validación. Excepción acotada de la actualización 2026-12-14: la cuenta automática de un matriculado nace validada porque la validación institucional fue la aprobación del legajo; ver la sección fechada al inicio de este anexo.
 
 ## 4. Modelo de datos (SQL de referencia)
 

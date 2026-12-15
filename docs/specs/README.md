@@ -18,17 +18,22 @@ Los diagramas de análisis y diseño están en [analisis-y-diseno](../analisis-y
    - [Anexo — Auditoría global](etapa-0-anexo-auditoria.md): toda acción con usuario, hora con zona e IP; append-only.
    - [Anexo — Borrado lógico](etapa-0-anexo-borrado-logico.md): columnas `eliminado_*`, sin DELETE físico, restauración.
    - [Anexo — Usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md): modelo, matriz en [roles-y-permisos](../roles-y-permisos.md), tres capas.
+   - [Anexo — Lanzamiento: dominio y almacenamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md): dominio propio requerido para credenciales reales y almacenamiento en la nube de imágenes y fotos.
 2. [Etapa 1 — Legajos y credencial](etapa-1-legajos-y-credencial.md): legajos, documentación, credencial QR, verificación e importación.
 3. [Etapa 2 — Agenda de turnos](etapa-2-agenda-de-turnos.md): disponibilidad, reserva, agenda, recordatorios y webhook.
    - [Anexo — Google Calendar](etapa-2-anexo-google-calendar.md): OAuth por profesional, calendario secundario, cifrado envelope de tokens, sincronización unidireccional y operación.
 4. [Etapa 3 — Portal público](etapa-3-portal-publico.md): padrón, autoridades, legislación, cursos y eventos.
    - [Anexo — Convocatorias, inscripciones y disertantes](etapa-3-anexo-inscripciones-y-convocatorias.md): cursos dictados por externos, convocatoria con destinatarios, registro de inscripciones y comprobante interno integrado con finanzas. Especificado, sin implementar.
+   - [Anexo — Quejas y sugerencias](etapa-3-anexo-quejas-y-sugerencias.md): pestaña interna solo para directivos, según la reunión del 2026-12-13.
 5. [Etapa 4 — Historia clínica](etapa-4-historia-clinica.md): pacientes, historias, entradas, fichas e inalterabilidad.
    - [Anexo A — Mapa corporal y afecciones (CIE-10)](etapa-4-anexo-mapa-corporal-y-afecciones.md): catálogo versionado de códigos y zonas, registro append-only de afecciones y tiempo real por SSE.
    - [Anexo C — Código interno de afecciones del Colegio](etapa-4-anexo-c-codigo-interno-afecciones.md): 30 símbolos propios, complementarios del CIE-10, solo para profesionales.
    - [Anexo B — Plantillas configurables](etapa-4-anexo-b-plantillas-configurables.md): historia clínica genérica por plantillas versionadas; el Colegio de Jujuy es la primera instancia.
 6. [Etapa 5 — Gestión económica](etapa-5-gestion-economica.md): movimientos, resumen de fondos, cuotas e importación.
 7. [Etapa 6 — Comisión por uso del sistema](etapa-6-comision-por-uso.md): **planificada, no implementar hasta su aprobación (~1 año)**. Suscripción de plataforma por asociado activo, con contratos semestrales o anuales por institución y facturas mensuales con una línea por asociado activo; cobro por Mercado Pago planificado. El reporte entre instituciones es solo del administrador de la plataforma; cada institución ve en solo lectura sus contratos y facturas. Hoy solo un plan.
+8. [Etapa 7 — Dictado por voz de la historia clínica con IA propia](etapa-7-dictado-por-voz-con-ia-propia.md): **planificada, después de la etapa 6; no implementar hasta su aprobación**. Cada profesional conecta y paga su propia suscripción de IA; el texto dictado entra como borrador revisado por el profesional.
+9. [Etapa 8 — Simulador 3D ampliado](etapa-8-simulador-3d-ampliado.md): **planificada, después de la etapa 6**. Impacto de las afecciones del pie en el resto del cuerpo, con correlaciones curadas por profesionales expertos.
+10. [Etapa 9 — Especialidades en los perfiles](etapa-9-especialidades-en-perfiles.md): **planificada, después de la etapa 6**. Activa lo diferido por el ADR 0022: especialidades validadas en los perfiles y el padrón.
 
 Plan de trabajo de esta rama: [plan-specs-etapas.md](plan-specs-etapas.md).
 

@@ -27,6 +27,9 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-0.12** ~~Schema por institución.~~ Resuelta el 2026-12-10: se adopta separación **lógica** por schema tenant antes de producción/datos reales; catálogos y asignaciones de roles quedan en `public` como control plane; cada usuario de aplicación queda limitado efectivamente a las instituciones donde tenga membresía validada, sin logins de Postgres por usuario final; las instituciones esperadas son chicas; exportaciones, baja, retención y backups pueden tener políticas propias por institución mediante exportaciones lógicas por schema. Ver [ADR 0020](adr/0020-schema-por-institucion-con-control-plane-en-public.md) y [análisis de schema por institución](analisis-y-diseno/08-schema-por-institucion.md). La custodia/retención exacta de respaldos sigue en PA-0.4.
 - **PA-0.13** Project-per-institution en Neon antes de producción. El 2026-12-10 se decidió mantener schema-per-institution para la demo/fase 1 y revisar esta alternativa antes de cargar datos reales si las instituciones necesitan restauración/PITR independiente, residencia regional, cómputo aislado o custodia contractual de backups por institución. No es necesaria solo para evitar conflictos de nombres: los schemas vigentes usan `tenant_<slug_seguro>_<uuid12>` por [ADR 0021](adr/0021-nombres-legibles-de-schemas-tenant.md). Si se adopta, el proyecto actual pasaría a ser catálogo/control plane y cada institución tendría proyecto propio; hay que diseñar ruteo de conexiones, migraciones federadas y reconciliación/outbox para escrituras catálogo+tenant.
 - **PA-1.5** Alta de cuentas y membresías: hoy es operación manual con el rol dueño; si hace falta un circuito de administración de usuarios. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-0.14** Quién compra y registra el dominio propio del Colegio (se compra con el mail del Colegio). Reunión del 2026-12-13. Ver [anexo de lanzamiento](specs/etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
+- **PA-0.15** Qué servicio de almacenamiento en la nube se contrata para imágenes y fotos, incluidas las de historias clínicas. Requiere un servicio pago, a definir por separado. Ver [anexo de lanzamiento](specs/etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
+- **PA-0.16** Qué vía tienen los matriculados que no tengan cuenta de Google, si el ingreso es solo por Google. Ver [anexo de usuarios](specs/etapa-0-anexo-usuarios-roles-permisos.md) y [ADR 0023](adr/0023-cuenta-de-google-por-matriculado.md).
 
 ## Sitio y portal
 
@@ -44,6 +47,11 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-3.10** Si el inscripto puede cancelar su inscripción por sí mismo y cómo se reintegra un cobro ya registrado al cancelar. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
 - **PA-3.11** Numeración y formato del comprobante interno del Colegio por cobro de inscripciones. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
 - **PA-3.12** Si los eventos también tienen convocatoria e inscripción o solo los cursos/capacitaciones. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+- **PA-3.13** Número de ley de creación del Colegio y fecha de creación, para el aviso de información pública en el portal. Dato institucional pendiente. Reunión del 2026-12-13. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
+- **PA-3.14** Si se muestra la localidad de cada matriculado en la provincia. Reunión del 2026-12-13. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
+- **PA-3.15** Qué roles, además de presidencia, ven las quejas y sugerencias (lo define la comisión directiva). Reunión del 2026-12-13. Ver [anexo de quejas y sugerencias](specs/etapa-3-anexo-quejas-y-sugerencias.md).
+- **PA-3.16** Quién puede enviar quejas y sugerencias (¿solo profesionales matriculados, también pacientes o público?) y si se admite el anonimato. Ver [anexo de quejas y sugerencias](specs/etapa-3-anexo-quejas-y-sugerencias.md).
+- **PA-3.17** Documentos exactos y circuito completo de la solicitud de matriculación de recién egresados. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
 
 ## Roles
 
@@ -70,6 +78,10 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-1.9** Si el perfil público muestra también a los profesionales `no_habilitado` o `pendiente`. Hoy solo se publican los `habilitado`; los demás responden 404.
 - **PA-1.10** Si el lugar de atención se publica en el perfil público. Hoy no se publica, porque puede ser un domicilio particular.
 - **PA-1.11** Qué otros roles, además de presidencia, secretaría y el propio profesional, pueden ver los datos personales internos (DNI, fecha de nacimiento, contacto). Hoy ninguno: tesorería no los ve.
+- **PA-1.12** Si las credenciales se pueden imprimir antes de fin de año. Reunión del 2026-12-13. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-1.13** Lista exacta de los 15 documentos requeridos del legajo y cuáles son obligatorios (la confirma el Colegio). Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-1.14** Contenido exacto de la credencial. Dato institucional pendiente. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-1.15** Si tesorería ve el panel de inicio y la exportación CSV de legajos. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 
 ## Turnos
 
@@ -78,6 +90,8 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - Diferencia entre Nuevo y Reservado.
 - Si hay prestaciones con duración distinta o un solo tipo de atención.
 - Guion del chatbot.
+- **PA-2.11** Lista completa de tipos de turno y sus duraciones (la define el Colegio con los profesionales). Reunión del 2026-12-13. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md) y [ADR 0026](adr/0026-tipos-de-turno-configurables-por-profesional.md).
+- **PA-2.12** Quién valida a los usuarios pacientes (el sistema automáticamente, el profesional, secretaría u otro). Reunión del 2026-12-13. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
 - Cuántos reintentos y con qué demora cuando falla un envío.
 - Si Reprogramar ofrece horarios en el chat o vuelve a la pantalla de reserva.
 - Si la agenda de la etapa 2 es la del consultorio que hoy usa Geblix, la de todos los matriculados, o las dos. La propuesta deja abierto el uso en los consultorios de los matriculados y la forma de incorporación.
@@ -112,6 +126,8 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-4A.10** Ilustración realista o esquemática, y si hace falta vista lateral del pie. _Parcialmente resuelta el 2026-12-08:_ el usuario aprobó el prototipo 3D. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
 - **PA-4A.11** Validación de la anatomía del modelo 3D (pie y mano) por la podóloga.
 - **PA-4A.12** Si hace falta una zona propia para el tobillo (`PIE-TOBILLO`) o si alcanza con `PIE-RETROPIE-DORSAL` («Retropié y tobillo»).
+- **PA-4.11** Cómo se registra la clasificación de diabetes del paciente (campo fijo del núcleo, pregunta de plantilla o ambos). Reunión del 2026-12-13. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
+- **PA-4.12** Descripciones de afecciones aportadas por los podólogos matriculados expertos (reunión a planificar). Ver [spec etapa 4](specs/etapa-4-historia-clinica.md) y [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
 
 ## Economía
 
@@ -134,6 +150,13 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - **PA-6.6** ~~Cómo se identifica al administrador de la plataforma: tabla propia, claim de servidor o lista de usuarios. Hoy no hay rol de administrador de plataforma.~~ **Resuelta el 2026-12-08:** con roles en la base de datos. Tabla de roles de plataforma `roles_plataforma` (planificada), sin `tenant_id`, fuera de `membresias`; se consulta con `app.es_administrador_plataforma()` (SECURITY DEFINER). Las tablas de plataforma usan RLS forzada con políticas para ese rol, sin `BYPASSRLS`.
 - **PA-6.7** ~~Si el tenant ve algún aviso o factura de la comisión, o si solo la ve el administrador de la plataforma. Por defecto, solo el administrador de la plataforma.~~ **Resuelta el 2026-12-08:** la institución ve los contratos y las facturas mensuales que va a pagar, con el detalle de cada asociado por el que paga. Se propone que dentro del tenant las vea `tesoreria`, en solo lectura y bajo la RLS del tenant. Solo `administrador_plataforma` crea y edita contratos y facturas y ve el reporte entre instituciones. **Ampliada el 2026-12-08:** además de `tesoreria`, `presidencia` y `secretaria` también ven los contratos y las facturas de su institución, en solo lectura. Toda consulta queda auditada. **Ampliada otra vez el 2026-12-08:** `administrador_institucion` (planificado) también los ve, en solo lectura y auditado igual que los demás roles.
 - **PA-6.8** ~~Auditoría de accesos al reporte de plataforma: si `auditoria` (exige `tenant_id NOT NULL`) admite eventos de plataforma o si hace falta un registro aparte.~~ **Resuelta el 2026-12-08:** las acciones del administrador de la plataforma se auditan igual que las de todos los roles. Tabla aparte `auditoria_plataforma` (planificada), con la misma estructura que `auditoria`, `tenant_id` opcional y `alcance` (`plataforma` o `tenant`). `auditoria` no cambia. Las lecturas de contratos y facturas por roles del tenant se registran en la `auditoria` de su tenant.
+
+## Etapas futuras (7, 8 y 9, planificadas)
+
+- **PA-7.1** Qué servicio de IA se usará para el dictado por voz de la historia clínica (cada profesional conecta y paga su propia suscripción). Ver [spec etapa 7](specs/etapa-7-dictado-por-voz-con-ia-propia.md).
+- **PA-7.2** Si hace falta un consentimiento específico del paciente para el dictado y la transcripción con IA. Ver [spec etapa 7](specs/etapa-7-dictado-por-voz-con-ia-propia.md).
+- **PA-8.1** Fuentes clínicas y validación de las correlaciones entre afecciones del pie y el resto del cuerpo. Ver [spec etapa 8](specs/etapa-8-simulador-3d-ampliado.md).
+- **PA-9.1** Lista completa de especialidades (la envía la presidencia): pie diabético, heridas, ortopodología, biomecánica y otras. Ver [spec etapa 9](specs/etapa-9-especialidades-en-perfiles.md).
 
 ## Migración
 
