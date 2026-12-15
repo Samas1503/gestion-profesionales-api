@@ -3,8 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   escribirArchivoCredenciales,
+  escribirArchivoCredencialesAsociados,
   parsearArgumentos,
   serializarCredenciales,
+  serializarCredencialesAsociados,
 } from './importar-usuarios';
 import { generarContrasenaInicial } from '../modules/auth/services/contrasenas';
 
@@ -17,6 +19,86 @@ describe('parsearArgumentos', () => {
     expect(parsearArgumentos(['--admin', '--regenerar']).admin).toBe(true);
     expect(parsearArgumentos(['--admin', '--regenerar']).regenerar).toBe(true);
     expect(parsearArgumentos(['--pruebas', '--salida', 'b.csv']).pruebas).toBe(true);
+  });
+
+  it('parsea el modo asociados con su ruta', () => {
+    const a = parsearArgumentos([
+      '--tenant',
+      't',
+      '--asociados',
+      'padron.csv',
+      '--salida',
+      's.csv',
+    ]);
+    expect(a.asociados).toBe('padron.csv');
+    expect(a.salida).toBe('s.csv');
+  });
+});
+
+describe('serializarCredencialesAsociados', () => {
+  it('usa las columnas de la orden: apellido,nombres,matricula,username,contrasena_inicial', () => {
+    const csv = serializarCredencialesAsociados([
+      {
+        apellido: 'Pardo Dávila',
+        nombres: 'María Consuelo',
+        username: 'mpardo',
+        dni: '',
+        contrasenaInicial: 'x',
+        matricula: '123',
+      },
+    ]);
+    expect(csv.split('\n')[0]).toBe('apellido,nombres,matricula,username,contrasena_inicial');
+    const campos = csv.split('\n')[1].split(',');
+    expect(campos).toHaveLength(5);
+    expect(campos[2]).toBe('123');
+    expect(campos[3]).toBe('mpardo');
+  });
+});
+
+describe('escribirArchivoCredencialesAsociados', () => {
+  it('escribe con permisos 600 y hace merge por username conservando la matrícula', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cred-asoc-test-'));
+    const ruta = join(dir, 'credenciales-asociados.csv');
+    escribirArchivoCredencialesAsociados(ruta, [
+      {
+        apellido: 'A',
+        nombres: 'N',
+        username: 'ua',
+        dni: '',
+        contrasenaInicial: 'p1',
+        matricula: '1',
+      },
+    ]);
+    expect((statSync(ruta).mode & 0o777).toString(8)).toBe('600');
+    escribirArchivoCredencialesAsociados(ruta, [
+      {
+        apellido: 'B',
+        nombres: 'M',
+        username: 'ub',
+        dni: '',
+        contrasenaInicial: 'p2',
+        matricula: '2',
+      },
+    ]);
+    let contenido = readFileSync(ruta, 'utf8');
+    expect(contenido).toContain('ua');
+    expect(contenido).toContain('ub');
+    // Re-corrida del mismo username: reemplaza, no duplica, y conserva la matrícula mergeada.
+    escribirArchivoCredencialesAsociados(ruta, [
+      {
+        apellido: 'A',
+        nombres: 'N',
+        username: 'ua',
+        dni: '',
+        contrasenaInicial: 'p3',
+        matricula: '1',
+      },
+    ]);
+    contenido = readFileSync(ruta, 'utf8');
+    expect(contenido.match(/ua/g)).toHaveLength(1);
+    expect(contenido).toContain('p3');
+    expect(contenido).toContain('ub');
+    rmSync(dir, { recursive: true, force: true });
   });
 });
 

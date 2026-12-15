@@ -132,6 +132,30 @@ async function asegurarPertenenciaYMembresia(
 }
 
 /**
+ * Lee el legajo por matrícula dentro del tenant: id y usuario vinculado.
+ * Corre en una transacción de tenant con rol `sistema`, como upsertLegajo.
+ */
+async function buscarLegajoPorMatricula(
+  driver: DriverImportacion,
+  tenantId: string,
+  matricula: string,
+): Promise<{ id: string; userId: string | null } | null> {
+  return driver.transaccion(
+    { tenantId, userId: null, roles: ['sistema'], profesionalId: null },
+    async (trx) => {
+      const filas = await trx.query<{ id: string; user_id: string | null }>(
+        `select id, user_id from profesionales
+         where tenant_id = $1 and matricula = $2 and eliminado_en is null`,
+        [tenantId, matricula],
+      );
+      const legajo = filas[0];
+      if (!legajo) return null;
+      return { id: legajo.id, userId: legajo.user_id };
+    },
+  );
+}
+
+/**
  * Upsert del legajo por matrícula vigente dentro del tenant y del registro
  * de datos personales, con el enlace al usuario. Corre en una transacción
  * de tenant con el rol de contexto `sistema`, como el importador de legajos.
@@ -593,6 +617,92 @@ export async function importarPruebas(opciones: OpcionesPruebas): Promise<Result
       // Sin datos personales: las cuentas de prueba son ficticias y el username es público por diseño.
       resultado.errores.push(
         `${cuenta.username}: ${error instanceof Error ? error.message : 'error desconocido'}`,
+      );
+    }
+  }
+  return resultado;
+}
+
+export type OpcionesAsociados = {
+  driver: DriverImportacion;
+  tenantSlug: string;
+  filas: FilaPadron[];
+};
+
+/**
+ * Cuentas de acceso para los asociados del padrón que todavía no tienen
+ * usuario (CAMBIO 15/12 06:35 de la orden): rol profesional, DNI null (lo
+ * completan después desde su perfil; el ingreso es por username o correo)
+ * y vínculo al legajo EXISTENTE por matrícula — nunca se crea ni duplica
+ * un legajo acá. El cruce con la comisión es por matrícula: si el legajo
+ * ya tiene usuario vinculado, la fila se omite sin tocar nada, así que
+ * re-correr es idempotente y no regenera contraseñas. Este modo no admite
+ * --regenerar: omitir es la única operación sobre cuentas preexistentes.
+ */
+export async function importarAsociados(opciones: OpcionesAsociados): Promise<ResultadoParcial> {
+  const { driver } = opciones;
+  const resultado: ResultadoParcial = { conteos: conteosVacios(), credenciales: [], errores: [] };
+  const tenant = await tenantPorSlug(driver, opciones.tenantSlug);
+  if (!tenant) {
+    resultado.errores.push('No existe un tenant activo con ese slug');
+    return resultado;
+  }
+  for (const [indice, fila] of opciones.filas.entries()) {
+    const numeroFila = indice + 2;
+    resultado.conteos.filasLeidas += 1;
+    try {
+      if (!fila.matricula.trim()) throw new Error('sin matrícula');
+      if (!fila.apellido.trim() || !fila.nombres.trim()) throw new Error('sin apellido o nombres');
+      const matricula = fila.matricula.trim();
+
+      const legajo = await buscarLegajoPorMatricula(driver, tenant.id, matricula);
+      if (!legajo) throw new Error('no existe legajo con esa matrícula');
+      if (legajo.userId) {
+        resultado.conteos.omitidos += 1;
+        continue;
+      }
+
+      const base = generarUsernameBase(fila.nombres, fila.apellido);
+      if (!base) throw new Error('no se pudo generar el username');
+      const username = await usernameUnico(driver, base);
+      const contrasena = generarContrasenaInicial();
+      const hash = await hashContrasena(contrasena);
+      const userId = await insertarUsuarioConAcceso(driver, {
+        nombreVisible: `${fila.nombres.trim()} ${fila.apellido.trim()}`,
+        username,
+        dni: null,
+        correo: null,
+        passwordHash: hash,
+      });
+      resultado.credenciales.push({
+        apellido: fila.apellido.trim(),
+        nombres: fila.nombres.trim(),
+        username,
+        dni: '',
+        contrasenaInicial: contrasena,
+        matricula,
+      });
+      resultado.conteos.usuariosCreados += 1;
+      resultado.conteos.contrasenasGeneradas += 1;
+
+      await asegurarPertenenciaYMembresia(driver, tenant.id, userId, 'profesional');
+      const escrito = await upsertLegajo(driver, {
+        tenantId: tenant.id,
+        userId,
+        matricula,
+        apellido: fila.apellido.trim(),
+        nombres: fila.nombres.trim(),
+        titulo: fila.titulo.trim(),
+        cargo: '',
+        dni: null,
+        domicilio: fila.domicilio.trim(),
+        telefono: fila.telefono.trim(),
+      });
+      if (escrito) resultado.conteos.legajosVinculados += 1;
+    } catch (error) {
+      resultado.conteos.filasConError += 1;
+      resultado.errores.push(
+        `fila ${numeroFila}: ${error instanceof Error ? error.message : 'error desconocido'}`,
       );
     }
   }

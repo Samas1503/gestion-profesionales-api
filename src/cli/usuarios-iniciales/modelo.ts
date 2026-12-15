@@ -17,6 +17,8 @@ export type CredencialGenerada = {
   username: string;
   dni: string;
   contrasenaInicial: string;
+  /** Solo la llenan las altas del padrón (modo --asociados). */
+  matricula?: string;
 };
 
 export type ConteosUsuarios = {
@@ -26,6 +28,8 @@ export type ConteosUsuarios = {
   usuariosActualizados: number;
   contrasenasGeneradas: number;
   legajosVinculados: number;
+  /** Filas saltadas porque la persona ya tenía cuenta (cruce por matrícula). */
+  omitidos: number;
 };
 
 export function conteosVacios(): ConteosUsuarios {
@@ -36,6 +40,7 @@ export function conteosVacios(): ConteosUsuarios {
     usuariosActualizados: 0,
     contrasenasGeneradas: 0,
     legajosVinculados: 0,
+    omitidos: 0,
   };
 }
 

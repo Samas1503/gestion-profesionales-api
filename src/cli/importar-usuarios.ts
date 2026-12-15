@@ -24,6 +24,7 @@ import { validarRutaImportador, ErrorDeRuta } from './importador/rutas';
 import { sinTildes } from '../modules/auth/services/identificadores';
 import {
   importarAdmin,
+  importarAsociados,
   importarMiembros,
   importarPadron,
   importarPruebas,
@@ -39,17 +40,20 @@ Uso:
   importar-usuarios --tenant <slug> --csv <ruta> --salida <ruta> [--regenerar]
   importar-usuarios --tenant <slug> --admin --salida <ruta> [--correo <correo>] [--regenerar]
   importar-usuarios --tenant <slug> --padron <ruta>
+  importar-usuarios --tenant <slug> --asociados <ruta> --salida <ruta>
   importar-usuarios --tenant <slug> --pruebas --salida <ruta> [--regenerar]
 
 Argumentos:
   --tenant <slug>   Tenant destino (obligatorio, tiene que estar provisionado)
   --csv <ruta>      CSV de la comisión: dni,apellido,nombres,titulo,matricula,cargo,domicilio,telefono
   --padron <ruta>   CSV del padrón (sin cuenta de acceso): titulo,apellido,nombres,matricula,domicilio,telefono
+  --asociados <ruta> CSV del padrón para crear las cuentas que falten (DNI null, rol profesional,
+                     vínculo al legajo existente por matrícula; omite las que ya tienen cuenta)
   --admin           Crea el usuario administrador del sistema (username admin)
   --pruebas         Crea las cuentas ficticias de demostración (prueba.profesional, prueba.paciente)
-  --salida <ruta>   Archivo de credenciales iniciales (permisos 600; obligatorio con --csv, --admin o --pruebas)
+  --salida <ruta>   Archivo de credenciales iniciales (permisos 600; obligatorio con --csv, --admin, --asociados o --pruebas)
   --correo <correo> Correo opcional del usuario admin
-  --regenerar       Regenera la contraseña de usuarios existentes (por defecto no se pisa)
+  --regenerar       Regenera la contraseña de usuarios existentes (por defecto no se pisa; no aplica a --asociados ni --padron)
   --ayuda           Esta ayuda
 
 Códigos de salida:
@@ -64,6 +68,7 @@ type Argumentos = {
   tenant?: string;
   csv?: string;
   padron?: string;
+  asociados?: string;
   admin: boolean;
   pruebas: boolean;
   salida?: string;
@@ -90,6 +95,9 @@ export function parsearArgumentos(argv: string[]): Argumentos {
         break;
       case '--padron':
         args.padron = siguiente();
+        break;
+      case '--asociados':
+        args.asociados = siguiente();
         break;
       case '--admin':
         args.admin = true;
@@ -230,6 +238,57 @@ export function escribirArchivoCredenciales(ruta: string, nuevas: CredencialGene
   chmodSync(ruta, 0o600);
 }
 
+/** Formato de la orden 15/12: apellido,nombres,matricula,username,contrasena_inicial. */
+export function serializarCredencialesAsociados(credenciales: CredencialGenerada[]): string {
+  const lineas = ['apellido,nombres,matricula,username,contrasena_inicial'];
+  for (const c of credenciales) {
+    lineas.push(
+      [c.apellido, c.nombres, c.matricula ?? '', c.username, c.contrasenaInicial]
+        .map(campoCsv)
+        .join(','),
+    );
+  }
+  return lineas.join('\n') + '\n';
+}
+
+/**
+ * Igual que escribirArchivoCredenciales pero con las columnas del archivo
+ * de asociados (matrícula en lugar de DNI). Merge por username, modo 600.
+ */
+export function escribirArchivoCredencialesAsociados(
+  ruta: string,
+  nuevas: CredencialGenerada[],
+): void {
+  const anteriores: CredencialGenerada[] = [];
+  if (existsSync(ruta)) {
+    const filas = parsearCsv(readFileSync(ruta, 'utf8'), ',');
+    const idx = indicesDeColumnas(filas[0] ?? [], [
+      'apellido',
+      'nombres',
+      'matricula',
+      'username',
+      'contrasena_inicial',
+    ]);
+    for (const f of filas.slice(1)) {
+      if (!f.some((c) => c.trim() !== '')) continue;
+      anteriores.push({
+        apellido: celda(f, idx.apellido),
+        nombres: celda(f, idx.nombres),
+        username: celda(f, idx.username),
+        dni: '',
+        contrasenaInicial: celda(f, idx.contrasena_inicial),
+        matricula: celda(f, idx.matricula),
+      });
+    }
+  }
+  const usernamesNuevos = new Set(nuevas.map((c) => c.username));
+  const conservadas = anteriores.filter((c) => !usernamesNuevos.has(c.username));
+  writeFileSync(ruta, serializarCredencialesAsociados([...conservadas, ...nuevas]), {
+    mode: 0o600,
+  });
+  chmodSync(ruta, 0o600);
+}
+
 /** Entrada: fuera del repo, en data-local/ o en scripts/ (ejemplo ficticio). */
 function validarRutaEntrada(ruta: string, raizRepo: string): string {
   const absoluta = isAbsolute(ruta) ? ruta : resolve(raizRepo, ruta);
@@ -257,19 +316,24 @@ async function main(): Promise<void> {
   const modos = [
     args.csv ? 'csv' : null,
     args.padron ? 'padron' : null,
+    args.asociados ? 'asociados' : null,
     args.admin ? 'admin' : null,
     args.pruebas ? 'pruebas' : null,
   ].filter(Boolean);
   if (!args.tenant || modos.length !== 1) {
     console.error(
-      'Falta --tenant o hay que elegir exactamente un modo: --csv, --padron, --admin o --pruebas',
+      'Falta --tenant o hay que elegir exactamente un modo: --csv, --padron, --asociados, --admin o --pruebas',
     );
     process.exit(2);
   }
-  if ((args.csv || args.admin || args.pruebas) && !args.salida) {
+  if ((args.csv || args.admin || args.pruebas || args.asociados) && !args.salida) {
     console.error(
-      '--salida es obligatoria con --csv, --admin o --pruebas: ahí van las contraseñas iniciales',
+      '--salida es obligatoria con --csv, --admin, --asociados o --pruebas: ahí van las contraseñas iniciales',
     );
+    process.exit(2);
+  }
+  if ((args.asociados || args.padron) && args.regenerar) {
+    console.error('--regenerar no aplica a --asociados ni --padron');
     process.exit(2);
   }
 
@@ -278,6 +342,7 @@ async function main(): Promise<void> {
   try {
     if (args.csv) rutaEntrada = validarRutaEntrada(args.csv, raizRepo);
     if (args.padron) rutaEntrada = validarRutaEntrada(args.padron, raizRepo);
+    if (args.asociados) rutaEntrada = validarRutaEntrada(args.asociados, raizRepo);
     if (args.salida) rutaSalida = validarRutaImportador(args.salida, raizRepo);
   } catch (error) {
     if (error instanceof ErrorDeRuta) {
@@ -321,6 +386,12 @@ async function main(): Promise<void> {
         tenantSlug: args.tenant,
         filas: leerPadron(contenido ?? ''),
       });
+    } else if (args.asociados) {
+      resultado = await importarAsociados({
+        driver,
+        tenantSlug: args.tenant,
+        filas: leerPadron(contenido ?? ''),
+      });
     } else {
       resultado = await importarMiembros({
         driver,
@@ -336,14 +407,19 @@ async function main(): Promise<void> {
     }
 
     if (resultado.credenciales.length > 0 && rutaSalida) {
-      escribirArchivoCredenciales(rutaSalida, resultado.credenciales);
+      if (args.asociados) {
+        escribirArchivoCredencialesAsociados(rutaSalida, resultado.credenciales);
+      } else {
+        escribirArchivoCredenciales(rutaSalida, resultado.credenciales);
+      }
     }
 
     const t = resultado.conteos;
     console.log(
       `Filas leídas: ${t.filasLeidas} · creados: ${t.usuariosCreados} · ` +
         `actualizados: ${t.usuariosActualizados} · legajos: ${t.legajosVinculados} · ` +
-        `contraseñas generadas: ${t.contrasenasGeneradas} · filas con error: ${t.filasConError}`,
+        `contraseñas generadas: ${t.contrasenasGeneradas} · omitidos: ${t.omitidos} · ` +
+        `filas con error: ${t.filasConError}`,
     );
     for (const linea of resultado.errores) console.error(linea);
     if (t.filasConError > 0) process.exit(6);
