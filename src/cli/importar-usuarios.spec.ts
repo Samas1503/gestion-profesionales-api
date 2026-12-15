@@ -39,9 +39,9 @@ describe('serializarCredencialesAsociados', () => {
   it('usa las columnas de la orden: apellido,nombres,matricula,username,contrasena_inicial', () => {
     const csv = serializarCredencialesAsociados([
       {
-        apellido: 'Pardo Dávila',
-        nombres: 'María Consuelo',
-        username: 'mpardo',
+        apellido: 'Ejemplo Prueba',
+        nombres: 'Juana Carmen',
+        username: 'jejemplo',
         dni: '',
         contrasenaInicial: 'x',
         matricula: '123',
@@ -51,7 +51,7 @@ describe('serializarCredencialesAsociados', () => {
     const campos = csv.split('\n')[1].split(',');
     expect(campos).toHaveLength(5);
     expect(campos[2]).toBe('123');
-    expect(campos[3]).toBe('mpardo');
+    expect(campos[3]).toBe('jejemplo');
   });
 });
 
@@ -106,14 +106,14 @@ describe('serializarCredenciales', () => {
   it('escapa campos con coma o comillas', () => {
     const csv = serializarCredenciales([
       {
-        apellido: 'Pardo Dávila',
-        nombres: 'María, Consuelo',
-        username: 'mpardo',
-        dni: '27234567',
+        apellido: 'Ejemplo Prueba',
+        nombres: 'Juana, Carmen',
+        username: 'jejemplo',
+        dni: '11111111',
         contrasenaInicial: generarContrasenaInicial(),
       },
     ]);
-    expect(csv).toContain('"María, Consuelo"');
+    expect(csv).toContain('"Juana, Carmen"');
     expect(csv.split('\n')[0]).toBe('apellido,nombres,username,dni,contrasena_inicial');
   });
 });

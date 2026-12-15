@@ -5,14 +5,14 @@ import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 export class IngresoDto {
   @ApiProperty({
     description: 'Username, DNI (con o sin puntos) o correo. El servidor detecta el tipo.',
-    example: 'mpardo',
+    example: 'jejemplo',
   })
   @IsString()
   @IsNotEmpty()
   @MaxLength(254)
   identificador!: string;
 
-  @ApiProperty({ description: 'Contraseña', example: 'x7#Km2pQ' })
+  @ApiProperty({ description: 'Contraseña', example: 'contrasena-ejemplo-1!' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)

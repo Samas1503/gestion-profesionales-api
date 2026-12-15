@@ -9,24 +9,24 @@ import {
 
 describe('sinTildes', () => {
   it('quita tildes y pasa ñ a n', () => {
-    expect(sinTildes('María')).toBe('Maria');
+    expect(sinTildes('canción')).toBe('cancion');
     expect(sinTildes('Nuñez')).toBe('Nunez');
-    expect(sinTildes('Dávila')).toBe('Davila');
+    expect(sinTildes('lápiz')).toBe('lapiz');
   });
 });
 
 describe('normalizarDni', () => {
   it('quita puntos, espacios y guiones', () => {
-    expect(normalizarDni('27.234.567')).toBe('27234567');
-    expect(normalizarDni(' 20.123.456 ')).toBe('20123456');
-    expect(normalizarDni('20-123-456')).toBe('20123456');
+    expect(normalizarDni('11.111.111')).toBe('11111111');
+    expect(normalizarDni(' 22.222.222 ')).toBe('22222222');
+    expect(normalizarDni('22-222-222')).toBe('22222222');
   });
 });
 
 describe('detectarIdentificador', () => {
   it('todo dígitos (con puntos o espacios) es dni', () => {
-    expect(detectarIdentificador('27234567')).toEqual({ tipo: 'dni', valor: '27234567' });
-    expect(detectarIdentificador('27.234.567')).toEqual({ tipo: 'dni', valor: '27234567' });
+    expect(detectarIdentificador('11111111')).toEqual({ tipo: 'dni', valor: '11111111' });
+    expect(detectarIdentificador('11.111.111')).toEqual({ tipo: 'dni', valor: '11111111' });
   });
 
   it('con @ es correo en minúsculas', () => {
@@ -37,7 +37,7 @@ describe('detectarIdentificador', () => {
   });
 
   it('el resto es username en minúsculas', () => {
-    expect(detectarIdentificador('MPardo')).toEqual({ tipo: 'username', valor: 'mpardo' });
+    expect(detectarIdentificador('JEjemplo')).toEqual({ tipo: 'username', valor: 'jejemplo' });
   });
 
   it('vacío o solo espacios es null', () => {
@@ -47,22 +47,22 @@ describe('detectarIdentificador', () => {
 
 describe('generarUsernameBase', () => {
   it('inicial del primer nombre + primer apellido', () => {
-    expect(generarUsernameBase('Samuel', 'Paredes')).toBe('sparedes');
+    expect(generarUsernameBase('Juana', 'Ejemplo')).toBe('jejemplo');
   });
 
   it('primer nombre y primer apellido de compuestos, sin tildes ni ñ', () => {
-    expect(generarUsernameBase('María Consuelo', 'Pardo Dávila')).toBe('mpardo');
+    expect(generarUsernameBase('Juana Carmen', 'Ejemplo Prueba')).toBe('jejemplo');
     expect(generarUsernameBase('Iñaki', 'Ñuñez')).toBe('inunez');
   });
 
   it('sin nombre o apellido usable devuelve null', () => {
-    expect(generarUsernameBase('', 'Paredes')).toBeNull();
-    expect(generarUsernameBase('Samuel', '')).toBeNull();
-    expect(generarUsernameBase('123', 'Paredes')).toBeNull();
+    expect(generarUsernameBase('', 'Ejemplo')).toBeNull();
+    expect(generarUsernameBase('Juana', '')).toBeNull();
+    expect(generarUsernameBase('123', 'Ejemplo')).toBeNull();
   });
 
   it('el resultado respeta el formato de la base', () => {
-    const base = generarUsernameBase('María', 'Pardo');
+    const base = generarUsernameBase('Juana', 'Ejemplo');
     expect(base).not.toBeNull();
     expect(usernameValido(base as string)).toBe(true);
   });
@@ -70,25 +70,25 @@ describe('generarUsernameBase', () => {
 
 describe('candidatosUsername (regla 15/12 07:25)', () => {
   it('caso 1: con segundo nombre, la alternativa usa las dos iniciales', () => {
-    // María Isabel Pérez → base mperez, alternativa miperez.
-    expect(candidatosUsername('María Isabel', 'Pérez')).toEqual(['mperez', 'miperez']);
+    // Juana Carmen Ejemplo → base jejemplo, alternativa jcejemplo.
+    expect(candidatosUsername('Juana Carmen', 'Ejemplo')).toEqual(['jejemplo', 'jcejemplo']);
   });
 
   it('caso 2: sin segundo nombre, la alternativa usa dos letras del primer nombre', () => {
-    // Mónica Velásquez → base mvelasquez, alternativa movelasquez, sin tildes.
-    expect(candidatosUsername('Mónica', 'Velásquez')).toEqual(['mvelasquez', 'movelasquez']);
+    // Pedro Ficticio → base pficticio, alternativa peficticio.
+    expect(candidatosUsername('Pedro', 'Ficticio')).toEqual(['pficticio', 'peficticio']);
   });
 
   it('todo en minúsculas y sin tildes/ñ', () => {
-    const c = candidatosUsername('Íñigo Javier', 'Nuñez');
-    expect(c[0]).toBe('inunez');
-    expect(c[1]).toBe('ijnunez');
+    const c = candidatosUsername('Joaquín José', 'Fícticio');
+    expect(c[0]).toBe('jficticio');
+    expect(c[1]).toBe('jjficticio');
     for (const u of c) expect(u).toBe(u.toLowerCase());
   });
 
   it('no duplica cuando la alternativa queda igual que el base', () => {
     // Primer nombre de una sola letra sin segundo nombre: "dos letras" degradan a una.
-    expect(candidatosUsername('M', 'Pérez')).toEqual(['mperez']);
+    expect(candidatosUsername('J', 'Ejemplo')).toEqual(['jejemplo']);
   });
 
   it('devuelve vacío si no hay nada usable, como el base', () => {
@@ -96,7 +96,7 @@ describe('candidatosUsername (regla 15/12 07:25)', () => {
   });
 
   it('los candidatos cumplen el formato de username', () => {
-    for (const u of candidatosUsername('María Isabel', 'Pérez')) {
+    for (const u of candidatosUsername('Juana Carmen', 'Ejemplo')) {
       expect(usernameValido(u)).toBe(true);
     }
   });
