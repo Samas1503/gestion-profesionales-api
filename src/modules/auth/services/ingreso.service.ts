@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AUTH_DRIVER, AuthDriver } from '../drivers/auth-driver';
-import { DevAuthDriver, DURACION_TOKEN_DEV_SEGUNDOS } from '../drivers/dev-auth.driver';
 import { TransactionRunner } from '../../../database/transaction-runner';
 import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
@@ -42,7 +41,7 @@ export class IngresoService {
   ) {}
 
   async ingresar(identificadorCrudo: string, contrasena: string): Promise<SesionIngresoDto> {
-    if (!driverEsDev(this.driver)) throw new ErrorDeDominio('NO_ENCONTRADO');
+    if (!driverFirmaLocal(this.driver)) throw new ErrorDeDominio('NO_ENCONTRADO');
     const ident = detectarIdentificador(identificadorCrudo);
     if (!ident) {
       await registrarEventoAuthSiExiste(this.auditoria, 'auth.login_fallido');
@@ -80,12 +79,27 @@ export class IngresoService {
     await registrarEventoAuthSiExiste(this.auditoria, 'auth.login');
     return {
       accessToken,
-      expiraEn: new Date(Date.now() + DURACION_TOKEN_DEV_SEGUNDOS * 1000).toISOString(),
+      expiraEn: new Date(Date.now() + this.driver.duracionSegundos * 1000).toISOString(),
       debeOfrecerCambio: acceso.debe_ofrecer_cambio,
     };
   }
 }
 
-function driverEsDev(driver: AuthDriver): driver is DevAuthDriver {
-  return driver.nombre === 'dev';
+type DriverConFirmaLocal = AuthDriver & {
+  firmar(userId: string): string;
+  duracionSegundos: number;
+};
+
+/**
+ * El ingreso con contraseña propia solo existe con un driver que firme
+ * localmente (dev en desarrollo, propio en producción): el token que emite
+ * tiene que poder verificarlo el guard con el mismo driver. Con el driver
+ * supabase la contraseña pasaría a ser responsabilidad del proveedor y esta
+ * ruta respondería 404.
+ */
+function driverFirmaLocal(driver: AuthDriver): driver is DriverConFirmaLocal {
+  return (
+    (driver.nombre === 'dev' || driver.nombre === 'propio') &&
+    typeof (driver as Partial<DriverConFirmaLocal>).firmar === 'function'
+  );
 }

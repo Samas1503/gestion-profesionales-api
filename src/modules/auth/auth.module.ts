@@ -10,6 +10,7 @@ import { ContrasenaService } from './services/contrasena.service';
 import { AUTH_DRIVER } from './drivers/auth-driver';
 import { DevAuthDriver } from './drivers/dev-auth.driver';
 import { SupabaseAuthDriver } from './drivers/supabase-auth.driver';
+import { PropioAuthDriver } from './drivers/propio-auth.driver';
 import { Configuracion } from '../../config/configuracion';
 
 // Nota: `DevAuthController` queda registrado siempre porque Nest no permite
@@ -29,9 +30,9 @@ import { Configuracion } from '../../config/configuracion';
       provide: AUTH_DRIVER,
       useFactory: (config: ConfigService) => {
         const c = config.get<Configuracion>('configuracion') as Configuracion;
-        return c.authDriver === 'dev'
-          ? new DevAuthDriver(c.devAuthSecret as string, c.nodeEnv)
-          : new SupabaseAuthDriver();
+        if (c.authDriver === 'dev') return new DevAuthDriver(c.devAuthSecret as string, c.nodeEnv);
+        if (c.authDriver === 'propio') return new PropioAuthDriver(c.authJwtSecret as string);
+        return new SupabaseAuthDriver();
       },
       inject: [ConfigService],
     },
