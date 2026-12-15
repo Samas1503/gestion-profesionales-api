@@ -1,5 +1,5 @@
 export type DbDriverNombre = 'pglite' | 'neon';
-export type AuthDriverNombre = 'dev' | 'supabase';
+export type AuthDriverNombre = 'dev' | 'supabase' | 'propio';
 export type NodeEnv = 'development' | 'test' | 'production';
 
 export interface Configuracion {
@@ -12,6 +12,7 @@ export interface Configuracion {
   dbPoolMax: number;
   authDriver: AuthDriverNombre;
   devAuthSecret?: string;
+  authJwtSecret?: string;
   supabaseUrl?: string;
   corsOrigins: string[];
   trustProxy: string;

@@ -89,7 +89,12 @@ export class AuditoriaService {
    * autenticación (no genera una fila extra). Lo usan los handlers de auth.
    */
   registrarEventoAuth(
-    accion: 'auth.login' | 'auth.login_fallido' | 'auth.logout',
+    accion:
+      | 'auth.login'
+      | 'auth.login_fallido'
+      | 'auth.logout'
+      | 'auth.password_cambiada'
+      | 'auth.password_inicial_mantenida',
     _userId?: string,
   ): void {
     const ctx = contextoRequest.obtener();
