@@ -54,6 +54,8 @@ export function mapearFormacion(e: FormacionEntity): FormacionDto {
     detalle: e.detalle,
     documentoId: e.documentoId,
     tieneRespaldo: e.tieneRespaldo,
+    estadoValidacion: e.estadoValidacion,
+    validadaEn: e.validadaEn,
   };
 }
 
@@ -86,7 +88,6 @@ export function mapearProfesionalDetalle(e: {
     apellido: p.apellido,
     fechaAltaMatricula: p.fechaAltaMatricula,
     fotoUrl: p.fotoUrl,
-    especialidades: p.especialidades,
     lugarAtencion: p.lugarAtencion,
     datos: p.datos,
     userId: p.userId,
@@ -115,11 +116,11 @@ export function mapearLegajoPropio(e: {
     apellido: p.apellido,
     fechaAltaMatricula: p.fechaAltaMatricula,
     fotoUrl: p.fotoUrl,
-    especialidades: p.especialidades,
     lugarAtencion: p.lugarAtencion,
     documentacionFaltante: e.documentacionFaltante.map((t) => ({
       codigo: t.codigo,
       nombre: t.nombre,
+      situacion: t.situacion,
     })),
     formacion: e.formacion.map(mapearFormacion),
     datosPersonales: mapearDatosPersonales(e.datosPersonales),

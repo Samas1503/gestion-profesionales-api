@@ -7,6 +7,12 @@ const TOLERANCIA_RELOJ_SEGUNDOS = 30;
 /** Duración del token dev: 8 horas (D6). */
 export const DURACION_TOKEN_DEV_SEGUNDOS = 8 * 3600;
 
+export type ClaimsDev = {
+  email?: string;
+  emailVerificado?: boolean;
+  proveedorExterno?: string;
+};
+
 function b64(x: object) {
   return Buffer.from(JSON.stringify(x)).toString('base64url');
 }
@@ -32,10 +38,18 @@ export class DevAuthDriver implements AuthDriver {
   private firma(x: string) {
     return createHmac('sha256', this.secreto).update(x).digest('base64url');
   }
-  firmar(userId: string) {
+  firmar(userId: string, claims: ClaimsDev = {}) {
     const iat = Math.floor(Date.now() / 1000),
       exp = iat + DURACION_TOKEN_DEV_SEGUNDOS,
-      c = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId, iat, exp, iss: 'dev' })}`;
+      c = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({
+        sub: userId,
+        iat,
+        exp,
+        iss: 'dev',
+        ...(claims.email !== undefined ? { email: claims.email } : {}),
+        ...(claims.emailVerificado !== undefined ? { email_verified: claims.emailVerificado } : {}),
+        ...(claims.proveedorExterno !== undefined ? { provider: claims.proveedorExterno } : {}),
+      })}`;
     return `${c}.${this.firma(c)}`;
   }
   async verificar(token: string) {
@@ -53,6 +67,9 @@ export class DevAuthDriver implements AuthDriver {
       exp?: unknown;
       iat?: unknown;
       iss?: unknown;
+      email?: unknown;
+      email_verified?: unknown;
+      provider?: unknown;
     };
     const ahora = Math.floor(Date.now() / 1000);
     if (
@@ -65,6 +82,11 @@ export class DevAuthDriver implements AuthDriver {
       !uuid.test(x.sub)
     )
       throw new Error('token inválido');
-    return { userId: x.sub };
+    return {
+      userId: x.sub,
+      ...(typeof x.email === 'string' ? { email: x.email } : {}),
+      ...(typeof x.email_verified === 'boolean' ? { emailVerificado: x.email_verified } : {}),
+      ...(typeof x.provider === 'string' ? { proveedorExterno: x.provider } : {}),
+    };
   }
 }

@@ -3,36 +3,25 @@ import {
   TipoDocumentoFaltanteEntity,
 } from '../entities/profesional.entity';
 
-function mismoAnio(a: number | null, b: number | null): boolean {
-  return a === b;
-}
-
 /**
- * RN-1.4: un tipo obligatorio es faltante cuando no tiene documento
- * presentado (del año pedido, o de cualquier año sin filtro), o cuando hay
- * una fila explícita `faltante` que ningún presentado del mismo tipo y año cubre.
+ * RN-1.18: un tipo obligatorio está sin aprobar cuando no existe ningún
+ * documento aprobado de ese tipo. La situación prioriza la fila activa;
+ * el año no interviene mientras PA-1.1 no defina periodicidad.
  */
 export function calcularTiposFaltantes(
   tipos: TipoDocumentoFaltanteEntity[],
   documentos: DocumentoParaFaltantesEntity[],
-  anio?: number,
 ): TipoDocumentoFaltanteEntity[] {
-  const delAnio = (documento: DocumentoParaFaltantesEntity) =>
-    anio === undefined || documento.anio === anio;
-  const presentados = documentos.filter((d) => d.estado === 'presentado');
-  const faltantesExplicitos = documentos.filter((d) => d.estado === 'faltante');
-
-  return tipos.filter((tipo) => {
-    const presentadosDelTipo = presentados.filter((d) => d.tipoDocumentoId === tipo.id);
-    const hayPresentado = presentadosDelTipo.some((d) => delAnio(d));
-    if (!hayPresentado) return true;
-
-    return faltantesExplicitos.some((faltante) => {
-      if (faltante.tipoDocumentoId !== tipo.id || !delAnio(faltante)) return false;
-      const cubierto = presentadosDelTipo.some((presentado) =>
-        faltante.anio === null ? true : mismoAnio(presentado.anio, faltante.anio),
-      );
-      return !cubierto;
-    });
+  return tipos.flatMap((tipo) => {
+    const delTipo = documentos.filter((documento) => documento.tipoDocumentoId === tipo.id);
+    if (delTipo.some((documento) => documento.estado === 'aprobado')) return [];
+    const situacion = delTipo.some((documento) => documento.estado === 'presentado')
+      ? 'en_revision'
+      : delTipo.some((documento) => documento.estado === 'observado')
+        ? 'observado'
+        : delTipo.some((documento) => documento.estado === 'rechazado')
+          ? 'rechazado'
+          : 'sin_presentar';
+    return [{ ...tipo, situacion }];
   });
 }

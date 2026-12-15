@@ -6,12 +6,21 @@ import { PersonalController } from './controllers/personal.controller';
 import { UsuariosService } from './services/usuarios.service';
 import { PersonalService } from './services/personal.service';
 import { UsuariosRepository } from './repositories/usuarios.repository';
+import { VinculacionGoogleController } from './controllers/vinculacion-google.controller';
+import { VinculacionGoogleRepository } from './repositories/vinculacion-google.repository';
+import { VinculacionGoogleService } from './services/vinculacion-google.service';
 
 /** Usuarios, validación del registro, asignación de roles y designación de personal (WI-U). */
 @Module({
   imports: [ComunModule, AuthModule],
-  controllers: [UsuariosController, PersonalController],
-  providers: [UsuariosService, PersonalService, UsuariosRepository],
+  controllers: [UsuariosController, PersonalController, VinculacionGoogleController],
+  providers: [
+    UsuariosService,
+    PersonalService,
+    UsuariosRepository,
+    VinculacionGoogleService,
+    VinculacionGoogleRepository,
+  ],
   exports: [UsuariosService],
 })
 export class UsuariosModule {}

@@ -162,6 +162,19 @@ export class FormacionDto {
       'Hay documento de respaldo y está presentado. No implica verificación con la institución emisora.',
   })
   tieneRespaldo!: boolean;
+
+  @ApiProperty({ enum: ['pendiente', 'validada'] })
+  estadoValidacion!: 'pendiente' | 'validada';
+
+  @ApiProperty({ nullable: true, format: 'date-time' })
+  validadaEn!: string | null;
+}
+
+export class RevocarValidacionFormacionDto {
+  @ApiProperty({ minLength: 2, maxLength: 500 })
+  @IsString()
+  @Length(2, 500)
+  motivo!: string;
 }
 
 export class EliminarFormacionQueryDto {

@@ -66,18 +66,27 @@ export class AutenticacionGuard implements CanActivate {
     const crudo = req.headers.authorization;
     const header = typeof crudo === 'string' ? crudo : undefined;
     if (!header?.startsWith('Bearer ')) throw new ErrorDeDominio('NO_AUTENTICADO');
-    let userId: string;
+    let identidad: {
+      userId: string;
+      email?: string | null;
+      emailVerificado?: boolean;
+      proveedorExterno?: string | null;
+    };
     try {
-      userId = (await this.auth.verificar(header.slice(7))).userId;
+      identidad = await this.auth.verificar(header.slice(7));
     } catch {
       throw new ErrorDeDominio('NO_AUTENTICADO');
     }
+    const userId = identidad.userId;
 
     // Ruta @SoloAutenticado() (registro): alcanza con el token válido, tenga o
     // no membresía; el tenant destino viaja en el cuerpo, no en el selector.
     if (soloAutenticado) {
       const actual = contextoRequest.obtener();
-      if (actual) actual.userIdAutenticado = userId;
+      if (actual) {
+        actual.userIdAutenticado = userId;
+        actual.identidadAutenticada = identidad;
+      }
       return true;
     }
 

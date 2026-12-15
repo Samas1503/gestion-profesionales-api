@@ -17,6 +17,7 @@ import {
   DatosPersonalesEntity,
   DatosPlanos,
   ProfesionalEntity,
+  ProfesionalExportacionEntity,
 } from '../entities/profesional.entity';
 import {
   mapearLegajoPropio,
@@ -25,7 +26,95 @@ import {
   puedeVerDatosPersonalesInternos,
 } from '../mappers/profesional.mapper';
 import { ProfesionalesRepository } from '../repositories/profesionales.repository';
+import { asegurarPrecargaCuentaEnTrx } from './precarga-cuenta';
 import { calcularTiposFaltantes } from './regla-faltantes';
+
+const EXPORTACION_LIMITE = 10000;
+
+const ENCABEZADOS_BASE_CSV = [
+  'Matrícula',
+  'Nombre completo',
+  'Apellido',
+  'Nombre',
+  'Estado de habilitación',
+  'Fecha de alta de matrícula',
+  'Documentación completa',
+  'Obligatorios sin aprobar',
+  'Credencial vigente',
+];
+
+const ENCABEZADOS_PERSONALES_CSV = ['DNI', 'Fecha de nacimiento', 'Teléfono', 'Email', 'Domicilio'];
+
+function escaparCsv(valor: unknown): string {
+  let texto = valor === null || valor === undefined ? '' : String(valor);
+  if (/^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
+  if (/[;"\r\n]/.test(texto)) texto = `"${texto.replace(/"/g, '""')}"`;
+  return texto;
+}
+
+function fechaCsv(iso: string | null): string {
+  if (!iso) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+}
+
+function estadoCsv(estado: ProfesionalExportacionEntity['estadoHabilitacion']): string {
+  return estado === 'no_habilitado' ? 'no habilitado' : estado;
+}
+
+function fechaCompactaEnZona(zona: string, instante: Date): string {
+  try {
+    const partes = Object.fromEntries(
+      new Intl.DateTimeFormat('en-GB', {
+        timeZone: zona,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+        .formatToParts(instante)
+        .filter((p) => p.type !== 'literal')
+        .map((p) => [p.type, p.value]),
+    );
+    return `${partes.year}${partes.month}${partes.day}`;
+  } catch {
+    return instante.toISOString().slice(0, 10).replaceAll('-', '');
+  }
+}
+
+function csvDeExportacion(
+  filas: ProfesionalExportacionEntity[],
+  conDatosPersonales: boolean,
+): string {
+  const encabezados = [
+    ...ENCABEZADOS_BASE_CSV,
+    ...(conDatosPersonales ? ENCABEZADOS_PERSONALES_CSV : []),
+  ];
+  const lineas = [encabezados.map(escaparCsv).join(';')];
+  for (const f of filas) {
+    const base = [
+      f.matricula,
+      f.nombreCompleto,
+      f.apellido ?? '',
+      f.nombre ?? '',
+      estadoCsv(f.estadoHabilitacion),
+      fechaCsv(f.fechaAltaMatricula),
+      f.obligatoriosSinAprobar === 0 ? 'si' : 'no',
+      String(f.obligatoriosSinAprobar),
+      f.credencialVigente ? 'si' : 'no',
+    ];
+    if (conDatosPersonales) {
+      base.push(
+        f.datosPersonales?.dni ?? '',
+        fechaCsv(f.datosPersonales?.fechaNacimiento ?? null),
+        f.datosPersonales?.telefono ?? '',
+        f.datosPersonales?.email ?? '',
+        f.datosPersonales?.domicilio ?? '',
+      );
+    }
+    lineas.push(base.map(escaparCsv).join(';'));
+  }
+  return `\ufeff${lineas.join('\r\n')}\r\n`;
+}
 
 const MAX_CLAVES_DATOS = 50;
 const MAX_BYTES_DATOS = 16 * 1024;
@@ -185,6 +274,39 @@ export class ProfesionalesService {
     });
   }
 
+  async exportarCsv(e: {
+    estadoHabilitacion?: ProfesionalEntity['estadoHabilitacion'];
+  }): Promise<{ contenido: string; nombreArchivo: string }> {
+    const sesion = contextoRequest.requerirSesion();
+    return this.runner.runEnTenant(async (trx) => {
+      const filas = await this.repo.listarParaExportacion(
+        trx,
+        sesion.tenant.id,
+        e.estadoHabilitacion,
+        EXPORTACION_LIMITE + 1,
+      );
+      if (filas.length > EXPORTACION_LIMITE) throw new ErrorDeDominio('EXPORTACION_EXCEDIDA');
+      const conDatosPersonales =
+        sesion.permisos?.some((p) => p.codigo === 'datos_personales.leer' && p.alcance === 'si') ??
+        false;
+      await this.auditoria.registrar(trx, {
+        accion: 'profesional.exportar',
+        recursoTipo: 'profesional',
+        recursoId: null,
+        detalle: {
+          filas: filas.length,
+          filtros: e.estadoHabilitacion ? ['estadoHabilitacion'] : [],
+        },
+      });
+      const zona = await this.repo.zonaHorariaTenant(trx, sesion.tenant.id);
+      const fecha = fechaCompactaEnZona(zona, new Date());
+      return {
+        contenido: csvDeExportacion(filas, conDatosPersonales),
+        nombreArchivo: `legajos-${fecha}.csv`,
+      };
+    });
+  }
+
   async crear(entrada: ProfesionalAltaDto): Promise<ProfesionalDetalleDto> {
     const sesion = contextoRequest.requerirSesion();
     rechazarNulosNoPermitidos(entrada as unknown as Record<string, unknown>);
@@ -219,6 +341,13 @@ export class ProfesionalesService {
           detalle: { campos: camposPresentes(entrada.datosPersonales) },
         });
       }
+      await asegurarPrecargaCuentaEnTrx({
+        trx,
+        repo: this.repo,
+        auditoria: this.auditoria,
+        tenantId: sesion.tenant.id,
+        profesionalId: creado.id,
+      });
       await this.auditoria.registrar(trx, {
         accion: 'profesional.crear',
         recursoTipo: 'profesional',
@@ -346,6 +475,15 @@ export class ProfesionalesService {
           detalle: { campos: ['estadoHabilitacion'] },
           antes: { estadoHabilitacion: antes.estadoHabilitacion },
           despues: { estadoHabilitacion: despues.estadoHabilitacion },
+        });
+      }
+      if (entrada.datosPersonales?.email !== undefined) {
+        await asegurarPrecargaCuentaEnTrx({
+          trx,
+          repo: this.repo,
+          auditoria: this.auditoria,
+          tenantId: sesion.tenant.id,
+          profesionalId,
         });
       }
       return this.armarDetalle(trx, despues, puedeVerDatosPersonalesInternos(sesion.roles));

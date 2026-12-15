@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -13,11 +14,14 @@ import {
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiRespuestasProblema } from '../../../common/decorators/api-respuestas-problema.decorator';
 import { RequierePermiso } from '../../../common/decorators/requiere-permiso.decorator';
+import { AccionAuditoria } from '../../auditoria/accion-auditoria.decorator';
 import { ListarDocumentosQueryDto, ListarFaltantesQueryDto } from '../dto/documento-query.dto';
 import {
   DocumentoAltaDto,
   DocumentoCambiosDto,
   DocumentoDto,
+  DocumentoObservacionDto,
+  DocumentoRechazoDto,
   PaginaDocumentosDto,
   PaginaFaltantesDto,
 } from '../dto/documento.dto';
@@ -91,11 +95,53 @@ export class DocumentosController {
   @ApiOperation({ operationId: 'updateDocumento' })
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: DocumentoDto })
-  @ApiRespuestasProblema(400, 401, 403, 404, 409)
+  @ApiRespuestasProblema(400, 401, 403, 404, 409, 422)
   async actualizar(
     @Param('documentoId', ParseUUIDPipe) documentoId: string,
     @Body() body: DocumentoCambiosDto,
   ): Promise<DocumentoDto> {
     return mapearDocumento(await this.service.actualizar(documentoId, body));
+  }
+
+  @Post(':documentoId/aprobar')
+  @HttpCode(200)
+  @RequierePermiso('documento.revisar')
+  @AccionAuditoria('documento.aprobar')
+  @ApiOperation({ operationId: 'aprobarDocumento' })
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: DocumentoDto })
+  @ApiRespuestasProblema(400, 401, 403, 404, 409, 429)
+  async aprobar(@Param('documentoId', ParseUUIDPipe) documentoId: string): Promise<DocumentoDto> {
+    return mapearDocumento(await this.service.revisar(documentoId, 'aprobar'));
+  }
+
+  @Post(':documentoId/observar')
+  @HttpCode(200)
+  @RequierePermiso('documento.revisar')
+  @AccionAuditoria('documento.observar')
+  @ApiOperation({ operationId: 'observarDocumento' })
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: DocumentoDto })
+  @ApiRespuestasProblema(400, 401, 403, 404, 409, 429)
+  async observar(
+    @Param('documentoId', ParseUUIDPipe) documentoId: string,
+    @Body() body: DocumentoObservacionDto,
+  ): Promise<DocumentoDto> {
+    return mapearDocumento(await this.service.revisar(documentoId, 'observar', body.motivo));
+  }
+
+  @Post(':documentoId/rechazar')
+  @HttpCode(200)
+  @RequierePermiso('documento.revisar')
+  @AccionAuditoria('documento.rechazar')
+  @ApiOperation({ operationId: 'rechazarDocumento' })
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: DocumentoDto })
+  @ApiRespuestasProblema(400, 401, 403, 404, 409, 429)
+  async rechazar(
+    @Param('documentoId', ParseUUIDPipe) documentoId: string,
+    @Body() body: DocumentoRechazoDto,
+  ): Promise<DocumentoDto> {
+    return mapearDocumento(await this.service.revisar(documentoId, 'rechazar', body.motivo));
   }
 }

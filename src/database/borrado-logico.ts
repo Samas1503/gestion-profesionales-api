@@ -15,6 +15,7 @@ export const TABLAS_TENANT_CON_BORRADO_LOGICO = [
   'documentos',
   'credenciales',
   'contenidos',
+  'sugerencias',
 ] as const;
 
 /**

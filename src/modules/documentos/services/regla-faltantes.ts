@@ -1,4 +1,4 @@
-import { EstadoDocumento } from '../entities/documento.entity';
+import { EstadoDocumento, SituacionDocumentoObligatorio } from '../entities/documento.entity';
 
 export type TipoParaFaltantes = { id: string; codigo: string; nombre: string };
 export type DocumentoParaFaltantes = {
@@ -7,35 +7,31 @@ export type DocumentoParaFaltantes = {
   anio: number | null;
 };
 
+export type TipoFaltanteCalculado = TipoParaFaltantes & {
+  situacion: SituacionDocumentoObligatorio;
+};
+
 /**
- * RN-1.4 en memoria (espejo de la consulta SQL del repository, verificada
- * con la tabla de casos de los unitarios): un tipo obligatorio es faltante
- * para un legajo si no existe documento `presentado` de ese tipo (del año
- * pedido, o de cualquier año sin filtro), o si existe una fila `faltante`
- * explícita de ese tipo (y año, si se filtra) sin presentado que la cubra.
- * Un faltante sin año lo cubre cualquier presentado del tipo; uno con año,
- * solo un presentado del mismo año.
+ * RN-1.18 en memoria: un tipo obligatorio está sin aprobar cuando no existe
+ * ningún documento `aprobado` de ese tipo. Ya no hay filas `faltante` ni
+ * periodicidad por año mientras PA-1.1 siga abierta. La situación prioriza
+ * la fila activa: presentado → en_revision; observado → observado; si solo
+ * quedan rechazados → rechazado; si nunca presentó → sin_presentar.
  */
 export function calcularTiposFaltantes(
   tipos: TipoParaFaltantes[],
   documentos: DocumentoParaFaltantes[],
-  anio?: number,
-): TipoParaFaltantes[] {
-  const delAnio = (d: DocumentoParaFaltantes) => anio === undefined || d.anio === anio;
-  const presentados = documentos.filter((d) => d.estado === 'presentado');
-  const faltantesExplicitos = documentos.filter((d) => d.estado === 'faltante');
-
-  return tipos.filter((tipo) => {
-    const presentadosDelTipo = presentados.filter((d) => d.tipoDocumentoId === tipo.id);
-    const hayPresentado = presentadosDelTipo.some((d) => delAnio(d));
-    if (!hayPresentado) return true;
-
-    return faltantesExplicitos.some((faltante) => {
-      if (faltante.tipoDocumentoId !== tipo.id || !delAnio(faltante)) return false;
-      const cubierto = presentadosDelTipo.some((presentado) =>
-        faltante.anio === null ? true : presentado.anio === faltante.anio,
-      );
-      return !cubierto;
-    });
+): TipoFaltanteCalculado[] {
+  return tipos.flatMap((tipo) => {
+    const delTipo = documentos.filter((d) => d.tipoDocumentoId === tipo.id);
+    if (delTipo.some((d) => d.estado === 'aprobado')) return [];
+    const situacion: SituacionDocumentoObligatorio = delTipo.some((d) => d.estado === 'presentado')
+      ? 'en_revision'
+      : delTipo.some((d) => d.estado === 'observado')
+        ? 'observado'
+        : delTipo.some((d) => d.estado === 'rechazado')
+          ? 'rechazado'
+          : 'sin_presentar';
+    return [{ ...tipo, situacion }];
   });
 }

@@ -197,7 +197,7 @@ export type DocumentoSeed = {
   tenantId: string;
   profesionalId: string;
   tipoDocumentoId: string;
-  estado: 'presentado' | 'faltante';
+  estado: 'presentado' | 'aprobado';
   anio: number | null;
 };
 
@@ -215,23 +215,16 @@ export function documentosDe(
   let n = baseCorrelativo;
   profesionales.forEach((p, idx) => {
     const i = idx + 1;
+    // Los faltantes se derivan por ausencia de aprobado: no se siembra ninguna
+    // fila ficticia para quien debe el tipo. Se mezclan aprobados y algunos en revisión.
     if (i % 4 !== 0) {
       documentos.push({
         id: id(DOC, ++n),
         tenantId: p.tenantId,
         profesionalId: p.id,
         tipoDocumentoId: titulo.id,
-        estado: 'presentado',
+        estado: i % 5 === 0 ? 'presentado' : 'aprobado',
         anio: 2024 + (i % 2),
-      });
-    } else {
-      documentos.push({
-        id: id(DOC, ++n),
-        tenantId: p.tenantId,
-        profesionalId: p.id,
-        tipoDocumentoId: titulo.id,
-        estado: 'faltante',
-        anio: 2025,
       });
     }
     if (i % 3 !== 0) {
@@ -240,16 +233,7 @@ export function documentosDe(
         tenantId: p.tenantId,
         profesionalId: p.id,
         tipoDocumentoId: identidad.id,
-        estado: 'presentado',
-        anio: null,
-      });
-    } else {
-      documentos.push({
-        id: id(DOC, ++n),
-        tenantId: p.tenantId,
-        profesionalId: p.id,
-        tipoDocumentoId: identidad.id,
-        estado: 'faltante',
+        estado: i % 7 === 0 ? 'presentado' : 'aprobado',
         anio: null,
       });
     }
@@ -284,7 +268,7 @@ export type FormacionSeed = {
   id: string;
   tenantId: string;
   profesionalId: string;
-  tipo: 'curso' | 'titulo' | 'certificacion';
+  tipo: 'especializacion' | 'diploma' | 'curso' | 'otro';
   titulo: string;
   institucion: string;
   fecha: string | null;
@@ -292,6 +276,7 @@ export type FormacionSeed = {
   horas: number | null;
   detalle: string | null;
   documentoId: string | null;
+  estadoValidacion: 'pendiente' | 'validada';
 };
 
 // Formación variada: con y sin respaldo documental (el respaldo es siempre un
@@ -306,13 +291,13 @@ export function formacionesDe(
   profesionales.forEach((p, idx) => {
     const i = idx + 1;
     const documentoTitulo = documentos.find(
-      (d) => d.profesionalId === p.id && d.estado === 'presentado' && d.anio !== null,
+      (d) => d.profesionalId === p.id && d.estado === 'aprobado' && d.anio !== null,
     );
     formaciones.push({
       id: id(FORM, ++n),
       tenantId: p.tenantId,
       profesionalId: p.id,
-      tipo: 'titulo',
+      tipo: 'diploma',
       titulo: 'Podólogo Universitario',
       institucion: 'Universidad Ejemplo',
       fecha: null,
@@ -320,6 +305,7 @@ export function formacionesDe(
       horas: null,
       detalle: null,
       documentoId: documentoTitulo ? documentoTitulo.id : null,
+      estadoValidacion: documentoTitulo ? 'validada' : 'pendiente',
     });
     if (i % 2 === 0) {
       formaciones.push({
@@ -334,6 +320,7 @@ export function formacionesDe(
         horas: 40,
         detalle: 'Curso ficticio de ejemplo para el seed de desarrollo.',
         documentoId: null,
+        estadoValidacion: 'pendiente',
       });
     }
     if (i % 5 === 0) {
@@ -341,7 +328,7 @@ export function formacionesDe(
         id: id(FORM, ++n),
         tenantId: p.tenantId,
         profesionalId: p.id,
-        tipo: 'certificacion',
+        tipo: i % 10 === 0 ? 'especializacion' : 'otro',
         titulo: 'Certificación ficticia de ejemplo',
         institucion: 'Instituto Ejemplo',
         fecha: null,
@@ -349,6 +336,7 @@ export function formacionesDe(
         horas: null,
         detalle: null,
         documentoId: null,
+        estadoValidacion: 'pendiente',
       });
     }
   });

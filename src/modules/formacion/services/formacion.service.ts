@@ -34,6 +34,8 @@ function paraAuditoria(f: FormacionEntity): Record<string, unknown> {
     detalle: f.detalle,
     documentoId: f.documentoId,
     tieneRespaldo: f.tieneRespaldo,
+    estadoValidacion: f.estadoValidacion,
+    validadaEn: f.validadaEn,
   };
 }
 
@@ -134,6 +136,82 @@ export class FormacionService {
       if (!despues) throw new ErrorDeDominio('NO_ENCONTRADO');
       await this.auditoria.registrar(trx, {
         accion: 'formacion.actualizar',
+        recursoTipo: 'formacion',
+        recursoId: formacionId,
+        antes: paraAuditoria(antes),
+        despues: paraAuditoria(despues),
+      });
+      return despues;
+    });
+  }
+
+  async validar(profesionalId: string, formacionId: string): Promise<FormacionEntity> {
+    const sesion = contextoRequest.requerirSesion();
+    return this.runner.runEnTenant(async (trx) => {
+      const tenantId = sesion.tenant.id;
+      await this.exigirProfesional(trx, tenantId, profesionalId);
+      const antes = await this.repo.buscarPorId(trx, tenantId, profesionalId, formacionId);
+      if (!antes) throw new ErrorDeDominio('NO_ENCONTRADO');
+      if (antes.estadoValidacion === 'validada') {
+        await this.auditoria.registrar(trx, {
+          accion: 'formacion.validar',
+          recursoTipo: 'formacion',
+          recursoId: formacionId,
+          antes: paraAuditoria(antes),
+          despues: paraAuditoria(antes),
+        });
+        return antes;
+      }
+      if (!antes.documentoId) throw new ErrorDeDominio('RESPALDO_NO_APROBADO');
+      const documento = await this.repo.buscarDocumentoDelProfesional(
+        trx,
+        tenantId,
+        profesionalId,
+        antes.documentoId,
+      );
+      if (!documento) throw new ErrorDeDominio('REFERENCIA_INVALIDA');
+      if (documento.estado !== 'aprobado') throw new ErrorDeDominio('RESPALDO_NO_APROBADO');
+      const despues = await this.repo.marcarValidacion(
+        trx,
+        tenantId,
+        profesionalId,
+        formacionId,
+        true,
+      );
+      if (!despues) throw new ErrorDeDominio('NO_ENCONTRADO');
+      await this.auditoria.registrar(trx, {
+        accion: 'formacion.validar',
+        recursoTipo: 'formacion',
+        recursoId: formacionId,
+        antes: paraAuditoria(antes),
+        despues: paraAuditoria(despues),
+      });
+      return despues;
+    });
+  }
+
+  async revocarValidacion(
+    profesionalId: string,
+    formacionId: string,
+    motivo: string,
+  ): Promise<FormacionEntity> {
+    const sesion = contextoRequest.requerirSesion();
+    const limpio = motivo.trim();
+    if (limpio.length < 2 || limpio.length > 500) {
+      throw new ErrorDeDominio('SOLICITUD_INVALIDA', 'motivo debe tener entre 2 y 500 caracteres');
+    }
+    return this.runner.runEnTenant(async (trx) => {
+      const tenantId = sesion.tenant.id;
+      await this.exigirProfesional(trx, tenantId, profesionalId);
+      const antes = await this.repo.buscarPorId(trx, tenantId, profesionalId, formacionId);
+      if (!antes) throw new ErrorDeDominio('NO_ENCONTRADO');
+      const despues =
+        antes.estadoValidacion === 'pendiente'
+          ? antes
+          : await this.repo.marcarValidacion(trx, tenantId, profesionalId, formacionId, false);
+      if (!despues) throw new ErrorDeDominio('NO_ENCONTRADO');
+      await this.auditoria.registrar(trx, {
+        accion: 'formacion.revocar_validacion',
         recursoTipo: 'formacion',
         recursoId: formacionId,
         antes: paraAuditoria(antes),

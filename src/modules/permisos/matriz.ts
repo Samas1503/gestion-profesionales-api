@@ -221,6 +221,9 @@ export const MATRIZ: FilaMatriz[] = [
     tesoreria: 'si',
     profesional: 'propio',
   }),
+  fila('documento.presentar', 1, 'Presentar y re-presentar documentación del propio legajo', {
+    profesional: 'propio',
+  }),
   fila('documento.eliminar', 1, 'Eliminar documentación registrada', {
     presidencia: 'a_definir',
     secretaria: 'a_definir',

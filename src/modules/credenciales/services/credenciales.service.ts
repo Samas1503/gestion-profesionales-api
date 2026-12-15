@@ -144,6 +144,14 @@ export class CredencialesService {
     return this.runner.runEnTenant(async (trx) => {
       const existe = await this.repo.existeProfesional(trx, profesionalId);
       if (!existe) throw new ErrorDeDominio('NO_ENCONTRADO');
+      const documentosFaltantes = await this.repo.tiposObligatoriosSinAprobar(
+        trx,
+        sesion.tenant.id,
+        profesionalId,
+      );
+      if (documentosFaltantes.length) {
+        throw new ErrorDeDominio('DOCUMENTACION_INCOMPLETA', undefined, { documentosFaltantes });
+      }
       const configuracion = (await this.repo.configuracionTenant(
         trx,
         sesion.tenant.id,

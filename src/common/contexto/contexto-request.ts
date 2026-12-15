@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Rol } from '../../modules/auth/roles';
+import { IdentidadExterna } from '../../modules/auth/drivers/auth-driver';
 import { ErrorDeDominio } from '../errors/error-de-dominio';
 export type Sesion = {
   userId: string;
@@ -12,8 +13,10 @@ export type Sesion = {
 export type ContextoRequest = {
   requestId: string;
   sesion?: Sesion;
-  /** userId verificado sin membresía, solo en rutas @SoloAutenticado() (registro). */
+  /** userId verificado sin membresía, solo en rutas @SoloAutenticado() (registro/primer ingreso). */
   userIdAutenticado?: string;
+  /** Claims mínimos de identidad externa ya verificados por el AuthDriver. */
+  identidadAutenticada?: IdentidadExterna;
   /** IP de cliente según TRUST_PROXY (req.ip) y user agent, para auditoría. */
   ip?: string;
   userAgent?: string;

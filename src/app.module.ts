@@ -11,6 +11,9 @@ import { DocumentosModule } from './modules/documentos/documentos.module';
 import { CredencialesModule } from './modules/credenciales/credenciales.module';
 import { TurnosModule } from './modules/turnos/turnos.module';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
+import { PanelModule } from './modules/panel/panel.module';
+import { SolicitudesMatriculacionModule } from './modules/solicitudes-matriculacion/solicitudes-matriculacion.module';
+import { SugerenciasModule } from './modules/sugerencias/sugerencias.module';
 import { PortalPacienteModule } from './modules/portal-paciente/portal-paciente.module';
 import { InternoModule } from './modules/interno/interno.module';
 import { ContenidosModule } from './modules/contenidos/contenidos.module';
@@ -101,6 +104,9 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
     CredencialesModule,
     TurnosModule,
     NotificacionesModule,
+    PanelModule,
+    SolicitudesMatriculacionModule,
+    SugerenciasModule,
     PortalPacienteModule,
     InternoModule,
     ContenidosModule,

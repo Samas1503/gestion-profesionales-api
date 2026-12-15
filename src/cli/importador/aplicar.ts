@@ -123,7 +123,10 @@ export async function escribirLegajos(
         }
 
         // Documentos por tipo. El tipo se crea si no existe (upsert por código).
+        // Una celda legacy "faltante" no se materializa: desde RN-1.18 el
+        // faltante se deriva por ausencia de aprobado y no existe como fila.
         for (const [codigo, doc] of Object.entries(registro.documentos)) {
+          if (doc.estado !== 'presentado') continue;
           const tipos = await trx.query<{ id: string }>(
             `select id from tipos_documento
              where tenant_id = $1 and codigo = $2 and eliminado_en is null`,

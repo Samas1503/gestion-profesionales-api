@@ -31,7 +31,6 @@ export function mapearPerfilPublicoResumen(
     matricula: f.matricula,
     estadoHabilitacion: f.estadoHabilitacion,
     fotoUrl: f.fotoUrl,
-    especialidades: [...f.especialidades],
   };
 }
 
