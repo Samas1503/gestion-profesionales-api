@@ -3,7 +3,10 @@ import request from 'supertest';
 import { crearBaseDePrueba } from '../../helpers/base-de-prueba';
 import { crearAppDePrueba, insertarTenantFicticio } from '../../helpers';
 import { sincronizarPermisos } from '../../../src/modules/permisos/sincronizar-permisos';
-import { hashContrasena } from '../../../src/modules/auth/services/contrasenas';
+import {
+  generarContrasenaInicial,
+  hashContrasena,
+} from '../../../src/modules/auth/services/contrasenas';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
 
 /**
@@ -13,8 +16,10 @@ import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
  */
 const TENANT_ID = '10000000-0000-4000-8000-0000000000aa';
 const USER_ID = '20000000-0000-4000-8000-0000000000aa';
-const CONTRASENA_INICIAL = 'Inicial1!';
-const CONTRASENA_NUEVA = 'Cambiada2?';
+// Generadas en runtime (como los secretos de test del repo): un literal con
+// pinta de contraseña en el código lo detecta el escáner de secretos.
+const CONTRASENA_INICIAL = generarContrasenaInicial();
+const CONTRASENA_NUEVA = generarContrasenaInicial();
 
 let app: INestApplication;
 let cerrar: () => Promise<void>;

@@ -6,6 +6,7 @@ import {
   parsearArgumentos,
   serializarCredenciales,
 } from './importar-usuarios';
+import { generarContrasenaInicial } from '../modules/auth/services/contrasenas';
 
 describe('parsearArgumentos', () => {
   it('parsea los modos y opciones', () => {
@@ -26,7 +27,7 @@ describe('serializarCredenciales', () => {
         nombres: 'María, Consuelo',
         username: 'mpardo',
         dni: '27234567',
-        contrasenaInicial: 'x7#Km2pQ',
+        contrasenaInicial: generarContrasenaInicial(),
       },
     ]);
     expect(csv).toContain('"María, Consuelo"');
