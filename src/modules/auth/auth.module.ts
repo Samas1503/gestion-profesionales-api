@@ -2,8 +2,11 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthController } from './controllers/auth.controller';
 import { DevAuthController } from './controllers/dev-auth.controller';
+import { AccesoController } from './controllers/acceso.controller';
 import { AuthService } from './services/auth.service';
 import { DevSesionService } from './services/dev-sesion.service';
+import { IngresoService } from './services/ingreso.service';
+import { ContrasenaService } from './services/contrasena.service';
 import { AUTH_DRIVER } from './drivers/auth-driver';
 import { DevAuthDriver } from './drivers/dev-auth.driver';
 import { SupabaseAuthDriver } from './drivers/supabase-auth.driver';
@@ -16,10 +19,12 @@ import { Configuracion } from '../../config/configuracion';
 // módulo que verifique identidad sin importar AuthModule explícitamente.
 @Global()
 @Module({
-  controllers: [AuthController, DevAuthController],
+  controllers: [AuthController, DevAuthController, AccesoController],
   providers: [
     AuthService,
     DevSesionService,
+    IngresoService,
+    ContrasenaService,
     {
       provide: AUTH_DRIVER,
       useFactory: (config: ConfigService) => {

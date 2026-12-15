@@ -17,6 +17,8 @@ uploads/
 data-local/
 importaciones/
 *.csv
+!scripts/ejemplo-usuarios.csv
 *.xlsx
 *.xls
 .env*
+datos-privados/

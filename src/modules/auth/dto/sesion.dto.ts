@@ -36,4 +36,10 @@ export class SesionDto {
 
   @ApiProperty({ format: 'uuid', nullable: true })
   profesionalId!: string | null;
+
+  @ApiProperty({
+    description:
+      'true si la pantalla de primer ingreso (mantener o cambiar la contraseña inicial) todavía no se resolvió. false cuando la cuenta no usa contraseña propia.',
+  })
+  debeOfrecerCambio!: boolean;
 }
