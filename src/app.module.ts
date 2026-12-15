@@ -63,9 +63,24 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
         return {
           throttlers: [
             { name: 'global', ttl: 60000, limit: c.throttleGlobalPorMinuto },
-            { name: 'auth', ttl: 60000, limit: c.throttleAuthPorMinuto },
-            { name: 'publico', ttl: 60000, limit: c.throttlePublicoPorMinuto },
-            { name: 'verificacion', ttl: 60000, limit: c.throttleVerificacionPorMinuto },
+            {
+              name: 'auth',
+              ttl: 60000,
+              limit: c.throttleAuthPorMinuto,
+              skipIf: soloSiOpta('auth'),
+            },
+            {
+              name: 'publico',
+              ttl: 60000,
+              limit: c.throttlePublicoPorMinuto,
+              skipIf: soloSiOpta('publico'),
+            },
+            {
+              name: 'verificacion',
+              ttl: 60000,
+              limit: c.throttleVerificacionPorMinuto,
+              skipIf: soloSiOpta('verificacion'),
+            },
             {
               name: 'reserva',
               ttl: 60000,

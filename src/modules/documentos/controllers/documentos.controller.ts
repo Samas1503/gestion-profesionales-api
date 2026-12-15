@@ -42,7 +42,6 @@ export class DocumentosController {
   @ApiRespuestasProblema(400, 401, 403)
   async faltantes(@Query() query: ListarFaltantesQueryDto): Promise<PaginaFaltantesDto> {
     const pagina = await this.service.faltantes({
-      anio: query.anio,
       tipoDocumentoId: query.tipoDocumentoId,
       estadoHabilitacion: query.estadoHabilitacion,
       limite: query.limite ?? 50,

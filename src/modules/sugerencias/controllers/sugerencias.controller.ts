@@ -44,8 +44,11 @@ export class SugerenciasController {
     @Res({ passthrough: true }) res: { location: (url: string) => void },
   ): Promise<SugerenciaDto> {
     const creada = await this.service.crear(body);
-    res.location(`/v1/sugerencias/${creada.id}`);
-    return mapearSugerencia(creada, { mostrarAutor: true, incluirTexto: true });
+    res.location(`/v1/sugerencias/${creada.sugerencia.id}`);
+    return mapearSugerencia(creada.sugerencia, {
+      mostrarAutor: creada.mostrarAutor,
+      incluirTexto: true,
+    });
   }
 
   @Get()

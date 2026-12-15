@@ -6,11 +6,12 @@ import { TENANT_DEMO_ID, USUARIOS_DEV } from '../../../src/modules/auth/drivers/
 import {
   crearAppFormacion,
   DOC_B1,
-  DOC_FALTANTE_A1,
+  DOC_RECHAZADO_A1,
   DOC_PRESENTADO_A2,
   DOC_TITULO_A1,
   FORM_BASE,
   PROF_A1,
+  PROF_A2,
   SCHEMA_A,
 } from './entorno-formacion';
 
@@ -61,6 +62,17 @@ beforeAll(async () => {
 
   // Filas independientes para la matriz de acceso: los DELETE y restauraciones
   // permitidos no se pisan entre presidencia y secretaria.
+  // Respaldo aprobado independiente para el circuito de validación; no altera
+  // el documento presentado que usan los casos de respaldo insuficiente.
+  await driver.consultarComoAdministrador(
+    `insert into ${SCHEMA_A}.documentos(
+       id,tenant_id,profesional_id,tipo_documento_id,estado,anio,presentado_en
+     ) values (
+       '50000000-0000-4000-8000-000000000020',$1,$2,$3,'aprobado',2026,now()
+     )`,
+    [TENANT_DEMO_ID, PROF_A1, '40000000-0000-4000-8000-000000000001'],
+  );
+
   await driver.consultarComoAdministrador(
     `insert into ${SCHEMA_A}.formaciones(
        id,tenant_id,profesional_id,tipo,titulo,institucion,anio,horas,eliminado_en,eliminado_por,motivo_eliminacion
@@ -193,11 +205,11 @@ describe('formación del legajo', () => {
     expect(res.body.id).toMatch(/^[0-9a-f-]{36}$/i);
   });
 
-  it('rechaza horas en un título con 400', async () => {
+  it('rechaza horas en un diploma con 400', async () => {
     const res = await pedir('secretaria', 'post', `/v1/profesionales/${PROF_A1}/formacion`)
       .send({
-        tipo: 'titulo',
-        titulo: 'Título de ejemplo',
+        tipo: 'diploma',
+        titulo: 'Diploma de ejemplo',
         institucion: 'Instituto Ejemplo',
         anio: 2020,
         horas: 40,
@@ -209,7 +221,7 @@ describe('formación del legajo', () => {
   it('documento de otro profesional responde 422 REFERENCIA_INVALIDA', async () => {
     const res = await pedir('secretaria', 'post', `/v1/profesionales/${PROF_A1}/formacion`)
       .send({
-        tipo: 'certificacion',
+        tipo: 'otro',
         titulo: 'Certificación de ejemplo',
         institucion: 'Instituto Ejemplo',
         documentoId: DOC_PRESENTADO_A2,
@@ -221,7 +233,7 @@ describe('formación del legajo', () => {
   it('documento de otro tenant responde 422 REFERENCIA_INVALIDA', async () => {
     const res = await pedir('secretaria', 'post', `/v1/profesionales/${PROF_A1}/formacion`)
       .send({
-        tipo: 'certificacion',
+        tipo: 'otro',
         titulo: 'Certificación de ejemplo',
         institucion: 'Instituto Ejemplo',
         documentoId: DOC_B1,
@@ -230,17 +242,17 @@ describe('formación del legajo', () => {
     expect(res.body.codigo).toBe('REFERENCIA_INVALIDA');
   });
 
-  it('tieneRespaldo es false cuando el documento existe pero está faltante', async () => {
+  it('tieneRespaldo es false cuando el documento existe pero está rechazado', async () => {
     const res = await pedir('presidencia', 'post', `/v1/profesionales/${PROF_A1}/formacion`)
       .send({
         tipo: 'curso',
         titulo: 'Curso sin respaldo presentado',
         institucion: 'Instituto Ejemplo',
         horas: 12,
-        documentoId: DOC_FALTANTE_A1,
+        documentoId: DOC_RECHAZADO_A1,
       })
       .expect(201);
-    expect(res.body.documentoId).toBe(DOC_FALTANTE_A1);
+    expect(res.body.documentoId).toBe(DOC_RECHAZADO_A1);
     expect(res.body.tieneRespaldo).toBe(false);
   });
 
@@ -297,7 +309,7 @@ describe('formación del legajo', () => {
     expect(JSON.stringify(edicion?.diff)).toContain('horas');
   });
 
-  it('al convertir un curso con horas en título exige borrar horas en el mismo cambio', async () => {
+  it('al convertir un curso con horas en diploma exige borrar horas en el mismo cambio', async () => {
     const creada = await pedir('secretaria', 'post', `/v1/profesionales/${PROF_A1}/formacion`)
       .send({
         tipo: 'curso',
@@ -308,11 +320,11 @@ describe('formación del legajo', () => {
       .expect(201);
     const ruta = `/v1/profesionales/${PROF_A1}/formacion/${creada.body.id}`;
 
-    await pedir('secretaria', 'patch', ruta).send({ tipo: 'titulo' }).expect(400);
+    await pedir('secretaria', 'patch', ruta).send({ tipo: 'diploma' }).expect(400);
     const convertida = await pedir('secretaria', 'patch', ruta)
-      .send({ tipo: 'titulo', horas: null })
+      .send({ tipo: 'diploma', horas: null })
       .expect(200);
-    expect(convertida.body).toMatchObject({ tipo: 'titulo', horas: null });
+    expect(convertida.body).toMatchObject({ tipo: 'diploma', horas: null });
   });
 
   it('rechaza PATCH sin cambios y un año posterior al permitido', async () => {
@@ -399,5 +411,209 @@ describe('formación del legajo', () => {
           ]),
       ),
     ).rejects.toMatchObject({ codigo: '42501' });
+  });
+});
+
+describe('HU-1.19 y HU-1.20: validación de formación contra su respaldo', () => {
+  const DOC_APROBADO_2026 = '50000000-0000-4000-8000-000000000020';
+
+  async function crearFormacion(documentoId?: string): Promise<string> {
+    const res = await pedir('secretaria', 'post', `/v1/profesionales/${PROF_A1}/formacion`)
+      .send({
+        tipo: 'diploma',
+        titulo: 'Diploma validable de ejemplo',
+        institucion: 'Instituto Ejemplo',
+        anio: 2025,
+        ...(documentoId ? { documentoId } : {}),
+      })
+      .expect(201);
+    return res.body.id as string;
+  }
+
+  it('sin documento o con respaldo solo presentado responde 422 RESPALDO_NO_APROBADO', async () => {
+    const sinRespaldo = await crearFormacion();
+    const r1 = await pedir(
+      'secretaria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${sinRespaldo}/validar`,
+    ).expect(422);
+    expect(r1.body.codigo).toBe('RESPALDO_NO_APROBADO');
+
+    const conPresentado = await crearFormacion(DOC_TITULO_A1);
+    const r2 = await pedir(
+      'secretaria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${conPresentado}/validar`,
+    ).expect(422);
+    expect(r2.body.codigo).toBe('RESPALDO_NO_APROBADO');
+  });
+
+  it('con respaldo aprobado valida, repetir es idempotente y audita la acción', async () => {
+    const id = await crearFormacion(DOC_APROBADO_2026);
+    const validada = await pedir(
+      'secretaria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${id}/validar`,
+    ).expect(200);
+    expect(validada.body.estadoValidacion).toBe('validada');
+    expect(validada.body.validadaEn).toBeTruthy();
+
+    const repetida = await pedir(
+      'secretaria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${id}/validar`,
+    ).expect(200);
+    expect(repetida.body.validadaEn).toBe(validada.body.validadaEn);
+
+    const auditoria = await consultarAuditoriaDominio(id);
+    expect(auditoria.map((x) => x.accion)).toContain('formacion.validar');
+  });
+
+  it('editar contenido invalida la validación y revocar exige motivo', async () => {
+    const id = await crearFormacion(DOC_APROBADO_2026);
+    await pedir(
+      'secretaria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${id}/validar`,
+    ).expect(200);
+
+    const editada = await pedir(
+      'presidencia',
+      'patch',
+      `/v1/profesionales/${PROF_A1}/formacion/${id}`,
+    )
+      .send({ detalle: 'Corrección ficticia posterior' })
+      .expect(200);
+    expect(editada.body.estadoValidacion).toBe('pendiente');
+    expect(editada.body.validadaEn).toBeNull();
+
+    await pedir(
+      'secretaria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${id}/validar`,
+    ).expect(200);
+    await pedir(
+      'secretaria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${id}/revocar-validacion`,
+    )
+      .send({})
+      .expect(400);
+    const revocada = await pedir(
+      'secretaria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${id}/revocar-validacion`,
+    )
+      .send({ motivo: 'El respaldo no correspondía' })
+      .expect(200);
+    expect(revocada.body.estadoValidacion).toBe('pendiente');
+    expect(revocada.body.validadaEn).toBeNull();
+
+    const auditoria = await consultarAuditoriaDominio(id);
+    expect(auditoria.map((x) => x.accion)).toContain('formacion.revocar_validacion');
+    expect(JSON.stringify(auditoria)).not.toContain('El respaldo no correspondía');
+  });
+
+  it('observar el respaldo invalida automáticamente la formación validada', async () => {
+    const documento = await request(app.getHttpServer())
+      .post('/v1/documentos')
+      .set(como('secretaria'))
+      .send({
+        profesionalId: PROF_A1,
+        tipoDocumentoId: '40000000-0000-4000-8000-000000000001',
+        anio: 2023,
+      })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`/v1/documentos/${documento.body.id}/aprobar`)
+      .set(como('secretaria'))
+      .expect(200);
+    const id = await crearFormacion(documento.body.id);
+    await pedir(
+      'secretaria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${id}/validar`,
+    ).expect(200);
+
+    await request(app.getHttpServer())
+      .post(`/v1/documentos/${documento.body.id}/observar`)
+      .set(como('secretaria'))
+      .send({ motivo: 'Revisión posterior ficticia' })
+      .expect(200);
+    const filas = await driver.consultarComoAdministrador<{
+      estado_validacion: string;
+      validada_en: string | null;
+    }>(`select estado_validacion, validada_en from ${SCHEMA_A}.formaciones where id = $1::uuid`, [
+      id,
+    ]);
+    expect(filas[0]).toMatchObject({ estado_validacion: 'pendiente', validada_en: null });
+  });
+
+  it('tesoreria no valida ni revoca validación', async () => {
+    const id = await crearFormacion(DOC_APROBADO_2026);
+    await pedir('tesoreria', 'post', `/v1/profesionales/${PROF_A1}/formacion/${id}/validar`).expect(
+      403,
+    );
+    await pedir(
+      'tesoreria',
+      'post',
+      `/v1/profesionales/${PROF_A1}/formacion/${id}/revocar-validacion`,
+    )
+      .send({ motivo: 'No corresponde' })
+      .expect(403);
+  });
+
+  it('el orden interno es especialización, diploma, curso y otro; dentro del tipo fecha descendente y nulos al final', async () => {
+    const cargar = async (body: Record<string, unknown>) => {
+      const res = await pedir('secretaria', 'post', `/v1/profesionales/${PROF_A2}/formacion`)
+        .send(body)
+        .expect(201);
+      return res.body.id as string;
+    };
+    await cargar({
+      tipo: 'curso',
+      titulo: 'Curso Z',
+      institucion: 'Instituto',
+      fecha: '2026-01-01',
+      horas: 4,
+    });
+    await cargar({
+      tipo: 'diploma',
+      titulo: 'Diploma sin fecha',
+      institucion: 'Instituto',
+      anio: 2026,
+    });
+    await cargar({
+      tipo: 'especializacion',
+      titulo: 'Especialización A',
+      institucion: 'Instituto',
+      fecha: '2020-01-01',
+    });
+    await cargar({
+      tipo: 'diploma',
+      titulo: 'Diploma reciente',
+      institucion: 'Instituto',
+      fecha: '2025-01-01',
+    });
+    await cargar({
+      tipo: 'otro',
+      titulo: 'Otro final',
+      institucion: 'Instituto',
+      fecha: '2026-01-01',
+    });
+
+    const detalle = await request(app.getHttpServer())
+      .get(`/v1/profesionales/${PROF_A2}`)
+      .set(como('secretaria'))
+      .expect(200);
+    expect(
+      detalle.body.formacion.map((f: { tipo: string; titulo: string }) => [f.tipo, f.titulo]),
+    ).toEqual([
+      ['especializacion', 'Especialización A'],
+      ['diploma', 'Diploma reciente'],
+      ['diploma', 'Diploma sin fecha'],
+      ['curso', 'Curso Z'],
+      ['otro', 'Otro final'],
+    ]);
   });
 });

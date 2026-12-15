@@ -110,8 +110,8 @@ export const SQL_SITUACION_TIPO = `
   end
 `;
 
-// Parámetros de los fragmentos de faltantes: $1 tenant, $2 estadoHabilitacion,
-// $3 tipoDocumentoId filtro. $4 queda reservado por compatibilidad de llamadas viejas.
+// Parámetros de los fragmentos de faltantes: $1 tenant y $3 tipoDocumentoId
+// filtro. $2 lo define cada consulta llamadora (estadoHabilitacion o profesional).
 export const SQL_TIPOS_OBLIGATORIOS = `
   select t.id, t.codigo, t.nombre
   from tipos_documento t
@@ -302,7 +302,6 @@ export class DocumentosRepository {
     e: {
       estadoHabilitacion?: string;
       tipoDocumentoId?: string;
-      anio?: number;
       cursor: { k: string; id: string } | null;
       limite: number;
     },
@@ -323,17 +322,16 @@ export class DocumentosRepository {
            where ${SQL_TIPO_FALTANTE}
          )
          and (
-           $5::text is null
-           or p.nombre_completo > $5
-           or (p.nombre_completo = $5 and p.id > $6::uuid)
+           $4::text is null
+           or p.nombre_completo > $4
+           or (p.nombre_completo = $4 and p.id > $5::uuid)
          )
        order by p.nombre_completo, p.id
-       limit $7`,
+       limit $6`,
       [
         tenantId,
         e.estadoHabilitacion ?? null,
         e.tipoDocumentoId ?? null,
-        null,
         e.cursor?.k ?? null,
         e.cursor?.id ?? null,
         e.limite,
@@ -351,18 +349,18 @@ export class DocumentosRepository {
     trx: Trx,
     tenantId: string,
     profesionalId: string,
-    e: { tipoDocumentoId?: string; anio?: number },
+    e: { tipoDocumentoId?: string },
   ): Promise<TipoFaltanteEntity[]> {
     return trx.query<TipoFaltanteEntity>(
       `select t.id, t.codigo, t.nombre, ${SQL_SITUACION_TIPO} as situacion
        from profesionales p
        cross join (${SQL_TIPOS_OBLIGATORIOS}) t
        where p.tenant_id = $1
-         and p.id = $5
+         and p.id = $2
          and p.eliminado_en is null
          and ${SQL_TIPO_FALTANTE}
        order by t.codigo`,
-      [tenantId, null, e.tipoDocumentoId ?? null, null, profesionalId],
+      [tenantId, profesionalId, e.tipoDocumentoId ?? null],
     );
   }
 
@@ -370,7 +368,7 @@ export class DocumentosRepository {
     trx: Trx,
     tenantId: string,
     profesionales: { id: string; nombreCompleto: string; matricula: string }[],
-    e: { tipoDocumentoId?: string; anio?: number },
+    e: { tipoDocumentoId?: string },
   ): Promise<FaltanteProfesionalEntity[]> {
     const salida: FaltanteProfesionalEntity[] = [];
     for (const profesional of profesionales) {

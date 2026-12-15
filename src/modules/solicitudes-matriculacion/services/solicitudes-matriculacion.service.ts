@@ -6,8 +6,7 @@ import { Pagina } from '../../../common/pagination/pagina';
 import { TransactionRunner } from '../../../database/transaction-runner';
 import { Trx } from '../../../database/db-driver';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
-import { ProfesionalesRepository } from '../../profesionales/repositories/profesionales.repository';
-import { asegurarPrecargaCuentaEnTrx } from '../../profesionales/services/precarga-cuenta';
+import { ProfesionalesService } from '../../profesionales/services/profesionales.service';
 import {
   EstadoSolicitudMatriculacion,
   SolicitudMatriculacionEntity,
@@ -35,7 +34,7 @@ export class SolicitudesMatriculacionService {
   constructor(
     private readonly runner: TransactionRunner,
     private readonly repo: SolicitudesMatriculacionRepository,
-    private readonly profesionales: ProfesionalesRepository,
+    private readonly profesionales: ProfesionalesService,
     private readonly auditoria: AuditoriaService,
     private readonly cursor: CursorService,
   ) {}
@@ -146,45 +145,16 @@ export class SolicitudesMatriculacionService {
 
       let profesionalId: string | null = null;
       if (entrada.resolucion === 'aprobada') {
-        const profesional = await this.profesionales.insertar(trx, sesion.tenant.id, {
-          nombreCompleto: antes.nombreCompleto,
-          matricula: entrada.matricula!,
-          estadoHabilitacion: 'pendiente',
-          datos: {},
-          nombre: null,
-          apellido: null,
-          fechaAltaMatricula: null,
-          fotoUrl: null,
-          especialidades: [],
-          lugarAtencion: null,
-        });
-        profesionalId = profesional.id;
-        await this.profesionales.upsertDatosPersonales(trx, sesion.tenant.id, profesional.id, {
-          email: antes.email,
-          telefono: antes.telefono,
-        });
-        await this.auditoria.registrar(trx, {
-          accion: 'profesional.crear',
-          recursoTipo: 'profesional',
-          recursoId: profesional.id,
-          despues: {
-            matricula: profesional.matricula,
-            estadoHabilitacion: profesional.estadoHabilitacion,
-          },
-        });
-        await this.auditoria.registrar(trx, {
-          accion: 'datos_personales.editar',
-          recursoTipo: 'datos_personales',
-          recursoId: profesional.id,
-          detalle: { campos: ['email', 'telefono'] },
-        });
-        await asegurarPrecargaCuentaEnTrx({
+        profesionalId = await this.profesionales.crearLegajoPorAprobacionEnTrx(
           trx,
-          repo: this.profesionales,
-          auditoria: this.auditoria,
-          tenantId: sesion.tenant.id,
-          profesionalId: profesional.id,
-        });
+          sesion.tenant.id,
+          {
+            nombreCompleto: antes.nombreCompleto,
+            matricula: entrada.matricula!,
+            email: antes.email,
+            telefono: antes.telefono,
+          },
+        );
       }
 
       await this.repo.marcarResolucion(trx, sesion.tenant.id, id, {

@@ -8,6 +8,6 @@ import { ProfesionalesService } from './services/profesionales.service';
   imports: [DocumentosModule],
   controllers: [ProfesionalesController],
   providers: [ProfesionalesService, ProfesionalesRepository],
-  exports: [ProfesionalesService, ProfesionalesRepository],
+  exports: [ProfesionalesService],
 })
 export class ProfesionalesModule {}

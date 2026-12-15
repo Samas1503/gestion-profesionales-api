@@ -204,6 +204,28 @@ export async function prepararEscenarioCredenciales(driver: PgliteDriver): Promi
     estado: 'habilitado',
   });
 
+  // Tipos obligatorios del tenant demo. A1/A2 están completos y aprobados;
+  // A3 solo tiene el título presentado en revisión, así la emisión debe bloquearse.
+  await q(
+    driver,
+    `insert into ${SCHEMA_A}.tipos_documento(id,tenant_id,codigo,nombre,obligatorio)
+     values
+       ('41000000-0000-4000-8000-000000000001',$1,'titulo','Título habilitante',true),
+       ('41000000-0000-4000-8000-000000000002',$1,'documento_identidad','Documento de identidad',true)`,
+    [TENANT_DEMO_ID],
+  );
+  await q(
+    driver,
+    `insert into ${SCHEMA_A}.documentos(id,tenant_id,profesional_id,tipo_documento_id,estado,presentado_en)
+     values
+       ('51000000-0000-4000-8000-000000000001',$1,$2,'41000000-0000-4000-8000-000000000001','aprobado',now()),
+       ('51000000-0000-4000-8000-000000000002',$1,$2,'41000000-0000-4000-8000-000000000002','aprobado',now()),
+       ('51000000-0000-4000-8000-000000000003',$1,$3,'41000000-0000-4000-8000-000000000001','aprobado',now()),
+       ('51000000-0000-4000-8000-000000000004',$1,$3,'41000000-0000-4000-8000-000000000002','aprobado',now()),
+       ('51000000-0000-4000-8000-000000000005',$1,$4,'41000000-0000-4000-8000-000000000001','presentado',now())`,
+    [TENANT_DEMO_ID, PROF_A1, PROF_A2, PROF_A3],
+  );
+
   // Credencial vigente de una profesional no habilitada (HU-1.9) y de PROF_B1 (para el 422).
   await insertarCredencial(driver, {
     id: CRED_A3,

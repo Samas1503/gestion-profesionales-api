@@ -402,7 +402,7 @@ export class ProfesionalesRepository {
        from formaciones f
        where f.tenant_id = $1 and f.profesional_id = $2 and f.eliminado_en is null
        order by case f.tipo when 'especializacion' then 0 when 'diploma' then 1 when 'curso' then 2 else 3 end,
-                coalesce(f.fecha, make_date(f.anio, 1, 1)) desc nulls last, f.titulo, f.id`,
+                f.fecha desc nulls last, f.titulo, f.id`,
       [tenantId, profesionalId],
     );
     return filas.map((f) => ({
@@ -493,7 +493,7 @@ export class ProfesionalesRepository {
        order by case when p.apellido is null then 1 else 0 end,
                 lower(p.apellido) asc nulls last,
                 lower(p.nombre) asc nulls last,
-                lower(p.nombre_completo),
+                case when p.apellido is null then lower(p.nombre_completo) end,
                 p.matricula
        limit $3`,
       [tenantId, estadoHabilitacion ?? null, limite],

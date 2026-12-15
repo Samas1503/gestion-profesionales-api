@@ -18,7 +18,7 @@ export const PROF_B1 = '30000000-0000-4000-8000-000000000101';
 export const TIPO_TITULO = '40000000-0000-4000-8000-000000000001';
 export const TIPO_B = '40000000-0000-4000-8000-000000000101';
 export const DOC_TITULO_A1 = '50000000-0000-4000-8000-000000000001';
-export const DOC_FALTANTE_A1 = '50000000-0000-4000-8000-000000000002';
+export const DOC_RECHAZADO_A1 = '50000000-0000-4000-8000-000000000002';
 export const DOC_PRESENTADO_A2 = '50000000-0000-4000-8000-000000000003';
 export const DOC_B1 = '50000000-0000-4000-8000-000000000101';
 export const FORM_BASE = '70000000-0000-4000-8000-000000000001';
@@ -127,11 +127,11 @@ export async function prepararEscenarioFormacion(driver: PgliteDriver): Promise<
     `insert into ${SCHEMA_A}.documentos(id,tenant_id,profesional_id,tipo_documento_id,estado,anio,presentado_en)
      values
        ($1,$4,$5,$7,'presentado',2025,now()),
-       ($2,$4,$5,$7,'faltante',2025,null),
+       ($2,$4,$5,$7,'rechazado',2025,null),
        ($3,$4,$6,$7,'presentado',2025,now())`,
     [
       DOC_TITULO_A1,
-      DOC_FALTANTE_A1,
+      DOC_RECHAZADO_A1,
       DOC_PRESENTADO_A2,
       TENANT_DEMO_ID,
       PROF_A1,

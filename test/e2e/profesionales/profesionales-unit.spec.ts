@@ -1,4 +1,4 @@
-import { calcularTiposFaltantes } from '../../../src/modules/profesionales/services/regla-faltantes';
+import { calcularTiposFaltantes } from '../../../src/modules/documentos/services/regla-faltantes';
 import {
   DocumentoParaFaltantesEntity,
   TipoDocumentoFaltanteEntity,

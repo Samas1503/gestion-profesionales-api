@@ -108,7 +108,6 @@ describe('HU-1.2: alta de legajo con la adenda', () => {
       estadoHabilitacion: 'pendiente',
       fechaAltaMatricula: '2024-02-20',
       fotoUrl: 'https://ejemplo.invalid/foto.jpg',
-      especialidades: ['Podología general', 'Podología deportiva'],
       lugarAtencion: 'Consultorio Ejemplo 10',
       credencial: null,
       formacion: [],
@@ -120,6 +119,7 @@ describe('HU-1.2: alta de legajo con la adenda', () => {
         domicilio: 'Calle Ejemplo 110',
       },
     });
+    expect(res.body).not.toHaveProperty('especialidades');
     expect(res.body.documentacion).toEqual({ presentados: 0, faltantes: 2 });
   });
 
@@ -189,17 +189,17 @@ describe('detalle interno completo', () => {
       apellido: 'Ejemplo',
       fechaAltaMatricula: '2020-01-15',
       fotoUrl: null,
-      especialidades: ['Podología general'],
       lugarAtencion: 'Consultorio Ejemplo 1',
       datos: { cohorte: 'ficticia' },
       documentacion: { presentados: 1, faltantes: 1 },
       credencial: { id: expect.any(String), emitidaEn: expect.any(String) },
     });
+    expect(res.body).not.toHaveProperty('especialidades');
     expect(res.body.userId).toBe('20000000-0000-4000-8000-000000000005');
     expect(Date.parse(res.body.creadoEn)).not.toBeNaN();
     expect(Date.parse(res.body.actualizadoEn)).not.toBeNaN();
     expect(res.body.formacion[0]).toMatchObject({
-      tipo: 'titulo',
+      tipo: 'diploma',
       titulo: 'Podólogo Universitario',
       institucion: 'Universidad Ejemplo',
       anio: 2015,

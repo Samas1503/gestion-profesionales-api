@@ -216,6 +216,8 @@ export class DocumentosService {
         estado: 'presentado',
         archivoId,
         presentadoEn: new Date().toISOString(),
+        motivoRevision: null,
+        revisadoEn: null,
       });
       const despues = await this.repo.buscarPorId(trx, sesion.tenant.id, documentoId);
       if (!despues) throw new ErrorDeDominio('NO_ENCONTRADO');
@@ -273,7 +275,6 @@ export class DocumentosService {
   }
 
   async faltantes(e: {
-    anio?: number;
     tipoDocumentoId?: string;
     estadoHabilitacion?: string;
     limite: number;
@@ -286,7 +287,6 @@ export class DocumentosService {
       const profesionales = await this.repo.profesionalesConFaltantes(trx, sesion.tenant.id, {
         estadoHabilitacion: e.estadoHabilitacion,
         tipoDocumentoId: e.tipoDocumentoId,
-        anio: e.anio,
         cursor: decodificado,
         limite: e.limite + 1,
       });
@@ -294,7 +294,6 @@ export class DocumentosService {
       const pagina = hayMas ? profesionales.slice(0, e.limite) : profesionales;
       const datos = await this.repo.agruparFaltantes(trx, sesion.tenant.id, pagina, {
         tipoDocumentoId: e.tipoDocumentoId,
-        anio: e.anio,
       });
       const ultimo = pagina[pagina.length - 1];
       return {

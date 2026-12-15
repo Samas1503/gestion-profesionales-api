@@ -27,7 +27,7 @@ import {
 } from '../mappers/profesional.mapper';
 import { ProfesionalesRepository } from '../repositories/profesionales.repository';
 import { asegurarPrecargaCuentaEnTrx } from './precarga-cuenta';
-import { calcularTiposFaltantes } from './regla-faltantes';
+import { calcularTiposFaltantes } from '../../documentos/services/regla-faltantes';
 
 const EXPORTACION_LIMITE = 10000;
 
@@ -305,6 +305,58 @@ export class ProfesionalesService {
         nombreArchivo: `legajos-${fecha}.csv`,
       };
     });
+  }
+
+  /**
+   * Composición interna en la transacción del llamador: la aprobación de una
+   * solicitud de matriculación crea el legajo y su precarga de cuenta de forma
+   * atómica con la resolución. No abre otra transacción ni valida permisos del
+   * caso de uso externo, que ya fueron verificados por el módulo llamador.
+   */
+  async crearLegajoPorAprobacionEnTrx(
+    trx: Trx,
+    tenantId: string,
+    e: { nombreCompleto: string; matricula: string; email: string; telefono: string },
+  ): Promise<string> {
+    const profesional = await this.repo.insertar(trx, tenantId, {
+      nombreCompleto: e.nombreCompleto,
+      matricula: e.matricula,
+      estadoHabilitacion: 'pendiente',
+      datos: {},
+      nombre: null,
+      apellido: null,
+      fechaAltaMatricula: null,
+      fotoUrl: null,
+      especialidades: [],
+      lugarAtencion: null,
+    });
+    await this.repo.upsertDatosPersonales(trx, tenantId, profesional.id, {
+      email: e.email,
+      telefono: e.telefono,
+    });
+    await this.auditoria.registrar(trx, {
+      accion: 'profesional.crear',
+      recursoTipo: 'profesional',
+      recursoId: profesional.id,
+      despues: {
+        matricula: profesional.matricula,
+        estadoHabilitacion: profesional.estadoHabilitacion,
+      },
+    });
+    await this.auditoria.registrar(trx, {
+      accion: 'datos_personales.editar',
+      recursoTipo: 'datos_personales',
+      recursoId: profesional.id,
+      detalle: { campos: ['email', 'telefono'] },
+    });
+    await asegurarPrecargaCuentaEnTrx({
+      trx,
+      repo: this.repo,
+      auditoria: this.auditoria,
+      tenantId,
+      profesionalId: profesional.id,
+    });
+    return profesional.id;
   }
 
   async crear(entrada: ProfesionalAltaDto): Promise<ProfesionalDetalleDto> {

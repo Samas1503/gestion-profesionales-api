@@ -33,7 +33,10 @@ export class SugerenciasService {
     private readonly cursor: CursorService,
   ) {}
 
-  async crear(e: { tipo: TipoSugerencia; texto: string }): Promise<SugerenciaEntity> {
+  async crear(e: {
+    tipo: TipoSugerencia;
+    texto: string;
+  }): Promise<{ sugerencia: SugerenciaEntity; mostrarAutor: boolean }> {
     const sesion = contextoRequest.requerirSesion();
     const { profesionalId } = exigirProfesionalVinculado();
     return this.runner.runEnTenant(async (trx) => {
@@ -52,17 +55,21 @@ export class SugerenciasService {
         recursoId: id,
         detalle: {},
       });
+      const mostrarAutor = await this.repo.mostrarAutor(trx, sesion.tenant.id);
       return {
-        id,
-        tipo: e.tipo,
-        texto: e.texto,
-        estado: 'nueva',
-        autor: { profesionalId, nombreCompleto: nombre },
-        respuesta: null,
-        respondidaPor: null,
-        respondidaEn: null,
-        cerradaEn: null,
-        creadoEn: new Date().toISOString(),
+        mostrarAutor,
+        sugerencia: {
+          id,
+          tipo: e.tipo,
+          texto: e.texto,
+          estado: 'nueva',
+          autor: { profesionalId, nombreCompleto: nombre },
+          respuesta: null,
+          respondidaPor: null,
+          respondidaEn: null,
+          cerradaEn: null,
+          creadoEn: new Date().toISOString(),
+        },
       };
     });
   }
