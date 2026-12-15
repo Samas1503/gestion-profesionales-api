@@ -95,15 +95,16 @@ async function insertarUsuarioConAcceso(
     dni: string | null;
     correo: string | null;
     passwordHash: string;
+    esPrueba?: boolean;
   },
 ): Promise<string> {
   const id = randomUUID();
   await driver.consultarComoAdministrador(
     `insert into public.usuarios
        (id, auth_proveedor, email, nombre_visible, estado, username, dni, password_hash,
-        password_actualizada_en, debe_ofrecer_cambio)
-     values ($1, 'propio', $2, $3, 'activo', $4, $5, $6, now(), true)`,
-    [id, e.correo, e.nombreVisible, e.username, e.dni, e.passwordHash],
+        password_actualizada_en, debe_ofrecer_cambio, es_prueba)
+     values ($1, 'propio', $2, $3, 'activo', $4, $5, $6, now(), true, $7)`,
+    [id, e.correo, e.nombreVisible, e.username, e.dni, e.passwordHash, e.esPrueba === true],
   );
   return id;
 }
@@ -149,6 +150,7 @@ async function upsertLegajo(
     dni: string | null;
     domicilio: string;
     telefono: string;
+    esPrueba?: boolean;
   },
 ): Promise<boolean> {
   const nombreCompleto = `${e.apellido}, ${e.nombres}`.replace(/^, |, $/g, '');
@@ -170,7 +172,8 @@ async function upsertLegajo(
           `update profesionales
            set nombre_completo = $3, nombre = $4, apellido = $5,
                datos = profesionales.datos || $6::jsonb,
-               user_id = coalesce(user_id, $7)
+               user_id = coalesce(user_id, $7),
+               es_prueba = profesionales.es_prueba or $8
            where tenant_id = $1 and id = $2`,
           [
             e.tenantId,
@@ -180,14 +183,15 @@ async function upsertLegajo(
             e.apellido,
             JSON.stringify(datos),
             e.userId,
+            e.esPrueba === true,
           ],
         );
       } else {
         profesionalId = randomUUID();
         await trx.query(
           `insert into profesionales
-             (id, tenant_id, user_id, nombre_completo, matricula, estado_habilitacion, datos, nombre, apellido)
-           values ($1, $2, $3, $4, $5, 'habilitado', $6::jsonb, $7, $8)`,
+             (id, tenant_id, user_id, nombre_completo, matricula, estado_habilitacion, datos, nombre, apellido, es_prueba)
+           values ($1, $2, $3, $4, $5, 'habilitado', $6::jsonb, $7, $8, $9)`,
           [
             profesionalId,
             e.tenantId,
@@ -197,6 +201,7 @@ async function upsertLegajo(
             JSON.stringify(datos),
             e.nombres,
             e.apellido,
+            e.esPrueba === true,
           ],
         );
       }
@@ -461,6 +466,133 @@ export async function importarPadron(opciones: OpcionesPadron): Promise<Resultad
       resultado.conteos.filasConError += 1;
       resultado.errores.push(
         `fila ${numeroFila}: ${error instanceof Error ? error.message : 'error desconocido'}`,
+      );
+    }
+  }
+  return resultado;
+}
+
+export type OpcionesPruebas = {
+  driver: DriverImportacion;
+  tenantSlug: string;
+  regenerar: boolean;
+};
+
+/**
+ * Cuentas ficticias de demostración (CAMBIO 14/12 23:08), también en
+ * producción. Marcadas con es_prueba en el usuario y en el legajo: nunca
+ * aparecen en la nómina pública, el buscador, las métricas del panel ni las
+ * exportaciones, y se desactivan de un solo cambio. Matrícula y DNI en rangos
+ * evidentemente ficticios que no chocan con los reales.
+ */
+const CUENTAS_PRUEBA = [
+  {
+    username: 'prueba.profesional',
+    nombreVisible: 'Profesional de Prueba',
+    apellido: 'de Prueba',
+    nombres: 'Profesional',
+    dni: '99999991',
+    rol: 'profesional',
+    conLegajo: true,
+    matricula: '9001',
+  },
+  {
+    username: 'prueba.paciente',
+    nombreVisible: 'Paciente de Prueba',
+    apellido: 'de Prueba',
+    nombres: 'Paciente',
+    dni: '99999992',
+    rol: 'paciente',
+    conLegajo: false,
+    matricula: '',
+  },
+] as const;
+
+async function regenerarContrasena(driver: DriverImportacion, userId: string): Promise<string> {
+  const contrasena = generarContrasenaInicial();
+  const hash = await hashContrasena(contrasena);
+  await driver.consultarComoAdministrador(
+    `update public.usuarios
+     set password_hash = $2, password_actualizada_en = now(), debe_ofrecer_cambio = true,
+         intentos_fallidos = 0, bloqueado_hasta = null, updated_at = now()
+     where id = $1`,
+    [userId, hash],
+  );
+  return contrasena;
+}
+
+export async function importarPruebas(opciones: OpcionesPruebas): Promise<ResultadoParcial> {
+  const { driver } = opciones;
+  const resultado: ResultadoParcial = { conteos: conteosVacios(), credenciales: [], errores: [] };
+  const tenant = await tenantPorSlug(driver, opciones.tenantSlug);
+  if (!tenant) {
+    resultado.errores.push('No existe un tenant activo con ese slug');
+    return resultado;
+  }
+
+  for (const cuenta of CUENTAS_PRUEBA) {
+    try {
+      const existente = await buscarUsuarioPorUsername(driver, cuenta.username);
+      let userId: string;
+      if (existente) {
+        userId = existente.id;
+        resultado.conteos.usuariosActualizados += 1;
+        if (opciones.regenerar) {
+          const contrasena = await regenerarContrasena(driver, userId);
+          resultado.credenciales.push({
+            apellido: cuenta.apellido,
+            nombres: cuenta.nombres,
+            username: cuenta.username,
+            dni: cuenta.dni,
+            contrasenaInicial: contrasena,
+          });
+          resultado.conteos.contrasenasGeneradas += 1;
+        }
+      } else {
+        const contrasena = generarContrasenaInicial();
+        const hash = await hashContrasena(contrasena);
+        userId = await insertarUsuarioConAcceso(driver, {
+          nombreVisible: cuenta.nombreVisible,
+          username: cuenta.username,
+          dni: cuenta.dni,
+          correo: null,
+          passwordHash: hash,
+          esPrueba: true,
+        });
+        resultado.credenciales.push({
+          apellido: cuenta.apellido,
+          nombres: cuenta.nombres,
+          username: cuenta.username,
+          dni: cuenta.dni,
+          contrasenaInicial: contrasena,
+        });
+        resultado.conteos.usuariosCreados += 1;
+        resultado.conteos.contrasenasGeneradas += 1;
+      }
+
+      await asegurarPertenenciaYMembresia(driver, tenant.id, userId, cuenta.rol);
+
+      if (cuenta.conLegajo) {
+        const escrito = await upsertLegajo(driver, {
+          tenantId: tenant.id,
+          userId,
+          matricula: cuenta.matricula,
+          apellido: cuenta.apellido,
+          nombres: cuenta.nombres,
+          titulo: '',
+          cargo: '',
+          dni: cuenta.dni,
+          domicilio: '',
+          telefono: '',
+          esPrueba: true,
+        });
+        if (escrito) resultado.conteos.legajosVinculados += 1;
+      }
+    } catch (error) {
+      resultado.conteos.filasConError += 1;
+      // Sin datos personales: las cuentas de prueba son ficticias y el username es público por diseño.
+      resultado.errores.push(
+        `${cuenta.username}: ${error instanceof Error ? error.message : 'error desconocido'}`,
       );
     }
   }

@@ -75,7 +75,8 @@ export class EstadisticasRepository {
               count(*) filter (where p.estado_habilitacion = 'pendiente')::int as pendiente,
               count(*) filter (where p.fecha_alta_matricula is null)::int as sin_fecha_alta
        from profesionales p
-       where p.tenant_id = $1 and p.eliminado_en is null`,
+       where p.tenant_id = $1 and p.eliminado_en is null
+         and not p.es_prueba`,
       [tenantId],
     );
     return {
@@ -93,6 +94,7 @@ export class EstadisticasRepository {
               count(*)::int as cantidad
        from profesionales p
        where p.tenant_id = $1 and p.eliminado_en is null
+         and not p.es_prueba
          and p.fecha_alta_matricula is not null
        group by 1
        order by 1`,
@@ -114,6 +116,7 @@ export class EstadisticasRepository {
                 ${normalizar(`coalesce(p.lugar_atencion, '')`)} as lugar_norm
          from profesionales p
          where p.tenant_id = $1 and p.eliminado_en is null
+           and not p.es_prueba
        ), localidades as (
          select nombre, ${normalizar('nombre')} as nombre_norm
          from unnest($2::text[]) as nombre
@@ -148,6 +151,7 @@ export class EstadisticasRepository {
        from profesionales p
        cross join lateral unnest(p.especialidades) as e(especialidad)
        where p.tenant_id = $1 and p.eliminado_en is null
+         and not p.es_prueba
        group by e.especialidad
        order by cantidad desc, e.especialidad`,
       [tenantId],
@@ -174,6 +178,7 @@ export class EstadisticasRepository {
          where p.tenant_id = $1
            and p.eliminado_en is null
            and p.estado_habilitacion = 'habilitado'
+           and not p.es_prueba
        ) s`,
       [tenantId],
     );
@@ -206,6 +211,7 @@ export class EstadisticasRepository {
             and p.id = c.profesional_id
             and p.eliminado_en is null
             and p.estado_habilitacion = 'habilitado'
+            and not p.es_prueba
         )
        group by m.mes_inicio
        order by m.mes_inicio`,
@@ -221,6 +227,7 @@ export class EstadisticasRepository {
        from profesionales p
        where p.tenant_id = $1
          and p.eliminado_en is null
+         and not p.es_prueba
          and ($2::text is null or p.estado_habilitacion = $2)
          and exists (
            select 1
@@ -244,6 +251,7 @@ export class EstadisticasRepository {
        cross join (${SQL_TIPOS_OBLIGATORIOS}) t
        where p.tenant_id = $1
          and p.eliminado_en is null
+         and not p.es_prueba
          and ($2::text is null or p.estado_habilitacion = $2)
          and ${SQL_TIPO_FALTANTE}
        group by t.id, t.codigo, t.nombre

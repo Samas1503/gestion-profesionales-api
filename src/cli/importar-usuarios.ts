@@ -5,6 +5,7 @@
 //   node dist/cli/importar-usuarios.js --tenant <slug> --csv <ruta> --salida <ruta> [--regenerar]
 //   node dist/cli/importar-usuarios.js --tenant <slug> --admin --salida <ruta> [--correo <correo>] [--regenerar]
 //   node dist/cli/importar-usuarios.js --tenant <slug> --padron <ruta>
+//   node dist/cli/importar-usuarios.js --tenant <slug> --pruebas --salida <ruta> [--regenerar]
 //
 // Códigos de salida:
 //   0 éxito · 1 error inesperado · 2 argumentos o rutas inválidos ·
@@ -25,6 +26,7 @@ import {
   importarAdmin,
   importarMiembros,
   importarPadron,
+  importarPruebas,
   FilaPadron,
   ResultadoParcial,
 } from './usuarios-iniciales/importador';
@@ -37,13 +39,15 @@ Uso:
   importar-usuarios --tenant <slug> --csv <ruta> --salida <ruta> [--regenerar]
   importar-usuarios --tenant <slug> --admin --salida <ruta> [--correo <correo>] [--regenerar]
   importar-usuarios --tenant <slug> --padron <ruta>
+  importar-usuarios --tenant <slug> --pruebas --salida <ruta> [--regenerar]
 
 Argumentos:
   --tenant <slug>   Tenant destino (obligatorio, tiene que estar provisionado)
   --csv <ruta>      CSV de la comisión: dni,apellido,nombres,titulo,matricula,cargo,domicilio,telefono
   --padron <ruta>   CSV del padrón (sin cuenta de acceso): titulo,apellido,nombres,matricula,domicilio,telefono
   --admin           Crea el usuario administrador del sistema (username admin)
-  --salida <ruta>   Archivo de credenciales iniciales (permisos 600; obligatorio con --csv o --admin)
+  --pruebas         Crea las cuentas ficticias de demostración (prueba.profesional, prueba.paciente)
+  --salida <ruta>   Archivo de credenciales iniciales (permisos 600; obligatorio con --csv, --admin o --pruebas)
   --correo <correo> Correo opcional del usuario admin
   --regenerar       Regenera la contraseña de usuarios existentes (por defecto no se pisa)
   --ayuda           Esta ayuda
@@ -61,6 +65,7 @@ type Argumentos = {
   csv?: string;
   padron?: string;
   admin: boolean;
+  pruebas: boolean;
   salida?: string;
   correo?: string;
   regenerar: boolean;
@@ -68,7 +73,7 @@ type Argumentos = {
 };
 
 export function parsearArgumentos(argv: string[]): Argumentos {
-  const args: Argumentos = { admin: false, regenerar: false, ayuda: false };
+  const args: Argumentos = { admin: false, pruebas: false, regenerar: false, ayuda: false };
   for (let i = 0; i < argv.length; i++) {
     const actual = argv[i];
     const siguiente = () => argv[++i];
@@ -88,6 +93,9 @@ export function parsearArgumentos(argv: string[]): Argumentos {
         break;
       case '--admin':
         args.admin = true;
+        break;
+      case '--pruebas':
+        args.pruebas = true;
         break;
       case '--salida':
         args.salida = siguiente();
@@ -250,13 +258,18 @@ async function main(): Promise<void> {
     args.csv ? 'csv' : null,
     args.padron ? 'padron' : null,
     args.admin ? 'admin' : null,
+    args.pruebas ? 'pruebas' : null,
   ].filter(Boolean);
   if (!args.tenant || modos.length !== 1) {
-    console.error('Falta --tenant o hay que elegir exactamente un modo: --csv, --padron o --admin');
+    console.error(
+      'Falta --tenant o hay que elegir exactamente un modo: --csv, --padron, --admin o --pruebas',
+    );
     process.exit(2);
   }
-  if ((args.csv || args.admin) && !args.salida) {
-    console.error('--salida es obligatoria con --csv o --admin: ahí van las contraseñas iniciales');
+  if ((args.csv || args.admin || args.pruebas) && !args.salida) {
+    console.error(
+      '--salida es obligatoria con --csv, --admin o --pruebas: ahí van las contraseñas iniciales',
+    );
     process.exit(2);
   }
 
@@ -294,6 +307,12 @@ async function main(): Promise<void> {
         driver,
         tenantSlug: args.tenant,
         correo: args.correo ?? null,
+        regenerar: args.regenerar,
+      });
+    } else if (args.pruebas) {
+      resultado = await importarPruebas({
+        driver,
+        tenantSlug: args.tenant,
         regenerar: args.regenerar,
       });
     } else if (args.padron) {

@@ -16,6 +16,7 @@ describe('parsearArgumentos', () => {
     expect(a.salida).toBe('b.csv');
     expect(parsearArgumentos(['--admin', '--regenerar']).admin).toBe(true);
     expect(parsearArgumentos(['--admin', '--regenerar']).regenerar).toBe(true);
+    expect(parsearArgumentos(['--pruebas', '--salida', 'b.csv']).pruebas).toBe(true);
   });
 });
 
