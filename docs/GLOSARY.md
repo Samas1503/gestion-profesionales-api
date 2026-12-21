@@ -12,15 +12,27 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Colegio.** Tenant de tipo `colegio`. El primero previsto es el Colegio de Podólogos de la Provincia de Jujuy.
 
-**Comisión.** Integrantes de la comisión directiva. Código de rol: `comision`. Qué puede ver cada integrante no está cerrado.
+**Código de acceso.** Identificador opaco y único que recibe un paciente validado para autogestionarse. No es el DNI. Reunión del 2026-12-13; ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+
+**Comisión.** 2026-12-09: Se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.
+
+**Comprobante interno.** Constancia del Colegio por un cobro, sin validez fiscal (no es factura AFIP). La emiten las inscripciones pagas de cursos; su numeración y formato están en PA-3.11.
 
 **Confirmado.** El paciente aceptó el turno. En la referencia, el botón del recordatorio se llama Confirmo. El mapeo exacto al estado está descrito en el módulo de turnos y todavía se confirma con el Colegio.
 
+**Convocatoria.** Condiciones de inscripción de un curso: ventana de apertura y cierre, destinatarios habilitados, cupo opcional y costo. Un curso tiene a lo sumo una. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+
 **Credencial.** Identificación del matriculado con un QR. El QR lleva un token opaco, no la matrícula.
 
-**Cuota.** Obligación de un matriculado en un período. El valor y el formato del período no están definidos. `monto` puede ser nulo.
+**Cuota.** Obligación de un matriculado en un período (etapa 5). No confundir con la comisión por uso de la etapa 6. El valor y el formato del período no están definidos. `monto` puede ser nulo.
 
 **DNI.** Documento con el que el paciente pide el turno, según la propuesta. La columna admite otro `documento_tipo`.
+
+**Disertante.** Persona que dicta un curso. Puede ser una profesional externa al Colegio —sin usuario ni acceso al sistema— o una matriculada del tenant vinculada a su legajo. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+
+**Dictado por voz.** Etapa 7, planificada: el profesional dicta la entrada de la historia clínica y la IA que él mismo contrata la transcribe a un borrador que revisa antes de confirmar. Nada entra a la historia sin revisión humana. Ver [spec etapa 7](specs/etapa-7-dictado-por-voz-con-ia-propia.md).
+
+**Especialidad.** Área de práctica declarada y validada del profesional (pie diabético, heridas, ortopodología, biomecánica u otra). Al inicio no se muestran: todos ejercen podología general (ADR 0022). Se activan en la etapa 9. No confundir con la especialidad de una plantilla de historia clínica, que indica a qué disciplina aplica la plantilla.
 
 **Ficha gráfica.** Registro de la zona afectada en el pie, en la línea de la ficha que usan los odontólogos. El catálogo de zonas no existe todavía. En la base es `fichas_graficas.zona`.
 
@@ -30,13 +42,15 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Horario.** Franja semanal en la que un profesional atiende. `dia_semana` 1 es lunes y 7 es domingo. No ocupa la agenda por sí solo: Libre se calcula.
 
+**Inscripción.** Registro de una persona en la convocatoria de un curso, con tipo (`matriculado`, `no_matriculado`, `estudiante`), nombre y contacto mínimo. Estados: `registrada`, `confirmada`, `cancelada`. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
+
 **Legajo.** Expediente digital del matriculado: identidad, matrícula, habilitación y documentos. Los campos sueltos que todavía no se conocen van en `profesionales.datos`.
 
 **Libre.** Hueco que se puede reservar. No es una fila: es horario menos ocupaciones.
 
 **Matrícula.** Identificador del profesional dentro del Colegio. Única por tenant.
 
-**Matriculado.** Profesional inscripto. Código de rol, cuando tiene cuenta: `profesional`.
+**Matriculado.** Profesional inscripto. Código de rol, cuando tiene cuenta: `profesional`. «Matriculado» es palabra de interfaz y de dominio, no un código de rol: en la base, la API y el frontend el código es `profesional`.
 
 **Nuevo.** Estado inicial de un turno recién reservado. Cómo se distingue de Reservado no está cerrado.
 
@@ -52,13 +66,19 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Público.** Cualquier persona sin sesión. Verifica un QR, mira el padrón, autoridades, legislación y capacitaciones. No tiene fila en `membresias`.
 
+**Queja o sugerencia.** Manifestación que un profesional matriculado envía a la comisión directiva. Visible solo para presidencia y los roles que la comisión defina (ADR 0024); nunca pública. Ver [anexo de la etapa 3](specs/etapa-3-anexo-quejas-y-sugerencias.md).
+
 **Reservado.** Estado de turno previsto en la referencia de producto. La diferencia con Nuevo está abierta. Mientras tanto, también ocupa el hueco.
 
 **Secretaría.** Quien actualiza contenidos y opera el Colegio junto con las autoridades. Código: `secretaria`.
 
 **Servicio.** Tenant de tipo `servicio`: un prestador que no es un colegio, si más adelante se suma uno.
 
+**Solicitud de matriculación.** Pedido público de alta de una persona recién egresada que quiere matricularse, con documentos de respaldo, teléfono y mail. La resuelven presidencia o secretaría. Reunión del 2026-12-13; ver [spec etapa 3](specs/etapa-3-portal-publico.md).
+
 **Tesorería.** Quien lleva fondos, recaudación, gastos y, en la etapa 5, el estado de las cuotas. También accede a legajos según la propuesta. Código: `tesoreria`.
+
+**Tipo de turno.** Clase de atención con duración propia, configurable por cada profesional (ADR 0026): primera visita, control, verruga plantar u otras. Reunión del 2026-12-13; ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
 
 **Turno.** Reserva de un paciente con un profesional, con inicio y fin. No puede solaparse con otra ocupación activa de ese profesional.
 
@@ -66,16 +86,70 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **app_metadata.** Datos de autorización que solo escribe el servidor de Auth. Si algún claim viaja en el JWT, va acá, nunca en `user_metadata`. Puede quedar desactualizado hasta renovar el token.
 
-**app_user.** Rol de Postgres con el que corre la API. No saltea RLS.
+**app_user.** Rol lógico de Postgres con el que corre la API. No saltea RLS. En PGlite se asume con `SET LOCAL ROLE` dentro de cada transacción; en Neon la conexión pooled de runtime usa ese rol login y además cada transacción ejecuta `SET LOCAL ROLE app_user` como defensa en profundidad.
 
 **Bitácora.** Sección de [CEREBRO.md](CEREBRO.md) donde cada sesión deja una entrada corta.
 
-**Membresía.** Vínculo entre un `user_id` de Auth, un tenant y un rol.
+**Administrador de plataforma.** Rol fuera de la RLS por tenant y fuera de `membresias`, con código `administrador_plataforma`. La tabla `roles_plataforma` ya existe en la base de fase 1 y hay un usuario ficticio de desarrollo, pero no hay endpoints ni funciones de la etapa 6. En el diseño, consulta el reporte de comisión por uso entre instituciones y es el único que crea y edita contratos y facturas de plataforma. Sus acciones se auditan en `public.auditoria_plataforma`. Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
+
+**Comisión por uso.** Etapa 6, planificada. Suscripción de plataforma por asociado activo, cobrada a cada institución (tenant) mediante un contrato semestral o anual y facturas mensuales con una línea por asociado activo del mes. Se cobra por Mercado Pago, con destino a la cuenta del responsable (integración planificada). Es distinta de la cuota del Colegio (etapa 5): la paga el tenant al desarrollador de la plataforma. Sin valores en el repositorio.
+
+**Usuario activo.** Para la comisión por uso (etapa 6), cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece. La validación del registro la hace `administrador_institucion` o `secretaria`, y queda en `validaciones_registro_usuario` con quién, con qué rol y cuándo. Para contar y facturar también hace falta una solicitud de alta de socio aprobada (2026-12-08); ver **Socio activo**. Se cuenta en la corrida de conteo de los días 1 a 7 de cada mes.
+
+**Administrador de la institución.** Rol de tenant (código `administrador_institucion`) en `membresias`. Ya existe en la matriz y en el seed: valida registros junto con `secretaria` y designa personal administrativo. Sus funciones de la etapa 6 (ver contratos/facturas de plataforma y pedir altas de socios) siguen planificadas. Distinto de `administrador_plataforma`.
+
+**Auditoría de plataforma.** Tabla `public.auditoria_plataforma`, ya implementada con ADR 0020: registra los eventos sin tenant, cross-tenant, de autenticación inicial y de administración de plataforma. La auditoría operativa de cada institución queda aparte, en la tabla `auditoria` de su schema tenant.
+
+**Contrato de plataforma.** Etapa 6, planificada. Acuerdo semestral o anual entre el responsable y una institución, con vigencia y un monto mensual por asociado como campo configurable. Lo crea y edita solo `administrador_plataforma`; presidencia, secretaría, tesorería y el administrador de la institución lo ven en solo lectura.
+
+**Factura de plataforma.** Etapa 6, planificada. Factura mensual emitida bajo un contrato de plataforma, con una línea por cada asociado activo del mes (foto del mes). Distinta de las cuotas del Colegio (etapa 5).
+
+**Socio activo.** Etapa 6, planificada. Socio de la institución con acceso al sistema, validación vigente de su institución y solicitud de alta de socio aprobada. Es lo que se cuenta y se factura.
+
+**Personal administrativo.** Usuarios de una institución con roles de personal, por ejemplo `secretaria` o `tesoreria`, designados directamente por `administrador_institucion`, sin solicitud de alta ni aprobación de plataforma. No cuentan como socios activos ni se facturan, salvo que la persona también sea socia: en ese caso pasa por la solicitud de alta normal (2026-12-08).
+
+**Solicitud de alta de socio.** Etapa 6, planificada. Pedido de `administrador_institucion` para agregar un socio al sistema o al contrato, que `administrador_plataforma` aprueba o rechaza respetando las fechas acordadas (vigencia del contrato, ventana de conteo de los días 1 a 7 y día de corte de las altas fuera de fecha, `dia_corte_altas`, por defecto 15). El socio obtiene acceso al aprobarse. Tabla planificada `solicitudes_alta_socio`.
+
+**Membresía.** Vínculo entre un `user_id` de Auth, un tenant y un rol. La pertenencia y validación de la persona en la institución está aparte, en `usuario_institucion`: una membresía solo habilita acceso si el usuario está activo y validado.
 
 **RLS.** Row Level Security. Postgres filtra las filas según la política, además de lo que haga la API. En esta base la política compara `tenant_id` con `app.current_tenant_id()`.
 
 **service_role.** Clave de Supabase que saltea RLS. No se usa en esta API ni en el frontend.
 
-**Tenant.** Institución dentro de la plataforma. Toda fila de negocio lleva `tenant_id`.
+**Fase 1.** Entregable activo definido en [plan-fase-1.md](plan-fase-1.md): etapa 0, etapa 1 con la adenda de legajo y etapa 3. La etapa 2 queda para el próximo entregable.
+
+**PGlite.** Postgres embebido en WASM usado para desarrollo local y tests de la fase 1. Corre las migraciones y la RLS sin Docker ni servicios externos. Prohibido en producción.
+
+**DbDriver.** Interfaz de acceso a base elegida por `DB_DRIVER`. Implementados: `pglite` para desarrollo/tests y `neon` para Postgres administrado. Supabase ya no es driver de base; solo queda como camino pendiente de autenticación.
+
+**AuthDriver.** Interfaz de verificación de tokens elegida por `AUTH_DRIVER`. Implementado: `dev`. `supabase` es stub hasta la verificación JWKS.
+
+**Auth dev.** Autenticación local de desarrollo: JWT HS256 firmado con `DEV_AUTH_SECRET`, `sub` igual al UUID de un usuario ficticio y vencimiento de 8 horas. Prohibida en producción.
+
+**Cifrado envelope.** Esquema en el que cada secreto se cifra con una clave aleatoria de datos (DEK) y esa DEK se cifra o envuelve con una clave maestra (KEK) custodiada fuera de la base, idealmente en un KMS o secret manager. Es el esquema elegido para refresh tokens de Google Calendar en la etapa 2. Ver [ADR 0019](adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md).
+
+**Calendario de aplicación.** Calendario secundario que la aplicación crea dentro de la cuenta de Google de un profesional para reflejar turnos. No es el calendario principal ni un calendario compartido del Colegio; la base sigue siendo la fuente de verdad. Ver [anexo Google Calendar](specs/etapa-2-anexo-google-calendar.md).
+
+**Matriz de permisos.** Fuente única en `src/modules/permisos/matriz.ts`: permiso `recurso.accion` × actor con alcance `si`, `propio`, `no` o `a_definir`. Se sincroniza a `permisos` y `rol_permiso`. Sin fila o `a_definir` significa denegado.
+
+**Seed de demo.** Datos ficticios e idempotentes cargados con `npm run db:seed` en la base configurada (PGlite por defecto): dos tenants registrados en control plane, provisionados y sembrados en sus schemas tenant con usuarios dev por rol, legajos y contenidos inventados. Distinto del seed mínimo de CI —un único tenant `dev` de UUID fijo, embebido en `scripts/apply-migrations.sh`— que solo sirve para verificar la línea de migraciones.
+
+**WI-H, WI-R y WI-K.** Work items pendientes de cierre de la fase 1 en [plan-fase-1.md](plan-fase-1.md): contrato y documentación HTTP, matriz endpoint × rol, y README/demo de punta a punta, respectivamente.
+
+**Tenant.** Institución dentro de la plataforma. Con ADR 0020 implementado, cada tenant tiene un schema propio `tenant_<slug_seguro>_<uuid12>` para sus datos operativos; además toda tabla tenant conserva `tenant_id` con CHECK fijo y RLS como defensa en profundidad.
+
+**Control plane.** Parte global de la plataforma: identidad, tenants, membresías, roles, catálogos, ruteo y auditoría de plataforma en `public`/`app`. No contiene datos operativos de una institución.
+
+**Schema tenant o data plane.** Schema `tenant_<slug_seguro>_<uuid12>` con los datos operativos y la auditoría de una sola institución, según ADR 0020 y la convención de nombre de ADR 0021. `slug_seguro` es el slug con `-` convertido en `_` y `uuid12` son los últimos 12 hex del UUID interno. No es una frontera física ni reemplaza RLS. Solo contiene los packs de los módulos implementados (hoy núcleo, legajos y portal); no se crean tablas de etapas futuras por adelantado.
 
 **user_metadata.** Datos que el usuario puede editar en Supabase. No se usan para autorizar.
+
+**Auditoría global.** Cobertura append-only de toda acción del sistema: acción `recurso.accion`, usuario, hora con zona, IP y resultado, sin datos personales ni clínicos. Con ADR 0020 implementado, las acciones de una institución van a `<schema>.auditoria` de su schema tenant y los eventos sin tenant o de plataforma a `public.auditoria_plataforma`; no existe una tabla `public.auditoria` compartida. Ver [ADR 0013](adr/0013-auditoria-global.md) y [ADR 0020](adr/0020-schema-por-institucion-con-control-plane-en-public.md).
+
+**Borrado lógico.** Eliminar marca la fila con `eliminado_en`, `eliminado_por` y un motivo opcional; la fila no se borra y se puede restaurar. Ver [ADR 0014](adr/0014-borrado-logico.md).
+
+**Permiso.** Código `recurso.accion` que un rol tiene con alcance `si` o `propio`. Sin fila, con `no` o con `a_definir`, denegado. Ver [roles y permisos](roles-y-permisos.md) y **Matriz de permisos**.
+
+**Plantilla de historia clínica.** Definición versionada de secciones y campos que cada institución adapta. Una versión publicada no cambia. Ver [anexo B de la etapa 4](specs/etapa-4-anexo-b-plantillas-configurables.md).
+
+**Código interno de afecciones.** Simbología propia del Colegio de Podólogos: 30 códigos numéricos estables con su símbolo, que el profesional marca en el mapa del pie. Complementa al CIE-10. Solo para profesionales: el paciente y el público nunca lo ven (decisión del 2026-12-09). Ver [ADR 0016](adr/0016-codigo-interno-de-afecciones.md).

@@ -1,6 +1,6 @@
 # ADR 0002 — Schema compartido, `tenant_id` y RLS
 
-- Estado: aceptada
+- Estado: reemplazada por [ADR 0020](0020-schema-por-institucion-con-control-plane-en-public.md) en la ubicación de tablas de negocio. Sus principios de `tenant_id`, FK compuestas y RLS se conservan. Proveedor de base actualizado por [ADR 0008](0008-neon-como-base-postgres.md)
 - Fecha: 2026-12-08
 
 ## Contexto

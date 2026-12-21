@@ -1,0 +1,7 @@
+dni,apellido,nombres,titulo,matricula,cargo,domicilio,telefono
+11111111,Ejemplo,Juana,Título Ficticio,MP-FIC-001,Cargo Ficticio Uno,Calle Ejemplo 100,0000000001
+22222222,Ficticio,Pedro,Título Ficticio,MP-FIC-002,Cargo Ficticio Dos,Avenida Ficticia 200,0000000002
+33333333,Prueba,Ana,Título Ficticio,MP-FIC-003,Cargo Ficticio Tres,Pasaje Prueba 300,0000000003
+44444444,Simulado,Luis,Título Ficticio,MP-FIC-004,Cargo Ficticio Cuatro,Ruta Simulada 400,0000000004
+55555555,Inventada,Carla,Título Ficticio,MP-FIC-005,Cargo Ficticio Cinco,Barrio Inventado 500,0000000005
+66666666,Demo,Pablo,Título Ficticio,MP-FIC-006,Cargo Ficticio Seis,Acceso Demo 600,0000000006

@@ -1,0 +1,16 @@
+{
+  "separador": ";",
+  "columnas": {
+    "Apellido y nombres": "nombreCompleto",
+    "Matrícula profesional": "matricula",
+    "Situación de habilitación": "estadoHabilitacion",
+    "Prontuario del año en curso": "documento:prontuario",
+    "Documento de identidad": "datosPersonales.dni",
+    "Correo electrónico": "datosPersonales.email"
+  },
+  "valoresEstado": {
+    "Al día": "habilitado",
+    "No puede ejercer": "no_habilitado",
+    "En trámite": "pendiente"
+  }
+}

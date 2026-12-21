@@ -15,14 +15,30 @@
     "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "jest",
-    "test:watch": "jest --watch"
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "test:watch": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "db:migrate": "nest build && node dist/cli/migrar.js",
+    "db:seed": "nest build && node dist/cli/seed.js",
+    "importar": "nest build && node dist/cli/importar.js",
+    "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest test/e2e --runInBand",
+    "docs:matriz": "nest build && node dist/modules/permisos/cli-docs-matriz.js",
+    "importar:usuarios": "nest build && node dist/cli/importar-usuarios.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@nestjs/common": "^11.1.6",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.6",
     "@nestjs/platform-express": "^11.1.6",
+    "@nestjs/swagger": "11.4.8",
+    "@nestjs/throttler": "6.8.0",
+    "@scalar/nestjs-api-reference": "1.2.45",
+    "argon2": "0.45.2",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "helmet": "8.3.0",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
@@ -31,8 +47,10 @@
     "@nestjs/cli": "^11.0.10",
     "@nestjs/schematics": "^11.0.7",
     "@nestjs/testing": "^11.1.6",
+    "@types/express": "^5.0.6",
     "@types/jest": "^29.5.14",
     "@types/node": "^22.15.21",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.3",
     "eslint": "^9.28.0",
     "eslint-config-prettier": "^10.1.5",
@@ -42,5 +60,8 @@
     "ts-jest": "^29.3.4",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.33.1"
+  },
+  "allowScripts": {
+    "argon2@0.45.2": true
   }
 }

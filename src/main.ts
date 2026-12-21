@@ -1,13 +1,16 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
+import { Configuracion } from './config/configuracion';
 import { configureApp } from './app.setup';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  // rawBody: el webhook de WhatsApp valida X-Hub-Signature-256 sobre el cuerpo crudo (RN-2.16).
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   configureApp(app);
   const config = app.get(ConfigService);
-  const port = config.get<string>('PORT') ?? '3000';
+  const configuracion = config.get<Configuracion>('configuracion') as Configuracion;
+  const port = configuracion.port;
   await app.listen(port);
 }
 

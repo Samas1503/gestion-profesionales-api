@@ -2,7 +2,7 @@
 
 ## Ramas
 
-Salí de `main` con `tipo/descripcion-corta`.
+Salí de la rama de integración que corresponda al trabajo, con `tipo/descripcion-corta`. En la fase 1 el trabajo observado de este repositorio se integra en `dev`; si no está claro si el cambio va a `dev` o a `main`, confirmalo antes de abrir el PR.
 
 ```text
 feat/legajos-listado
@@ -10,7 +10,7 @@ fix/rls-credenciales
 docs/turno-recordatorios
 ```
 
-Un agente automático de este entorno puede usar el prefijo `cursor/` que le pide el entorno. El trabajo de una persona no tiene que copiar ese prefijo.
+Un agente automático puede usar el prefijo de rama que le pida su entorno (`cursor/`, `devin/` u otro). El trabajo de una persona no tiene que copiar ese prefijo.
 
 ## Commits
 
@@ -26,7 +26,7 @@ Tipos habituales: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`.
 
 ## Pull requests
 
-Van contra `main`. En la descripción: qué cambia, qué etapa toca y cómo se probó (`npm run lint`, `npm test`, `npm run build` y, si hay SQL, `scripts/db-smoke.sh`).
+En la fase 1 normalmente van contra `dev`, salvo indicación distinta. En la descripción: qué cambia, qué etapa toca y cómo se probó (`npm run lint`, `npm run typecheck`, `npm test`, `npm run build` y, si hay SQL, `scripts/db-smoke.sh`).
 
 No se mergea con el CI en rojo. Si la sesión cambia arquitectura, estado o una decisión, actualizá [CEREBRO.md](CEREBRO.md) en el mismo PR.
 
@@ -43,8 +43,9 @@ No se mergea con el CI en rojo. Si la sesión cambia arquitectura, estado o una 
 npm ci
 npm run lint
 npm run format:check
+npm run typecheck
 npm test
 npm run build
 ```
 
-Si el cambio toca `supabase/migrations`, aplicalo en Postgres 16 y corré `bash scripts/db-smoke.sh`. No edites una migración que ya se aplicó en un entorno compartido: sumá otra.
+Si el cambio toca `db/migrations/global` o `db/migrations/tenant`, aplicalo en Postgres local con `bash scripts/apply-migrations.sh` y corré `bash scripts/db-smoke.sh`; CI lo verifica en Postgres 16 y 18. No edites una migración que ya se aplicó en un entorno compartido: sumá otra. La línea legacy de `supabase/migrations` no se aplica más: no agregues archivos ahí.
