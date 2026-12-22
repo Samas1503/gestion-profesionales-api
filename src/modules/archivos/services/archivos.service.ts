@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomUUID } from 'node:crypto';
-import { unlink } from 'node:fs/promises';
+import type { Readable } from 'node:stream';
 import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
 import { contextoRequest, Sesion } from '../../../common/contexto/contexto-request';
 import { Configuracion } from '../../../config/configuracion';
@@ -113,7 +113,7 @@ export class ArchivosService {
     const sha256 = createHash('sha256').update(archivo.buffer).digest('hex');
     const nombreOriginal = archivo.originalname.slice(0, 240) || `archivo.${extension}`;
 
-    await this.storage.guardar(archivo.buffer, rutaRelativa);
+    await this.storage.guardar(archivo.buffer, rutaRelativa, archivo.mimetype);
     try {
       return await this.runner.runEnTenant(async (trx) => {
         if (entrada.entidadTipo === 'contenido' && entrada.entidadId) {
@@ -148,7 +148,7 @@ export class ArchivosService {
         return creado;
       });
     } catch (error) {
-      await unlink(this.storage.resolverAbsoluta(rutaRelativa)).catch(() => {});
+      await this.storage.eliminar(rutaRelativa).catch(() => {});
       throw error;
     }
   }
@@ -185,7 +185,7 @@ export class ArchivosService {
     }
   }
 
-  abrir(archivo: ArchivoEntity) {
+  async abrir(archivo: ArchivoEntity): Promise<Readable> {
     return this.storage.abrir(archivo.rutaRelativa);
   }
 

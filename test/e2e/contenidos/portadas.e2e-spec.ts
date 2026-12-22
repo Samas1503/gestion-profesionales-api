@@ -1,6 +1,6 @@
 import './entorno-de-prueba';
 import { INestApplication } from '@nestjs/common';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
@@ -279,6 +279,28 @@ describe('portadas de contenidos', () => {
       const { requestId: _b, instance: _i2, ...resto2 } = r2.body;
       expect(resto2).toEqual(resto1);
       expect(resto1.codigo).toBe('NO_ENCONTRADO');
+    });
+
+    it('metadata sin objeto físico responde 404 de dominio, no 500', async () => {
+      const res = await subirPng('secretaria', {
+        contexto: 'contenidos/curso',
+        entidadTipo: 'contenido',
+        entidadId: CURSO_PUB,
+      }).expect(201);
+      const schema = nombreSchemaTenant(TENANT_DEMO_ID, SLUG);
+      const filas = await driver.consultarComoAdministrador<{ ruta_relativa: string }>(
+        `select ruta_relativa from ${schema}.archivos where id = $1`,
+        [res.body.id],
+      );
+      expect(filas).toHaveLength(1);
+      await unlink(join(uploadsDir, filas[0].ruta_relativa));
+
+      const respuesta = await admin(
+        'secretaria',
+        'get',
+        `/v1/archivos/${res.body.id}/contenido`,
+      ).expect(404);
+      expect(respuesta.body.codigo).toBe('NO_ENCONTRADO');
     });
 
     it('el contenido eliminado deja de servir su portada (404)', async () => {

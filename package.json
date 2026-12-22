@@ -26,6 +26,7 @@
     "importar:usuarios": "nest build && node dist/cli/importar-usuarios.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1190.0",
     "@electric-sql/pglite": "0.6.1",
     "@nestjs/common": "^11.1.6",
     "@nestjs/config": "^4.0.2",

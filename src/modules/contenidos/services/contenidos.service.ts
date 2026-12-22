@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ReadStream } from 'node:fs';
+import type { Readable } from 'node:stream';
 import { contextoRequest } from '../../../common/contexto/contexto-request';
 import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
 import { CursorService } from '../../../common/pagination/cursor.service';
@@ -317,12 +317,12 @@ export class ContenidosService {
   async portadaPublica(e: {
     tenantSlug: string;
     contenidoId: string;
-  }): Promise<PortadaArchivo & { stream: ReadStream }> {
+  }): Promise<PortadaArchivo & { stream: Readable }> {
     const tenantId = await this.tenantIdResuelto(e.tenantSlug);
     const portada = await this.runner.runEnTenantId(tenantId, (trx) =>
       this.repo.portadaPublica(trx, tenantId, e.contenidoId),
     );
     if (!portada) throw new ErrorDeDominio('NO_ENCONTRADO');
-    return { ...portada, stream: this.storage.abrir(portada.rutaRelativa) };
+    return { ...portada, stream: await this.storage.abrir(portada.rutaRelativa) };
   }
 }
