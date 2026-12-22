@@ -35,6 +35,24 @@ export function esTrustProxyValido(valor: string): boolean {
   return entradas.every((x) => CIDR_IPV4.test(x) || (x.includes(':') && CIDR_IPV6.test(x)));
 }
 
+function validarUrlR2Endpoint(valor: string, produccion: boolean): void {
+  let url: URL;
+  try {
+    url = new URL(valor);
+  } catch {
+    error('R2_ENDPOINT debe ser una URL válida');
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) {
+    error('R2_ENDPOINT debe usar protocolo http o https');
+  }
+  if (url.username || url.password) {
+    error('R2_ENDPOINT no debe incluir credenciales');
+  }
+  if (produccion && url.protocol !== 'https:') {
+    error('R2_ENDPOINT debe usar https en producción');
+  }
+}
+
 function validarUrlPostgres(clave: string, valor: string, produccion: boolean): void {
   let url: URL;
   try {
@@ -125,6 +143,28 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
   const uploadsMaxBytes = numero(env, 'UPLOADS_MAX_BYTES', 10 * 1024 * 1024);
   if (!Number.isInteger(uploadsMaxBytes) || uploadsMaxBytes < 65536 || uploadsMaxBytes > 52428800) {
     error('UPLOADS_MAX_BYTES debe ser un entero entre 65536 y 52428800');
+  }
+
+  const storageDriver = texto(env, 'STORAGE_DRIVER', 'local');
+  if (!['local', 'r2'].includes(storageDriver)) error('STORAGE_DRIVER inválido');
+  if (produccion && storageDriver === 'local') {
+    error('STORAGE_DRIVER no admite el valor local en producción');
+  }
+  const r2AccountId = texto(env, 'R2_ACCOUNT_ID') || undefined;
+  const r2Endpoint = texto(env, 'R2_ENDPOINT') || undefined;
+  const r2AccessKeyId = texto(env, 'R2_ACCESS_KEY_ID') || undefined;
+  const r2SecretAccessKey = texto(env, 'R2_SECRET_ACCESS_KEY') || undefined;
+  const r2Bucket = texto(env, 'R2_BUCKET') || undefined;
+  if (storageDriver === 'r2') {
+    const faltantes: string[] = [];
+    if (!r2AccountId && !r2Endpoint) faltantes.push('R2_ACCOUNT_ID o R2_ENDPOINT');
+    if (!r2AccessKeyId) faltantes.push('R2_ACCESS_KEY_ID');
+    if (!r2SecretAccessKey) faltantes.push('R2_SECRET_ACCESS_KEY');
+    if (!r2Bucket) faltantes.push('R2_BUCKET');
+    if (faltantes.length) {
+      error(`con STORAGE_DRIVER=r2 faltan ${faltantes.join(', ')}`);
+    }
+    if (r2Endpoint) validarUrlR2Endpoint(r2Endpoint, produccion);
   }
 
   const auditoriaRetencionDias = numero(env, 'AUDITORIA_RETENCION_DIAS', 3650);
@@ -267,6 +307,12 @@ export function validarConfiguracion(env: Record<string, unknown>): Configuracio
     auditoriaCadenaHash: bool(env, 'AUDITORIA_CADENA_HASH', true),
     uploadsDir: texto(env, 'UPLOADS_DIR', 'uploads'),
     uploadsMaxBytes,
+    storageDriver: storageDriver as Configuracion['storageDriver'],
+    r2AccountId,
+    r2Endpoint,
+    r2AccessKeyId,
+    r2SecretAccessKey,
+    r2Bucket,
     metaWhatsappToken,
     metaWhatsappPhoneNumberId,
     metaWhatsappVerifyToken,

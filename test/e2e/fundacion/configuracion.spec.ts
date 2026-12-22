@@ -22,6 +22,11 @@ function baseProduccion(): Record<string, string> {
     PORTAL_TOKEN_SECRET: SECRETO_FICTICIO,
     ENLACES_BASE_URL: 'https://app.ejemplo.invalid',
     GOOGLE_TOKEN_ENCRYPTION_KEY: SECRETO_FICTICIO,
+    STORAGE_DRIVER: 'r2',
+    R2_ACCOUNT_ID: 'cuenta-ficticia',
+    R2_ACCESS_KEY_ID: 'clave-ficticia',
+    R2_SECRET_ACCESS_KEY: SECRETO_FICTICIO,
+    R2_BUCKET: 'bucket-ficticio',
   };
 }
 
@@ -32,6 +37,12 @@ function esperarError(env: Record<string, string>): string {
     return (error as Error).message;
   }
   throw new Error('Se esperaba que la configuración no arranque');
+}
+
+function sinClaves(env: Record<string, string>, claves: string[]): Record<string, string> {
+  const copia = { ...env };
+  for (const clave of claves) delete copia[clave];
+  return copia;
 }
 
 describe('validarConfiguracion', () => {
@@ -77,12 +88,58 @@ describe('validarConfiguracion', () => {
       'Meta WhatsApp parcial',
       { META_WHATSAPP_TOKEN: SECRETO_FICTICIO, META_WHATSAPP_PHONE_NUMBER_ID: '123' },
     ],
+    ['STORAGE_DRIVER ausente en producción', { STORAGE_DRIVER: undefined }],
+    ['STORAGE_DRIVER=local en producción', { STORAGE_DRIVER: 'local' }],
+    ['STORAGE_DRIVER desconocido', { STORAGE_DRIVER: 'otro' }],
+    ['R2 sin cuenta ni endpoint', { R2_ACCOUNT_ID: undefined }],
+    ['R2_ACCESS_KEY_ID ausente', { R2_ACCESS_KEY_ID: undefined }],
+    ['R2_SECRET_ACCESS_KEY ausente', { R2_SECRET_ACCESS_KEY: undefined }],
+    ['R2_BUCKET ausente', { R2_BUCKET: undefined }],
+    ['R2_ENDPOINT inválido', { R2_ENDPOINT: 'no-es-url' }],
+    ['R2_ENDPOINT sin https en producción', { R2_ENDPOINT: 'http://r2.ejemplo.invalid' }],
+    ['R2_ENDPOINT con credenciales', { R2_ENDPOINT: 'https://usuario@r2.ejemplo.invalid' }],
   ] as const)('no arranca en producción: %s', (_nombre, cambios) => {
     const env: Record<string, string | undefined> = { ...baseProduccion(), ...cambios };
     const limpio: Record<string, string> = {};
     for (const [clave, valor] of Object.entries(env))
       if (valor !== undefined) limpio[clave] = valor;
     expect(() => validarConfiguracion(limpio)).toThrow(/Configuración inválida/);
+  });
+
+  it('el error de R2 incompleta nombra las variables faltantes sin mostrar valores', () => {
+    const mensaje = esperarError(
+      sinClaves(baseProduccion(), [
+        'R2_ACCOUNT_ID',
+        'R2_ACCESS_KEY_ID',
+        'R2_SECRET_ACCESS_KEY',
+        'R2_BUCKET',
+      ]),
+    );
+    expect(mensaje).toContain('R2_ACCOUNT_ID o R2_ENDPOINT');
+    expect(mensaje).toContain('R2_ACCESS_KEY_ID');
+    expect(mensaje).toContain('R2_SECRET_ACCESS_KEY');
+    expect(mensaje).toContain('R2_BUCKET');
+    expect(mensaje).not.toContain('cuenta-ficticia');
+    expect(mensaje).not.toContain('bucket-ficticio');
+  });
+
+  it('STORAGE_DRIVER=r2 acepta endpoint explícito sin R2_ACCOUNT_ID', () => {
+    const config = validarConfiguracion({
+      ...sinClaves(baseProduccion(), ['R2_ACCOUNT_ID']),
+      R2_ENDPOINT: 'https://r2-ficticio.ejemplo.invalid',
+    });
+    expect(config.storageDriver).toBe('r2');
+    expect(config.r2Endpoint).toBe('https://r2-ficticio.ejemplo.invalid');
+    expect(config.r2AccountId).toBeUndefined();
+  });
+
+  it('STORAGE_DRIVER=local es el default fuera de producción', () => {
+    const config = validarConfiguracion({
+      NODE_ENV: 'development',
+      DEV_AUTH_SECRET: SECRETO_FICTICIO,
+    });
+    expect(config.storageDriver).toBe('local');
+    expect(config.r2Bucket).toBeUndefined();
   });
 
   it('los mensajes de error no muestran el valor recibido', () => {

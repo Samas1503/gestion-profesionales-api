@@ -1,10 +1,10 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { createReadStream, type ReadStream } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, resolve, sep } from 'node:path';
-import { Configuracion } from '../../../config/configuracion';
+import { Inject, Injectable } from '@nestjs/common';
+import type { Readable } from 'node:stream';
 import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
+import {
+  DRIVER_ALMACENAMIENTO_ARCHIVOS,
+  DriverAlmacenamientoArchivos,
+} from './almacenamiento/driver-almacenamiento-archivos';
 
 const EXTENSION_POR_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -29,12 +29,10 @@ function segmentoSeguro(valor: string): string {
 
 @Injectable()
 export class AlmacenamientoArchivosService {
-  constructor(private readonly config: ConfigService) {}
-
-  private raiz(): string {
-    const c = this.config.get<Configuracion>('configuracion') as Configuracion;
-    return resolve(c.uploadsDir);
-  }
+  constructor(
+    @Inject(DRIVER_ALMACENAMIENTO_ARCHIVOS)
+    private readonly driver: DriverAlmacenamientoArchivos,
+  ) {}
 
   extensionPara(mimeType: string, nombreOriginal: string): string {
     const porMime = EXTENSION_POR_MIME[mimeType];
@@ -57,22 +55,15 @@ export class AlmacenamientoArchivosService {
     return `${segmentoSeguro(e.tenantSlug)}/${contexto}/${yyyy}/${mm}/${e.archivoId}.${e.extension}`;
   }
 
-  resolverAbsoluta(rutaRelativa: string): string {
-    const raiz = this.raiz();
-    const absoluta = resolve(raiz, rutaRelativa);
-    if (!absoluta.startsWith(`${raiz}${sep}`)) {
-      throw new ErrorDeDominio('SOLICITUD_INVALIDA', 'Ruta de archivo inválida');
-    }
-    return absoluta;
+  async guardar(buffer: Buffer, rutaRelativa: string, mimeType: string): Promise<void> {
+    await this.driver.guardar(buffer, rutaRelativa, mimeType);
   }
 
-  async guardar(buffer: Buffer, rutaRelativa: string): Promise<void> {
-    const absoluta = this.resolverAbsoluta(rutaRelativa);
-    await mkdir(dirname(absoluta), { recursive: true });
-    await writeFile(absoluta, buffer, { flag: 'wx' });
+  async abrir(rutaRelativa: string): Promise<Readable> {
+    return this.driver.abrir(rutaRelativa);
   }
 
-  abrir(rutaRelativa: string): ReadStream {
-    return createReadStream(this.resolverAbsoluta(rutaRelativa));
+  async eliminar(rutaRelativa: string): Promise<void> {
+    await this.driver.eliminar(rutaRelativa);
   }
 }

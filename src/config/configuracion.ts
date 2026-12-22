@@ -1,6 +1,7 @@
 export type DbDriverNombre = 'pglite' | 'neon';
 export type AuthDriverNombre = 'dev' | 'supabase' | 'propio';
 export type NodeEnv = 'development' | 'test' | 'production';
+export type StorageDriverNombre = 'local' | 'r2';
 
 export interface Configuracion {
   nodeEnv: NodeEnv;
@@ -30,6 +31,12 @@ export interface Configuracion {
   auditoriaCadenaHash: boolean;
   uploadsDir: string;
   uploadsMaxBytes: number;
+  storageDriver: StorageDriverNombre;
+  r2AccountId?: string;
+  r2Endpoint?: string;
+  r2AccessKeyId?: string;
+  r2SecretAccessKey?: string;
+  r2Bucket?: string;
   throttleReservaPorMinuto: number;
   throttleWebhookPorMinuto: number;
   throttleFormularioPorMinuto: number;
