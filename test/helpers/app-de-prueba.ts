@@ -1,7 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { DB_DRIVER } from '../../src/database/db-driver';
 import { PgliteDriver } from '../../src/database/drivers/pglite.driver';
@@ -25,7 +24,9 @@ export async function crearAppDePrueba(
   process.env.AUTH_DRIVER = 'dev';
   process.env.DEV_AUTH_SECRET = SECRETO_TEST;
   process.env.CURSOR_SECRET = SECRETO_TEST;
+  process.env.STORAGE_DRIVER = 'local';
   Object.assign(process.env, opciones.env ?? {});
+  const { AppModule } = await import('../../src/app.module');
   const base = opciones.driver
     ? { driver: opciones.driver, cerrar: async () => undefined }
     : await crearBaseDePrueba();

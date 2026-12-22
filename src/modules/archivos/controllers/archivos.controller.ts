@@ -109,7 +109,7 @@ export class ArchivosController {
       'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(archivo.nombreOriginal)}`,
       'X-Content-Type-Options': 'nosniff',
     });
-    return new StreamableFile(this.service.abrir(archivo));
+    return new StreamableFile(await this.service.abrir(archivo));
   }
 
   @Get(':archivoId')
