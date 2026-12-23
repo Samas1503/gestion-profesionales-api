@@ -119,7 +119,7 @@ No implementado o pendiente operativo:
 ## Próximo paso
 
 1. El responsable revisa y mergea la PR documental `docs/actualizar-docs-y-analisis-back` contra `dev`; ningún agente la mergea.
-2. El responsable revisa y mergea la PR de `feat/etapa-2-pacientes-y-alta-manual` contra `dev`; ningún agente la mergea. No tiene migración SQL nueva, pero al promover hay que correr `npm run db:migrate` para sincronizar `turno.crear` en `public.rol_permiso`.
+2. El responsable revisa y mergea la PR #18 de `feat/etapa-2-pacientes-y-alta-manual` contra `dev`; ningún agente la mergea. No tiene migración SQL nueva, pero al promover hay que correr `npm run db:migrate` para sincronizar `turno.crear` en `public.rol_permiso`.
 3. Ejecutar `npm run db:migrate` en Neon `dev` para aplicar `20261223171500_admin_lectura_credenciales.sql` y sincronizar permisos. Antes de promover `GET /v1/credenciales` a producción, repetir el mismo comando contra Neon `main`.
 4. Hacer smoke operativo real de R2 (subida/descarga) y revisar si existen objetos previos que inventariar/migrar.
 5. Cerrar endurecimiento operativo de producción: runbooks, backups/exportaciones lógicas, monitoreo de drift, revisión de dependencias y decisión de autenticación futura.
@@ -135,7 +135,7 @@ La arquitectura de schema por institución de ADR 0020 ya está implementada, Ne
 
 - Rama `feat/etapa-2-pacientes-y-alta-manual`: implementados `GET /v1/pacientes` (solo pacientes que ya comparten agenda con el profesional, búsqueda normalizada, cursor firmado y minimización del teléfono) y `POST /v1/turnos` (alta manual propia, documento/teléfono normalizados, idempotencia opcional, 409 por turno o bloqueo solapado, `fueraDeHorario` fuera de hueco exacto, `origen: "admin"` y auditoría sin datos del paciente). `turno.crear` quedó con `profesional: propio`; no hubo migración SQL nueva ni se ejecutó ninguna migración contra Neon/producción.
 - La documentación quedó sincronizada en OpenAPI, spec de etapa 2 y matrices. PA-4.13 quedó abierta para reconciliar después el `GET /v1/pacientes` de agenda con la búsqueda exacta proyectada para historia clínica.
-- Verificación final de la sesión: lint, format:check, typecheck y build limpios; suite completa 96/96 suites y 2208/2208 tests verdes. Cobertura específica incluida: pacientes 9/9, alta manual 15/15, RLS turnos 16/16, matriz endpoint × rol 979/979 y unitarios de servicio/mapper 7/7. Pendiente: revisión y merge de la PR contra `dev` por el responsable; al promover, `npm run db:migrate` sincroniza la matriz de permisos.
+- Verificación final de la sesión: lint, format:check, typecheck y build limpios; suite completa 96/96 suites y 2208/2208 tests verdes. Cobertura específica incluida: pacientes 9/9, alta manual 15/15, RLS turnos 16/16, matriz endpoint × rol 979/979 y unitarios de servicio/mapper 7/7. Pendiente: revisión y merge de la PR #18 contra `dev` por el responsable; al promover, `npm run db:migrate` sincroniza la matriz de permisos.
 
 ### 2026-12-23 — Actualización integral documental y de análisis/diseño
 
