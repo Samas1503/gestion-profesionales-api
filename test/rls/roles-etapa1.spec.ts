@@ -12,6 +12,7 @@ import {
   profesionalSinLegajoResuelto,
   PROF_A1,
   PROF_A2,
+  CRED_A1,
   SCHEMA_A,
   sistema,
   TENANT_A,
@@ -74,6 +75,39 @@ describe('RLS: roles de la etapa 1', () => {
       ),
     );
     expect(filas).toHaveLength(0);
+  });
+
+  it('administrador_institucion lee legajos y credenciales sin heredar escrituras', async () => {
+    const settings = { tenantId: TENANT_A, userId: null, roles: ['administrador_institucion'] };
+
+    const legajos = await comoRol(driver, settings, (trx) =>
+      trx.query<{ id: string }>('select id from profesionales'),
+    );
+    expect(new Set(legajos.map((f) => f.id))).toEqual(new Set([PROF_A1, PROF_A2]));
+
+    const credenciales = await comoRol(driver, settings, (trx) =>
+      trx.query<{ id: string }>('select id from credenciales'),
+    );
+    expect(new Set(credenciales.map((c) => c.id))).toEqual(new Set([CRED_A1]));
+
+    const edicion = await comoRol(driver, settings, (trx) =>
+      trx.query<{ id: string }>(
+        `update profesionales set nombre_completo = 'Editado Ejemplo'
+         where id = $1 returning id`,
+        [PROF_A1],
+      ),
+    );
+    expect(edicion).toHaveLength(0);
+
+    await expect(
+      comoRol(driver, settings, (trx) =>
+        trx.query(
+          `insert into credenciales (tenant_id, profesional_id, token_verificacion)
+           values ($1, $2, 'token-ficticio-admin-eeeeeeeeeeeeeeeeee')`,
+          [TENANT_A, PROF_A1],
+        ),
+      ),
+    ).rejects.toMatchObject({ codigo: '42501' });
   });
 
   it('paciente no ve legajos ni documentos', async () => {

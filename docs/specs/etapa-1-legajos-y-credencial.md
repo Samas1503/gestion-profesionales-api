@@ -271,26 +271,27 @@ Toda tabla nueva futura de esta etapa debe cumplir `tenant_id NOT NULL`, FK comp
 
 Rutas autenticadas con throttler `global` salvo indicación. Listados usan `Pagina<T>`.
 
-| Método | Ruta                                                   | Rol                                             | Novedad                         |
-| ------ | ------------------------------------------------------ | ----------------------------------------------- | ------------------------------- |
-| GET    | `/v1/profesionales`                                    | presidencia, secretaria, tesoreria              | paginación y filtros            |
-| POST   | `/v1/profesionales`                                    | presidencia, secretaria                         | completa request/response       |
-| GET    | `/v1/profesionales/yo`                                 | profesional                                     | `LegajoPropio`                  |
-| PATCH  | `/v1/profesionales/yo`                                 | profesional                                     | `DatosPersonalesPropiosCambios` |
-| GET    | `/v1/profesionales/yo/credencial`                      | profesional                                     | `CredencialDetalle`             |
-| GET    | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria, tesoreria              | `ProfesionalDetalle`            |
-| PATCH  | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria                         | `ProfesionalCambios`            |
-| GET    | `/v1/tipos-documento`                                  | presidencia, secretaria, tesoreria, profesional | nuevo                           |
-| POST   | `/v1/tipos-documento`                                  | presidencia, secretaria                         | nuevo                           |
-| PATCH  | `/v1/tipos-documento/{tipoDocumentoId}`                | presidencia, secretaria                         | nuevo                           |
-| GET    | `/v1/documentos`                                       | presidencia, secretaria, tesoreria              | objeto `tipoDocumento`          |
-| POST   | `/v1/documentos`                                       | presidencia, secretaria, tesoreria              | agrega requestBody              |
-| PATCH  | `/v1/documentos/{documentoId}`                         | presidencia, secretaria, tesoreria              | nuevo                           |
-| GET    | `/v1/documentos/faltantes`                             | presidencia, secretaria, tesoreria              | nuevo                           |
-| GET    | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria                         | completa response               |
-| POST   | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria                         | nuevo                           |
-| POST   | `/v1/profesionales/{profesionalId}/credencial/revocar` | presidencia, secretaria                         | nuevo                           |
-| GET    | `/v1/verificacion/{token}`                             | público                                         | errores y 429                   |
+| Método | Ruta                                                   | Rol                                                | Novedad                         |
+| ------ | ------------------------------------------------------ | -------------------------------------------------- | ------------------------------- |
+| GET    | `/v1/profesionales`                                    | presidencia, secretaria, tesoreria                 | paginación y filtros            |
+| POST   | `/v1/profesionales`                                    | presidencia, secretaria                            | completa request/response       |
+| GET    | `/v1/profesionales/yo`                                 | profesional                                        | `LegajoPropio`                  |
+| PATCH  | `/v1/profesionales/yo`                                 | profesional                                        | `DatosPersonalesPropiosCambios` |
+| GET    | `/v1/profesionales/yo/credencial`                      | profesional                                        | `CredencialDetalle`             |
+| GET    | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria, tesoreria                 | `ProfesionalDetalle`            |
+| PATCH  | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria                            | `ProfesionalCambios`            |
+| GET    | `/v1/tipos-documento`                                  | presidencia, secretaria, tesoreria, profesional    | nuevo                           |
+| POST   | `/v1/tipos-documento`                                  | presidencia, secretaria                            | nuevo                           |
+| PATCH  | `/v1/tipos-documento/{tipoDocumentoId}`                | presidencia, secretaria                            | nuevo                           |
+| GET    | `/v1/documentos`                                       | presidencia, secretaria, tesoreria                 | objeto `tipoDocumento`          |
+| POST   | `/v1/documentos`                                       | presidencia, secretaria, tesoreria                 | agrega requestBody              |
+| PATCH  | `/v1/documentos/{documentoId}`                         | presidencia, secretaria, tesoreria                 | nuevo                           |
+| GET    | `/v1/documentos/faltantes`                             | presidencia, secretaria, tesoreria                 | nuevo                           |
+| GET    | `/v1/credenciales`                                     | presidencia, secretaria, administrador_institucion | galería paginada                |
+| GET    | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria, administrador_institucion | completa response               |
+| POST   | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria                            | nuevo                           |
+| POST   | `/v1/profesionales/{profesionalId}/credencial/revocar` | presidencia, secretaria                            | nuevo                           |
+| GET    | `/v1/verificacion/{token}`                             | público                                            | errores y 429                   |
 
 Rutas sumadas por la actualización 2026-12-14 (detalle en la sección 16):
 
@@ -360,6 +361,20 @@ Rutas sumadas por la actualización 2026-12-14 (detalle en la sección 16):
 
 `CredencialDetalle` no incluye DNI, fecha de vencimiento, estado de habilitación ni texto "Activo": la habilitación se consulta en vivo por el QR.
 
+`CredencialResumenListado` (ítem de `GET /v1/credenciales`; se nombra así porque `CredencialResumen` ya es el resumen embebido del detalle del legajo):
+
+| Campo              | Tipo          | Regla                                                |
+| ------------------ | ------------- | ---------------------------------------------------- |
+| profesionalId      | uuid          | requerido                                            |
+| nombreCompleto     | string        | nombre del legajo                                    |
+| matricula          | string        | matrícula del legajo                                 |
+| fotoUrl            | string o null | foto del legajo                                      |
+| emitidaEn          | date-time     | fecha de la credencial vigente; null si no tiene     |
+| urlVerificacion    | string o null | URL completa del QR si hay vigente; null si no tiene |
+| estadoHabilitacion | enum          | `habilitado`, `no_habilitado` o `pendiente`          |
+
+`CredencialResumenListado` nunca incluye DNI ni el token como campo suelto: el token solo viaja como último segmento de `urlVerificacion` cuando existe credencial vigente.
+
 `LegajoPropio`: `id`, `nombreCompleto`, `matricula`, `estadoHabilitacion`, `nombre`, `apellido`, `fechaAltaMatricula`, `fotoUrl`, `lugarAtencion`, `documentacionFaltante: [{ codigo, nombre }]`, `formacion` y `datosPersonales`. No incluye `datos` ni `userId`.
 
 `Verificacion`: `nombreCompleto`, `matricula`, `habilitado`, `tenantNombre`.
@@ -367,6 +382,7 @@ Rutas sumadas por la actualización 2026-12-14 (detalle en la sección 16):
 ### Detalles de endpoints
 
 - `GET /v1/profesionales`: operationId `listProfesionales`; filtros `estadoHabilitacion`, `q` prefijo de nombre o matrícula de 2 a 50 caracteres, `limite`, `cursor`. Orden `nombreCompleto,id`. Errores 400, 401, 403, 429.
+- `GET /v1/credenciales`: operationId `listCredenciales`; permiso `credencial.leer` con alcance general. Filtros `q` prefijo de nombre completo o matrícula de 2 a 50 caracteres, con el mismo criterio que `GET /v1/profesionales`, `conCredencial` (`true`/`false`), `limite` y `cursor`. Una fila por legajo vigente, tenga o no credencial; orden `nombreCompleto,id`; 200 `PaginaCredenciales`; `Cache-Control: no-store`. El alcance `propio` del profesional no habilita la colección (403). Errores 400, 401, 403, 429; además 422 `CONFIGURACION_INCOMPLETA` cuando la página contiene al menos una credencial vigente y la base de verificación falta o es inválida (si la página no tiene credenciales, todos los campos de credencial salen en null y no hace falta la base).
 - `POST /v1/profesionales`: 201 `ProfesionalDetalle`, `Location`, 400, 403, `409 MATRICULA_DUPLICADA`.
 - `GET /v1/profesionales/yo`: operationId `getMiLegajo`; rol `profesional`; `Cache-Control: no-store`; 200 `LegajoPropio`; `403 PROFESIONAL_NO_VINCULADO` si no hay legajo vinculado. La ruta `yo` se declara antes de `{profesionalId}` y `{profesionalId}` usa validación UUID, así `yo` nunca se interpreta como id.
 - `PATCH /v1/profesionales/yo`: operationId `updateMiLegajo`; permiso `datos_personales.actualizar_propio` Propio; `Cache-Control: no-store`; 200 `LegajoPropio`; actualiza solo los cuatro campos permitidos de RN-1.27 y rechaza cualquier otra clave con 400. También se declara antes de `PATCH {profesionalId}`.
@@ -385,9 +401,9 @@ Rutas sumadas por la actualización 2026-12-14 (detalle en la sección 16):
 
 ### Cambios al contrato `docs/openapi/v1.yaml`
 
-Agregar: `listTiposDocumento`, `createTipoDocumento`, `updateTipoDocumento`, `updateDocumento`, `listDocumentosFaltantes`, `issueCredencial`, `revokeCredencial`, `getMiLegajo`, `getMiCredencial`.
+Agregar: `listTiposDocumento`, `createTipoDocumento`, `updateTipoDocumento`, `updateDocumento`, `listDocumentosFaltantes`, `issueCredencial`, `revokeCredencial`, `getMiLegajo`, `getMiCredencial`, `listCredenciales`.
 
-Completar/cambiar: requestBody y responses de `createProfesional`, `updateProfesional`, `createDocumento`, `getCredencial`; `Documento.tipo` pasa a `tipoDocumento`; listados a `Pagina`; errores a `Problema`; agregar `ProfesionalDetalle`, `ProfesionalCambios`, `TipoDocumento`, `TipoDocumentoAlta`, `TipoDocumentoCambios`, `DocumentoAlta`, `DocumentoCambios`, `FaltanteProfesional`, `LegajoPropio`, `CredencialDetalle`; cambiar `Credencial` por `CredencialDetalle` en `getCredencial` e `issueCredencial`; agregar 429 a `verifyCredencial`.
+Completar/cambiar: requestBody y responses de `createProfesional`, `updateProfesional`, `createDocumento`, `getCredencial`; `Documento.tipo` pasa a `tipoDocumento`; listados a `Pagina`; errores a `Problema`; agregar `ProfesionalDetalle`, `ProfesionalCambios`, `TipoDocumento`, `TipoDocumentoAlta`, `TipoDocumentoCambios`, `DocumentoAlta`, `DocumentoCambios`, `FaltanteProfesional`, `LegajoPropio`, `CredencialDetalle`, `CredencialResumenListado`, `PaginaCredenciales`; cambiar `Credencial` por `CredencialDetalle` en `getCredencial` e `issueCredencial`; agregar 429 a `verifyCredencial`.
 
 ## 8. Validaciones y errores
 

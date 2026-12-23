@@ -296,15 +296,25 @@ describe('matriz de acceso del módulo credenciales', () => {
         .set(como(rol))
         .expect(200);
     });
-    it.each(['tesoreria', 'administrador-institucion', 'paciente'] as const)(
-      '%s recibe 403',
-      async (rol) => {
-        await request(app.getHttpServer())
-          .get(`/v1/profesionales/${PROF_A1}/credencial`)
-          .set(como(rol))
-          .expect(403);
-      },
-    );
+    it.each(['tesoreria', 'paciente'] as const)('%s recibe 403', async (rol) => {
+      await request(app.getHttpServer())
+        .get(`/v1/profesionales/${PROF_A1}/credencial`)
+        .set(como(rol))
+        .expect(403);
+    });
+    it('administrador-institucion recibe los mismos datos que secretaria', async () => {
+      const esperado = await request(app.getHttpServer())
+        .get(`/v1/profesionales/${PROF_A1}/credencial`)
+        .set(como('secretaria'))
+        .expect(200);
+      const res = await request(app.getHttpServer())
+        .get(`/v1/profesionales/${PROF_A1}/credencial`)
+        .set(como('administrador-institucion'))
+        .expect(200);
+
+      expect(res.body).toEqual(esperado.body);
+      expect(res.body.matricula).toBe('MP-0001');
+    });
     it('sin token recibe 401', async () => {
       await request(app.getHttpServer()).get(`/v1/profesionales/${PROF_A1}/credencial`).expect(401);
     });

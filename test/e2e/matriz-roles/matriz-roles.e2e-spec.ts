@@ -64,6 +64,7 @@ const TOKEN_INVALIDO = secretoAleatorio();
 // no por la colección interna (etapa 1 §3 y §7). En ellas el alcance propio
 // deniega aunque la celda permiso × rol diga Propio.
 const RUTAS_INTERNAS_SIN_ALCANCE_PROPIO = new Set([
+  'get /v1/credenciales',
   'get /v1/documentos',
   'patch /v1/documentos/{documentoId}',
   'get /v1/documentos/faltantes',

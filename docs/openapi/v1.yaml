@@ -1174,6 +1174,93 @@ paths:
         acepta estado inicial.
       security:
         - bearerAuth: []
+  /v1/credenciales:
+    get:
+      operationId: listCredenciales
+      parameters:
+        - name: q
+          required: false
+          in: query
+          description: Prefijo de nombre completo o matrícula, sin distinguir mayúsculas
+          schema:
+            minLength: 2
+            maxLength: 50
+            type: string
+        - name: conCredencial
+          required: false
+          in: query
+          description: true solo con credencial vigente; false solo sin credencial vigente
+          schema:
+            type: boolean
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operación exitosa
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaCredenciales'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: CONFIGURACION_INCOMPLETA si la página tiene una credencial vigente y la base de verificación no sirve
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Galería interna de credenciales
+      tags:
+        - credenciales
+      x-permiso: credencial.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - administrador_institucion
+      description:
+        'Listado interno paginado por cursor, con una fila por legajo vigente tenga o no credencial.
+        El alcance propio del profesional no habilita esta colección: su lectura es por
+        /v1/profesionales/yo/credencial. Nunca incluye DNI ni el token como campo suelto.'
+      security:
+        - bearerAuth: []
   /v1/profesionales/{profesionalId}/credencial:
     get:
       operationId: getCredencial
@@ -1234,6 +1321,7 @@ paths:
       x-roles:
         - presidencia
         - secretaria
+        - administrador_institucion
         - profesional
       description: Datos mínimos para impresión. No incluye DNI, vencimiento ni estado de habilitación.
       security:
@@ -3490,6 +3578,7 @@ paths:
       x-roles:
         - presidencia
         - secretaria
+        - administrador_institucion
         - profesional
       description:
         Datos mínimos para imprimir la credencial propia; el token opaco solo viaja como último segmento de
@@ -6959,6 +7048,58 @@ components:
       required:
         - mes
         - cantidad
+    CredencialResumenListado:
+      type: object
+      description: Ítem del listado interno de credenciales. El token opaco nunca viaja como
+        campo suelto; solo forma el último segmento de urlVerificacion.
+      properties:
+        profesionalId:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+          example: Ana Ejemplo
+        matricula:
+          type: string
+          example: MP-0001
+        fotoUrl:
+          type: string
+          nullable: true
+        emitidaEn:
+          type: string
+          format: date-time
+          nullable: true
+        urlVerificacion:
+          type: string
+          nullable: true
+          example: https://portal-del-tenant.example/verificar/<token-opaco>
+        estadoHabilitacion:
+          type: string
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
+      required:
+        - profesionalId
+        - nombreCompleto
+        - matricula
+        - fotoUrl
+        - emitidaEn
+        - urlVerificacion
+        - estadoHabilitacion
+    PaginaCredenciales:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredencialResumenListado'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
     CredencialDetalle:
       type: object
       properties:
