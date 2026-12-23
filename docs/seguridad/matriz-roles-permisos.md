@@ -32,12 +32,13 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `profesional.eliminar` | Eliminar un legajo (RN-1.3: no se borra; pasa a no_habilitado) | No | No | No | No | No | No | No | No |
 | `profesional.restaurar` | Restaurar un legajo eliminado | No | No | No | No | No | No | No | No |
 | `datos_personales.leer` | Ver DNI y datos personales del legajo | Sí | Sí | A definir | No | Propio | No | No | No |
+| `datos_personales.actualizar_propio` | Actualizar fecha de nacimiento, email, teléfono y domicilio del propio legajo | No | No | No | No | Propio | No | No | No |
 | `formacion.leer` | Ver la formación del legajo | Sí | Sí | Sí | No | Propio | No | No | No |
 | `formacion.crear` | Agregar formación a un legajo | Sí | Sí | No | No | No | No | No | No |
 | `formacion.actualizar` | Editar formación de un legajo | Sí | Sí | No | No | No | No | No | No |
 | `formacion.eliminar` | Eliminar (borrado lógico) formación de un legajo | Sí | Sí | No | No | No | No | No | No |
 | `formacion.restaurar` | Restaurar formación eliminada | Sí | Sí | No | No | No | No | No | No |
-| `tipo_documento.leer` | Ver los tipos de documento del tenant | Sí | Sí | Sí | No | No | No | No | No |
+| `tipo_documento.leer` | Ver los tipos de documento vigentes del tenant | Sí | Sí | Sí | No | Sí | No | No | No |
 | `tipo_documento.crear` | Crear tipos de documento | Sí | Sí | A definir | No | No | No | No | No |
 | `tipo_documento.actualizar` | Editar tipos de documento | Sí | Sí | A definir | No | No | No | No | No |
 | `tipo_documento.eliminar` | Eliminar tipos de documento | A definir | A definir | No | No | No | No | No | No |

@@ -163,6 +163,14 @@ export const MATRIZ: FilaMatriz[] = [
     tesoreria: 'a_definir',
     profesional: 'propio',
   }),
+  fila(
+    'datos_personales.actualizar_propio',
+    1,
+    'Actualizar fecha de nacimiento, email, teléfono y domicilio del propio legajo',
+    {
+      profesional: 'propio',
+    },
+  ),
   fila('formacion.leer', 1, 'Ver la formación del legajo', {
     presidencia: 'si',
     secretaria: 'si',
@@ -185,10 +193,11 @@ export const MATRIZ: FilaMatriz[] = [
     presidencia: 'si',
     secretaria: 'si',
   }),
-  fila('tipo_documento.leer', 1, 'Ver los tipos de documento del tenant', {
+  fila('tipo_documento.leer', 1, 'Ver los tipos de documento vigentes del tenant', {
     presidencia: 'si',
     secretaria: 'si',
     tesoreria: 'si',
+    profesional: 'si',
   }),
   fila('tipo_documento.crear', 1, 'Crear tipos de documento', {
     presidencia: 'si',

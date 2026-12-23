@@ -65,6 +65,34 @@ describe('contrato de documentación OpenAPI', () => {
     expect(faltantes).toEqual([]);
   });
 
+  it('PATCH /v1/profesionales/yo publica el DTO propio estricto y su rol', () => {
+    const documento = generarDocumento(app);
+    const operacion = documento.paths?.['/v1/profesionales/yo']?.patch as
+      | (OperacionContrato & {
+          requestBody?: {
+            content?: Record<string, { schema?: { $ref?: string } }>;
+          };
+        })
+      | undefined;
+    expect(operacion?.operationId).toBe('updateMiLegajo');
+    expect(operacion?.['x-permiso']).toBe('datos_personales.actualizar_propio');
+    expect(operacion?.['x-roles']).toEqual(['profesional']);
+
+    const ref = operacion?.requestBody?.content?.['application/json']?.schema?.$ref;
+    expect(ref).toBeTruthy();
+    const nombreSchema = ref?.split('/').at(-1) as string;
+    const schema = documento.components?.schemas?.[nombreSchema] as
+      { properties?: Record<string, unknown> } | undefined;
+    expect(Object.keys(schema?.properties ?? {}).sort()).toEqual(
+      ['domicilio', 'email', 'fechaNacimiento', 'telefono'].sort(),
+    );
+
+    const tipos = documento.paths?.['/v1/tipos-documento']?.get as OperacionContrato | undefined;
+    expect(tipos?.['x-roles']).toEqual(
+      expect.arrayContaining(['presidencia', 'secretaria', 'tesoreria', 'profesional']),
+    );
+  });
+
   it('en desarrollo /docs/openapi.json y /reference responden 200', async () => {
     const servidor = app.getHttpServer() as never;
     const json = await request(servidor).get('/docs/openapi.json');
