@@ -3,6 +3,7 @@ import { Trx } from '../../../database/db-driver';
 import {
   EstadoTurno,
   HuecoEntidad,
+  PacienteProfesionalResumenEntidad,
   ProfesionalAgendaEntidad,
   TurnoAgendaEntidad,
 } from '../entities/agenda.entity';
@@ -25,8 +26,38 @@ type FilaTurno = {
   fuera_de_horario: boolean;
 };
 
+type FilaPacienteProfesional = {
+  id: string;
+  nombre_completo: string | null;
+  documento_tipo: string;
+  documento_numero: string;
+  tiene_telefono: boolean;
+  total_turnos: number;
+  ultimo_turno_en: string | Date | null;
+  proximo_turno_en: string | Date | null;
+  orden: string;
+};
+
 function iso(valor: string | Date): string {
   return valor instanceof Date ? valor.toISOString() : new Date(valor).toISOString();
+}
+
+function isoNullable(valor: string | Date | null): string | null {
+  return valor ? iso(valor) : null;
+}
+
+function mapearPacienteProfesional(f: FilaPacienteProfesional): PacienteProfesionalResumenEntidad {
+  return {
+    id: f.id,
+    nombreCompleto: f.nombre_completo,
+    documentoTipo: f.documento_tipo,
+    documentoNumero: f.documento_numero,
+    telefonoContactoCargado: f.tiene_telefono,
+    totalTurnos: f.total_turnos,
+    ultimoTurnoEn: isoNullable(f.ultimo_turno_en),
+    proximoTurnoEn: isoNullable(f.proximo_turno_en),
+    orden: f.orden,
+  };
 }
 
 function mapearTurno(f: FilaTurno): TurnoAgendaEntidad {
@@ -344,6 +375,138 @@ export class TurnosRepository {
       params,
     );
     return filas[0] ? mapearTurno(filas[0]) : null;
+  }
+
+  /** ¿El documento identifica a un paciente ya visible por turnos con este profesional? */
+  async pacienteConTurnosProfesional(
+    trx: Trx,
+    tenantId: string,
+    e: {
+      profesionalId: string;
+      documentoTipo: string;
+      documentoNumero: string;
+    },
+  ): Promise<boolean> {
+    const filas = await trx.query<{ existe: boolean }>(
+      `select exists (
+         select 1
+           from pacientes p
+          where p.tenant_id = $1::uuid
+            and p.documento_tipo = $2
+            and p.documento_numero = $3
+            and p.eliminado_en is null
+            and exists (
+              select 1
+                from turnos t
+               where t.tenant_id = p.tenant_id
+                 and t.paciente_id = p.id
+                 and t.profesional_id = $4::uuid
+                 and t.eliminado_en is null
+            )
+       ) as existe`,
+      [tenantId, e.documentoTipo, e.documentoNumero, e.profesionalId],
+    );
+    return filas[0].existe;
+  }
+
+  /**
+   * Pacientes que ya tienen al menos un turno con el profesional, agregados en
+   * una sola consulta. La búsqueda replica la normalización de acentos usada en
+   * los listados administrativos; el cursor es keyset sobre (orden, id).
+   */
+  async pacientesProfesional(
+    trx: Trx,
+    tenantId: string,
+    f: {
+      profesionalId: string;
+      q?: string | null;
+      despuesOrden?: string | null;
+      despuesId?: string | null;
+      limite: number;
+    },
+  ): Promise<PacienteProfesionalResumenEntidad[]> {
+    const acentos = 'ÁÉÍÓÚÜÑáéíóúüñ';
+    const sinAcentos = 'AEIOUUNaeiouun';
+    const params: unknown[] = [tenantId, f.profesionalId];
+    const param = (valor: unknown): string => {
+      params.push(valor);
+      return `$${params.length}`;
+    };
+    const condiciones: string[] = [];
+    const q = f.q?.trim();
+    if (q) {
+      const partes = [
+        `position(lower(translate(${param(q)}, '${acentos}', '${sinAcentos}')) in lower(translate(coalesce(b.nombre_completo, ''), '${acentos}', '${sinAcentos}'))) > 0`,
+      ];
+      const qDocumento = q.replace(/[.\s]/g, '');
+      if (qDocumento)
+        partes.push(
+          `position(lower(translate(${param(qDocumento)}, '${acentos}', '${sinAcentos}')) in lower(translate(b.documento_numero, '${acentos}', '${sinAcentos}'))) > 0`,
+        );
+      condiciones.push(`(${partes.join(' or ')})`);
+    }
+    if (f.despuesOrden && f.despuesId) {
+      condiciones.push(
+        `(b.orden, b.id) > (${param(f.despuesOrden)}::text, ${param(f.despuesId)}::uuid)`,
+      );
+    }
+    params.push(f.limite);
+    const filas = await trx.query<FilaPacienteProfesional>(
+      `with base as (
+         select
+           p.id,
+           p.nombre_completo,
+           p.documento_tipo,
+           p.documento_numero,
+           p.telefono,
+           lower(translate(
+             coalesce(p.nombre_completo, p.documento_tipo || ' ' || p.documento_numero),
+             '${acentos}',
+             '${sinAcentos}'
+           )) as orden
+           from pacientes p
+          where p.tenant_id = $1::uuid
+            and p.eliminado_en is null
+            and exists (
+              select 1
+                from turnos te
+               where te.tenant_id = p.tenant_id
+                 and te.paciente_id = p.id
+                 and te.profesional_id = $2::uuid
+                 and te.eliminado_en is null
+            )
+       ), pagina as (
+         select b.*
+           from base b
+          ${condiciones.length ? `where ${condiciones.join(' and ')}` : ''}
+          order by b.orden, b.id
+          limit $${params.length}
+       )
+       select
+         b.id,
+         b.nombre_completo,
+         b.documento_tipo,
+         b.documento_numero,
+         (b.telefono is not null or bool_or(t.telefono_contacto is not null)) as tiene_telefono,
+         count(t.id)::int as total_turnos,
+         max(t.inicio) filter (
+           where t.inicio <= now() and t.estado in ('nuevo', 'reservado', 'confirmado')
+         ) as ultimo_turno_en,
+         min(t.inicio) filter (
+           where t.inicio >= now() and t.estado in ('nuevo', 'reservado', 'confirmado')
+         ) as proximo_turno_en,
+         b.orden
+         from pagina b
+         join turnos t
+           on t.tenant_id = $1::uuid
+          and t.paciente_id = b.id
+          and t.profesional_id = $2::uuid
+          and t.eliminado_en is null
+        group by b.id, b.nombre_completo, b.documento_tipo, b.documento_numero, b.telefono, b.orden
+        order by b.orden, b.id`,
+      params,
+    );
+    return filas.map(mapearPacienteProfesional);
   }
 
   async cancelarTurno(trx: Trx, turnoId: string): Promise<boolean> {

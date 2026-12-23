@@ -4,8 +4,12 @@ import { ApiRespuestasProblema } from '../../../common/decorators/api-respuestas
 import { RequierePermiso } from '../../../common/decorators/requiere-permiso.decorator';
 import { PaginacionQueryDto } from '../../../common/pagination/paginacion-query.dto';
 import { AgendaProblemFilter } from '../errores/agenda-problem.filter';
-import { PaginaTurnosDto } from '../dto/turnos.dto';
-import { mapearTurnoAgenda } from '../mappers/turnos.mapper';
+import {
+  ListarPacientesQueryDto,
+  PaginaPacientesProfesionalDto,
+  PaginaTurnosDto,
+} from '../dto/turnos.dto';
+import { mapearPacienteProfesional, mapearTurnoAgenda } from '../mappers/turnos.mapper';
 import { TurnosService } from '../services/turnos.service';
 
 /**
@@ -18,6 +22,24 @@ import { TurnosService } from '../services/turnos.service';
 @UseFilters(AgendaProblemFilter)
 export class PacientesController {
   constructor(private readonly service: TurnosService) {}
+
+  @Get()
+  @RequierePermiso('paciente.leer')
+  @ApiOperation({ operationId: 'listMisPacientes' })
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: PaginaPacientesProfesionalDto })
+  @ApiRespuestasProblema(400, 401, 403)
+  async listar(@Query() query: ListarPacientesQueryDto): Promise<PaginaPacientesProfesionalDto> {
+    const pagina = await this.service.pacientesProfesional({
+      q: query.q,
+      limite: query.limite ?? 50,
+      cursor: query.cursor,
+    });
+    return {
+      datos: pagina.datos.map(mapearPacienteProfesional),
+      siguienteCursor: pagina.siguienteCursor,
+    };
+  }
 
   @Get(':pacienteId/turnos')
   @RequierePermiso('paciente.leer')

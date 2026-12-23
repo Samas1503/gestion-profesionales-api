@@ -35,13 +35,31 @@ export type TurnoAgendaEntidad = {
   origen: string;
   profesionalId: string;
   paciente: PacienteAgendaEntidad;
-  /** Booleano, nunca el número: RN-2.6 minimiza el dato de contacto. */
+  /** Booleano del contacto de esta reserva, nunca el número: RN-2.6 minimiza el dato. */
   telefonoContactoCargado: boolean;
   /**
    * RN-2.11: el turno quedó fuera de la franja vigente después de una
    * reconfiguración de horarios. Nunca bloquea al profesional: es una marca.
    */
   fueraDeHorario: boolean;
+};
+
+/** Resumen autenticado de un paciente que ya comparte agenda con el profesional. */
+export type PacienteProfesionalResumenEntidad = {
+  id: string;
+  nombreCompleto: string | null;
+  documentoTipo: string;
+  documentoNumero: string;
+  /** True si hay teléfono usable en la ficha mínima o en algún turno; nunca el número. */
+  telefonoContactoCargado: boolean;
+  /** Turnos no eliminados con el profesional, incluidos cancelados como historial. */
+  totalTurnos: number;
+  /** Último inicio pasado/actual de un turno vigente (`nuevo`, `reservado` o `confirmado`). */
+  ultimoTurnoEn: string | null;
+  /** Próximo inicio futuro de un turno vigente (`nuevo`, `reservado` o `confirmado`). */
+  proximoTurnoEn: string | null;
+  /** Clave interna del orden de paginación; nunca se serializa en la API. */
+  orden: string;
 };
 
 /** Respuesta de la reserva pública (HU-2.3). */

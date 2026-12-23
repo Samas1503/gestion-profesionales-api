@@ -64,6 +64,7 @@ En [docs/adr](adr/README.md). Registro corto:
 | 2026-12-14 | Reunión del 13/12 con el Colegio: especialidades diferidas en los perfiles (ADR 0022); usuario automático por matriculado con ingreso por cuenta de Google (ADR 0023); quejas y sugerencias solo para directivos (ADR 0024); dictado por voz con IA propia después de la etapa 6 (ADR 0025); tipos de turno y duraciones configurables por profesional, reemplaza en parte PA-2.1 (ADR 0026); dominio propio requerido para credenciales reales (ADR 0027). Etapas futuras 7, 8 y 9 planificadas. Etapa 1 aprobada con entrega 2026-12-19. [Resumen de la reunión](referencias/reunion-2026-12-13.md) |
 | 2026-12-14 | Autenticación productiva propia con username, DNI o correo y contraseña argon2id; JWT HS256 de 8 horas y `AUTH_DRIVER=propio`. Reemplaza el camino operativo de Supabase Auth, que queda como stub/alternativa histórica. [ADR 0028](adr/0028-autenticacion-propia-con-identificador-y-contrasena.md)                                                                                                                                                                                                                                                                                                 |
 | 2026-12-22 | Almacenamiento de archivos detrás de un driver interno: disco local solo para desarrollo/test y Cloudflare R2 en la cuenta del Colegio de Podólogos para producción, con bucket privado, sin URLs públicas ni firmadas y descarga proxificada por la API. La configuración productiva ya permite arrancar; quedan pendientes el smoke real y la migración/inventario de objetos existentes. [ADR 0029](adr/0029-almacenamiento-privado-en-cloudflare-r2.md), [anexo de lanzamiento y almacenamiento](specs/etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md)                                     |
+| 2026-12-23 | Extensión de agenda propia: el alta manual es solo del profesional vinculado a la sesión; no exige hueco exacto, ventana de 15 días ni tope de autoservicio, pero sí inicio futuro y exclusión contra turnos/bloqueos, y marca `fueraDeHorario` cuando no coincide con un hueco reservable. El listado de pacientes expone solo quienes ya comparten agenda, con booleano de contacto y sin teléfonos. [Spec etapa 2](specs/etapa-2-agenda-de-turnos.md)                                                                                                                                              |
 
 ## Convenciones
 
@@ -71,7 +72,7 @@ Todo query de negocio corre dentro del schema del tenant del contexto, con `tena
 
 ## Estado del código
 
-Al 2026-12-23 `origin/dev` incluye la autoedición del profesional, el almacenamiento local/R2, la agenda completa implementada, el portal público y `GET /v1/credenciales`. La autoedición ya está también en `main`/producción; la galería interna de credenciales todavía no se promueve ni se migra en entornos compartidos.
+Al 2026-12-23 `origin/dev` incluye la autoedición del profesional, el almacenamiento local/R2, la agenda completa implementada, el portal público y `GET /v1/credenciales`. La autoedición ya está también en `main`/producción; la galería interna de credenciales todavía no se promueve ni se migra en entornos compartidos. En la rama `feat/etapa-2-pacientes-y-alta-manual` están implementados `GET /v1/pacientes` y `POST /v1/turnos` para agenda propia, pendientes de revisión/merge; no cambian producción.
 
 Al 2026-12-10 la arquitectura de schema por institución de ADR 0020 está implementada en la rama `dev` y la convención legible de ADR 0021 ya está aplicada también en Neon `dev`: el estado anterior de schema compartido y los nombres `tenant_<uuidhex>` quedaron reemplazados. La implementación fue verificada en PGlite, en Postgres 16 por el camino psql —incluido el caso realista de renombrar una base que ya tenía la convención vieja— y contra la branch cloud `dev` de Neon. La suite completa quedó en 50/50 suites y 727/727 tests verdes. CI corre la línea de migraciones y el smoke en Postgres 16 y 18. Los CLI cargan `.env` sin pisar variables ya exportadas.
 
@@ -118,16 +119,23 @@ No implementado o pendiente operativo:
 ## Próximo paso
 
 1. El responsable revisa y mergea la PR documental `docs/actualizar-docs-y-analisis-back` contra `dev`; ningún agente la mergea.
-2. Ejecutar `npm run db:migrate` en Neon `dev` para aplicar `20261223171500_admin_lectura_credenciales.sql` y sincronizar permisos. Antes de promover `GET /v1/credenciales` a producción, repetir el mismo comando contra Neon `main`.
-3. Hacer smoke operativo real de R2 (subida/descarga) y revisar si existen objetos previos que inventariar/migrar.
-4. Cerrar endurecimiento operativo de producción: runbooks, backups/exportaciones lógicas, monitoreo de drift, revisión de dependencias y decisión de autenticación futura.
-5. No iniciar etapas 4, 5 ni 6 sin orden explícita.
+2. El responsable revisa y mergea la PR #18 de `feat/etapa-2-pacientes-y-alta-manual` contra `dev`; ningún agente la mergea. No tiene migración SQL nueva, pero al promover hay que correr `npm run db:migrate` para sincronizar `turno.crear` en `public.rol_permiso`.
+3. Ejecutar `npm run db:migrate` en Neon `dev` para aplicar `20261223171500_admin_lectura_credenciales.sql` y sincronizar permisos. Antes de promover `GET /v1/credenciales` a producción, repetir el mismo comando contra Neon `main`.
+4. Hacer smoke operativo real de R2 (subida/descarga) y revisar si existen objetos previos que inventariar/migrar.
+5. Cerrar endurecimiento operativo de producción: runbooks, backups/exportaciones lógicas, monitoreo de drift, revisión de dependencias y decisión de autenticación futura.
+6. No iniciar etapas 4, 5 ni 6 sin orden explícita.
 
 WI-R (matriz endpoint × rol) sigue cerrado y regenerado con las rutas nuevas. WI-H queda sustancialmente cerrado en esta rama documental: el YAML ya cubre las operaciones runtime y solo conserva las diferencias explícitas de metadata/ids transitorios indicadas arriba.
 
 La arquitectura de schema por institución de ADR 0020 ya está implementada, Neon `dev` está reprovisionado y los schemas ya usan la convención legible de ADR 0021. Lo que queda de ella es endurecimiento operativo posterior a la demo: exportador lógico por tenant con custodia/retención (PA-0.4), evaluación de project-per-institution antes de producción si aparece una exigencia real de restauración/PITR independiente (PA-0.13), runbooks de provisión/suspensión/reactivación/restauración, monitoreo de drift entre schemas, alta operativa real de tenants y una solución completa para la carrera de idempotencia concurrente. El plan de referencia está en [analisis-y-diseno/08-schema-por-institucion.md](analisis-y-diseno/08-schema-por-institucion.md).
 
 ## Bitácora de sesiones
+
+### 2026-12-23 — Extensiones de agenda propia: pacientes y alta manual
+
+- Rama `feat/etapa-2-pacientes-y-alta-manual`: implementados `GET /v1/pacientes` (solo pacientes que ya comparten agenda con el profesional, búsqueda normalizada, cursor firmado y minimización del teléfono) y `POST /v1/turnos` (alta manual propia, documento/teléfono normalizados, idempotencia opcional, 409 por turno o bloqueo solapado, `fueraDeHorario` fuera de hueco exacto, `origen: "admin"` y auditoría sin datos del paciente). `turno.crear` quedó con `profesional: propio`; no hubo migración SQL nueva ni se ejecutó ninguna migración contra Neon/producción.
+- La documentación quedó sincronizada en OpenAPI, spec de etapa 2 y matrices. PA-4.13 quedó abierta para reconciliar después el `GET /v1/pacientes` de agenda con la búsqueda exacta proyectada para historia clínica.
+- Verificación final de la sesión: lint, format:check, typecheck y build limpios; suite completa 96/96 suites y 2208/2208 tests verdes. Cobertura específica incluida: pacientes 9/9, alta manual 15/15, RLS turnos 16/16, matriz endpoint × rol 979/979 y unitarios de servicio/mapper 7/7. Pendiente: revisión y merge de la PR #18 contra `dev` por el responsable; al promover, `npm run db:migrate` sincroniza la matriz de permisos.
 
 ### 2026-12-23 — Actualización integral documental y de análisis/diseño
 
