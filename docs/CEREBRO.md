@@ -126,6 +126,10 @@ La arquitectura de schema por institución de ADR 0020 ya está implementada, Ne
 
 ## Bitácora de sesiones
 
+### 2026-12-23 — Fix de la regresión ADR 0021 tras el merge del listado de credenciales
+
+- Rama `fix/test-regresion-migracion-admin-lectura` (PR contra dev): la PR del listado se mergeó minutos antes de que se pusheara el fix del CI, así que dev quedó con `test/permisos/renombre-schemas-adr0021.spec.ts` desactualizado. El fan-out real aplica `20261223171500_admin_lectura_credenciales.sql` al renombrar el schema legacy, pero la lista esperada del test quedó congelada en la migración anterior; el CI de la PR lo detectó (`build` en rojo con 2156/2157, este único test fallando). Fix de una línea: se suma la migración al final de la lista esperada. Sin cambios de producción. Verificación: `test/permisos` completo sobre dev mergeado, 6/6 suites y 53/53 tests.
+
 ### 2026-12-23 — Corrección RLS de administración para credenciales
 
 - Rama `feat/credenciales-listado`: la migración tenant `20261223171500_admin_lectura_credenciales.sql` recrea `profesionales_roles_lectura` y `credenciales_roles_lectura` idénticas a `20261210122000_legajos.sql`, sumando `OR (SELECT app.tiene_rol('administrador_institucion'))` al `USING`. No cambia escrituras ni políticas `*_definidor`. Con esto el guard y la base quedan coherentes: administración recibe la misma lectura que secretaría en la galería, el detalle individual y el bloque de credenciales de estadísticas, sin heredar escrituras. Alcance aceptado y explícito: la política de legajos queda amplia a nivel RLS (todos los profesionales del tenant) porque la galería necesita el join; la autorización de endpoints sigue saliendo de la matriz y los guards.
