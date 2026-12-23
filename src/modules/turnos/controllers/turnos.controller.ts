@@ -10,11 +10,13 @@ import {
   Query,
   UseFilters,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiRespuestasProblema } from '../../../common/decorators/api-respuestas-problema.decorator';
+import { Idempotente } from '../../../common/decorators/idempotente.decorator';
 import { RequierePermiso } from '../../../common/decorators/requiere-permiso.decorator';
 import { AgendaProblemFilter } from '../errores/agenda-problem.filter';
 import {
+  CrearTurnoManualDto,
   ListarTurnosQueryDto,
   PaginaTurnosDto,
   ReprogramarTurnoDto,
@@ -53,6 +55,17 @@ export class TurnosController {
       datos: pagina.datos.map(mapearTurnoAgenda),
       siguienteCursor: pagina.siguienteCursor,
     };
+  }
+
+  @Post()
+  @RequierePermiso('turno.crear')
+  @Idempotente({ requerida: false })
+  @ApiOperation({ operationId: 'createTurnoManual' })
+  @Header('Cache-Control', 'no-store')
+  @ApiCreatedResponse({ type: TurnoAgendaDto })
+  @ApiRespuestasProblema(400, 401, 403, 409, 422)
+  async crearManual(@Body() body: CrearTurnoManualDto): Promise<TurnoAgendaDto> {
+    return mapearTurnoAgenda(await this.service.crearManual(body));
   }
 
   @Get(':turnoId')

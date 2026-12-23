@@ -90,7 +90,7 @@ function esSolapeAgenda(error: unknown, restriccion: string): boolean {
 const CONSULTA_TURNO = `
   select
     t.id, t.inicio, t.fin, t.estado, t.origen, t.profesional_id,
-    (t.telefono_contacto is not null) as tiene_telefono,
+    (coalesce(t.telefono_contacto, pac.telefono) is not null) as tiene_telefono,
     pac.id as paciente_id,
     pac.nombre_completo as paciente_nombre,
     pac.documento_tipo as paciente_documento_tipo,
@@ -375,6 +375,38 @@ export class TurnosRepository {
       params,
     );
     return filas[0] ? mapearTurno(filas[0]) : null;
+  }
+
+  /** ¿El documento identifica a un paciente ya visible por turnos con este profesional? */
+  async pacienteConTurnosProfesional(
+    trx: Trx,
+    tenantId: string,
+    e: {
+      profesionalId: string;
+      documentoTipo: string;
+      documentoNumero: string;
+    },
+  ): Promise<boolean> {
+    const filas = await trx.query<{ existe: boolean }>(
+      `select exists (
+         select 1
+           from pacientes p
+          where p.tenant_id = $1::uuid
+            and p.documento_tipo = $2
+            and p.documento_numero = $3
+            and p.eliminado_en is null
+            and exists (
+              select 1
+                from turnos t
+               where t.tenant_id = p.tenant_id
+                 and t.paciente_id = p.id
+                 and t.profesional_id = $4::uuid
+                 and t.eliminado_en is null
+            )
+       ) as existe`,
+      [tenantId, e.documentoTipo, e.documentoNumero, e.profesionalId],
+    );
+    return filas[0].existe;
   }
 
   /**

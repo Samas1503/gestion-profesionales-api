@@ -326,6 +326,82 @@ export class TurnosService {
     });
   }
 
+  /**
+   * Alta manual autenticada. A diferencia de la reserva pública no exige hueco
+   * exacto ni aplica el tope de autoservicio: sigue valiendo futuro, exclusión
+   * de ocupaciones y registro de auditoría. `reservado` no se usa como estado
+   * inicial porque RN-2.9 arranca todo turno en `nuevo`; puede crearse ya
+   * confirmado ejecutando la transición dentro de la misma transacción.
+   */
+  async crearManual(e: {
+    documentoTipo?: string;
+    documentoNumero: string;
+    nombreCompleto?: string;
+    telefono?: string;
+    inicio: string;
+    fin: string;
+    estadoInicial?: 'nuevo' | 'confirmado';
+  }): Promise<TurnoAgendaEntidad> {
+    const sesion = contextoRequest.requerirSesion();
+    const profesionalId = this.profesionalDeSesion(sesion);
+    const documento = normalizarDocumento(e);
+    const telefono = normalizarTelefono(e.telefono);
+    const nombreCompleto = e.nombreCompleto?.trim() || null;
+    const inicio = instante(e.inicio, 'inicio');
+    const fin = instante(e.fin, 'fin');
+    if (inicio.getTime() >= fin.getTime())
+      throw new ErrorDeDominio('SOLICITUD_INVALIDA', 'inicio debe ser anterior a fin');
+    const inicioIso = inicio.toISOString();
+    const finIso = fin.toISOString();
+    const estadoInicial = e.estadoInicial ?? 'nuevo';
+    return this.runner.runEnTenant(async (trx) => {
+      const ctx = await this.repo.contextoTemporal(trx, sesion.tenant.id, inicioIso);
+      if (inicio.getTime() <= Date.parse(ctx.ahora)) throw new ErrorAgenda('FUERA_DE_HORARIO');
+      if (await this.repo.existeOcupacion(trx, sesion.tenant.id, profesionalId, inicioIso, finIso))
+        throw new ErrorAgenda('TURNO_SUPERPUESTO');
+      const pacienteConocido = await this.repo.pacienteConTurnosProfesional(trx, sesion.tenant.id, {
+        profesionalId,
+        documentoTipo: documento.tipo,
+        documentoNumero: documento.numero,
+      });
+      if (!pacienteConocido && !nombreCompleto)
+        throw new ErrorDeDominio(
+          'SOLICITUD_INVALIDA',
+          'nombreCompleto es obligatorio para un paciente nuevo',
+        );
+      const rec = recordatorios(inicio.getTime(), Date.parse(ctx.ahora));
+      const turnoId = await this.repo.reservarTurno(trx, {
+        profesionalId,
+        documentoTipo: documento.tipo,
+        documentoNumero: documento.numero,
+        nombreCompleto,
+        telefono,
+        inicio: inicioIso,
+        fin: finIso,
+        origen: 'admin',
+        recordatorio24hEn: rec.r24,
+        recordatorio2hEn: rec.r2,
+      });
+      if (estadoInicial === 'confirmado') {
+        const confirmado = await this.repo.confirmarTurno(trx, turnoId);
+        if (!confirmado) throw new ErrorAgenda('TRANSICION_INVALIDA');
+      }
+      await this.auditoria.registrar(trx, {
+        accion: 'turno.crear',
+        recursoTipo: 'turno',
+        recursoId: turnoId,
+        detalle: {
+          inicio: inicioIso,
+          fin: finIso,
+          profesionalId,
+          origen: 'admin',
+          estadoInicial,
+        },
+      });
+      return this.turnoPropio(trx, sesion.tenant.id, turnoId, profesionalId);
+    });
+  }
+
   /** Turnos que un paciente comparte con el profesional del contexto (HU-2.9). */
   async turnosDePaciente(
     pacienteId: string,

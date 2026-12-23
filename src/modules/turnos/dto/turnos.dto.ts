@@ -93,6 +93,62 @@ export class ReservaDto {
   fin!: string;
 }
 
+export const ESTADOS_INICIALES_TURNO_MANUAL = ['nuevo', 'confirmado'] as const;
+export type EstadoInicialTurnoManual = (typeof ESTADOS_INICIALES_TURNO_MANUAL)[number];
+
+/**
+ * Alta manual del profesional autenticado: el profesional sale siempre de la
+ * sesión y el intervalo no exige ser un hueco público; si cae fuera de la franja
+ * vigente se marca en la respuesta sin bloquear el alta.
+ */
+export class CrearTurnoManualDto {
+  @ApiPropertyOptional({ default: 'DNI', description: 'Se normaliza a mayúsculas' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  documentoTipo?: string;
+
+  /** RN-2.5: para DNI se aceptan puntos/espacios y se normaliza a dígitos. */
+  @ApiProperty({ example: '30.123.456' })
+  @IsString()
+  @Length(1, 30)
+  documentoNumero!: string;
+
+  @ApiPropertyOptional({
+    minLength: 2,
+    maxLength: 200,
+    description: 'Obligatorio cuando el documento todavía no tiene turnos con este profesional',
+  })
+  @IsOptional()
+  @IsString()
+  @Length(2, 200)
+  nombreCompleto?: string;
+
+  /** E.164 con o sin espacios/guiones; se normaliza antes de guardar. */
+  @ApiPropertyOptional({ example: '+5493884000000' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  telefono?: string;
+
+  @ApiProperty({ format: 'date-time' })
+  @IsISO8601()
+  inicio!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  @IsISO8601()
+  fin!: string;
+
+  @ApiPropertyOptional({
+    enum: ESTADOS_INICIALES_TURNO_MANUAL,
+    default: 'nuevo',
+    description: '`reservado` no se asigna por la convención vigente RN-2.9',
+  })
+  @IsOptional()
+  @IsIn(ESTADOS_INICIALES_TURNO_MANUAL)
+  estadoInicial?: EstadoInicialTurnoManual;
+}
+
 export class ProfesionalReservaDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
