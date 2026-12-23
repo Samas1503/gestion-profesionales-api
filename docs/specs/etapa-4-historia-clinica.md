@@ -838,7 +838,7 @@ Dentro de esta spec (no se inventan decisiones clínicas):
 - PA-4.10: destino de los adjuntos existentes cuando se revoca la autorización de fotografías.
 - PA-4.11 (2026-12-14): cómo se registra la clasificación de diabetes en la práctica clínica: si la pregunta de plantilla propuesta es obligatoria en la evaluación inicial, si se actualiza en controles, si debe existir además un control fijo fuera de la plantilla y quién puede corregirla. La mecánica técnica ya propuesta es RN-4.19/RN-4.20: almacenamiento canónico en `hc_antecedentes` y materialización por `nucleo_destino`.
 - PA-4.12 (2026-12-14): reunión planificada con podólogos matriculados expertos para validar descripciones de afecciones, su correspondencia de zonas, la forma de mostrarlas en el simulador 3D y la convivencia o reemplazo visual de la marca interna 13 frente a la clasificación estructurada de diabetes. No se redactan descripciones clínicas hasta esa validación. **No confundir con PA-4A.12**: esa pregunta del anexo A trata únicamente si el tobillo necesita una zona propia (`PIE-TOBILLO`) o sigue dentro de `PIE-RETROPIE-DORSAL`.
-- Existentes: [catálogo de zonas, historia compartida y Geblix](../preguntas-abiertas.md#historia-clinica).
+- Existentes: [catálogo de zonas, historia compartida y Geblix](../preguntas-abiertas.md#historia-clínica).
 
 ## 15. Desglose de tareas
 
@@ -947,7 +947,7 @@ sequenceDiagram
 
     alt Atención originada en agenda (2026-12-14)
         P->>API: POST /v1/turnos/{turnoId}/atencion (Idempotency-Key) {motivo}
-        API->>DB: valida turno propio; si no hay encuentro, verifica atendible
+        API->>DB: valida turno propio#59; si no hay encuentro, verifica atendible
         API->>DB: obtiene/crea historia y resuelve plantilla única o explícita
         API->>DB: insert encuentro borrador con turno_id (o reutiliza existente)
         API->>AUD: turno.iniciar_atencion (sin datos clínicos)

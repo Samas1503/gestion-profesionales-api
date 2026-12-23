@@ -1,13 +1,70 @@
 # 04 — Modelo de datos ER
 
-Estado: modelo aplicado y planificado documentado.  
-Fecha: 2026-12-08. Nota de ubicación física agregada el 2026-12-10.
+Estado: **verificado contra migraciones vigentes al 2026-12-23**.
+Fuentes ejecutables: `db/migrations/global/` y `db/migrations/tenant/`. Este documento es un modelo de lectura; si difiere de una migración, se corrige el documento.
 
-Las columnas aplicadas se verificaron en su momento contra `supabase/migrations/20261208120000_init_multitenant.sql` (línea legacy, hoy solo referencia histórica). Las marcadas “planificado” salen de specs y todavía no están migradas. Las FK entre tablas del tenant son compuestas `(tenant_id, id)` aunque el diagrama las resuma por la entidad. Las restricciones `UNIQUE (tenant_id, id)` que solo habilitan esas FK compuestas no se repiten como comentario cuando `id` ya está marcado `PK`; sí se comentan las unicidades compuestas de negocio.
+## 1. Convenciones de lectura
 
-**2026-12-10 — Ubicación física con ADR 0020.** Los diagramas de este documento describen el modelo lógico, no el schema físico. Desde la implementación de [ADR 0020](../adr/0020-schema-por-institucion-con-control-plane-en-public.md): `tenants`, `membresias`, `usuarios`, `usuario_institucion`, catálogos de roles/permisos, `roles_plataforma`, la auditoría de plataforma y los índices opacos de ruteo viven en `public` (control plane); todas las tablas operativas dibujadas (profesionales, documentos, credenciales, contenidos, configuración, auditoría del tenant, idempotencia, validaciones y las planificadas de agenda/historia/finanzas) viven o vivirán en el schema `tenant_<slug_seguro>_<uuid12>` de cada institución, nunca en `public`. Las tablas de etapas no implementadas (turnos, pacientes, historia clínica, movimientos, cuotas y las de comisión por uso) todavía no existen en ningún schema. La verdad física está en `db/migrations/global/` y `db/migrations/tenant/`.
+- Los diagramas muestran el modelo lógico implementado. No dibujan tablas de historia clínica, economía ni comisión porque **no existen** en la base actual.
+- `TENANT_SCHEMA` no es una tabla: representa que las entidades operativas viven en el schema `tenant_<slug_seguro>_<uuid12>` de la institución. `public` contiene control plane y `app` funciones/registros internos.
+- Toda tabla tenant lleva `tenant_id` con CHECK fijo del UUID de la institución. Las FK internas son compuestas `(tenant_id, id)` cuando cruzan entidades tenant; para legibilidad las relaciones se dibujan por la entidad.
+- Las columnas comunes `created_at`, `updated_at` y, donde corresponde, `eliminado_en`, `eliminado_por`, `motivo_eliminacion` se resumen en el texto y no siempre se repiten en las entidades.
+- Los tipos se simplifican a sintaxis compatible con Mermaid (`text_array` representa `text[]`). Los valores de CHECK se documentan debajo de cada diagrama.
+- «Técnica» significa ciclo de idempotencia, token, OTP, webhook, outbox, secreto o proyección; no implica recurso restaurable por API.
 
-## Diagrama completo
+## 2. Vista completa implementada
+
+```mermaid
+erDiagram
+  TENANTS ||--o{ USUARIO_INSTITUCION : agrupa
+  USUARIOS ||--o{ USUARIO_INSTITUCION : pertenece
+  USUARIOS ||--o{ MEMBRESIAS : recibe_roles
+  TENANTS ||--o{ MEMBRESIAS : contiene_roles
+  ROLES ||--o{ MEMBRESIAS : clasifica
+  ROLES ||--o{ ROL_PERMISO : tiene
+  PERMISOS ||--o{ ROL_PERMISO : concede
+
+  TENANTS ||--o{ PROFESIONALES : data_plane
+  USUARIOS ||--o{ PROFESIONALES : puede_vincular
+  PROFESIONALES ||--o| PROFESIONALES_DATOS_PERSONALES : tiene
+  PROFESIONALES ||--o{ FORMACIONES : registra
+  PROFESIONALES ||--o{ DOCUMENTOS : presenta
+  TIPOS_DOCUMENTO ||--o{ DOCUMENTOS : clasifica
+  DOCUMENTOS ||--o{ FORMACIONES : respalda
+  ARCHIVOS ||--o{ DOCUMENTOS : puede_respaldar
+  PROFESIONALES ||--o{ CREDENCIALES : emite
+
+  PACIENTES ||--o{ TURNOS : reserva
+  PROFESIONALES ||--o{ TURNOS : atiende
+  PROFESIONALES ||--o{ HORARIOS : publica_grilla
+  PROFESIONALES ||--o{ BLOQUEOS : bloquea
+  TURNOS ||--o{ OCUPACIONES_AGENDA : ocupa
+  BLOQUEOS ||--o{ OCUPACIONES_AGENDA : ocupa
+  TURNOS ||--o{ NOTIFICACIONES : genera
+  TURNOS ||--o{ ACCIONES_TURNO : habilita
+  NOTIFICACIONES ||--o{ ACCIONES_TURNO : transporta
+
+  PROFESIONALES ||--o{ CONEXIONES_CALENDARIO : conecta
+  CONEXIONES_CALENDARIO ||--o| CONEXIONES_CALENDARIO_SECRETOS : cifra
+  CONEXIONES_CALENDARIO ||--o{ SINCRONIZACIONES_CALENDARIO : encola
+  TURNOS ||--o{ SINCRONIZACIONES_CALENDARIO : refleja
+  PROFESIONALES ||--o{ OAUTH_INICIOS_CALENDARIO : inicia_oauth
+
+  TENANTS ||--o{ CONTENIDOS : publica
+  CONTENIDOS ||--o{ ARCHIVOS : portada_por_metadata
+  SOLICITUDES_MATRICULACION ||--o{ SOLICITUD_MATRICULACION_DOCUMENTOS : declara
+  SOLICITUDES_MATRICULACION ||--o| PROFESIONALES : puede_convertirse
+  PROFESIONALES ||--o{ SUGERENCIAS : emite
+  PROFESIONALES ||--o{ PRECARGAS_CUENTA_PROFESIONAL : precarga
+```
+
+Relaciones que no son FK directa:
+
+- `CONTENIDOS` ↔ `ARCHIVOS` se materializa por `archivos.entidad_tipo = 'contenido'` y `archivos.entidad_id`; no hay `contenidos.portada_archivo_id`.
+- `PACIENTES` no depende de un profesional; la relación asistencial se da a través de `TURNOS`.
+- `PROFESIONALES.user_id` es una columna hacia la identidad de control plane, sin FK simple suficiente para el aislamiento tenant.
+
+## 3. Control plane (`public` y `app`)
 
 ```mermaid
 erDiagram
@@ -17,1087 +74,587 @@ erDiagram
     text nombre
     text tipo
     text zona_horaria
-    jsonb configuracion "preferencias no secretas"
-    timestamptz created_at
-    timestamptz updated_at
+    text schema_nombre
+    text estado_provisionamiento
+  }
+  USUARIOS {
+    uuid id PK
+    text auth_proveedor
+    text username UK
+    text dni
+    text email
+    text nombre_visible
+    text password_hash
+    boolean debe_ofrecer_cambio
+    smallint intentos_fallidos
+    timestamptz bloqueado_hasta
+    text estado
+    boolean es_prueba
+  }
+  USUARIO_INSTITUCION {
+    uuid tenant_id FK
+    uuid user_id FK
+    text estado_validacion
+    uuid validado_por
+    timestamptz validado_en
+    uuid designado_por
   }
   MEMBRESIAS {
     uuid id PK
     uuid tenant_id FK
-    uuid user_id "sin FK a auth.users; UK compuesta tenant+user+rol"
-    text rol
-    timestamptz created_at
+    uuid user_id FK
+    text rol FK
+    uuid otorgado_por
   }
-  PROFESIONALES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid user_id
-    text nombre_completo
-    text matricula "UK compuesta tenant+matricula"
-    text estado_habilitacion
-    jsonb datos
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  TIPOS_DOCUMENTO {
-    uuid id PK
-    uuid tenant_id FK
-    text codigo "UK compuesta tenant+codigo"
+  ROLES {
+    text codigo PK
     text nombre
-    boolean obligatorio
-    timestamptz created_at
-    timestamptz updated_at
+    text ambito
+    smallint nivel
   }
-  DOCUMENTOS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    uuid tipo_documento_id FK
-    text estado
-    smallint anio
-    text storage_path
-    timestamptz presentado_en
-    timestamptz created_at
-    timestamptz updated_at
+  PERMISOS {
+    text codigo PK
+    smallint etapa
+    text descripcion
   }
-  CREDENCIALES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    text token_verificacion UK
-    timestamptz emitida_en
-    timestamptz revocada_en
-    timestamptz created_at
+  ROL_PERMISO {
+    text rol FK
+    text permiso FK
+    text alcance
   }
-  PACIENTES {
-    uuid id PK
-    uuid tenant_id FK
-    text documento_tipo
-    text documento_numero "UK compuesta tenant+tipo+numero"
-    text nombre_completo
-    text telefono
-    text foto_path
-    timestamptz created_at
-    timestamptz updated_at
+  ROLES_PLATAFORMA {
+    uuid user_id FK
+    text rol FK
   }
-  HORARIOS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    smallint dia_semana
-    time hora_inicio
-    time hora_fin
-    smallint duracion_turno_minutos "planificado etapa 2"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  BLOQUEOS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    timestamptz inicio
-    timestamptz fin
-    text motivo
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  TURNOS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    uuid paciente_id FK
-    timestamptz inicio
-    timestamptz fin
-    estado_turno estado
-    text origen
-    text telefono_contacto "planificado etapa 2"
-    text google_event_id
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  OCUPACIONES_AGENDA {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    timestamptz inicio
-    timestamptz fin
-    text origen
-    uuid turno_id FK "nulo si origen bloqueo"
-    uuid bloqueo_id FK "nulo si origen turno"
-    timestamptz created_at
-  }
-  NOTIFICACIONES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid turno_id FK "nulo permitido"
-    text canal
-    text plantilla
-    timestamptz programada_para
-    text estado
-    int intentos
-    text ultimo_error
-    timestamptz enviada_en
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  CONTENIDOS {
-    uuid id PK
-    uuid tenant_id FK
-    text tipo
-    text titulo
-    text cuerpo
-    boolean publicado
-    timestamptz inicio
-    timestamptz fin
-    boolean abierto_otras_provincias
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  HISTORIAS_CLINICAS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid paciente_id FK
-    uuid profesional_id FK "UK compuesta tenant+paciente+profesional"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  ENTRADAS_HISTORIA {
-    uuid id PK
-    uuid tenant_id FK
-    uuid historia_id FK
-    uuid profesional_id FK
-    text nota
-    uuid corrige_entrada_id FK "planificado etapa 4"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  FICHAS_GRAFICAS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid entrada_id FK
-    uuid profesional_id FK
-    text zona "codigo de catalogo_zonas"
-    text detalle
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  MOVIMIENTOS {
-    uuid id PK
-    uuid tenant_id FK
-    text tipo
-    text concepto
-    numeric monto
-    date fecha
-    timestamptz created_at
-  }
-  CUOTAS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    text periodo "UK compuesta tenant+profesional+periodo"
-    text estado
-    numeric monto
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  AUDITORIA {
+  AUDITORIA_PLATAFORMA {
     uuid id PK
     uuid tenant_id FK
     uuid actor_user_id
-    text actor_roles "array de roles"
+    text_array actor_roles
     text accion
     text recurso_tipo
     uuid recurso_id
     uuid request_id
-    jsonb detalle "planificado etapa 0"
+    text origen
+    text metodo
+    text ruta
+    smallint status
+    text resultado
+    inet ip
+    jsonb diff
+    timestamptz ocurrido_en
+  }
+  RUTEO_CREDENCIALES {
+    text token_hash PK
+    uuid tenant_id FK
+    uuid credencial_id
+    timestamptz revocado_en
+  }
+  RUTEO_OAUTH_CALENDARIO {
+    text state_hash PK
+    uuid tenant_id FK
+    timestamptz expira_en
+  }
+
+  TENANTS ||--o{ USUARIO_INSTITUCION : agrupa
+  USUARIOS ||--o{ USUARIO_INSTITUCION : pertenece
+  USUARIO_INSTITUCION ||--o{ MEMBRESIAS : habilita
+  TENANTS ||--o{ MEMBRESIAS : contiene
+  USUARIOS ||--o{ MEMBRESIAS : recibe
+  ROLES ||--o{ MEMBRESIAS : clasifica
+  ROLES ||--o{ ROL_PERMISO : tiene
+  PERMISOS ||--o{ ROL_PERMISO : concede
+  USUARIOS ||--o{ ROLES_PLATAFORMA : plataforma
+  TENANTS ||--o{ AUDITORIA_PLATAFORMA : puede_referenciar
+  TENANTS ||--o{ RUTEO_CREDENCIALES : rutea
+  TENANTS ||--o{ RUTEO_OAUTH_CALENDARIO : rutea
+```
+
+Valores principales:
+
+- `tenants.tipo`: `colegio`, `servicio`.
+- `tenants.estado_provisionamiento`: `provisionando`, `activo`, `error_provisionamiento`, `suspendido`.
+- `usuarios.auth_proveedor`: `dev`, `supabase`, `propio`; producción usa `propio`.
+- `usuarios.estado`: `pendiente`, `activo`, `suspendido`.
+- `usuario_institucion.estado_validacion`: `pendiente`, `validado`, `rechazado`.
+- Roles tenant: `presidencia`, `secretaria`, `tesoreria`, `administrador_institucion`, `profesional`, `paciente`. `administrador_plataforma` vive en `roles_plataforma`.
+- `rol_permiso.alcance`: `si`, `propio`, `a_definir`; ausencia y `a_definir` se resuelven como denegado.
+- `membresias` tiene una fila por rol vigente o histórico; la unicidad parcial activa es `(tenant_id, user_id, rol)` solo cuando `eliminado_en IS NULL`.
+
+Registro de migraciones en `app`: `migraciones_globales(nombre, aplicada_en)` y `migraciones_tenant(tenant_id, schema_nombre, nombre, aplicada_en)`. No son tablas de negocio.
+
+## 4. Núcleo de cada schema tenant
+
+```mermaid
+erDiagram
+  TENANT_SCHEMA ||--|| CONFIGURACION : contiene
+  TENANT_SCHEMA ||--o{ AUDITORIA_TENANT : contiene
+  TENANT_SCHEMA ||--o{ IDEMPOTENCIA : contiene
+  TENANT_SCHEMA ||--o{ VALIDACIONES_REGISTRO_USUARIO : contiene
+
+  CONFIGURACION {
+    uuid tenant_id PK
+    jsonb datos
+  }
+  AUDITORIA_TENANT {
+    uuid id PK
+    uuid tenant_id FK
+    uuid actor_user_id
+    text_array actor_roles
+    text accion
+    text recurso_tipo
+    uuid recurso_id
+    uuid request_id
+    jsonb detalle
+    text origen
+    text metodo
+    text ruta
+    smallint status
+    text resultado
+    inet ip
+    jsonb diff
     timestamptz ocurrido_en
   }
   IDEMPOTENCIA {
-    uuid tenant_id PK, FK "PK compuesta tenant+clave"
-    uuid clave PK "PK compuesta tenant+clave"
+    uuid tenant_id FK
+    uuid clave
     text ruta
     text hash_cuerpo
     smallint status
     jsonb respuesta
     timestamptz creada_en
-    timestamptz expira_en "planificado etapa 0"
-  }
-  ACCIONES_TURNO {
-    uuid id PK "planificado etapa 2"
-    uuid tenant_id FK
-    uuid turno_id FK
-    text accion
-    text token_hash UK
     timestamptz expira_en
-    timestamptz usado_en
-    timestamptz created_at
-  }
-  WEBHOOK_EVENTOS {
-    uuid tenant_id PK, FK "PK compuesta tenant+proveedor+evento"
-    text proveedor PK "PK compuesta"
-    text evento_id PK "PK compuesta"
-    timestamptz recibido_en "planificado etapa 2"
-  }
-  CONEXIONES_CALENDARIO {
-    uuid id PK "planificado etapa 2"
-    uuid tenant_id FK
-    uuid user_id FK
-    uuid profesional_id FK
-    text proveedor
-    text cuenta_google_id
-    text email_cuenta "solo visible al profesional"
-    text estado
-    text google_calendar_id
-    text scopes_concedidos
-    timestamptz conectada_en
-    timestamptz desconectada_en
-  }
-  CONEXIONES_CALENDARIO_SECRETOS {
-    uuid tenant_id FK "planificado etapa 2"
-    uuid conexion_id PK, FK
-    bytea refresh_token_cifrado "nunca en claro"
-    bytea clave_datos_envuelta
-    text version_clave
-    int version_secreto
-    boolean revocacion_pendiente
-    timestamptz revocacion_limite_en
-  }
-  OAUTH_INICIOS_CALENDARIO {
-    uuid id PK "planificado etapa 2"
-    uuid tenant_id FK
-    uuid user_id FK
-    uuid profesional_id FK
-    text state_hash UK
-    bytea pkce_verifier_cifrado
-    bytea clave_datos_envuelta
-    timestamptz expira_en
-    timestamptz usado_en
-  }
-  SINCRONIZACIONES_CALENDARIO {
-    uuid id PK "planificado etapa 2"
-    uuid tenant_id FK
-    uuid conexion_id FK
-    uuid turno_id FK
-    text estado
-    text google_event_id "propuesto/confirmado"
-    timestamptz turno_actualizado_en
-    timestamptz reclamada_hasta
-    int intentos
-    timestamptz programada_para
-    text ultimo_error_codigo
-  }
-  CATALOGO_VERSIONES {
-    uuid id PK "planificado anexo 4A"
-    text sistema
-    text edicion "UK compuesta sistema+edicion"
-    text fuente_url
-    text archivo_sha256
-    text atribucion
-    boolean activa "una activa por sistema"
-    timestamptz cargada_en
-  }
-  CATALOGO_CODIGOS {
-    uuid id PK "planificado anexo 4A"
-    uuid version_id FK
-    text codigo "UK compuesta version+codigo"
-    text titulo_oms
-    text titulo_es
-    boolean titulo_es_verificado
-    text grupo
-    boolean asignable
-    text nota_oms
-    text cie11_codigo "reservado nulo"
-    text snomed_ct_id "reservado nulo"
-  }
-  CATALOGO_ZONAS {
-    uuid id PK "planificado anexo 4A"
-    text codigo UK
-    text region
-    text vista
-    text tipo
-    text nombre_es
-    int orden
-    boolean activa
-  }
-  CATALOGO_CODIGO_ZONAS_USUALES {
-    uuid codigo_id PK, FK "PK compuesta"
-    text tipo_zona PK "PK compuesta; no FK"
-  }
-  AFECCIONES_EVENTOS {
-    uuid id PK "planificado anexo 4A"
-    bigint seq UK
-    uuid tenant_id FK
-    uuid historia_id FK
-    uuid afeccion_id "linaje del primer evento"
-    text tipo
-    uuid zona_id FK
-    uuid codigo_id FK
-    text lateralidad
-    text severidad
-    text nota
-    text motivo
-    uuid entrada_id FK "nulo; misma consulta"
-    date fecha_atencion
-    uuid profesional_id FK
-    timestamptz creado_en
-  }
-  TENANTS ||--o{ MEMBRESIAS : "tiene"
-  TENANTS ||--o{ PROFESIONALES : "agrupa"
-  TENANTS ||--o{ DOCUMENTOS : "contiene"
-  TENANTS ||--o{ CREDENCIALES : "emite"
-  TENANTS ||--o{ HORARIOS : "contiene"
-  TENANTS ||--o{ BLOQUEOS : "contiene"
-  TENANTS ||--o{ TURNOS : "contiene"
-  TENANTS ||--o{ OCUPACIONES_AGENDA : "contiene"
-  TENANTS ||--o{ NOTIFICACIONES : "contiene"
-  TENANTS ||--o{ HISTORIAS_CLINICAS : "contiene"
-  TENANTS ||--o{ ENTRADAS_HISTORIA : "contiene"
-  TENANTS ||--o{ FICHAS_GRAFICAS : "contiene"
-  TENANTS ||--o{ CUOTAS : "contiene"
-  TENANTS ||--o{ ACCIONES_TURNO : "contiene"
-  TENANTS ||--o{ AFECCIONES_EVENTOS : "contiene"
-  TENANTS ||--o{ TIPOS_DOCUMENTO : "define"
-  TENANTS ||--o{ PACIENTES : "registra"
-  TENANTS ||--o{ CONTENIDOS : "publica"
-  TENANTS ||--o{ MOVIMIENTOS : "contabiliza"
-  TENANTS ||--o{ AUDITORIA : "audita"
-  TENANTS ||--o{ IDEMPOTENCIA : "guarda"
-  TENANTS ||--o{ WEBHOOK_EVENTOS : "recibe"
-  TENANTS ||--o{ CONEXIONES_CALENDARIO : "conecta"
-  TENANTS ||--o{ OAUTH_INICIOS_CALENDARIO : "inicia"
-  TENANTS ||--o{ SINCRONIZACIONES_CALENDARIO : "encola"
-  PROFESIONALES ||--o{ DOCUMENTOS : "presenta"
-  TIPOS_DOCUMENTO ||--o{ DOCUMENTOS : "clasifica"
-  PROFESIONALES ||--o{ CREDENCIALES : "recibe"
-  PROFESIONALES ||--o{ HORARIOS : "define"
-  PROFESIONALES ||--o{ BLOQUEOS : "bloquea"
-  PROFESIONALES ||--o{ TURNOS : "atiende"
-  PACIENTES ||--o{ TURNOS : "reserva"
-  PROFESIONALES ||--o{ OCUPACIONES_AGENDA : "ocupa"
-  TURNOS |o--o{ OCUPACIONES_AGENDA : "origina"
-  BLOQUEOS |o--o{ OCUPACIONES_AGENDA : "origina"
-  TURNOS |o--o{ NOTIFICACIONES : "dispara"
-  TURNOS ||--o{ ACCIONES_TURNO : "autoriza"
-  PROFESIONALES ||--o{ CONEXIONES_CALENDARIO : "autoriza"
-  PROFESIONALES ||--o{ OAUTH_INICIOS_CALENDARIO : "inicia"
-  CONEXIONES_CALENDARIO ||--o| CONEXIONES_CALENDARIO_SECRETOS : "protege"
-  CONEXIONES_CALENDARIO ||--o{ SINCRONIZACIONES_CALENDARIO : "usa"
-  TURNOS ||--o{ SINCRONIZACIONES_CALENDARIO : "refleja"
-  PACIENTES ||--o{ HISTORIAS_CLINICAS : "tiene"
-  PROFESIONALES ||--o{ HISTORIAS_CLINICAS : "atiende"
-  HISTORIAS_CLINICAS ||--o{ ENTRADAS_HISTORIA : "contiene"
-  PROFESIONALES ||--o{ ENTRADAS_HISTORIA : "firma"
-  ENTRADAS_HISTORIA |o--o{ ENTRADAS_HISTORIA : "corrige"
-  ENTRADAS_HISTORIA ||--o{ FICHAS_GRAFICAS : "incluye"
-  PROFESIONALES ||--o{ FICHAS_GRAFICAS : "registra"
-  PROFESIONALES ||--o{ CUOTAS : "debe"
-  CATALOGO_VERSIONES ||--o{ CATALOGO_CODIGOS : "publica"
-  CATALOGO_CODIGOS ||--o{ CATALOGO_CODIGO_ZONAS_USUALES : "advierte"
-  HISTORIAS_CLINICAS ||--o{ AFECCIONES_EVENTOS : "contiene"
-  CATALOGO_ZONAS ||--o{ AFECCIONES_EVENTOS : "ubica"
-  CATALOGO_CODIGOS ||--o{ AFECCIONES_EVENTOS : "clasifica"
-  PROFESIONALES ||--o{ AFECCIONES_EVENTOS : "registra"
-  ENTRADAS_HISTORIA |o--o{ AFECCIONES_EVENTOS : "acompaña"
-```
-
-## Plataforma y etapa 1
-
-```mermaid
-erDiagram
-  TENANTS {
-    uuid id PK
-    text slug UK
-    text nombre
-    text tipo
-    text zona_horaria
-    jsonb configuracion "preferencias no secretas"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  MEMBRESIAS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid user_id "sin FK a auth.users; UK compuesta tenant+user+rol"
-    text rol
-    timestamptz created_at
-  }
-  PROFESIONALES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid user_id
-    text nombre_completo
-    text matricula "UK compuesta tenant+matricula"
-    text estado_habilitacion
-    jsonb datos
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  TIPOS_DOCUMENTO {
-    uuid id PK
-    uuid tenant_id FK
-    text codigo "UK compuesta tenant+codigo"
-    text nombre
-    boolean obligatorio
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  DOCUMENTOS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    uuid tipo_documento_id FK
-    text estado
-    smallint anio
-    text storage_path
-    timestamptz presentado_en
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  CREDENCIALES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    text token_verificacion UK
-    timestamptz emitida_en
-    timestamptz revocada_en
-    timestamptz created_at
-  }
-  AUDITORIA {
-    uuid id PK
-    uuid tenant_id FK
-    uuid actor_user_id
-    text actor_roles "array de roles"
-    text accion
-    text recurso_tipo
-    uuid recurso_id
-    uuid request_id
-    jsonb detalle "planificado etapa 0"
-    timestamptz ocurrido_en
-  }
-  IDEMPOTENCIA {
-    uuid tenant_id PK, FK "PK compuesta tenant+clave"
-    uuid clave PK "PK compuesta tenant+clave"
-    text ruta
-    text hash_cuerpo
-    smallint status
-    jsonb respuesta
-    timestamptz creada_en
-    timestamptz expira_en "planificado etapa 0"
-  }
-  TENANTS ||--o{ MEMBRESIAS : "tiene"
-  TENANTS ||--o{ PROFESIONALES : "agrupa"
-  TENANTS ||--o{ DOCUMENTOS : "contiene"
-  TENANTS ||--o{ CREDENCIALES : "emite"
-  TENANTS ||--o{ TIPOS_DOCUMENTO : "define"
-  TENANTS ||--o{ AUDITORIA : "audita"
-  TENANTS ||--o{ IDEMPOTENCIA : "guarda"
-  PROFESIONALES ||--o{ DOCUMENTOS : "presenta"
-  TIPOS_DOCUMENTO ||--o{ DOCUMENTOS : "clasifica"
-  PROFESIONALES ||--o{ CREDENCIALES : "recibe"
-```
-
-## Agenda
-
-```mermaid
-erDiagram
-  TENANTS {
-    uuid id PK
-    text slug UK
-    text nombre
-    text tipo
-    text zona_horaria
-    jsonb configuracion "preferencias no secretas"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  PROFESIONALES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid user_id
-    text nombre_completo
-    text matricula "UK compuesta tenant+matricula"
-    text estado_habilitacion
-    jsonb datos
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  PACIENTES {
-    uuid id PK
-    uuid tenant_id FK
-    text documento_tipo
-    text documento_numero "UK compuesta tenant+tipo+numero"
-    text nombre_completo
-    text telefono
-    text foto_path
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  HORARIOS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    smallint dia_semana
-    time hora_inicio
-    time hora_fin
-    smallint duracion_turno_minutos "planificado etapa 2"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  BLOQUEOS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    timestamptz inicio
-    timestamptz fin
-    text motivo
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  TURNOS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    uuid paciente_id FK
-    timestamptz inicio
-    timestamptz fin
-    estado_turno estado
-    text origen
-    text telefono_contacto "planificado etapa 2"
-    text google_event_id
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  OCUPACIONES_AGENDA {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    timestamptz inicio
-    timestamptz fin
-    text origen
-    uuid turno_id FK "nulo si origen bloqueo"
-    uuid bloqueo_id FK "nulo si origen turno"
-    timestamptz created_at
-  }
-  NOTIFICACIONES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid turno_id FK "nulo permitido"
-    text canal
-    text plantilla
-    timestamptz programada_para
-    text estado
-    int intentos
-    text ultimo_error
-    timestamptz enviada_en
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  ACCIONES_TURNO {
-    uuid id PK "planificado etapa 2"
-    uuid tenant_id FK
-    uuid turno_id FK
-    text accion
-    text token_hash UK
-    timestamptz expira_en
-    timestamptz usado_en
-    timestamptz created_at
-  }
-  WEBHOOK_EVENTOS {
-    uuid tenant_id PK, FK "PK compuesta tenant+proveedor+evento"
-    text proveedor PK "PK compuesta"
-    text evento_id PK "PK compuesta"
-    timestamptz recibido_en "planificado etapa 2"
-  }
-  CONEXIONES_CALENDARIO {
-    uuid id PK "planificado etapa 2"
-    uuid tenant_id FK
-    uuid user_id FK
-    uuid profesional_id FK
-    text proveedor
-    text cuenta_google_id
-    text email_cuenta "solo visible al profesional"
-    text estado
-    text google_calendar_id
-    text scopes_concedidos
-    timestamptz conectada_en
-    timestamptz desconectada_en
-  }
-  CONEXIONES_CALENDARIO_SECRETOS {
-    uuid tenant_id FK "planificado etapa 2"
-    uuid conexion_id PK, FK
-    bytea refresh_token_cifrado "nunca en claro"
-    bytea clave_datos_envuelta
-    text version_clave
-    int version_secreto
-    boolean revocacion_pendiente
-    timestamptz revocacion_limite_en
-  }
-  OAUTH_INICIOS_CALENDARIO {
-    uuid id PK "planificado etapa 2"
-    uuid tenant_id FK
-    uuid user_id FK
-    uuid profesional_id FK
-    text state_hash UK
-    bytea pkce_verifier_cifrado
-    bytea clave_datos_envuelta
-    timestamptz expira_en
-    timestamptz usado_en
-  }
-  SINCRONIZACIONES_CALENDARIO {
-    uuid id PK "planificado etapa 2"
-    uuid tenant_id FK
-    uuid conexion_id FK
-    uuid turno_id FK
-    text estado
-    text google_event_id "propuesto/confirmado"
-    timestamptz turno_actualizado_en
-    timestamptz reclamada_hasta
-    int intentos
-    timestamptz programada_para
-    text ultimo_error_codigo
-  }
-  TENANTS ||--o{ PROFESIONALES : "agrupa"
-  TENANTS ||--o{ HORARIOS : "contiene"
-  TENANTS ||--o{ BLOQUEOS : "contiene"
-  TENANTS ||--o{ TURNOS : "contiene"
-  TENANTS ||--o{ OCUPACIONES_AGENDA : "contiene"
-  TENANTS ||--o{ NOTIFICACIONES : "contiene"
-  TENANTS ||--o{ ACCIONES_TURNO : "contiene"
-  TENANTS ||--o{ PACIENTES : "registra"
-  TENANTS ||--o{ WEBHOOK_EVENTOS : "recibe"
-  TENANTS ||--o{ CONEXIONES_CALENDARIO : "conecta"
-  TENANTS ||--o{ OAUTH_INICIOS_CALENDARIO : "inicia"
-  TENANTS ||--o{ SINCRONIZACIONES_CALENDARIO : "encola"
-  PROFESIONALES ||--o{ HORARIOS : "define"
-  PROFESIONALES ||--o{ BLOQUEOS : "bloquea"
-  PROFESIONALES ||--o{ TURNOS : "atiende"
-  PACIENTES ||--o{ TURNOS : "reserva"
-  PROFESIONALES ||--o{ OCUPACIONES_AGENDA : "ocupa"
-  TURNOS |o--o{ OCUPACIONES_AGENDA : "origina"
-  BLOQUEOS |o--o{ OCUPACIONES_AGENDA : "origina"
-  TURNOS |o--o{ NOTIFICACIONES : "dispara"
-  TURNOS ||--o{ ACCIONES_TURNO : "autoriza"
-  PROFESIONALES ||--o{ CONEXIONES_CALENDARIO : "autoriza"
-  PROFESIONALES ||--o{ OAUTH_INICIOS_CALENDARIO : "inicia"
-  CONEXIONES_CALENDARIO ||--o| CONEXIONES_CALENDARIO_SECRETOS : "protege"
-  CONEXIONES_CALENDARIO ||--o{ SINCRONIZACIONES_CALENDARIO : "usa"
-  TURNOS ||--o{ SINCRONIZACIONES_CALENDARIO : "refleja"
-```
-
-## Portal
-
-```mermaid
-erDiagram
-  TENANTS {
-    uuid id PK
-    text slug UK
-    text nombre
-    text tipo
-    text zona_horaria
-    jsonb configuracion "preferencias no secretas"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  CONTENIDOS {
-    uuid id PK
-    uuid tenant_id FK
-    text tipo
-    text titulo
-    text cuerpo
-    boolean publicado
-    timestamptz inicio
-    timestamptz fin
-    boolean abierto_otras_provincias
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  TENANTS ||--o{ CONTENIDOS : "publica"
-```
-
-## Historia clínica y anexo 4A
-
-```mermaid
-erDiagram
-  TENANTS {
-    uuid id PK
-    text slug UK
-    text nombre
-    text tipo
-    text zona_horaria
-    jsonb configuracion "preferencias no secretas"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  PACIENTES {
-    uuid id PK
-    uuid tenant_id FK
-    text documento_tipo
-    text documento_numero "UK compuesta tenant+tipo+numero"
-    text nombre_completo
-    text telefono
-    text foto_path
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  PROFESIONALES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid user_id
-    text nombre_completo
-    text matricula "UK compuesta tenant+matricula"
-    text estado_habilitacion
-    jsonb datos
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  HISTORIAS_CLINICAS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid paciente_id FK
-    uuid profesional_id FK "UK compuesta tenant+paciente+profesional"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  ENTRADAS_HISTORIA {
-    uuid id PK
-    uuid tenant_id FK
-    uuid historia_id FK
-    uuid profesional_id FK
-    text nota
-    uuid corrige_entrada_id FK "planificado etapa 4"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  FICHAS_GRAFICAS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid entrada_id FK
-    uuid profesional_id FK
-    text zona "codigo de catalogo_zonas"
-    text detalle
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  CATALOGO_VERSIONES {
-    uuid id PK "planificado anexo 4A"
-    text sistema
-    text edicion "UK compuesta sistema+edicion"
-    text fuente_url
-    text archivo_sha256
-    text atribucion
-    boolean activa "una activa por sistema"
-    timestamptz cargada_en
-  }
-  CATALOGO_CODIGOS {
-    uuid id PK "planificado anexo 4A"
-    uuid version_id FK
-    text codigo "UK compuesta version+codigo"
-    text titulo_oms
-    text titulo_es
-    boolean titulo_es_verificado
-    text grupo
-    boolean asignable
-    text nota_oms
-    text cie11_codigo "reservado nulo"
-    text snomed_ct_id "reservado nulo"
-  }
-  CATALOGO_ZONAS {
-    uuid id PK "planificado anexo 4A"
-    text codigo UK
-    text region
-    text vista
-    text tipo
-    text nombre_es
-    int orden
-    boolean activa
-  }
-  CATALOGO_CODIGO_ZONAS_USUALES {
-    uuid codigo_id PK, FK "PK compuesta"
-    text tipo_zona PK "PK compuesta; no FK"
-  }
-  AFECCIONES_EVENTOS {
-    uuid id PK "planificado anexo 4A"
-    bigint seq UK
-    uuid tenant_id FK
-    uuid historia_id FK
-    uuid afeccion_id "linaje del primer evento"
-    text tipo
-    uuid zona_id FK
-    uuid codigo_id FK
-    text lateralidad
-    text severidad
-    text nota
-    text motivo
-    uuid entrada_id FK "nulo; misma consulta"
-    date fecha_atencion
-    uuid profesional_id FK
-    timestamptz creado_en
-  }
-  TENANTS ||--o{ PROFESIONALES : "agrupa"
-  TENANTS ||--o{ HISTORIAS_CLINICAS : "contiene"
-  TENANTS ||--o{ ENTRADAS_HISTORIA : "contiene"
-  TENANTS ||--o{ FICHAS_GRAFICAS : "contiene"
-  TENANTS ||--o{ AFECCIONES_EVENTOS : "contiene"
-  TENANTS ||--o{ PACIENTES : "registra"
-  PACIENTES ||--o{ HISTORIAS_CLINICAS : "tiene"
-  PROFESIONALES ||--o{ HISTORIAS_CLINICAS : "atiende"
-  HISTORIAS_CLINICAS ||--o{ ENTRADAS_HISTORIA : "contiene"
-  PROFESIONALES ||--o{ ENTRADAS_HISTORIA : "firma"
-  ENTRADAS_HISTORIA |o--o{ ENTRADAS_HISTORIA : "corrige"
-  ENTRADAS_HISTORIA ||--o{ FICHAS_GRAFICAS : "incluye"
-  PROFESIONALES ||--o{ FICHAS_GRAFICAS : "registra"
-  CATALOGO_VERSIONES ||--o{ CATALOGO_CODIGOS : "publica"
-  CATALOGO_CODIGOS ||--o{ CATALOGO_CODIGO_ZONAS_USUALES : "advierte"
-  HISTORIAS_CLINICAS ||--o{ AFECCIONES_EVENTOS : "contiene"
-  CATALOGO_ZONAS ||--o{ AFECCIONES_EVENTOS : "ubica"
-  CATALOGO_CODIGOS ||--o{ AFECCIONES_EVENTOS : "clasifica"
-  PROFESIONALES ||--o{ AFECCIONES_EVENTOS : "registra"
-  ENTRADAS_HISTORIA |o--o{ AFECCIONES_EVENTOS : "acompaña"
-```
-
-## Economía
-
-```mermaid
-erDiagram
-  TENANTS {
-    uuid id PK
-    text slug UK
-    text nombre
-    text tipo
-    text zona_horaria
-    jsonb configuracion "preferencias no secretas"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  PROFESIONALES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid user_id
-    text nombre_completo
-    text matricula "UK compuesta tenant+matricula"
-    text estado_habilitacion
-    jsonb datos
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  MOVIMIENTOS {
-    uuid id PK
-    uuid tenant_id FK
-    text tipo
-    text concepto
-    numeric monto
-    date fecha
-    timestamptz created_at
-  }
-  CUOTAS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid profesional_id FK
-    text periodo "UK compuesta tenant+profesional+periodo"
-    text estado
-    numeric monto
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  AUDITORIA {
-    uuid id PK
-    uuid tenant_id FK
-    uuid actor_user_id
-    text actor_roles "array de roles"
-    text accion
-    text recurso_tipo
-    uuid recurso_id
-    uuid request_id
-    jsonb detalle "planificado etapa 0"
-    timestamptz ocurrido_en
-  }
-  TENANTS ||--o{ PROFESIONALES : "agrupa"
-  TENANTS ||--o{ CUOTAS : "contiene"
-  TENANTS ||--o{ MOVIMIENTOS : "contabiliza"
-  TENANTS ||--o{ AUDITORIA : "audita"
-  PROFESIONALES ||--o{ CUOTAS : "debe"
-```
-
-## Vistas y tablas excluidas
-
-- `public.padron_publico` es una vista aplicada de la migración inicial. No se dibuja como entidad. Etapa 1 la elimina y la reemplaza por `app.padron_publico(p_tenant_id)` SECURITY DEFINER.
-- `public.afecciones_vigentes` es una vista planificada del anexo 4A: último evento por `afeccion_id`, con estado derivado. No es una tabla.
-- Las tablas de Google Calendar (`conexiones_calendario`, `conexiones_calendario_secretos`, `oauth_inicios_calendario` y `sincronizaciones_calendario`) se dibujan como planificadas porque PA-2.7 está resuelta. El anexo es la fuente normativa de columnas e invariantes; el diagrama muestra ciphertext solo por nombre de campo y nunca secretos.
-- `catalogo_codigo_zonas_usuales.tipo_zona` no es FK a `catalogo_zonas`: guarda un tipo de zona para advertencias, según la spec.
-
-## RLS y grants
-
-| Tabla                           | Origen                            | tenant_id | RLS                                                                                    | Grants a app_user                                            |
-| ------------------------------- | --------------------------------- | --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `tenants`                       | migración inicial                 | sí        | tenant; SELECT solo del tenant                                                         | SELECT                                                       |
-| `membresias`                    | migración inicial                 | sí        | tenant; SELECT                                                                         | SELECT                                                       |
-| `profesionales`                 | migración inicial + roles etapa 1 | sí        | tenant + roles presidencia/secretaria/tesoreria; profesional propio SELECT planificado | SELECT INSERT UPDATE                                         |
-| `tipos_documento`               | migración inicial + roles etapa 1 | sí        | tenant + roles; profesional SELECT planificado                                         | SELECT INSERT UPDATE                                         |
-| `documentos`                    | migración inicial + roles etapa 1 | sí        | tenant + roles; profesional propio SELECT planificado                                  | SELECT INSERT UPDATE                                         |
-| `credenciales`                  | migración inicial + roles etapa 1 | sí        | tenant + roles; profesional propio SELECT planificado                                  | SELECT INSERT UPDATE                                         |
-| `pacientes`                     | migración inicial + etapas 2/4    | sí        | tenant; profesional solo por turno/historia; alta por DEFINER                          | SELECT INSERT UPDATE                                         |
-| `horarios`                      | migración inicial + etapa 2       | sí        | tenant; profesional propio; SELECT pública limitada planificada                        | SELECT INSERT UPDATE DELETE                                  |
-| `bloqueos`                      | migración inicial + etapa 2       | sí        | tenant; profesional propio                                                             | SELECT INSERT UPDATE DELETE                                  |
-| `turnos`                        | migración inicial + etapa 2       | sí        | tenant; profesional propio o sistema                                                   | SELECT INSERT UPDATE                                         |
-| `ocupaciones_agenda`            | migración inicial + etapa 2       | sí        | tenant; SELECT pública limitada planificada                                            | SELECT INSERT DELETE                                         |
-| `notificaciones`                | migración inicial + etapa 2       | sí        | tenant; profesional propio o sistema                                                   | SELECT INSERT UPDATE                                         |
-| `acciones_turno`                | spec etapa 2                      | sí        | tenant; profesional propio o sistema                                                   | SELECT INSERT UPDATE                                         |
-| `webhook_eventos`               | spec etapa 2                      | sí        | tenant; profesional propio o sistema según spec                                        | SELECT INSERT                                                |
-| `contenidos`                    | migración inicial + etapa 3       | sí        | tenant; publicado o presidencia/secretaria                                             | SELECT INSERT UPDATE DELETE                                  |
-| `historias_clinicas`            | migración inicial + etapa 4       | sí        | tenant + profesional propio                                                            | SELECT INSERT; UPDATE aplicado inicial y revocado en etapa 4 |
-| `entradas_historia`             | migración inicial + etapa 4       | sí        | tenant + profesional propio; append-only planificado                                   | SELECT INSERT; UPDATE inicial revocado                       |
-| `fichas_graficas`               | migración inicial + etapa 4       | sí        | tenant + profesional propio; append-only planificado                                   | SELECT INSERT; UPDATE inicial revocado                       |
-| `movimientos`                   | migración inicial + etapa 5       | sí        | tenant + tesoreria RESTRICTIVE planificada                                             | SELECT INSERT                                                |
-| `cuotas`                        | migración inicial + etapa 5       | sí        | tenant + tesoreria RESTRICTIVE planificada                                             | SELECT INSERT UPDATE                                         |
-| `auditoria`                     | spec etapa 0                      | sí        | tenant; SELECT solo presidencia; INSERT por tenant                                     | SELECT INSERT                                                |
-| `idempotencia`                  | spec etapa 0                      | sí        | tenant                                                                                 | SELECT INSERT DELETE                                         |
-| `catalogo_versiones`            | spec anexo 4A                     | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
-| `catalogo_codigos`              | spec anexo 4A                     | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
-| `catalogo_zonas`                | spec anexo 4A                     | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
-| `catalogo_codigo_zonas_usuales` | spec anexo 4A                     | no        | catálogo global SELECT true para app_user                                              | SELECT; sin INSERT/UPDATE/DELETE                             |
-| `afecciones_eventos`            | spec anexo 4A                     | sí        | tenant + profesional mediante historia propia                                          | SELECT INSERT                                                |
-
-## Funciones del schema app
-
-SECURITY DEFINER, con `search_path` vacío y ejecución solo para `app_user` cuando la spec lo exige:
-
-- `tenant_id_por_slug`
-- `verificar_credencial`
-- `membresias_de_usuario`
-- `padron_publico`
-- `profesionales_con_agenda`
-- `reservar_turno`
-- `notificaciones_vencidas`
-- `resolver_accion_turno`
-- `buscar_paciente_por_documento`
-- `registrar_paciente`
-
-Helpers SECURITY INVOKER de contexto: `current_tenant_id`, `current_profesional_id`, `current_user_id`, `current_roles` y `tiene_rol`.
-
-## Lectura del modelo
-
-- `auditoria`, `idempotencia`, `acciones_turno`, `webhook_eventos`, catálogos y `afecciones_eventos` son planificados.
-- `horarios.duracion_turno_minutos`, `turnos.telefono_contacto` y `entradas_historia.corrige_entrada_id` son columnas nuevas planificadas.
-- `ocupaciones_agenda` sostiene la exclusión gist por `(tenant_id, profesional_id, rango)`; es la garantía contra solapes.
-- Las tablas de catálogo son globales, sin `tenant_id`, porque no tienen datos personales; la carga la hace el rol de migraciones y la API solo lee.
-
-## Comisión por uso (planificada, etapa 6)
-
-> **Planificada — no implementar hasta su aprobación (~1 año).** Ninguna de estas tablas existe ni se migra. Mismo esbozo que la [spec de la etapa 6](../specs/etapa-6-comision-por-uso.md). El monto mensual por asociado es un campo configurable, sin valor en el repositorio.
-
-```mermaid
-erDiagram
-  TENANTS ||--o{ CONTRATO_PLATAFORMA : "firma (planificado etapa 6)"
-  CONTRATO_PLATAFORMA ||--o{ FACTURA_PLATAFORMA : "factura cada mes (planificado etapa 6)"
-  FACTURA_PLATAFORMA ||--o{ FACTURA_PLATAFORMA_LINEAS : "detalla (planificado etapa 6)"
-  FACTURA_PLATAFORMA ||--o{ PAGO_PLATAFORMA_EVENTOS : "registra pagos (planificado etapa 6)"
-  PROFESIONALES |o--o{ FACTURA_PLATAFORMA_LINEAS : "asociado activo (planificado etapa 6)"
-  TENANTS ||--o{ VALIDACIONES_REGISTRO_USUARIO : "valida usuarios (planificado etapa 6)"
-  TENANTS |o--o{ AUDITORIA_PLATAFORMA : "eventos sobre un tenant (planificado etapa 6)"
-  TENANTS ||--o{ SOLICITUDES_ALTA_SOCIO : "pide altas (planificado etapa 6)"
-  CONTRATO_PLATAFORMA ||--o{ SOLICITUDES_ALTA_SOCIO : "incorpora socios (planificado etapa 6)"
-  TENANTS {
-    uuid id PK
-  }
-  PROFESIONALES {
-    uuid id PK
-    uuid tenant_id FK
-    uuid user_id "cuenta del matriculado, si tiene"
-  }
-  CONTRATO_PLATAFORMA {
-    uuid id PK
-    uuid tenant_id FK
-    text tipo_vigencia "semestral o anual"
-    date fecha_inicio
-    date fecha_fin
-    numeric arancel_mensual_por_asociado "configurable, sin valor en el repo"
-    text estado "borrador, vigente, finalizado (propuesto)"
-    smallint dia_corte_altas "configurable, por defecto 15"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  FACTURA_PLATAFORMA {
-    uuid id PK
-    uuid tenant_id FK
-    uuid contrato_plataforma_id FK
-    text periodo "mes facturado"
-    integer asociados_activos "cantidad de líneas"
-    timestamptz contado_en "corrida de conteo, días 1 a 7"
-    text estado_pago "pendiente, en_proceso, pagada, rechazada, vencida, anulada"
-    timestamptz emitida_en
-  }
-  FACTURA_PLATAFORMA_LINEAS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid factura_plataforma_id FK
-    uuid profesional_id FK "opcional"
-    uuid user_id "cuenta del asociado activo"
-    text nombre_visible "foto del mes, sin datos reales en el repo"
-    text matricula "foto del mes, si corresponde"
-    text tipo_linea "conteo_mensual o alta_extraordinaria"
-    uuid solicitud_alta_socio_id FK "si es alta_extraordinaria"
-  }
-  PAGO_PLATAFORMA_EVENTOS {
-    uuid id PK
-    uuid tenant_id FK
-    uuid factura_plataforma_id FK
-    text proveedor "mercado_pago"
-    text id_evento_proveedor "idempotencia"
-    text estado_informado
-    timestamptz recibido_en
-  }
-  SOLICITUDES_ALTA_SOCIO |o--o{ FACTURA_PLATAFORMA_LINEAS : "alta extraordinaria (planificado etapa 6)"
-  SOLICITUDES_ALTA_SOCIO {
-    uuid id PK
-    uuid tenant_id FK
-    uuid contrato_plataforma_id FK
-    uuid user_id "socio pedido"
-    uuid profesional_id FK "opcional"
-    uuid solicitada_por_user_id "administrador_institucion"
-    timestamptz solicitada_en
-    text estado "pendiente, aprobada, rechazada, anulada"
-    uuid resuelta_por_user_id "administrador_plataforma"
-    timestamptz resuelta_en
-    text motivo "motivo del rechazo o la anulación, sin datos personales"
-    text tipo_alta_calculado "alta_extraordinaria o desde_proximo_conteo"
   }
   VALIDACIONES_REGISTRO_USUARIO {
     uuid id PK
     uuid tenant_id FK
-    uuid user_id "usuario validado"
-    text accion "validado o revocado"
-    text estado_resultante "pendiente, validado, revocado"
-    uuid validado_por_user_id "quién validó"
-    text validado_por_rol "administrador_institucion o secretaria"
-    timestamptz ocurrido_en
-  }
-  ROLES_PLATAFORMA {
-    uuid id PK
-    uuid user_id "persona con rol de plataforma"
-    text rol "administrador_plataforma"
-    uuid asignado_por
-    timestamptz asignado_en
-    timestamptz revocado_en "nulo si sigue vigente"
-  }
-  AUDITORIA_PLATAFORMA {
-    uuid id PK
-    uuid tenant_id FK "opcional"
-    text alcance "plataforma o tenant"
-    uuid actor_user_id
-    text actor_roles "array de roles"
-    text accion
-    text recurso_tipo
-    uuid recurso_id
-    uuid request_id
-    jsonb detalle "solo nombres de campos, RN-0.21"
-    timestamptz ocurrido_en
+    uuid user_id FK
+    text resultado
+    uuid validado_por
+    text validado_por_rol
+    text motivo
+    timestamptz creado_en
   }
 ```
 
-- `solicitudes_alta_socio`: solicitudes de alta de socios creadas por `administrador_institucion` y resueltas por `administrador_plataforma`, con estado, motivo y `tipo_alta_calculado` según el día de corte del contrato (`dia_corte_altas`, por defecto 15).
-- `validaciones_registro_usuario`: historial de validaciones y revocaciones del registro de usuarios por `administrador_institucion` (planificado) o `secretaria`, con quién, con qué rol y cuándo. Separada de la habilitación de la etapa 1.
-- `roles_plataforma`: asignaciones de `administrador_plataforma` a nivel plataforma, sin `tenant_id` (PA-6.6).
-- `auditoria_plataforma`: misma estructura que `auditoria`, con `tenant_id` opcional y `alcance` (PA-6.8). `auditoria` no cambia.
-- `factura_plataforma.contado_en`: momento de la corrida de conteo de los días 1 a 7 del mes.
-- Acceso previsto: `administrador_plataforma` lee y escribe las tablas de plataforma y lee `auditoria_plataforma`; `presidencia`, `secretaria`, `tesoreria` y `administrador_institucion` del tenant solo leen contratos, facturas y líneas de su propio tenant, por RLS, y cada lectura se audita en `auditoria`.
-- `cuotas` y `movimientos` de la etapa 5 no se relacionan con estas tablas.
+- `AUDITORIA_TENANT` representa la tabla física `auditoria` dentro del schema tenant; el nombre se cambia en el diagrama para distinguirla de la de plataforma.
+- Auditoría y validaciones son append-only en operación normal.
+- `idempotencia` es técnica: mismo `Idempotency-Key`, ruta y hash de cuerpo devuelve la respuesta original; mismo key con otro cuerpo produce conflicto.
+
+## 5. Legajos, documentos, formación, credenciales y archivos
+
+```mermaid
+erDiagram
+  PROFESIONALES ||--o| PROFESIONALES_DATOS_PERSONALES : tiene
+  PROFESIONALES ||--o{ FORMACIONES : registra
+  PROFESIONALES ||--o{ DOCUMENTOS : presenta
+  TIPOS_DOCUMENTO ||--o{ DOCUMENTOS : clasifica
+  DOCUMENTOS ||--o{ FORMACIONES : respalda
+  ARCHIVOS ||--o{ DOCUMENTOS : archivo_respaldo
+  PROFESIONALES ||--o{ CREDENCIALES : emite
+
+  PROFESIONALES {
+    uuid id PK
+    uuid tenant_id FK
+    uuid user_id
+    text nombre_completo
+    text nombre
+    text apellido
+    text matricula
+    text estado_habilitacion
+    date fecha_alta_matricula
+    text foto_url
+    text lugar_atencion
+    jsonb datos
+    text_array especialidades
+    boolean es_prueba
+  }
+  PROFESIONALES_DATOS_PERSONALES {
+    uuid tenant_id FK
+    uuid profesional_id FK
+    text dni
+    date fecha_nacimiento
+    text telefono
+    text email
+    text domicilio
+  }
+  TIPOS_DOCUMENTO {
+    uuid id PK
+    uuid tenant_id FK
+    text codigo
+    text nombre
+    boolean obligatorio
+  }
+  DOCUMENTOS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid profesional_id FK
+    uuid tipo_documento_id FK
+    text estado
+    smallint anio
+    uuid archivo_id FK
+    text storage_path
+    text motivo_revision
+    timestamptz revisado_en
+    timestamptz presentado_en
+  }
+  FORMACIONES {
+    uuid id PK
+    uuid tenant_id FK
+    uuid profesional_id FK
+    text tipo
+    text titulo
+    text institucion
+    date fecha
+    smallint anio
+    integer horas
+    text detalle
+    uuid documento_id FK
+    text estado_validacion
+    timestamptz validada_en
+  }
+  CREDENCIALES {
+    uuid id PK
+    uuid tenant_id FK
+    uuid profesional_id FK
+    text token_verificacion
+    timestamptz emitida_en
+    timestamptz revocada_en
+  }
+  ARCHIVOS {
+    uuid id PK
+    uuid tenant_id FK
+    text contexto
+    text entidad_tipo
+    uuid entidad_id
+    text nombre_original
+    text mime_type
+    text extension
+    integer tamano_bytes
+    text sha256
+    text ruta_relativa
+    uuid subido_por
+  }
+```
+
+Reglas físicas importantes:
+
+- `profesionales.estado_habilitacion`: `habilitado`, `no_habilitado`, `pendiente`.
+- `profesionales.especialidades` persiste como columna histórica/importable, pero no forma parte del contrato público ni del perfil por ADR 0022/etapa 9.
+- `documentos.estado`: `presentado`, `aprobado`, `observado`, `rechazado`. No existen filas `faltante`: el faltante se deriva por ausencia de documento aprobado.
+- Índice único parcial `documentos_activo_unico`: una sola fila vigente por tenant/profesional/tipo/año normalizado en estados `presentado`, `aprobado` u `observado`.
+- `formaciones.tipo`: `especializacion`, `diploma`, `curso`, `otro`; `estado_validacion`: `pendiente`, `validada`. El perfil público solo expone validadas.
+- `credenciales.token_verificacion` es opaco; el índice de ruteo público guarda hash, no el token.
+- `archivos` guarda metadata; el objeto binario está en disco local en desarrollo/test o Cloudflare R2 privado en producción. No hay borrado lógico ni endpoint de eliminación implementado.
+
+## 6. Agenda, pacientes, notificaciones y portal del paciente
+
+```mermaid
+erDiagram
+  PROFESIONALES ||--o{ HORARIOS : grilla
+  PROFESIONALES ||--o{ BLOQUEOS : bloquea
+  PROFESIONALES ||--o{ TURNOS : atiende
+  PACIENTES ||--o{ TURNOS : reserva
+  TURNOS ||--o{ OCUPACIONES_AGENDA : ocupa
+  BLOQUEOS ||--o{ OCUPACIONES_AGENDA : ocupa
+  TURNOS ||--o{ NOTIFICACIONES : genera
+  TURNOS ||--o{ ACCIONES_TURNO : habilita
+  NOTIFICACIONES ||--o{ ACCIONES_TURNO : transporta
+
+  PACIENTES {
+    uuid id PK
+    uuid tenant_id FK
+    text documento_tipo
+    text documento_numero
+    text nombre_completo
+    text telefono
+  }
+  HORARIOS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid profesional_id FK
+    smallint dia_semana
+    smallint hora_inicio_min
+    smallint hora_fin_min
+    smallint duracion_turno_minutos
+    date vigencia_desde
+    date vigencia_hasta
+  }
+  BLOQUEOS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid profesional_id FK
+    timestamptz inicio
+    timestamptz fin
+    text motivo
+  }
+  TURNOS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid profesional_id FK
+    uuid paciente_id FK
+    timestamptz inicio
+    timestamptz fin
+    text estado
+    text origen
+    text telefono_contacto
+    text google_event_id
+  }
+  OCUPACIONES_AGENDA {
+    uuid id PK
+    uuid tenant_id FK
+    uuid profesional_id FK
+    timestamptz inicio
+    timestamptz fin
+    text origen
+    uuid turno_id FK
+    uuid bloqueo_id FK
+  }
+  NOTIFICACIONES {
+    uuid id PK
+    uuid tenant_id FK
+    uuid turno_id FK
+    text canal
+    text plantilla
+    text destino
+    jsonb payload
+    timestamptz programada_para
+    text estado
+    integer intentos
+    text ultimo_error_codigo
+    timestamptz enviada_en
+  }
+  ACCIONES_TURNO {
+    uuid id PK
+    uuid tenant_id FK
+    uuid turno_id FK
+    uuid notificacion_id FK
+    text accion
+    text token_hash
+    timestamptz expira_en
+    timestamptz usado_en
+  }
+  OTP_PACIENTE {
+    uuid id PK
+    uuid tenant_id FK
+    text documento_tipo
+    text documento_numero
+    text codigo_hash
+    timestamptz expira_en
+    smallint intentos
+    timestamptz usado_en
+  }
+  CONVERSACIONES_CHATBOT {
+    uuid id PK
+    uuid tenant_id FK
+    text telefono
+    text paso
+    jsonb datos
+    timestamptz ultimo_mensaje_en
+    timestamptz expira_en
+  }
+  WEBHOOK_EVENTOS {
+    uuid tenant_id FK
+    text proveedor
+    text evento_id
+    timestamptz recibido_en
+  }
+```
+
+Reglas físicas importantes:
+
+- `turnos.estado`: `nuevo`, `reservado`, `confirmado`, `cancelado`. `reservado` queda por compatibilidad SQL, pero el camino implementado inserta `nuevo`.
+- `turnos.origen`: `web`, `whatsapp`, `admin`.
+- `ocupaciones_agenda` es proyección: una exclusión `tstzrange(inicio, fin, '[)')` impide solapes por tenant/profesional. No tiene `vigente` ni borrado lógico; los triggers borran e insertan filas al cambiar turno/bloqueo.
+- `horarios` y `bloqueos` no tienen borrado lógico. Reemplazar horarios elimina físicamente la colección previa en la transacción; borrar un bloqueo también es físico. Es deuda frente a ADR 0014.
+- `notificaciones.canal`: `whatsapp`, `email` a nivel SQL; el envío real implementado es WhatsApp/Meta o simulado. Estados: `pendiente`, `enviada`, `fallida`, `cancelada`.
+- `acciones_turno.accion`: `confirmar`, `reprogramar`; guarda solo `token_hash`.
+- `otp_paciente` guarda hash, vencimiento, intentos y uso. No hay cuenta persistente de paciente ni `pacientes.user_id`.
+- `conversaciones_chatbot` expira a los 15 minutos de inactividad.
+- `webhook_eventos` deduplica por tenant/proveedor/evento.
+
+## 7. Integración Google Calendar
+
+```mermaid
+erDiagram
+  PROFESIONALES ||--o{ CONEXIONES_CALENDARIO : conecta
+  USUARIOS ||--o{ CONEXIONES_CALENDARIO : autoriza
+  CONEXIONES_CALENDARIO ||--o| CONEXIONES_CALENDARIO_SECRETOS : secreto
+  PROFESIONALES ||--o{ OAUTH_INICIOS_CALENDARIO : inicia
+  CONEXIONES_CALENDARIO ||--o{ SINCRONIZACIONES_CALENDARIO : encola
+  TURNOS ||--o{ SINCRONIZACIONES_CALENDARIO : refleja
+
+  CONEXIONES_CALENDARIO {
+    uuid id PK
+    uuid tenant_id FK
+    uuid user_id FK
+    uuid profesional_id FK
+    text proveedor
+    text estado
+    text cuenta_google_id
+    text email_cuenta
+    text google_calendar_id
+    text_array scopes
+    timestamptz conectada_en
+    timestamptz desconectada_en
+    text ultimo_error_codigo
+  }
+  CONEXIONES_CALENDARIO_SECRETOS {
+    uuid tenant_id FK
+    uuid conexion_id FK
+    bytea refresh_token_cifrado
+    bytea clave_datos_envuelta
+    integer version_clave
+    integer version_secreto
+    boolean revocacion_pendiente
+    timestamptz proxima_revocacion_en
+  }
+  OAUTH_INICIOS_CALENDARIO {
+    uuid id PK
+    uuid tenant_id FK
+    uuid user_id FK
+    uuid profesional_id FK
+    text state_hash
+    bytea pkce_verifier_cifrado
+    bytea clave_datos_envuelta
+    timestamptz expira_en
+    timestamptz usado_en
+  }
+  SINCRONIZACIONES_CALENDARIO {
+    uuid id PK
+    uuid tenant_id FK
+    uuid conexion_id FK
+    uuid turno_id FK
+    text estado
+    text google_event_id
+    timestamptz turno_actualizado_en
+    timestamptz reclamada_en
+    timestamptz reclamada_hasta
+    integer intentos
+    timestamptz programada_para
+    text ultimo_error_codigo
+  }
+```
+
+Reglas físicas importantes:
+
+- `conexiones_calendario.estado`: `conectada`, `requiere_reconexion`, `desconectada`; la API expone `desconectada` como ausencia de conexión.
+- Una sola conexión vigente por profesional (`conectada`/`requiere_reconexion`).
+- Los access tokens no se persisten; el refresh token y el verifier PKCE se guardan cifrados con clave de datos envuelta.
+- `sincronizaciones_calendario.estado`: `pendiente`, `enviada`, `fallida`, `cancelada`. Es outbox con lease e idempotencia por `google_event_id` opaco; como máximo una pendiente por turno.
+- Los eventos copiados a Google contienen título genérico, inicio, fin y zona horaria; nunca datos del paciente.
+
+## 8. Portal institucional, matriculación, sugerencias y precargas
+
+```mermaid
+erDiagram
+  TENANTS ||--o{ CONTENIDOS : publica
+  CONTENIDOS ||--o{ ARCHIVOS : portada_por_metadata
+  SOLICITUDES_MATRICULACION ||--o{ SOLICITUD_MATRICULACION_DOCUMENTOS : declara
+  SOLICITUDES_MATRICULACION ||--o| PROFESIONALES : resolucion
+  PROFESIONALES ||--o{ SUGERENCIAS : emite
+  PROFESIONALES ||--o{ PRECARGAS_CUENTA_PROFESIONAL : precarga
+
+  CONTENIDOS {
+    uuid id PK
+    uuid tenant_id FK
+    text tipo
+    text titulo
+    text cuerpo
+    boolean publicado
+    timestamptz inicio
+    timestamptz fin
+    boolean abierto_otras_provincias
+  }
+  SOLICITUDES_MATRICULACION {
+    uuid id PK
+    uuid tenant_id FK
+    text nombre_completo
+    text email
+    text telefono
+    text estado
+    text motivo_resolucion
+    uuid resuelta_por
+    timestamptz resuelta_en
+    uuid profesional_id FK
+  }
+  SOLICITUD_MATRICULACION_DOCUMENTOS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid solicitud_id FK
+    text tipo
+    text detalle
+  }
+  SUGERENCIAS {
+    uuid id PK
+    uuid tenant_id FK
+    text tipo
+    text texto
+    uuid autor_profesional_id FK
+    text estado
+    text respuesta
+    uuid respondida_por
+    timestamptz respondida_en
+    timestamptz cerrada_en
+  }
+  PRECARGAS_CUENTA_PROFESIONAL {
+    uuid id PK
+    uuid tenant_id FK
+    uuid profesional_id FK
+    text email
+    text estado
+    uuid user_id
+    text motivo_bloqueo
+    timestamptz vinculada_en
+  }
+```
+
+Reglas físicas importantes:
+
+- `contenidos.tipo`: `autoridad`, `legislacion`, `curso`, `evento`. `abierto_otras_provincias` solo puede ser verdadero en cursos/eventos. No hay tablas de convocatorias ni inscripciones implementadas.
+- `solicitudes_matriculacion.estado`: `nueva`, `observada`, `aprobada`, `rechazada`. La aprobación crea legajo en estado `pendiente`, datos personales mínimos y precarga; no crea una cuenta operativa por sí sola.
+- `solicitud_matriculacion_documentos.tipo` usa los mismos tipos de formación (`especializacion`, `diploma`, `curso`, `otro`); son antecedentes declarados, no adjuntos binarios.
+- `sugerencias.tipo`: `queja`, `sugerencia`; `estado`: `nueva`, `en_revision`, `respondida`, `cerrada`.
+- `precargas_cuenta_profesional.estado`: `pendiente`, `vinculada`, `bloqueada`. Implementa la base de ADR 0023, pero no es vía operativa de ingreso con el driver `propio` actual.
+
+## 9. Borrado lógico y unicidad
+
+Tablas tenant con la convención aplicada: `profesionales`, `profesionales_datos_personales`, `formaciones`, `tipos_documento`, `documentos`, `credenciales`, `contenidos`, `pacientes`, `turnos`, `conexiones_calendario`, `sincronizaciones_calendario`, `solicitudes_matriculacion`, `solicitud_matriculacion_documentos`, `sugerencias`.
+
+Excepciones físicas verificadas: `archivos`, `horarios`, `bloqueos`, `ocupaciones_agenda`, `notificaciones`, `acciones_turno`, `otp_paciente`, `conversaciones_chatbot`, `webhook_eventos`, `idempotencia`, `validaciones_registro_usuario`, `oauth_inicios_calendario`, `conexiones_calendario_secretos` y las tablas de auditoría.
+
+La convención y las desviaciones se detallan en [el anexo de borrado lógico](../specs/etapa-0-anexo-borrado-logico.md). La lista corta del helper TypeScript no es inventario del schema.
+
+## 10. RLS y grants
+
+Patrón implementado:
+
+1. `ENABLE ROW LEVEL SECURITY` y `FORCE ROW LEVEL SECURITY` en tablas tenant.
+2. Política de aislamiento `tenant_id = app.current_tenant_id()` para `app_user`.
+3. Políticas restrictivas por rol/alcance encima del aislamiento.
+4. `GRANT` explícito solo a `app_user`; sin acceso para `anon` ni `authenticated`.
+5. Funciones públicas o de negocio `SECURITY DEFINER` con `search_path = ''`, `REVOKE` de público y políticas `*_definidor` para poder leer bajo FORCE RLS sin convertir al rol runtime en owner.
+6. Transacciones con `SET LOCAL ROLE app_user`, settings de tenant/usuario/roles/profesional y `search_path` transaccional `<schema>,app,public`.
+
+Los detalles de amenazas y mitigaciones están en [seguridad/modelo-de-seguridad.md](../seguridad/modelo-de-seguridad.md).
+
+## 11. Funciones SQL vigentes relevantes
+
+- Control plane: `app.current_tenant_id`, `app.current_user_id`, `app.current_roles`, `app.current_profesional_id`, `app.ver_eliminados`, `app.tiene_rol`, `app.membresias_de_usuario`, `app.es_administrador_plataforma`, `app.tenant_id_por_slug`, `app.sha256_seguro`.
+- Funciones públicas en cada schema tenant: `padron_publico`, `perfiles_publicos`, `perfil_publico`, `formaciones_publicas`, `contenidos_publicos`, `contenido_publico`, `contenido_portada`, `verificar_credencial` y funciones de agenda/portal.
+- Agenda: `reservar_turno`, `confirmar_turno`, `cancelar_turno`, `reprogramar_turno`, disponibilidad y helpers de OTP/acciones.
+- Google/vinculación: `completar_vinculacion_google` y funciones internas de ruteo/calendario.
+
+La lista exacta y firma están en migraciones; no copiar nombres desde diagramas sin verificar el archivo vigente.
+
+## 12. No implementado en la base actual
+
+No existen tablas productivas de:
+
+- historia clínica, entradas, fichas, afecciones ni catálogos clínicos (etapa 4);
+- movimientos, cuotas ni economía (etapa 5);
+- contratos/facturación/comisión de plataforma (etapa 6);
+- tipos configurables de turno, validación manual de pacientes ni código de acceso único (iteración especificada de etapa 2);
+- convocatorias e inscripciones a cursos (anexo de etapa 3).
+
+Los modelos de esas etapas en specs son diseño planificado y no deben interpretarse como ER aplicado.

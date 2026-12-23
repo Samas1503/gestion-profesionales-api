@@ -1,6 +1,9 @@
 # ADR 0027 — Dominio propio requerido para credenciales reales
 
-- Estado: aceptada, especificada y pendiente de implementación operativa
+- Estado: aceptada; dominio del frontend activo y verificación operativa final pendiente
+
+> **Lectura vigente 2026-12-23:** el dominio institucional del frontend ya existe y el backend permanece deliberadamente en su URL multi-institución `vercel.app`. La condición de fondo sigue vigente: no imprimir/usar credenciales reales sin comprobar que `credencial.urlVerificacionBase` del tenant productivo apunta a la ruta pública correcta y que una credencial controlada resuelve end-to-end. La custodia/renovación del dominio debe quedar documentada fuera del repo.
+
 - Fecha: 2026-12-14
 
 ## Contexto
@@ -25,12 +28,12 @@ En la [reunión del 2026-12-13](../referencias/reunion-2026-12-13.md) el Colegio
 
 ## Consecuencias
 
-- El lanzamiento con datos reales queda bloqueado hasta resolver operativamente el dominio, aunque el software de la etapa 1 esté implementado. Las pruebas con datos ficticios pueden continuar sin esperar esa compra.
-- Las credenciales generadas en entornos previos no tienen valor institucional real y no deben presentarse como tales. Como todavía no hay datos reales, no se requiere migración de credenciales históricas.
+- El lanzamiento de credenciales impresas con datos reales queda condicionado a verificar operativamente dominio/base de verificación/resolución end-to-end, aunque el software de la etapa 1 esté implementado y el dominio ya exista. Las pruebas con datos ficticios pueden continuar sin esperar esa verificación.
+- Las credenciales generadas en entornos previos no tienen valor institucional real y no deben presentarse como tales. Al momento de la decisión no había datos reales ni migración de credenciales históricas que hacer; si aparecieran credenciales reales emitidas antes de la verificación final, hoy sí haría falta inventario y decisión operativa de reemisión.
 - La configuración de `credencial.urlVerificacionBase` deja de ser solo una preferencia de formato: antes de producción real, su ausencia, su uso de HTTP, una dirección de prueba o una URL fuera del dominio deben fallar cerrados para emisión real.
 - La verificación pública mantiene 404 uniforme y respuesta mínima para token inválido/revocado; no se agrega un endpoint público nuevo ni se expone información adicional por estar en el dominio institucional.
 - Coordinar dominio, frontend, API, proveedor de identidad y notificaciones se vuelve parte del checklist de salida. Un error en cualquiera de esas URLs puede dejar fuera de servicio ingreso, enlaces o verificación aunque la base esté correcta.
-- La compra/registración efectiva no queda automatizada por el sistema. Hasta cerrar PA-0.14, el responsable técnico no puede completar la configuración real sin una decisión institucional.
+- La compra/registración efectiva no queda automatizada por el sistema. El dominio ya existe; PA-0.14 queda reducida a documentar custodia/renovación/recuperación y verificar la configuración real por entorno.
 - Si el dominio cambiara después del lanzamiento, el costo operativo de redirección o reemisión queda explícitamente aceptado como excepción, no como diseño.
 
 ## Alternativas descartadas

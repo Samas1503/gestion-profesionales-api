@@ -1,59 +1,61 @@
 # Backlog — Etapa 0, fundación técnica
 
-Estado al 2026-12-10: implementada en local sobre PGlite, con la arquitectura de schema por institución de ADR 0020 ya implementada y verificada también contra la branch cloud `dev` de Neon. «Hecho» no significa desplegado en producción ni listo para datos reales.
+Estado al 2026-12-23: implementada en gran parte, desplegada y en uso productivo inicial. «Implementada» no significa endurecimiento operativo terminado: todavía faltan runbooks completos, exportaciones/respaldos gobernados, observabilidad y varios insumos externos.
 
-## Hecho en local
+## Hecho
 
-- [x] Pipeline HTTP: helmet, CORS exacto, límite de body, `TRUST_PROXY`, request id, problem+json, throttling, idempotencia y readiness.
-- [x] Runner propio de migraciones SQL planas, ejecutado sobre PGlite y con camino de verificación en Postgres 16/18 de CI.
-- [x] `DbDriver` con PGlite y Neon implementados; Supabase retirado como driver de base. `AuthDriver` con auth dev implementado y stub de Supabase Auth.
-- [x] Schema por institución de ADR 0020/0021: control plane en `public` (tenants, usuarios, pertenencia, membresías, roles/permisos, roles de plataforma, auditoría de plataforma y ruteo opaco de credenciales), schemas legibles `tenant_<slug_seguro>_<uuid12>` con los packs núcleo/legajos/portal, provisión por CLI o script psql y fan-out de migraciones tenant con registro por tenant. El slug queda acotado a 43 bytes e inmutable una vez provisionado.
-- [x] Resolución de schema dentro de la transacción con `search_path` transaccional `<schema>,app,public`, `SET LOCAL ROLE app_user` y settings de contexto; tenant sin schema activo → HTTP 503. En Neon también `statement_timeout` de 5 segundos.
-- [x] RLS, CHECK fijo de `tenant_id` por schema, índices únicos parciales y aislamiento entre tenants verificados por tests, incluido el smoke A/B de `scripts/db-smoke.sh` en Postgres 16 y 18.
-- [x] Políticas `*_definidor` para las funciones `SECURITY DEFINER`. La operación de migración/provisión/seed/importación quedó explícitamente reservada al rol owner/migración con ownership o bypass suficiente; `app_user` nunca es rol operativo.
+- [x] Pipeline HTTP: helmet, CORS exacto, límite de body, `TRUST_PROXY`, request id, problem+json, throttling por contexto, idempotencia y readiness.
+- [x] Runner propio de migraciones SQL planas, ejecutado sobre PGlite y con verificación en Postgres 16/18 de CI.
+- [x] `DbDriver` con PGlite y Neon implementados; Supabase retirado como driver de base.
+- [x] Autenticación activa `propio` con username, DNI o correo, contraseña argon2id, bloqueo tras intentos fallidos, resolución del primer ingreso y JWT HS256 de 8 horas firmado con `AUTH_JWT_SECRET`.
+- [x] Autenticación de desarrollo para local/tests (`AUTH_DRIVER=dev`), prohibida en producción; `AUTH_DRIVER=supabase` queda como alternativa histórica/stub no operativa.
+- [x] Endpoints de acceso propios: ingreso, cambio de contraseña, mantener contraseña inicial, cierre de sesión auditado y login dev acotado fuera de producción.
+- [x] Schema por institución de ADR 0020/0021: control plane en `public`, schemas `tenant_<slug_seguro>_<uuid12>`, provisión por CLI o script psql y fan-out de migraciones tenant con registro por tenant.
+- [x] Resolución de schema dentro de la transacción con `search_path` transaccional `<schema>,app,public`, `SET LOCAL ROLE app_user` y settings de contexto; tenant sin schema activo → HTTP 503.
+- [x] RLS, CHECK fijo de `tenant_id` por schema, índices únicos parciales y aislamiento entre tenants verificados por tests y por el smoke A/B en Postgres 16/18.
+- [x] Políticas `*_definidor` para las funciones `SECURITY DEFINER`; operación de migración/provisión/seed/importación separada del rol runtime.
 - [x] Borrado lógico, restauración y revocación de `DELETE` físico para `app_user` en las tablas del alcance implementado, con las excepciones documentadas de las proyecciones de turnos.
 - [x] Auditoría separada por schema tenant con hash encadenado, diff enmascarado/lista blanca y lectura autorizada; eventos sin tenant en `public.auditoria_plataforma`.
 - [x] Usuarios, validación de registro, membresías, roles, permisos como datos y matriz sincronizada.
-- [x] Paginación por cursor firmada y seed ficticio idempotente de dos tenants, sembrado dentro de sus schemas.
-- [x] Arquitectura por capas verificada con lint/tests de arquitectura, incluido el test que prohíbe `public.<tabla tenant>` y `public.auditoria` en `src/`.
-- [x] Migraciones, rollback transaccional, seed ficticio y aislamiento RLS del driver Neon verificados contra Postgres 16 y 18 locales en Docker.
-- [x] CLI de migración, seed e importación desacoplados de PGlite, con carga de `.env` que no pisa variables exportadas; la URL directa queda fuera de la configuración de la API.
+- [x] Importador CLI de usuarios iniciales y de padrón/asociados, con credenciales iniciales solo en archivo de salida fuera del repo o en `data-local/` con permisos 600.
+- [x] Paginación por cursor firmada y seed ficticio idempotente de dos tenants.
+- [x] Arquitectura por capas verificada con lint/tests de arquitectura, incluido el test que prohíbe tablas tenant en `public`.
+- [x] CLI de migración, seed e importación desacoplados de PGlite, con carga de `.env` que no pisa variables exportadas; la URL directa queda fuera de la configuración runtime.
+- [x] Contrato OpenAPI sincronizado en lo sustancial, Swagger `/docs`, Scalar `/reference`, tests de documentación/contrato y matriz endpoint × rol generada y verificada.
+- [x] Producción inicial en Vercel + Neon `main` con datos reales del primer tenant, healthcheck público operativo y migraciones aplicadas manualmente con `npm run db:migrate`.
+- [x] Driver de almacenamiento `local`/`r2` detrás de `AlmacenamientoArchivosService`; R2 usa SDK S3, no pisa objetos, mantiene descargas proxificadas por la API y falla cerrado si falta configuración.
 
-## Verificado contra Neon cloud, branch `dev`, sin datos reales
+## Verificado en entornos compartidos
 
-- [x] Proyecto Neon creado desde la integración administrada por Vercel en `gru1` (`aws-sa-east-1`), Postgres 18, con Neon Auth y Realtime deshabilitados.
-- [x] Branch `dev` creada desde `main`; `main` quedó sin migraciones, sin seed y sin datos de negocio.
-- [x] Rol login `app_user` habilitado sin superuser, sin `BYPASSRLS` y sin `neon_superuser`; las credenciales quedaron solo en `.env` local ignorado y con permisos restrictivos.
-- [x] La línea legacy de migraciones y el seed ficticio corrieron contra Neon `dev` antes del corte a schemas (30 y 5 legajos ficticios por tenant), y la API arrancó con `DB_DRIVER=neon` respondiendo `/health`, `/health/ready`, padrón público, `auth/me` y legajos.
-- [x] Reprovisión posterior de Neon `dev` con ADR 0020: cuarentena de objetos legacy fuera de `public`, migración global de endurecimiento del estado de usuarios, matriz sincronizada y fan-out verificado en dos schemas. La API real respondió verificación válida 200 con las cuatro claves mínimas, token inválido 404 y el `UPDATE` directo de `usuarios.estado` quedó bloqueado para `app_user`.
-- [x] Renombre ADR 0021 aplicado en Neon `dev`: `colegio-podologos-jujuy` quedó en `tenant_colegio_podologos_jujuy_000000000001` y `colegio-demo-b` en `tenant_colegio_demo_b_000000000002`; los schemas legacy ya no existen, las 11 tablas por tenant se conservaron, las funciones quedaron reescritas y la verificación pública/RLS volvieron a pasar.
+- [x] Neon cloud administrado por Vercel en `gru1` (`aws-sa-east-1`), Postgres 18, con Neon Auth y Realtime deshabilitados.
+- [x] Branch `dev` reprovisionado con la línea de schemas y datos ficticios; branch `main` promovida por PRs y usada en producción.
+- [x] Migración tenant de autoedición aplicada manualmente en Neon producción el 2026-12-23, con matriz de permisos sincronizada.
+- [x] Healthcheck de producción `GET /health` responde 200.
 
-## Pendiente para cerrar la fase 1
+## Pendiente de endurecimiento operativo
 
-- [ ] WI-H: Swagger `/docs`, Scalar `/reference`, sincronización completa de `docs/openapi/v1.yaml` y test/diff de contrato.
-- [ ] WI-R: `docs/matriz-endpoints-roles.md` y e2e endpoint × rol de todas las rutas implementadas de etapas 0, 1 y 3.
-- [ ] WI-K: README/demo final de punta a punta con frontend local y runbook operativo de cuentas. El README ya describe el estado local, pero falta cerrar la guía de demo integrada y el runbook.
-- [ ] Integración y arreglos de demo con el frontend; después del congelamiento, solo fixes.
+- [ ] Documentar custodia del dominio ya activo y verificar en producción la puerta de salida estable para credenciales reales/QR impresos (`credencial.urlVerificacionBase`, emisión e impresión de prueba controlada; PA-0.14 y ADR 0027).
+- [ ] Cierre legal/operativo de región y transferencia internacional de datos (PA-0.3).
+- [ ] Política de retención, exportaciones lógicas por tenant, custodia cifrada y procedimiento de restauración (PA-0.4).
+- [ ] Runbooks operativos completos: alta/baja de tenant, migración, rollback, rotación de secretos, incidente de RLS/auditoría, recuperación y retención.
+- [ ] Store compartido de rate limit si el despliegue escala a más de una instancia/serverless; revisar timeouts/pool y comportamiento serverless (PA-0.2).
+- [ ] Configurar cron externo y `WORKER_TICK_CLAVE` donde corresponda; observar fallos de `POST /v1/interno/worker-tick` y de los workers.
+- [ ] Verificar operativamente el bucket privado de Cloudflare R2 y las variables ya configuradas en Vercel Production con una prueba real de subida/descarga; si faltara provisión real, completarla antes de depender de archivos productivos.
+- [ ] Inventariar archivos existentes en disco, migrarlos con verificación de hash, conciliar huérfanos y cortar a R2 de forma auditada si hubiera objetos previos.
+- [ ] Insumos externos de Meta/WhatsApp, Google Cloud OAuth/Calendar y KMS/secret manager antes de habilitar esas integraciones con datos reales.
+- [ ] Revisión de vulnerabilidades moderadas reportadas por `npm ci` y política de actualización de dependencias.
+- [ ] Automatización de branches de Neon por PR y chequeos de drift operativo (PA-0.6).
+- [ ] Adopción opcional de `fast-check` para tests de propiedades (PA-0.7).
+- [ ] Valores definitivos de rate limit y objetivos p95 (PA-0.9).
+- [ ] Definir si la ruta server-to-server del frontend necesita throttler separado o mecanismo de confianza (PA-0.11).
+- [ ] Decisión final sobre identidad federada con Google para profesionales (ADR 0023) y destino del stub `supabase`.
 
-## Pendiente antes de producción
+## Deuda técnica registrada
 
-- [ ] Promover una configuración gobernada a `main`/producción solo cuando corresponda: migraciones de `main`, secretos del entorno real, runbooks y validación operativa. No cargar datos reales en `dev` ni tratar el seed como producción.
-- [ ] Implementar Supabase Auth por JWKS y retirar auth dev de cualquier entorno real.
-- [ ] Implementar el usuario automático por matriculado de [ADR 0023](../adr/0023-cuenta-de-google-por-matriculado.md): precarga al aprobar/validar el legajo, vinculación en el primer ingreso con email verificado de Google, materialización transaccional, conciliación de registros pendientes, fallo cerrado ante conflictos y auditoría.
-- [ ] Configurar Google como proveedor federado de Supabase Auth en el entorno real, con URLs de redirección finales y sin mezclar esa configuración con los scopes de Google Calendar de ADR 0019.
-- [ ] Resolver PA-0.16 antes de datos reales: definir si los matriculados sin cuenta de Google tendrán una vía alternativa o si la cuenta de Google será requisito de ingreso.
-- [ ] Definir alojamiento del API/worker, runtime, store compartido de rate limit, cron o worker.
-- [ ] Resolver PA-0.14 y completar el dominio propio comprado con el mail del Colegio: DNS, HTTPS, titularidad/recuperación institucional y checklist operativo del [anexo de lanzamiento](../specs/etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
-- [ ] Configurar sobre el dominio propio `CORS_ORIGINS`, `ENLACES_BASE_URL`, `credencial.urlVerificacionBase`, redirecciones de ingreso con Google y URLs de Google Calendar cuando corresponda; ninguna configuración real puede quedar en localhost ni en la dirección de prueba.
-- [ ] Implementar la puerta de salida de [ADR 0027](../adr/0027-dominio-propio-requerido-para-credenciales-reales.md): sin dominio propio activo no se emiten credenciales con datos reales; antes solo credenciales de prueba con datos ficticios.
-- [ ] Cerrar región/transferencia internacional de datos, retención de backups, custodia de respaldos y circuito legal de datos personales.
-- [ ] Resolver PA-0.15: elegir el servicio de almacenamiento en la nube para imágenes/fotos, incluidas las de historias clínicas. La decisión de fondo es que requiere un servicio pago, a definir por separado; la evaluación debe cubrir residencia/Ley 25.326 art. 12, cifrado en reposo, URLs firmadas o proxy, antivirus/validación de tipo, límites por contexto y backups.
-- [ ] Implementar el adaptador de almacenamiento de objetos para producción y retirar el filesystem local como destino real: metadata tenant, claves opacas, contenedor privado, acceso autorizado y auditado, conciliación base-objetos y prueba de restauración.
-- [ ] Escribir runbooks de operación, cuentas, migraciones, restauración y respuesta a incidentes.
-- [ ] Revisar las 21 vulnerabilidades moderadas reportadas por `npm audit` en dependencias transitivas y fijar política de cadena de suministro (T-0.23/T-0.24).
-- [ ] Endurecimiento operativo de ADR 0020 (fase 5 del análisis 08): exportador lógico por tenant con custodia/retención propia, runbooks de provisión/suspensión/restauración, monitoreo de drift entre schemas y benchmark de fan-out.
-- [ ] Evaluar PA-0.13 antes de producción/datos reales: project-per-institution solo si se confirma una necesidad real de restauración/PITR independiente, residencia regional, cómputo aislado o custodia contractual separada; schema-per-institution no resuelve eso.
-- [ ] Resolver la carrera de idempotencia concurrente: hoy dos requests simultáneos con la misma clave pueden ejecutar ambos el handler antes de que uno registre la respuesta; requiere diseño transaccional/locks o una decisión operativa explícita.
-- [ ] Definir el alta operativa de tenants reales y quién la ejecuta. `administrador_plataforma` existe como tabla/rol de base y usuario ficticio, pero no como circuito funcional.
+- [ ] `useBodyParser` de `app.setup` pierde `rawBody` y `bodyLimit`; hoy el webhook de WhatsApp firma con un fallback byte-idéntico documentado en código.
+- [ ] El runtime interno de permisos no distingue alcance al listar colecciones: varios endpoints internos deniegan al profesional en servicio aunque su sesión tenga el permiso con alcance propio. El OpenAPI documenta el comportamiento efectivo; la mejora de metadata queda pendiente.
+- [ ] `POST /v1/interno/worker-tick` está intencionalmente excluido del OpenAPI público por ser superficie operativa; documentarlo solo en runbook/contrato operativo si hace falta.
+- [ ] `GET /v1/historias-clinicas` y `GET /v1/finanzas/movimientos` existen como stubs denegados por defecto; no son implementación de etapas 4/5.
+- [ ] La cobertura de `x-implementado` del contrato quedó mejorada, pero conviene una verificación automática más estricta en una iteración posterior.
 
-Spec: [etapa 0](../specs/etapa-0-fundacion-arquitectura.md). Plan activo: [plan de la fase 1](../plan-fase-1.md).
+Criterios: [spec etapa 0](../specs/etapa-0-fundacion-arquitectura.md) y [CEREBRO](../CEREBRO.md).

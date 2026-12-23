@@ -1,96 +1,212 @@
 # Modelo de datos
 
-> **Estado de sincronización (2026-12-10):** documento parcialmente histórico. Describe el modelo lógico de la fundación compartida original; no cubre las migraciones posteriores de plataforma, borrado lógico, auditoría global, usuarios/roles/permisos, adenda de legajo ni portal, y menciona roles ya eliminados. La ubicación física cambió con [ADR 0020](adr/0020-schema-por-institucion-con-control-plane-en-public.md): lo implementado vive en `db/migrations/global/` (control plane en `public`) y `db/migrations/tenant/` (templates del schema `tenant_<slug_seguro>_<uuid12>` de cada institución); `supabase/migrations/` es solo referencia legacy. El resumen operativo está en [CEREBRO.md](CEREBRO.md).
+Documento vigente al 2026-12-23. Es un modelo de lectura: la fuente ejecutable y exacta son `db/migrations/global/` y `db/migrations/tenant/`. No edites una migración aplicada para corregir este documento; actualizá el documento o agregá una migración nueva según corresponda. Los diagramas detallados están en [analisis-y-diseno/04-modelo-de-datos-er.md](analisis-y-diseno/04-modelo-de-datos-er.md).
 
-## Ubicación física actual (ADR 0020)
+## Ubicación física
 
-- **Control plane (`public`):** `tenants` (sin `configuracion` operativa en la línea nueva), `usuarios`, `usuario_institucion`, `membresias`, `roles`, `permisos`, `rol_permiso`, `roles_plataforma`, `auditoria_plataforma` y `ruteo_credenciales`.
-- **Schema tenant (`tenant_<slug_seguro>_<uuid12>`):** `configuracion`, `auditoria`, `idempotencia`, `validaciones_registro_usuario` (pack núcleo); `profesionales`, `profesionales_datos_personales`, `formaciones`, `tipos_documento`, `documentos`, `credenciales` (pack legajos); `contenidos` (pack portal). Las tablas de las secciones de etapas 2, 4 y 5 de este documento **no existen todavía en ningún schema**: son diseño planificado y su pack se agregará al template tenant cuando se implemente cada etapa.
-- Las columnas que este documento asigna a cada tabla siguen siendo la referencia lógica; lo que cambió es dónde vive físicamente cada una y que ninguna tabla operativa está en `public`.
+La base tiene tres zonas:
 
-## Modelo lógico de fundación
+- **`public` (control plane):** tenants, identidad de usuarios, membresías, catálogos de autorización, auditoría de plataforma e índices opacos de ruteo.
+- **`tenant_<slug_seguro>_<uuid12>` (data plane):** todos los datos operativos de cada institución. Las consultas las hace la API con `search_path` transaccional y `SET LOCAL ROLE app_user`.
+- **`app`:** funciones internas, helpers y registro de migraciones.
 
-Schema de fundación de la línea legacy (`supabase/migrations/20261208120000_init_multitenant.sql`, hoy solo referencia histórica). Cubre las cinco etapas con las columnas que salen de la propuesta y de la referencia de turnos. Donde el documento no precisa un campo, no hay columna suelta: o va en un `jsonb` marcado, o está en [preguntas abiertas](preguntas-abiertas.md).
+Las tablas tenant conservan `tenant_id` con CHECK fijo y RLS forzada como defensa en profundidad. Las FK internas son compuestas `(tenant_id, id)` cuando cruzan entidades del tenant. El nombre físico del schema nunca viaja al cliente.
 
-Identificadores `uuid` (`gen_random_uuid()`). Fechas de negocio en `timestamptz`. Montos en `numeric`. Textos en `text`.
-
-## Diagrama
+## Vista lógica implementada
 
 ```mermaid
 erDiagram
-  tenants ||--o{ membresias : tiene
-  tenants ||--o{ profesionales : tiene
-  profesionales ||--o{ documentos : adjunta
-  tipos_documento ||--o{ documentos : clasifica
-  profesionales ||--o{ credenciales : emite
-  profesionales ||--o{ horarios : ofrece
-  profesionales ||--o{ bloqueos : bloquea
-  profesionales ||--o{ turnos : atiende
-  pacientes ||--o{ turnos : reserva
-  turnos ||--o{ ocupaciones_agenda : ocupa
-  bloqueos ||--o{ ocupaciones_agenda : ocupa
-  turnos ||--o{ notificaciones : avisa
-  pacientes ||--o{ historias_clinicas : tiene
-  profesionales ||--o{ historias_clinicas : escribe
-  historias_clinicas ||--o{ entradas_historia : contiene
-  entradas_historia ||--o{ fichas_graficas : marca
-  profesionales ||--o{ cuotas : adeuda
-  tenants ||--o{ movimientos : registra
-  tenants ||--o{ contenidos : publica
+  TENANTS ||--o{ USUARIO_INSTITUCION : agrupa
+  USUARIOS ||--o{ USUARIO_INSTITUCION : pertenece
+  USUARIOS ||--o{ MEMBRESIAS : recibe
+  TENANTS ||--o{ MEMBRESIAS : define
+  USUARIOS ||--o{ PROFESIONALES : puede_vincularse
+  PROFESIONALES ||--o| PROFESIONALES_DATOS_PERSONALES : tiene
+  PROFESIONALES ||--o{ FORMACIONES : registra
+  PROFESIONALES ||--o{ DOCUMENTOS : presenta
+  TIPOS_DOCUMENTO ||--o{ DOCUMENTOS : clasifica
+  PROFESIONALES ||--o{ CREDENCIALES : emite
+  PROFESIONALES ||--o{ HORARIOS : ofrece
+  PROFESIONALES ||--o{ BLOQUEOS : bloquea
+  PROFESIONALES ||--o{ TURNOS : atiende
+  PACIENTES ||--o{ TURNOS : reserva
+  TURNOS ||--o{ OCUPACIONES_AGENDA : ocupa
+  BLOQUEOS ||--o{ OCUPACIONES_AGENDA : ocupa
+  TURNOS ||--o{ NOTIFICACIONES : genera
+  TURNOS ||--o{ ACCIONES_TURNO : habilita
+  PROFESIONALES ||--o{ CONEXIONES_CALENDARIO : conecta
+  CONEXIONES_CALENDARIO ||--o{ SINCRONIZACIONES_CALENDARIO : encola
+  CONTENIDOS ||--o{ ARCHIVOS : puede_usar_portada
+  DOCUMENTOS ||--o| ARCHIVOS : puede_respaldar
+  SOLICITUDES_MATRICULACION ||--o{ SOLICITUD_MATRICULACION_DOCUMENTOS : declara
+  PROFESIONALES ||--o{ SOLICITUDES_MATRICULACION : puede_nacer_de
+  PROFESIONALES ||--o{ SUGERENCIAS : emite
 ```
 
-## Plataforma
+El diagrama es lógico: no muestra `tenant_id` ni todos los índices/constraints. `contenidos` no tiene FK directa a `archivos` en una columna propia; la relación se materializa por metadata de `archivos` (`contexto`, `entidad_tipo`, `entidad_id`). Las etapas 4 y 5 no tienen tablas de historia clínica ni economía implementadas.
 
-**tenants.** `slug` público, `nombre`, `tipo` (`colegio` o `servicio`), `zona_horaria` IANA obligatoria, `configuracion` jsonb sin secretos. (2026-12-10: con ADR 0020 la configuración operativa pasó a `<schema>.configuracion(datos)` y `tenants` sumó `schema_nombre` y `estado_provisionamiento`.)
+## Control plane (`public` y `app`)
 
-**membresias.** `user_id` (el id de Supabase Auth, sin FK), `rol` (`presidencia`, `secretaria`, `tesoreria`, `comision`, `profesional`, `paciente`). Una persona puede tener más de un rol en el mismo tenant. El público no tiene fila. (2026-12-09: el rol `comision` fue eliminado y se sumaron `administrador_institucion` y `administrador_plataforma`; ver [roles y permisos](roles-y-permisos.md).)
+### Registro de migraciones (`app`)
 
-## Etapa 1 — Legajos y credencial
+- `app.migraciones_globales(nombre, aplicada_en)`: migraciones globales aplicadas una vez por base.
+- `app.migraciones_tenant(tenant_id, schema_nombre, nombre, aplicada_en)`: fan-out tenant aplicado por schema.
 
-**profesionales.** `nombre_completo`, `matricula` única por tenant, `estado_habilitacion` (`habilitado`, `no_habilitado`, `pendiente`), `user_id` opcional, `datos` jsonb para lo que traigan las planillas y todavía no tenga columna. El desglose nombre/apellido, domicilio y contacto no está cerrado: no hay columnas para eso.
+### Tenants
 
-**tipos_documento.** Catálogo por tenant (`codigo`, `nombre`, `obligatorio`). Vacío hasta que el Colegio pase la lista. No se sembró un prontuario de ejemplo.
+`public.tenants`:
 
-**documentos.** `estado` `presentado` o `faltante`, `anio` opcional (el prontuario es anual; no todo documento tiene que tener año), `storage_path`, `presentado_en`. "Qué falta" es un tipo obligatorio sin presentado, o una fila `faltante`.
+- `id uuid`, `slug`, `nombre`, `tipo` (`colegio`/`servicio`), `zona_horaria` IANA;
+- `schema_nombre`, `estado_provisionamiento` (`provisionando`, `activo`, `error_provisionamiento`, `suspendido`);
+- timestamps y borrado lógico.
 
-**credenciales.** `token_verificacion` único y opaco, `revocada_en`. La función de verificación devuelve nombre, matrícula, booleano de habilitación y nombre del tenant. (2026-12-10: la función vive en cada schema tenant y el token se rutea por el índice opaco `public.ruteo_credenciales`.)
+No guarda configuración operativa ni secretos: esa configuración vive en `<schema>.configuracion(datos)` cuando corresponde.
 
-**padron_publico.** Vista con `security_invoker` en la fundación original: id, nombre, matrícula y tenant, solo si `habilitado`. (2026-12-10: hoy es la función `padron_publico` del schema tenant, sin `id` en la respuesta.)
+### Usuarios, validación y roles
 
-## Etapa 2 — Turnos
+`public.usuarios`:
 
-**pacientes.** `documento_tipo` (default `DNI`), `documento_numero`, `nombre_completo` opcional, `telefono` opcional, `foto_path` opcional. El teléfono hace falta para WhatsApp y la foto se mencionó como apoyo visual y como identificador; cuándo se piden no está cerrado.
+- `id uuid` interno;
+- `auth_proveedor` (`propio` en producción actual, `dev` en pruebas/desarrollo; el valor histórico/futuro puede convivir como dato);
+- `username` único normalizado, `dni` normalizado opcional, `email` opcional, `nombre_visible`;
+- `password_hash` argon2id, `password_actualizada_en`, `debe_ofrecer_cambio`, `intentos_fallidos`, `bloqueado_hasta`;
+- `estado` (`pendiente`, `activo`, `suspendido` según reglas de control plane), `es_prueba`, timestamps y borrado lógico.
 
-**horarios.** Franja semanal por profesional. No es una ocupación.
+`public.usuario_institucion` relaciona usuario/tenant con `estado_validacion` (`pendiente`, `validado`, `rechazado`), quién validó/designó y timestamps. La validación activa al usuario por función de control plane.
 
-**bloqueos.** Intervalo cerrado en el que no se reserva.
+`public.membresias` guarda una fila por rol de tenant: `tenant_id`, `user_id`, `rol`, `otorgado_por`, timestamps y borrado lógico. Roles tenant vigentes: `presidencia`, `secretaria`, `tesoreria`, `administrador_institucion`, `profesional`, `paciente` como rol lógico. `administrador_plataforma` no es una membresía tenant: se registra en `roles_plataforma`.
 
-**turnos.** `inicio`, `fin`, `estado` (`nuevo`, `reservado`, `confirmado`, `cancelado`), `origen` (`web`, `whatsapp`, `admin`), `google_event_id` opcional. Libre no se persiste.
+`public.roles`, `public.permisos` y `public.rol_permiso` son catálogos de autorización como datos. La fuente de verdad editable es `src/modules/permisos/matriz.ts` y se sincroniza con `npm run db:migrate`.
 
-**ocupaciones_agenda.** Una fila por turno no cancelado o por bloqueo. Restricción de exclusión: no hay dos intervalos solapados del mismo profesional y tenant. Los triggers mantienen la fila. Ver [ADR 0006](adr/0006-turnos-sin-superposicion.md).
+### Auditoría y ruteo opaco
 
-**notificaciones.** `canal` (`whatsapp` o `email`), `plantilla`, `programada_para`, `estado`, `intentos`, `ultimo_error`. Sirve para el día anterior y también para 24 h y 2 h, cuando se defina cuáles se envían. No hay offsets sembrados.
+`public.auditoria_plataforma` registra eventos sin tenant, autenticación inicial y operaciones cross-tenant. Incluye actor/roles, acción, recurso, request, método, plantilla de ruta, status, resultado, IP, user agent, diff enmascarado/lista blanca y hash encadenado.
 
-## Etapa 3 — Portal
+`public.ruteo_credenciales` mapea `token_hash` → tenant/credencial sin exponer el token ni permitir enumeración. `public.ruteo_oauth_calendario` mapea `state_hash` → tenant para el callback OAuth con vencimiento.
 
-**contenidos.** `tipo` (`autoridad`, `legislacion`, `curso`, `evento`), `titulo`, `cuerpo`, `publicado`, `inicio`, `fin`, `abierto_otras_provincias`. No hay tabla de inscripciones: el criterio pide que alguien de otra provincia pueda conocer la capacitación, no anotarse.
+## Núcleo de cada schema tenant
 
-## Etapa 4 — Historia clínica
+- `configuracion(tenant_id, datos jsonb, timestamps)`: preferencias no secretas del tenant.
+- `auditoria`: misma estructura conceptual que auditoría de plataforma, pero dentro del schema y para operaciones del tenant. Append-only en la operación normal.
+- `idempotencia(tenant_id, clave, ruta, hash_cuerpo, status, respuesta, creada_en, expira_en)`: replay de mutaciones sensibles. Misma clave+ruta+cuerpo devuelve la respuesta original; mismo key con cuerpo distinto da conflicto.
+- `validaciones_registro_usuario`: historial append-only de validaciones de registro (`validado`/`rechazado`), actor y motivo.
 
-**historias_clinicas.** Una por (`tenant`, paciente, profesional). RLS: `profesional_id` igual a `app.current_profesional_id`. Es la lectura estricta de "solo el profesional autorizado". Si la historia debe compartirse, se cambia esta restricción y queda anotado como pregunta.
+## Etapa 1: legajos, documentos y credenciales
 
-**entradas_historia.** Nota de una atención.
+### `profesionales`
 
-**fichas_graficas.** `zona` texto libre hasta que exista el catálogo del pie, más `detalle`.
+Columnas principales:
 
-El directorio `pacientes` (DNI, teléfono, foto) hoy es visible para cualquier `app_user` del tenant. La nota clínica no. Achicar el directorio es parte de cerrar la matriz de roles.
+- identidad del legajo: `id`, `tenant_id`, `user_id` nullable, `nombre_completo`, `nombre`, `apellido`, `matricula`;
+- habilitación: `estado_habilitacion` (`habilitado`, `no_habilitado`, `pendiente`);
+- perfil institucional: `fecha_alta_matricula`, `foto_url`, `lugar_atencion`, `datos jsonb`;
+- `especialidades text[]` persiste como columna histórica/importable, pero no forma parte del contrato ni del perfil público por ADR 0022/etapa 9;
+- `es_prueba` marca fixtures/cuentas ficticias excluidas de público/métricas/exportaciones;
+- timestamps y borrado lógico.
 
-## Etapa 5 — Economía
+`foto_url` es nullable y, cuando se edita por API, debe ser una URL válida HTTPS. No es una URL pública generada por R2. `datos` conserva claves de planillas no normalizadas para no perder información durante la conciliación.
 
-**movimientos.** `tipo` (`ingreso` o `gasto`), `concepto`, `monto`, `fecha`. `app_user` solo inserta y lee. El estado de fondos es la suma, no una tabla de saldo. Ningún monto de ejemplo vive en el seed.
+### `profesionales_datos_personales`
 
-**cuotas.** `periodo` texto (el formato está abierto), `estado` (`pendiente` o `pagada`), `monto` nulo hasta que el Colegio fije el valor. No hay estado "vencida": no está pedido.
+Una fila 1:1 por profesional con `dni`, `fecha_nacimiento`, `telefono`, `email`, `domicilio`, timestamps y borrado lógico. La separación permite políticas más restrictivas. La autoedición propia implementada solo escribe `fechaNacimiento`, `email`, `telefono` y `domicilio`; no escribe DNI.
 
-## Índices y borrado
+### `tipos_documento` y `documentos`
 
-Hay índice para cada clave foránea y un índice parcial de profesionales habilitados y de notificaciones pendientes o fallidas. Los borrados de padres son `RESTRICT`, salvo la ocupación, que cae en cascada si se borra el turno o el bloqueo. El flujo normal no borra turnos: los cancela.
+`tipos_documento` es catálogo tenant-wide con `codigo`, `nombre`, `obligatorio`, timestamps y borrado lógico. No existe columna `activo`: vigente significa no eliminado lógicamente.
+
+`documentos` representa una presentación real de respaldo, no un marcador de faltante:
+
+- `profesional_id`, `tipo_documento_id`, `anio` opcional;
+- `estado` (`presentado`, `aprobado`, `observado`, `rechazado`);
+- `archivo_id` opcional hacia `archivos`, además del `storage_path` histórico/compatible;
+- `motivo_revision`, `revisado_en`, `presentado_en`, timestamps y borrado lógico.
+
+El faltante se deriva por ausencia de documento aprobado/vigente según el tipo obligatorio. La unicidad operativa evita más de una presentación activa por profesional/tipo/año en estados `presentado`, `aprobado` u `observado`.
+
+### `formaciones`
+
+`tipo` (`especializacion`, `diploma`, `curso`, `otro`), `titulo`, `institucion`, `fecha`, `anio`, `horas`, `detalle`, `documento_id` opcional y validación (`estado_validacion`: `pendiente`/`validada`, `validada_en`). El perfil público solo expone formación validada y la ordena por tipo (`especializacion`, `diploma`, `curso`, `otro`), luego `fecha` descendente con nulos al final y `titulo`.
+
+### `credenciales`
+
+`token_verificacion` opaco, `emitida_en`, `revocada_en`, profesional y tenant. El token no es la matrícula. La verificación pública usa hash/índice de ruteo y devuelve solo nombre, matrícula, habilitación y tenant. La revocación no borra físicamente la credencial.
+
+## Archivos
+
+`archivos` guarda metadata tenant:
+
+- `contexto`, `entidad_tipo`, `entidad_id`;
+- `nombre_original`, `mime_type`, `extension`, `tamano_bytes`, `sha256`;
+- `ruta_relativa`/clave física, `subido_por`, timestamps.
+
+El objeto binario no vive en Postgres. En desarrollo/test va a disco local; en producción a Cloudflare R2 privado. Las portadas de contenidos y los respaldos documentales referencian esta metadata. No hay URLs públicas ni firmadas.
+
+## Etapa 2: agenda, pacientes y notificaciones
+
+### Agenda
+
+- `pacientes`: documento tipo/número, nombre y teléfono opcionales, timestamps y borrado lógico. No hay cuenta persistente de paciente implementada; el portal usa OTP.
+- `horarios`: profesional, día de semana, hora inicio/fin en minutos, duración base de grilla, vigencia. No es una ocupación.
+- `bloqueos`: profesional, intervalo y motivo.
+- `turnos`: profesional, paciente, `inicio`/`fin`, `estado` (`nuevo`, `reservado`, `confirmado`, `cancelado`), `origen` (`web`, `whatsapp`, `admin`), teléfono de contacto y `google_event_id`. `reservado` existe por compatibilidad pero ninguna transición actual lo asigna; las reservas nacen `nuevo`.
+- `ocupaciones_agenda`: proyección de turno vigente o bloqueo. La restricción de exclusión impide solapes por profesional/tenant. Se mantiene por triggers/funciones y no es una tabla de edición manual.
+
+### Notificaciones y canal del paciente
+
+`notificaciones`: turno opcional, canal (`whatsapp`/`email` en el modelo), plantilla, destino, payload, `programada_para`, estado (`pendiente`, `enviada`, `fallida`, `cancelada`), intentos, `ultimo_error_codigo` y `enviada_en`. No guarda cuerpos sensibles innecesarios ni errores con datos personales.
+
+`acciones_turno`: acción (`confirmar`/`reprogramar`), `token_hash`, vencimiento y uso único. El token claro solo viaja en el enlace/mensaje.
+
+`otp_paciente`: documento, hash del código, vencimiento, intentos y uso. No persiste el OTP en claro.
+
+`conversaciones_chatbot`: teléfono, paso, datos de máquina de estados, último mensaje y expiración de 15 minutos.
+
+`webhook_eventos`: deduplicación por proveedor/evento/tenant.
+
+## Google Calendar
+
+- `conexiones_calendario`: profesional/user/proveedor, estado (`conectada`, `requiere_reconexion`, `desconectada`), cuenta/calendario de Google, scopes, fechas y último código de error.
+- `conexiones_calendario_secretos`: refresh token cifrado, clave de datos envuelta, versión y estado de revocación. Separada de la fila visible de conexión.
+- `oauth_inicios_calendario`: `state_hash`, verifier PKCE cifrado, vencimiento y uso único.
+- `sincronizaciones_calendario`: outbox por turno/conexión con estado, evento externo, lease de worker, intentos, próxima ejecución y código de error.
+
+Los access tokens no se persisten. Los eventos copiados a Google contienen solo título genérico, inicio, fin y zona horaria.
+
+## Etapa 3: portal, matriculación y sugerencias
+
+### `contenidos`
+
+`tipo` (`autoridad`, `legislacion`, `curso`, `evento`), título, cuerpo, `publicado`, fechas de inicio/fin y `abierto_otras_provincias`, timestamps y borrado lógico. La regla impide marcar `abierto_otras_provincias` fuera de cursos/eventos. Las convocatorias/inscripciones a cursos no tienen tablas implementadas.
+
+### `solicitudes_matriculacion`
+
+Solicitud pública de recién egresado con nombre, email, teléfono, estado (`nueva`, `observada`, `aprobada`, `rechazada`), motivo de resolución, quién resolvió, cuándo y `profesional_id` resultante si se aprueba. Los antecedentes declarados van en `solicitud_matriculacion_documentos` con tipo (`especializacion`, `diploma`, `curso`, `otro`) y detalle. La aprobación crea el legajo en estado `pendiente`, sus datos personales mínimos y la precarga de cuenta profesional; no crea por sí sola una cuenta de usuario operativa. El detalle exacto del contrato está en OpenAPI.
+
+### `sugerencias`
+
+Queja/sugerencia interna: tipo (`queja`/`sugerencia`), texto, autor profesional, estado (`nueva`, `en_revision`, `respondida`, `cerrada`), respuesta, quién respondió y cierres. La migración posterior endureció su inmutabilidad/visibilidad según ADR 0024.
+
+### `precargas_cuenta_profesional`
+
+Precarga de email/profesional para la vinculación federada diseñada en ADR 0023: estado (`pendiente`, `vinculada`, `bloqueada`), usuario materializado, motivo de bloqueo y fecha. En producción actual no es una vía operativa de ingreso porque el driver propio no transporte identidad Google.
+
+## Borrado lógico y excepciones
+
+Tienen borrado lógico por helper las tablas de control plane principales y, en tenant: profesionales, datos personales, formaciones, tipos/documentos, credenciales, contenidos, pacientes, turnos, conexiones/sincronizaciones de calendario, solicitudes de matriculación y sus documentos declarados, y sugerencias. Las excepciones o casos especiales son deliberados:
+
+- auditoría e historiales append-only no se editan ni borran en operación normal;
+- idempotencia, OTP, acciones, webhooks, conversaciones, índices de ruteo y secretos/outbox operativos se purgan o resuelven por ciclo técnico;
+- horarios, bloqueos, archivos y proyecciones de agenda tienen ciclo propio según endpoints/triggers; no asumir `eliminado_en` sin mirar la migración;
+- `REVOKE DELETE` a `app_user` impide borrado físico donde el helper aplica.
+
+## No implementado
+
+No existen tablas productivas de:
+
+- historias clínicas, entradas, fichas gráficas ni catálogos de afecciones (etapa 4);
+- movimientos, cuotas ni economía (etapa 5);
+- contratos/facturación de plataforma (etapa 6);
+- tipos configurables de turno, validación manual de pacientes ni código de acceso único (iteración especificada de etapa 2);
+- convocatorias/inscripciones a cursos (anexo de etapa 3).
+
+Esos modelos en specs/anexos son diseño planificado, no estado real.

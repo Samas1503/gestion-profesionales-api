@@ -1,6 +1,6 @@
 # Etapa 3 — Portal público, cursos y eventos
 
-Estado: no iniciada.
+Estado al 2026-12-23: implementada en gran parte. El backend ya sirve padrón/perfiles/contenidos públicos, administración de contenidos con portadas, solicitudes públicas de matriculación con revisión interna y quejas/sugerencias internas. Las convocatorias e inscripciones a cursos quedan especificadas sin implementar.
 
 ## Objetivo
 
@@ -47,4 +47,4 @@ Si el sitio sigue en Google Sites o pasa a este sistema, está abierto. El backe
 
 El padrón sale de `padron_publico`, que ya filtra `habilitado`. Publicar es un `contenidos.publicado = true`. Las páginas en sí son del frontend.
 
-De la actualización del 2026-12-14: la solicitud de matriculación necesita un pack tenant nuevo (`solicitudes_matriculacion` y su tabla de documentos declarados), un throttler `formulario` nuevo y una función `SECURITY DEFINER` para la escritura pública; al aprobar se reutiliza el alta de legajo de la etapa 1. Las quejas y sugerencias son un pack tenant `sugerencias` sin ninguna ruta pública. La quita de `especialidades` es un ajuste de contrato y de mappers sobre lo ya implementado (ver backlog). El contenido editorial del ente regulador y el aviso de la ley no llevan endpoints nuevos: son páginas del frontend, con el número de ley pendiente de PA-3.13.
+De la actualización del 2026-12-14 ya están implementados el pack tenant de solicitudes, el throttler `formulario`, la escritura pública por función `SECURITY DEFINER`, la resolución interna con alta transaccional del legajo, las quejas/sugerencias internas y la omisión de especialidades en las salidas públicas. Las imágenes de contenidos están implementadas como portadas autorizadas, pero los adjuntos anónimos de la solicitud de matriculación siguen bloqueados por PA-3.17. El contenido editorial del ente regulador y el aviso de la ley no llevan endpoints nuevos: son páginas del frontend, con el número de ley pendiente de PA-3.13. Las convocatorias/inscripciones siguen sin implementar.

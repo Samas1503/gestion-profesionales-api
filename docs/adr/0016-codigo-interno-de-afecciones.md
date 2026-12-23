@@ -28,7 +28,7 @@ Hay que decidir cómo conviven ambas codificaciones y cómo se gobierna el catá
 ## Consecuencias
 
 - Las marcas (`marcas_afeccion_interna`) conviven con las afecciones CIE-10 del anexo A sin relación obligatoria entre sí; una no infiere la otra.
-- La escritura queda restringida al profesional tratante miembro activo del Colegio; el acceso nunca es público, y el rol `paciente` = No (decidido por Samuel 2026-12-09): nunca ve el código interno, ni en la API, ni en vistas del paciente, ni en exportaciones.
+- La escritura queda restringida al profesional tratante miembro activo del Colegio; el acceso nunca es público, y el rol `paciente` = No (decidido por el responsable el 2026-12-09): nunca ve el código interno, ni en la API, ni en vistas del paciente, ni en exportaciones.
 - La ortografía de la lámina se respeta tal cual («HALLUS», «HELOMA SÉPTICO»); cualquier corrección es una decisión del Colegio, no del sistema.
 - Si el Colegio valida equivalencias CIE-10, se cargan en `cie10_sugerido` con una migración y siguen siendo orientativas, no un diagnóstico.
 

@@ -1,432 +1,368 @@
 # 02 — Casos de uso
 
-Estado: análisis documentado.  
-Fecha: 2026-12-08.
+> Estado: actualizado el 2026-12-23 contra el código. Cada caso se marca
+> **[implementado]** o **[planificado]**. Los implementados describen lo que
+> hace el runtime hoy (endpoint real, reglas reales); los planificados son
+> alcance de specs de etapas 4 a 6, sin código detrás. Los endpoints citados
+> van sin el prefijo común `/v1`.
 
-Mermaid no tiene diagrama de casos de uso. Los actores se dibujan como nodos externos y los casos dentro de `subgraph` “Sistema”.
+## Mapa por etapa y módulo
 
-## Etapa 0 — Fundación
+### Etapa 0 — Fundación [implementado]
 
-```mermaid
-flowchart LR
-  subgraph S["Sistema"]
-    CU01([Iniciar sesión y resolver tenant])
-    CU02([Consultar sesión actual])
-    CU03([Consultar readiness])
-  end
-  USR[/Usuario con membresía/] --> CU01
-  USR --> CU02
-  OP[/Operador/] --> CU03
-```
+| Caso de uso                                    | Endpoint real                                                                  | Actor                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------- |
+| CU-0.1 Ingresar con identificador y contraseña | `POST /auth/ingreso`                                                           | público (sin sesión)                        |
+| CU-0.2 Resolver la contraseña inicial          | `POST /auth/cambiar-contrasena`, `POST /auth/mantener-contrasena-inicial`      | cualquier membresía                         |
+| CU-0.3 Consultar la sesión actual              | `GET /auth/me`                                                                 | cualquier membresía                         |
+| CU-0.4 Cerrar sesión                           | `POST /auth/cerrar-sesion`                                                     | cualquier membresía                         |
+| CU-0.5 Materializar primer ingreso con Google  | `POST /auth/vincular-google`                                                   | identidad Google verificada                 |
+| CU-0.6 Leer el tenant actual                   | `GET /tenants/actual`                                                          | cualquier membresía                         |
+| CU-0.7 Registrarse en un tenant                | `POST /usuarios/registro`                                                      | persona autenticada sin membresía           |
+| CU-0.8 Listar usuarios y validar registros     | `GET /usuarios`, `POST /usuarios/:id/validar`                                  | secretaria, administrador_institucion       |
+| CU-0.9 Asignar y quitar roles                  | `POST /usuarios/:id/roles`, `DELETE /usuarios/:id/roles/:rol`                  | presidencia, administrador_institucion      |
+| CU-0.10 Designar personal administrativo       | `POST /personal`                                                               | administrador_institucion                   |
+| CU-0.11 Consultar auditoría                    | `GET /auditoria`                                                               | presidencia, administrador_institucion      |
+| CU-0.12 Ver panel y estadísticas               | `GET /panel/resumen`, `GET /panel/documentacion-faltante`, `GET /estadisticas` | roles con `panel.leer` / `estadistica.leer` |
+| CU-0.13 Subir y descargar archivos             | `POST /archivos`, `GET /archivos/:id/contenido`                                | según alcance de `archivo.crear/leer`       |
+| CU-0.14 Sesión de desarrollo                   | `POST /auth/dev/sesion`                                                        | solo entorno dev/test                       |
 
-## Etapa 1 — Legajos
+### Etapa 1 — Legajos y credencial [implementado]
 
-```mermaid
-flowchart LR
-  subgraph S["Sistema"]
-    CU11([Dar de alta un legajo])
-    CU12([Listar faltantes])
-    CU13([Emitir credencial])
-    CU14([Verificar QR])
-    CU15([Importar planillas conciliadas])
-    CU16([Leer legajo propio])
-  end
-  SEC[/Secretaría/] --> CU11
-  SEC --> CU12
-  SEC --> CU13
-  PUB[/Público/] --> CU14
-  RESP[/Responsable de migración/] --> CU15
-  PROF[/Profesional/] --> CU16
-```
+| Caso de uso                                  | Endpoint real                                                                                        | Actor                                    |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| CU-1.1 Crear y editar legajos                | `POST /profesionales`, `PATCH /profesionales/:id`, `GET /profesionales`                              | secretaria, presidencia                  |
+| CU-1.2 Autoeditar datos personales           | `GET/PATCH /profesionales/yo`                                                                        | profesional                              |
+| CU-1.3 Exportar legajos a CSV                | `GET /profesionales/exportacion`                                                                     | rol con `profesional.exportar`           |
+| CU-1.4 Administrar tipos de documento        | `GET/POST/PATCH /tipos-documento`                                                                    | secretaria, presidencia                  |
+| CU-1.5 Presentar documentos (staff)          | `POST /documentos`, `PATCH /documentos/:id`                                                          | secretaria, presidencia                  |
+| CU-1.6 Presentar documentos propios          | `POST/GET/PATCH /profesionales/yo/documentos`                                                        | profesional                              |
+| CU-1.7 Revisar documentos                    | `POST /documentos/:id/aprobar                                                                        | observar                                 | rechazar` | secretaria, presidencia |
+| CU-1.8 Listar faltantes de documentación     | `GET /documentos/faltantes`                                                                          | roles con `documento.leer` alcance `si`  |
+| CU-1.9 Cargar y validar formación            | `POST/PATCH/DELETE /profesionales/:id/formacion`, `…/validar`, `…/revocar-validacion`, `…/restaurar` | secretaria, presidencia                  |
+| CU-1.10 Emitir credencial                    | `POST /profesionales/:id/credencial`                                                                 | secretaria, presidencia                  |
+| CU-1.11 Revocar credencial                   | `POST /profesionales/:id/credencial/revocar`                                                         | secretaria, presidencia                  |
+| CU-1.12 Ver credencial propia o de un legajo | `GET /profesionales/yo/credencial`, `GET /profesionales/:id/credencial`                              | profesional / staff                      |
+| CU-1.13 Galería interna de credenciales      | `GET /credenciales`                                                                                  | roles con `credencial.leer` alcance `si` |
+| CU-1.14 Verificar credencial por QR          | `GET /verificacion/:token`                                                                           | público                                  |
 
-## Etapa 2 — Agenda
+### Etapa 2 — Agenda y turnos [implementado]
 
-```mermaid
-flowchart LR
-  subgraph S["Sistema"]
-    CU21([Consultar profesionales y disponibilidad])
-    CU22([Reservar turno])
-    CU23([Gestionar horarios y bloqueos])
-    CU24([Cancelar o reprogramar])
-    CU25([Enviar recordatorio y confirmar])
-  end
-  PUB[/Público/] --> CU21
-  PUB --> CU22
-  PROF[/Profesional/] --> CU23
-  PROF --> CU24
-  SYS[/Sistema interno/] --> CU25
-  PAC[/Paciente sin cuenta/] --> CU25
-```
+| Caso de uso                                            | Endpoint real                                                                            | Actor                                                   |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| CU-2.1 Listar profesionales con agenda                 | `GET /publico/:tenantSlug/turnos/profesionales`                                          | público                                                 |
+| CU-2.2 Consultar disponibilidad                        | `GET /publico/:tenantSlug/turnos/disponibilidad`                                         | público                                                 |
+| CU-2.3 Reservar turno anónimo                          | `POST /publico/:tenantSlug/turnos`                                                       | público                                                 |
+| CU-2.4 Definir horarios de agenda                      | `GET/PUT /agenda/horarios`                                                               | profesional                                             |
+| CU-2.5 Gestionar bloqueos                              | `GET/POST /agenda/bloqueos`, `DELETE /agenda/bloqueos/:id`                               | profesional                                             |
+| CU-2.6 Ver la agenda de turnos                         | `GET /turnos`, `GET /turnos/:id`                                                         | profesional (propios); presidencia/secretaria (lectura) |
+| CU-2.7 Confirmar / cancelar / reprogramar turno        | `POST /turnos/:id/confirmar                                                              | cancelar                                                | reprogramar` | profesional |
+| CU-2.8 Ver turnos de un paciente                       | `GET /pacientes/:id/turnos`                                                              | profesional                                             |
+| CU-2.9 Identificarse en el portal del paciente         | `POST /publico/:tenantSlug/turnos/paciente/otp`, `…/sesion`                              | público                                                 |
+| CU-2.10 Autogestionar turnos propios                   | `GET /publico/:tenantSlug/turnos/mios`, `…/:id/cancelar`, `…/:id/reprogramar`            | paciente con token de portal                            |
+| CU-2.11 Confirmar/reprogramar por enlace firmado       | `POST /publico/:tenantSlug/turnos/acciones/:token`                                       | público con token de acción                             |
+| CU-2.12 Seguir cambios de disponibilidad (SSE)         | `GET /publico/:tenantSlug/turnos/disponibilidad/eventos`                                 | público                                                 |
+| CU-2.13 Recibir recordatorios y responder por WhatsApp | worker interno + `GET/POST /webhooks/whatsapp/:tenantSlug`                               | sistema / Meta                                          |
+| CU-2.14 Reservar y gestionar por chatbot de WhatsApp   | conversación vía webhook                                                                 | paciente por WhatsApp                                   |
+| CU-2.15 Listar notificaciones propias                  | `GET /notificaciones`                                                                    | profesional                                             |
+| CU-2.16 Conectar Google Calendar                       | `GET/POST/DELETE /agenda/calendario/conexion` + `GET /agenda/calendario/google/callback` | profesional                                             |
+| CU-2.17 Sincronizar eventos espejo                     | worker interno de calendario                                                             | sistema                                                 |
+| CU-2.18 Disparo externo de workers (serverless)        | `POST /interno/worker-tick`                                                              | cron externo con clave                                  |
 
-## Etapa 3 — Portal
+### Etapa 3 — Portal institucional [implementado]
 
-```mermaid
-flowchart LR
-  subgraph S["Sistema"]
-    CU31([Consultar padrón])
-    CU32([Ver autoridades y legislación])
-    CU33([Ver cursos y eventos])
-    CU34([Publicar contenido])
-  end
-  PUB[/Público/] --> CU31
-  PUB --> CU32
-  PUB --> CU33
-  SEC[/Secretaría/] --> CU34
-  PRES[/Presidencia/] --> CU34
-```
+| Caso de uso                                  | Endpoint real                                                                          | Actor                           |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------- |
+| CU-3.1 Consultar padrón público              | `GET /publico/:tenantSlug/padron`                                                      | público                         |
+| CU-3.2 Buscar y ver perfiles públicos        | `GET /publico/:tenantSlug/profesionales[/:id]`                                         | público                         |
+| CU-3.3 Administrar contenidos                | `GET/POST/PATCH/DELETE /contenidos`, `POST /contenidos/:id/restaurar`                  | roles con permisos de contenido |
+| CU-3.4 Leer contenidos públicos y portadas   | `GET /publico/:tenantSlug/contenidos[/:id][/portada]`                                  | público                         |
+| CU-3.5 Registrar solicitud de matriculación  | `POST /publico/:tenantSlug/solicitudes-matriculacion`                                  | público (egresado)              |
+| CU-3.6 Resolver solicitudes de matriculación | `GET /solicitudes-matriculacion[/:id]`, `POST /solicitudes-matriculacion/:id/resolver` | secretaria, presidencia         |
+| CU-3.7 Registrar queja o sugerencia          | `POST /sugerencias`                                                                    | profesional                     |
+| CU-3.8 Gestionar sugerencias                 | `GET/PATCH/DELETE /sugerencias`, `POST /sugerencias/:id/restaurar`                     | presidencia                     |
 
-## Etapa 4 — Historia
+### Etapas 4 a 6 [planificado]
 
-```mermaid
-flowchart LR
-  subgraph S["Sistema"]
-    CU41([Buscar o registrar paciente])
-    CU42([Abrir historia])
-    CU43([Registrar entrada con fichas])
-    CU44([Registrar afección con mapa])
-    CU45([Recibir cambios por SSE])
-    CU46([Corregir sin editar])
-  end
-  PROF[/Profesional/] --> CU41
-  PROF --> CU42
-  PROF --> CU43
-  PROF --> CU44
-  PROF --> CU45
-  PROF --> CU46
-```
+| Caso de uso                                                                        | Etapa | Estado real                                                              |
+| ---------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------ |
+| Historia clínica del paciente (entradas, mapa de afecciones, adjuntos)             | 4     | sin implementar: el controller `historia-clinica` es un stub que deniega |
+| Economía del tenant (cuotas, movimientos, tesorería)                               | 5     | sin implementar: el controller `finanzas` es un stub que deniega         |
+| Comisión por uso de plataforma (contratos, facturas, rol administrador_plataforma) | 6     | sin implementar                                                          |
 
-## Etapa 5 — Economía
+No se describen flujos de estas etapas en este documento porque no hay runtime
+contra el cual verificarlos; sus specs están en `docs/specs/` y se incorporarán
+cuando exista implementación.
 
-```mermaid
-flowchart LR
-  subgraph S["Sistema"]
-    CU51([Registrar movimiento])
-    CU52([Consultar resumen de fondos])
-    CU53([Registrar cuota])
-    CU54([Cambiar estado o monto de cuota])
-    CU55([Importar movimientos y cuotas])
-  end
-  TES[/Tesorería/] --> CU51
-  TES --> CU52
-  TES --> CU53
-  TES --> CU54
-  TES --> CU55
-```
+## Descripción de casos principales implementados
 
-## Descripción de casos principales
+### CU-0.1 — Ingresar con identificador y contraseña
 
-### CU-0.1 — Iniciar sesión y resolver tenant
+**Actor**: cualquier persona con cuenta. **Ruta pública**, con rate limit `auth`.
 
-- **Actores:** usuario con membresía, Supabase Auth.
-- **Precondiciones:** el usuario existe en Auth y tiene al menos una membresía.
-- **Postcondiciones:** la API conoce `tenantId`, roles y `profesionalId` del contexto.
-- **Flujo principal:**
-  1. El navegador autentica al usuario en Supabase Auth.
-  2. La API valida el JWT con JWKS.
-  3. La API consulta `app.membresias_de_usuario`.
-  4. Resuelve tenant por única membresía o `X-Tenant-Slug`.
-  5. Responde `200` con `Sesion`.
-- **Flujos alternativos:**
-  1. Sin token o token inválido: `401 NO_AUTENTICADO`.
-  2. Varias membresías sin selector: `400 TENANT_REQUERIDO`.
-  3. Slug sin membresía: `403 SIN_PERMISO`.
-- **Cubre:** HU-0.1 a HU-0.3; RN-0.6 a RN-0.9.
+1. El cliente envía `identificador` (username, DNI o correo) y `contrasena`.
+2. El servidor detecta el tipo de identificador, busca la fila con
+   `app.buscar_acceso` en control plane y verifica el hash argon2id. Si el
+   identificador no existe, verifica contra un hash ficticio para no revelar
+   existencia por tiempo de respuesta.
+3. Cualquier fallo (inexistente, contraseña errada, cuenta bloqueada o no
+   activa) responde el mismo 401. Un fallo de contraseña registra el intento:
+   al quinto consecutivo la cuenta se bloquea 15 minutos.
+4. Éxito: se limpia el contador, se firma un JWT HS256 de 8 horas y se
+   responde `{accessToken, expiraEn, debeOfrecerCambio}`. Login y login
+   fallido quedan marcados en la auditoría de plataforma.
 
-### CU-1.1 — Alta de legajo
+**Postcondición**: el cliente usa el token como Bearer; el tenant se selecciona
+por request con `X-Tenant-Slug` solo entre las membresías validadas del usuario.
 
-- **Actores:** secretaría o presidencia.
-- **Precondiciones:** sesión con rol autorizado; matrícula no repetida en el tenant.
-- **Postcondiciones:** existe el profesional con estado inicial y auditoría.
-- **Flujo principal:**
-  1. `POST /v1/profesionales` con `ProfesionalAlta`.
-  2. La API valida campos y rol.
-  3. Inserta en la transacción del tenant.
-  4. Inserta auditoría en la misma transacción.
-  5. Responde `201 ProfesionalDetalle`.
-- **Flujos alternativos:**
-  1. Matrícula repetida: `409 MATRICULA_DUPLICADA`.
-  2. Rol insuficiente: `403 SIN_PERMISO`.
-  3. Body inválido: `400 SOLICITUD_INVALIDA`.
-- **Cubre:** HU-1.2; RN-1.1, RN-1.2, RN-1.14.
+### CU-0.2 — Resolver la contraseña inicial
 
-### CU-1.2 — Emitir credencial
+**Actor**: usuario autenticado con `debeOfrecerCambio` pendiente.
 
-- **Actores:** secretaría o presidencia.
-- **Precondiciones:** profesional existente; base pública de verificación configurada.
-- **Postcondiciones:** una sola credencial vigente; la anterior queda revocada.
-- **Flujo principal:**
-  1. `POST /v1/profesionales/{profesionalId}/credencial`.
-  2. La API genera token de 32 bytes base64url.
-  3. Revoca la vigente e inserta la nueva en una transacción.
-  4. Arma `urlVerificacion` con la base del tenant.
-  5. Responde `201 CredencialDetalle`.
-- **Flujos alternativos:**
-  1. Profesional inexistente o ajeno: `404 NO_ENCONTRADO`.
-  2. Base ausente o inválida: `422 CONFIGURACION_INCOMPLETA`.
-- **Cubre:** HU-1.7, HU-1.13; RN-1.5, RN-1.6, RN-1.9.
+- Cambiar: envía la contraseña actual y la nueva. La nueva exige mínimo 8
+  caracteres con letra, número y carácter especial del set `!@#$%&*?-_`, y ser
+  distinta del DNI. El hash se calcula en la aplicación (argon2id) y baja la
+  marca de primer ingreso.
+- Mantener: `POST /auth/mantener-contrasena-inicial` resuelve la pantalla de
+  primer ingreso sin cambiar la contraseña.
 
-### CU-1.3 — Verificar QR
+### CU-0.5 — Materializar primer ingreso con Google
 
-- **Actores:** público.
-- **Precondiciones:** el QR contiene una URL con token opaco.
-- **Postcondiciones:** el público recibe solo el resultado mínimo.
-- **Flujo principal:**
-  1. El navegador llama directo `GET /v1/verificacion/{token}`.
-  2. CORS y throttler `verificacion` evalúan la request.
-  3. La API valida formato y ejecuta `app.verificar_credencial`.
-  4. Responde `200` con `nombreCompleto`, `matricula`, `habilitado`, `tenantNombre`.
-- **Flujos alternativos:**
-  1. Formato inválido, desconocido o revocado: `404 NO_ENCONTRADO` uniforme.
-  2. Límite superado: `429 DEMASIADAS_SOLICITUDES` con `Retry-After`.
-- **Cubre:** HU-1.8, HU-1.9, HU-0.14; RN-1.7, RN-1.8, RN-0.23, RN-0.37.
+**Actor**: persona que ingresó con una identidad externa de Google (email
+verificado). **Implementado con alcance limitado**: hoy ningún driver de
+producción transporta identidad federada de Google (el driver `propio` firma
+tokens locales y el driver `supabase` es un stub), así que la materialización
+queda lista pero dormida hasta que exista verificación de tokens de Google.
 
-### CU-1.4 — Listar faltantes
+1. El cliente invoca `POST /auth/vincular-google` con el `tenantSlug`.
+2. El servidor exige identidad de proveedor `google` con email verificado;
+   busca exactamente una precarga pendiente con ese email en
+   `precargas_cuenta_profesional` del tenant.
+3. Con coincidencia única: materializa usuario, pertenencia validada,
+   membresía `profesional` y vínculo del legajo en una transacción; la
+   precarga queda `vinculada`.
+4. Sin coincidencia, identidad inválida o email ambiguo: denegación uniforme;
+   el motivo técnico solo queda en la auditoría del tenant. Email repetido en
+   varias precargas las bloquea con motivo `email_ambiguo`.
 
-- **Actores:** presidencia, secretaría o tesorería.
-- **Precondiciones:** existen tipos obligatorios y documentos del año consultado.
-- **Postcondiciones:** el operador ve qué documentación falta.
-- **Flujo principal:**
-  1. `GET /v1/documentos/faltantes` con filtros.
-  2. La API aplica RN-1.4.
-  3. Responde `200 Pagina<FaltanteProfesional>`.
-- **Flujos alternativos:**
-  1. Rol profesional sobre legajo ajeno: `403 SIN_PERMISO` o `404`, según la ruta.
-  2. Filtro inválido: `400 SOLICITUD_INVALIDA`.
-- **Cubre:** HU-1.4 a HU-1.6, HU-1.14; RN-1.4, RN-1.10.
+### CU-0.8 — Validar el registro de un usuario
 
-### CU-1.5 — Importar planillas conciliadas
+**Actor**: secretaria o administrador_institucion.
 
-- **Actores:** responsable de migración.
-- **Precondiciones:** CSV fuera del repo; reporte de conflictos con resoluciones completas.
-- **Postcondiciones:** legajos/documentos/credenciales cargados en una transacción y auditoría de conteos.
-- **Flujo principal:**
-  1. Ejecutar simulación y revisar reporte fuera del repo.
-  2. Registrar resolución para cada conflicto.
-  3. Ejecutar aplicación como `app_user` con tenant fijado.
-  4. El proceso termina con código 0 y conteos coincidentes.
-- **Flujos alternativos:**
-  1. Resoluciones incompletas: código de salida distinto de 0 y sin cambios en base.
-  2. Archivo dentro del repo: rechazo operativo.
-- **Cubre:** HU-1.10, HU-1.11; RN-1.12.
+1. Lista `GET /usuarios?estadoValidacion=pendiente` (cursor incluido).
+2. Valida con `POST /usuarios/:id/validar` y resultado `validado` o
+   `rechazado` (con motivo opcional). La decisión queda en
+   `validaciones_registro_usuario` con el rol de mayor nivel del validador.
+3. `validado` activa la cuenta en `public.usuarios`; el usuario sigue sin
+   roles hasta que se los asignen (CU-0.9) o se lo designe personal (CU-0.10).
 
-### CU-2.1 — Reservar turno
+**Reglas anti-escalamiento de CU-0.9**: nadie se asigna o quita roles a sí
+mismo; nadie asigna un rol de nivel igual o superior a su nivel máximo; rol
+duplicado vigente da 409; la quita es borrado lógico de la membresía.
 
-- **Actores:** público.
-- **Precondiciones:** profesional habilitado con agenda; hueco calculado libre.
-- **Postcondiciones:** turno en estado `nuevo`, ocupación creada y notificación planificada si corresponde.
-- **Flujo principal:**
-  1. Consultar profesionales con agenda.
-  2. Consultar disponibilidad.
-  3. `POST /v1/publico/{tenantSlug}/turnos` con `Idempotency-Key`.
-  4. Validar ventana, hueco exacto y tope.
-  5. `app.reservar_turno` crea paciente mínimo si hace falta, turno y notificación.
-  6. Responde `201 ReservaConfirmada`.
-- **Flujos alternativos:**
-  1. Misma idempotencia y mismo cuerpo: respuesta guardada.
-  2. Misma clave con cuerpo distinto: `409 IDEMPOTENCIA_CONFLICTO`.
-  3. Sin clave: `428 IDEMPOTENCIA_REQUERIDA`.
-  4. Hueco inválido: `422 FUERA_DE_HORARIO`; tope superado: `422 TOPE_DE_TURNOS`.
-  5. Solape concurrente: `409 TURNO_SUPERPUESTO`.
-- **Cubre:** HU-2.1 a HU-2.5; RN-2.1 a RN-2.8, RN-2.13.
+### CU-1.2 — Autoeditar datos personales
 
-### CU-2.2 — Recordatorio y Confirmo
+**Actor**: profesional con legajo vinculado.
 
-- **Actores:** sistema interno, proveedor de WhatsApp, paciente sin cuenta.
-- **Precondiciones:** turno futuro con teléfono y notificación vencida.
-- **Postcondiciones:** turno confirmado si el paciente usa Confirmo; token de acción consumido.
-- **Flujo principal:**
-  1. Cron o worker consulta `app.notificaciones_vencidas`.
-  2. Toma la fila con `SKIP LOCKED` en contexto sistema.
-  3. Crea acción Confirmo con hash de token y envía WhatsApp.
-  4. El paciente confirma por el flujo del proveedor/webhook.
-  5. El webhook valida firma e idempotencia y confirma el turno.
-- **Flujos alternativos:**
-  1. Firma inválida: `401 NO_AUTENTICADO`.
-  2. Evento repetido: respuesta rápida sin duplicar efecto.
-  3. Falla de envío: reintento con backoff hasta `fallida`.
-  4. Token usado o vencido: `404 NO_ENCONTRADO` o `422 TRANSICION_INVALIDA`, según corresponda.
-- **Cubre:** HU-2.10, HU-2.11; RN-2.15 a RN-2.18.
+1. `GET /profesionales/yo` devuelve su legajo con datos personales.
+2. `PATCH /profesionales/yo` acepta solo campos de la lista blanca (datos
+   personales como teléfono, email, domicilio, fecha de nacimiento, DNI);
+   cualquier clave fuera de la lista se rechaza. La escritura corre en la fila
+   propia por RLS (`profesional_id = app.current_profesional_id()`).
+3. Toda lectura y edición queda auditada con diff enmascarado/lista blanca.
+4. Si cambia el email, se actualiza la precarga de cuenta pendiente asociada
+   (mecanismo del primer ingreso Google).
 
-### CU-3.1 — Publicar contenido
+### CU-1.7 — Revisar documentos del legajo
 
-- **Actores:** presidencia o secretaría.
-- **Precondiciones:** rol autorizado y contenido validado.
-- **Postcondiciones:** contenido visible si queda publicado.
-- **Flujo principal:**
-  1. `POST /v1/contenidos` o `PATCH /v1/contenidos/{contenidoId}`.
-  2. Validar tipo, fechas y flag de otras provincias.
-  3. Persistir y auditar.
-  4. Responder `201` o `200` con `Contenido`.
-- **Flujos alternativos:**
-  1. `abiertoOtrasProvincias` en tipo no permitido: `400`/`422` según validación.
-  2. Sin rol: `403 SIN_PERMISO`.
-- **Cubre:** HU-3.4, HU-3.5; RN-3.3, RN-3.5 a RN-3.9.
+**Actor**: secretaria o presidencia con `documento.revisar`.
 
-### CU-3.2 — Consultar padrón
+1. El profesional presenta (o re-presenta) por
+   `/profesionales/yo/documentos` — o el staff por `/documentos` — y el
+   documento nace en `presentado`, con `archivo_id` opcional al archivo subido.
+   Solo un documento activo por `(profesional, tipo, año)`.
+2. Aprobar: pasa a `aprobado` sin motivo (re-aprobar uno ya aprobado es
+   idempotente). Observar o rechazar: exige motivo de 2 a 500 caracteres y
+   deja `motivo_revision` visible al profesional. La revisión parte de
+   `presentado` o de `aprobado` (un documento aprobado puede observarse o
+   rechazarse después); desde `observado`/`rechazado` no hay transición — el
+   profesional re-presenta uno nuevo.
+3. Observar o rechazar invalida en cascada las formaciones validadas cuyo
+   respaldo sea ese documento: vuelven a `pendiente` y dejan de mostrarse en
+   el perfil público hasta revalidarse.
+4. El faltante no es una fila: se deriva en `GET /documentos/faltantes` como
+   tipo obligatorio sin documento aprobado, con situación priorizada
+   (presentado en revisión, observado, rechazado, sin presentar).
 
-- **Actores:** público.
-- **Precondiciones:** tenant resuelto por slug.
-- **Postcondiciones:** solo habilitados visibles con datos mínimos.
-- **Flujo principal:**
-  1. `GET /v1/publico/{tenantSlug}/padron`.
-  2. La API usa `app.padron_publico`.
-  3. Responde `200 Pagina<PadronItem>` con cache pública.
-- **Flujos alternativos:**
-  1. Tenant desconocido: `404 NO_ENCONTRADO`.
-  2. Búsqueda sin resultado: página vacía, sin revelar legajos no habilitados.
-- **Cubre:** HU-3.1, HU-3.2; RN-3.1, RN-3.2.
+### CU-1.10 — Emitir credencial
 
-### CU-4.1 — Registrar entrada de historia
+**Actor**: secretaria o presidencia con `credencial.emitir`. Idempotencia
+opcional por header.
 
-- **Actores:** profesional.
-- **Precondiciones:** paciente vinculado e historia propia abierta.
-- **Postcondiciones:** entrada append-only con autoría y fichas.
-- **Flujo principal:**
-  1. `POST /v1/historias-clinicas/{historiaId}/entradas` con nota y fichas.
-  2. Validar longitud, cantidad y pertenencia.
-  3. Insertar entrada y fichas en una transacción.
-  4. Auditar y responder `201 Entrada`.
-- **Flujos alternativos:**
-  1. Historia ajena: `404 NO_ENCONTRADO`.
-  2. Nota inválida o demasiadas fichas: `400 SOLICITUD_INVALIDA`.
-- **Cubre:** HU-4.5, HU-4.8; RN-4.2 a RN-4.5, RN-4.9.
+1. Exige documentación obligatoria completa: si algún tipo obligatorio no
+   tiene documento aprobado responde 422 `DOCUMENTACION_INCOMPLETA` con el
+   detalle de faltantes.
+2. En una sola transacción: revoca la credencial vigente anterior (si hay),
+   genera un token nuevo de 32 bytes aleatorios (base64url, 43 caracteres),
+   inserta la credencial en el schema tenant y actualiza el índice público
+   `public.ruteo_credenciales` con el SHA-256 del token → tenant/credencial.
+3. Exige configurada la URL base de verificación del tenant
+   (`credencial.urlVerificacionBase`), `https` en producción; si falta, 422
+   `CONFIGURACION_INCOMPLETA`.
+4. El token nunca se persiste en claro fuera del schema tenant ni aparece en
+   auditoría: la respuesta solo lo transporta como último segmento de
+   `urlVerificacion`. Emisión y revocación quedan auditadas.
 
-### CU-4.2 — Registrar afección con mapa en tiempo real
+### CU-1.14 — Verificar credencial pública
 
-- **Actores:** profesional en dos dispositivos.
-- **Precondiciones:** historia propia; catálogo activo; stream abierto si se desea tiempo real.
-- **Postcondiciones:** evento append-only creado y otros clientes notificados sin datos clínicos.
-- **Flujo principal:**
-  1. `POST /v1/historias-clinicas/{historiaId}/afecciones` con `Idempotency-Key`.
-  2. Validar código asignable, zona y lateralidad.
-  3. Insertar evento `registrada` con `seq` en `afecciones_eventos`.
-  4. Auditar `afeccion.registrar` sin contenido clínico.
-  5. Otro cliente recibe SSE `{seq, afeccionId, tipo}` y pide el delta por GET.
-- **Flujos alternativos:**
-  1. Código o zona desconocidos: `422 CODIGO_NO_CATALOGADO` o `422 ZONA_NO_CATALOGADA`.
-  2. Zona inusual: `201` con `advertencias` `ZONA_INUSUAL`.
-  3. Falta idempotencia: `428 IDEMPOTENCIA_REQUERIDA`.
-  4. Stream cortado: reapertura con `Last-Event-ID` o fallback cada 5 s.
-- **Cubre:** HU-4A.3, HU-4A.4, HU-4A.8, HU-4A.9; RN-4A.1 a RN-4A.12.
+**Actor**: público general desde el navegador (QR). Rate limit `verificacion`;
+headers `noindex`, `no-referrer`, `no-store`.
 
-### CU-5.1 — Registrar movimiento
+1. `GET /verificacion/:token`: el formato se valida antes de tocar la base
+   (43 caracteres base64url). Formato inválido, token inexistente, credencial
+   revocada o tenant inactivo responden el mismo 404 uniforme.
+2. El hash del token se busca en `public.ruteo_credenciales` (control plane);
+   con tenant resuelto, la función tenant-local `verificar_credencial`
+   devuelve solo cuatro columnas: nombre completo, matrícula, flag
+   `habilitado` y nombre de la institución.
+3. No se exponen foto interna, documentos, ni dato alguno fuera de esa lista.
 
-- **Actores:** tesorería.
-- **Precondiciones:** rol tesorería e `Idempotency-Key`.
-- **Postcondiciones:** movimiento append-only registrado y auditado.
-- **Flujo principal:**
-  1. `POST /v1/finanzas/movimientos` con tipo, concepto, fecha y `<monto>`.
-  2. Validar decimal y rol.
-  3. Insertar movimiento y auditoría en la misma transacción.
-  4. Responder `201 Movimiento` con forma canónica de dos decimales.
-- **Flujos alternativos:**
-  1. Monto inválido o cero en movimiento: `400`/`422` según validación.
-  2. Idempotencia repetida: respuesta guardada o `409 IDEMPOTENCIA_CONFLICTO`.
-  3. Otro rol: `403 SIN_PERMISO`.
-- **Cubre:** HU-5.1 a HU-5.4; RN-5.1, RN-5.2, RN-5.9 a RN-5.11.
+### CU-2.3 — Reservar turno anónimo
 
-### CU-5.2 — Registrar o cambiar estado de cuota
+**Actor**: público general. Rate limit `reserva`; `Idempotency-Key` obligatoria
+(428 si falta; replay devuelve la respuesta original; mismo key con cuerpo
+distinto da 409).
 
-- **Actores:** tesorería.
-- **Precondiciones:** profesional existente y período válido.
-- **Postcondiciones:** cuota registrada o actualizada; auditoría contiene solo campos cambiados permitidos.
-- **Flujo principal:**
-  1. `POST /v1/finanzas/cuotas` con `monto` cargado o `null`.
-  2. Responder `201 Cuota`.
-  3. Luego `PATCH /v1/finanzas/cuotas/{cuotaId}` con estado y/o monto.
-  4. Actualizar cuota e insertar auditoría en la misma transacción.
-- **Flujos alternativos:**
-  1. Cuota repetida: `409 CUOTA_EXISTENTE`.
-  2. Estado inválido o transición no admitida: `400`/`422` según validación.
-  3. Otro rol: `403 SIN_PERMISO`.
-- **Cubre:** HU-5.5 a HU-5.8; RN-5.6 a RN-5.11.
+1. El cliente elige profesional de `GET …/turnos/profesionales` (solo
+   habilitados con agenda vigente, payload mínimo id + nombre) y un hueco
+   exacto de `GET …/turnos/disponibilidad` (ventana `[hoy, hoy+15]` en la zona
+   del tenant).
+2. `POST …/turnos` con documento, teléfono opcional y `[inicio, fin)`. El
+   servidor normaliza el documento (DNI: 7 u 8 dígitos sin puntos) y valida:
+   instante futuro dentro de ventana, coincidencia exacta con un hueco libre
+   recalculado, sin ocupación solapada y tope de turnos activos por documento
+   (default 2, configurable por tenant).
+3. En una transacción: upsert del paciente por `(tipo, número)`, inserción del
+   turno en estado `nuevo` con origen `web`, ocupación del intervalo y
+   programación de recordatorios 24 h/2 h solo si caen en el futuro.
+4. Carrera por el mismo hueco: la exclusión gist de `ocupaciones_agenda`
+   decide — una reserva obtiene 201, la otra 409 `TURNO_SUPERPUESTO`.
+5. La reserva queda auditada; la respuesta trae id, inicio, fin, estado y
+   profesional (id + nombre).
 
-## Etapa 6 — Comisión por uso (planificada)
+### CU-2.7 — Operar turnos del profesional
 
-> **Planificada — no implementar hasta su aprobación (~1 año).** Casos de uso orientativos de la [spec de la etapa 6](../specs/etapa-6-comision-por-uso.md). No hay rutas ni endpoints definidos.
+**Actor**: profesional sobre turnos propios (un turno ajeno es el mismo 404 que
+uno inexistente). Presidencia/secretaria solo leen.
 
-```mermaid
-flowchart LR
-  subgraph S["Sistema (planificado etapa 6)"]
-    CU61([Crear o editar contrato de plataforma])
-    CU62([Emitir factura mensual con líneas por asociado activo])
-    CU63([Consultar reporte entre instituciones])
-    CU64([Ver contratos propios, solo lectura])
-    CU65([Ver facturas mensuales propias y su detalle por asociado, solo lectura])
-    CU66([Registrar pago informado por Mercado Pago])
-    CU67([Validar o revocar el registro de un usuario])
-    CU68([Corrida de conteo de asociados activos, días 1 a 7])
-    CU69([Pedir alta de socio])
-    CU70([Aprobar o rechazar alta de socio])
-    CU71([Designar o quitar roles de personal])
-  end
-  AP[/Administrador de plataforma/] --> CU61
-  AP --> CU62
-  AP --> CU63
-  INS[/Presidencia, secretaría, tesorería o administrador de la institución/] --> CU64
-  INS --> CU65
-  MP[/Mercado Pago/] --> CU66
-  VAL[/Administrador de la institución o secretaría/] --> CU67
-  SIS[/Sistema, worker/] --> CU68
-  VAL --> CU69
-  AP --> CU70
-  VAL --> CU71
-```
+- Confirmar: `nuevo → confirmado`; cualquier otra transición da 422
+  `TRANSICION_INVALIDA`.
+- Cancelar: libera la ocupación (el trigger borra la fila de
+  `ocupaciones_agenda`) y anula los recordatorios pendientes.
+- Reprogramar: exige hueco exacto libre dentro de ventana, excluyendo la
+  ocupación del propio turno del chequeo de solape; vuelve a `nuevo` y
+  recalcula recordatorios.
+- Los cambios de franja horaria (`PUT /agenda/horarios`) nunca mueven turnos:
+  solo cambian la marca `fueraDeHorario` con que se listan.
 
-### CU-6.1 — Crear o editar contrato de plataforma (planificado)
+### CU-2.9/2.10 — Portal del paciente con OTP
 
-- **Actores:** administrador de plataforma.
-- **Precondiciones:** tenant existente; tipo de vigencia semestral o anual; monto mensual por asociado cargado como configuración, sin valor en el repositorio.
-- **Postcondiciones:** contrato de plataforma con inicio, fin y monto mensual por asociado; evento de auditoría.
-- **Flujos alternativos:** rol de tenant, cualquiera: `403 SIN_PERMISO`.
-- **Cubre:** PA-6.4 (resuelta el 2026-12-08).
+1. `POST …/paciente/otp` con documento: responde siempre 202 vacío, exista o
+   no el documento. Si hay teléfono registrado en turnos previos, encola el
+   envío del código de 6 dígitos por WhatsApp (hash SHA-256 en base, 10
+   minutos de vida, máximo 5 intentos, un solo uso atómico).
+2. `POST …/paciente/sesion` con el código: cualquier fallo es 401 uniforme.
+   Éxito: token de portal de 30 minutos.
+3. Con ese token (Bearer): `GET …/mios` lista turnos futuros no cancelados del
+   documento; `…/:id/cancelar` y `…/:id/reprogramar` operan solo turnos del
+   propio documento (uno ajeno es el mismo 404). La reprogramación exige hueco
+   exacto disponible.
 
-### CU-6.2 — Emitir factura mensual (planificado)
+### CU-2.11 — Acciones por enlace firmado
 
-- **Actores:** administrador de plataforma.
-- **Precondiciones:** contrato de plataforma vigente para el mes.
-- **Postcondiciones:** factura del mes con una línea por cada asociado activo (usuario con acceso al sistema y validado por su institución), según la foto de la corrida de conteo de los días 1 a 7; auditoría en `auditoria_plataforma`.
-- **Cubre:** PA-6.3 y PA-6.4 (resueltas el 2026-12-08).
+1. El recordatorio de WhatsApp incluye botones y enlaces web con tokens de 32
+   bytes (persistidos solo como SHA-256 en `acciones_turno`, vencen al inicio
+   del turno).
+2. `POST …/acciones/:token`: `confirmar` consume el token atómicamente y
+   confirma el turno; `reprogramar` sin cuerpo devuelve el estado actual y el
+   `profesionalId` para consultar disponibilidad sin consumir, y con
+   `{inicio, fin}` valida el hueco antes de consumir (si el hueco no sirve, el
+   enlace sigue vivo).
+3. Re-abrir un token ya consumido responde 200 con el estado resultante;
+   inexistente o vencido da el mismo 404.
+4. El botón de WhatsApp recorre el webhook: confirmar aplica directo;
+   reprogramar inicia el flujo guiado del chatbot.
 
-### CU-6.3 — Ver contratos y facturas propios (planificado)
+### CU-2.16 — Conectar Google Calendar
 
-- **Actores:** presidencia, secretaría, tesorería y administrador de la institución del tenant.
-- **Precondiciones:** sesión con rol `presidencia`, `secretaria`, `tesoreria` o `administrador_institucion` y contexto de tenant.
-- **Postcondiciones:** lista y detalle de los contratos y de las facturas mensuales del propio tenant, con las líneas por asociado; sin escritura. Cada consulta queda en la `auditoria` del tenant.
-- **Flujos alternativos:** `profesional`, `paciente` o público: `403 SIN_PERMISO`, también auditado. Otro tenant: sin filas, por RLS.
-- **Cubre:** PA-6.7 (resuelta el 2026-12-08).
+**Actor**: profesional con `integracion.conectar` (alcance propio).
 
-### CU-6.4 — Validar o revocar el registro de un usuario (planificado)
+1. `POST /agenda/calendario/conexion` genera state y verifier PKCE (en base
+   solo sus formas protegidas: hash y cifrado), invalida inicios anteriores no
+   usados, registra el índice público `ruteo_oauth_calendario` y devuelve la
+   URL de autorización de Google. Si ya hay conexión vigente: 409. Si la
+   integración no está configurada en el despliegue: 503.
+2. Google redirige a `GET /agenda/calendario/google/callback` (público): el
+   state resuelve el tenant por el índice, el inicio se marca usado antes del
+   intercambio (anti-replay), se intercambia el `code` con el verifier, se
+   exige el scope de Calendar y refresh token, se crea/ubica el calendario de
+   aplicación y se persiste la conexión con el refresh token cifrado.
+3. El callback nunca devuelve datos ni errores detallados: siempre redirige al
+   frontend configurado con `?calendario=conectado|error`.
+4. `DELETE /agenda/calendario/conexion` es idempotente: desconecta, cancela
+   sincronizaciones pendientes y deja la revocación del token en Google como
+   tarea best effort del worker.
 
-- **Actores:** administrador de la institución (`administrador_institucion`, planificado) o secretaría (`secretaria`).
-- **Precondiciones:** usuario con cuenta en el tenant.
-- **Postcondiciones:** evento en `validaciones_registro_usuario` con quién validó, con qué rol y cuándo; auditoría en la `auditoria` del tenant. Solo los usuarios con validación vigente cuentan como activos.
-- **Cubre:** respuesta del responsable del 2026-12-08 sobre la validación del registro.
+### CU-2.17 — Sincronización espejo de turnos
 
-### CU-6.5 — Corrida de conteo de asociados activos (planificado)
+El trigger de escritura de turnos encola `sincronizaciones_calendario` cuando
+el profesional tiene conexión vigente. El worker (intervalo interno o tick
+externo) reclama cada fila con lease en una transacción corta, llama a Google
+fuera de transacción y confirma en otra transacción condicionada al
+`turno_actualizado_en` leído: si el turno cambió en el ínterin, la fila se
+reprograma. El evento espejo es mínimo por diseño: título fijo «Turno»,
+inicio/fin con zona horaria, visibilidad privada, sin datos del paciente.
+Reintentos con backoff exponencial (1 min inicial, tope 15 min, máximo 6);
+agotados, la conexión puede quedar `requiere_reconexion`. El worker también
+procesa revocaciones pendientes, bajas de profesionales y limpieza de inicios
+OAuth vencidos.
 
-- **Actores:** sistema (worker); el administrador de la plataforma puede dispararla dentro de la ventana.
-- **Precondiciones:** día 1 a 7 del mes, zona horaria del tenant; factura del mes no emitida.
-- **Postcondiciones:** foto de los usuarios con acceso y validación vigente en el momento de la corrida; `contado_en` guardado; corrida auditada. Altas posteriores: mes siguiente. Bajas posteriores: siguen en la factura del mes.
+### CU-3.5/3.6 — Solicitudes de matriculación
 
-### CU-6.6 — Pedir alta de socio (planificado)
+1. Registro público: nombre completo, email, teléfono E.164 y entre 1 y 10
+   documentos declarados (tipo + detalle, sin archivos). Idempotencia
+   obligatoria. La escritura entra por la función definer
+   `registrar_solicitud_matriculacion` (no hay INSERT directo de `app_user`).
+2. Secretaría lista y lee (ambas lecturas auditadas) y resuelve:
+   - `aprobada`: exige matrícula; crea el legajo mínimo (nombre, matrícula,
+     email, teléfono) en la misma transacción y vincula `profesional_id`.
+   - `observada`/`rechazada`: exigen motivo. Una observada no puede volver a
+     observarse; aprobadas y rechazadas son finales (409
+     `SOLICITUD_YA_RESUELTA`).
 
-- **Actores:** administrador de la institución (`administrador_institucion`).
-- **Precondiciones:** contrato de plataforma vigente con la institución; socio con cuenta en el tenant.
-- **Postcondiciones:** solicitud en `solicitudes_alta_socio` en estado `pendiente`; auditoría en la `auditoria` del tenant. Se puede enviar en cualquier momento. Puede anularla mientras siga pendiente.
-- **Cubre:** decisión del responsable del 2026-12-08 sobre solicitudes de alta de socios.
+### CU-3.7/3.8 — Quejas y sugerencias
 
-### CU-6.7 — Aprobar o rechazar alta de socio (planificado)
+1. El profesional vinculado registra (`queja` o `sugerencia`, texto 10-5000).
+   El autor se persiste pero su visibilidad en las respuestas depende de la
+   configuración del tenant (`sugerencias.mostrarAutor`, default true).
+2. Presidencia gestiona: transiciones fijas `nueva → en_revision → respondida
+→ cerrada`; pasar a `respondida` exige respuesta (10-5000). El texto y el
+   autor son inmutables por trigger. Borrado lógico y restauración con
+   permisos propios.
+3. Las lecturas quedan auditadas; el listado nunca expone el texto completo
+   (solo el detalle).
 
-- **Actores:** administrador de plataforma.
-- **Precondiciones:** solicitud `pendiente`; `app.es_administrador_plataforma()` verdadero.
-- **Postcondiciones:** solicitud `aprobada`, y el socio obtiene acceso, o `rechazada`, con motivo; auditoría en `auditoria_plataforma`. Si la aprobación es hasta el día de corte del contrato (`dia_corte_altas`, por defecto 15) inclusive, línea `alta_extraordinaria` de un mes completo en la factura siguiente; si es después, se factura desde el conteo mensual siguiente.
-- **Flujos alternativos:** rol de tenant, cualquiera: `403 SIN_PERMISO`.
+## Casos de uso planificados (etapas 4 a 6)
 
-### CU-6.8 — Designar o quitar roles de personal (planificado)
+Se mantienen como referencia de alcance, sin implementación detrás:
 
-- **Actores:** administrador de la institución (`administrador_institucion`).
-- **Precondiciones:** usuario con cuenta en el tenant.
-- **Postcondiciones:** rol de personal (por ejemplo `secretaria` o `tesoreria`) asignado o quitado en `membresias`; auditoría en la `auditoria` del tenant. No requiere solicitud de alta ni aprobación de plataforma. La cuenta de personal no cuenta como socia activa salvo que la persona también sea socia y tenga una solicitud de alta aprobada.
-- **Flujos alternativos:** otro rol del tenant: `403 SIN_PERMISO`.
-- **Cubre:** decisión del responsable del 2026-12-08 sobre personal administrativo.
+- **CU-4.x Historia clínica**: entradas clínicas por paciente, mapa de
+  afecciones, adjuntos de imagen, acceso restringido al profesional tratante.
+  El contexto de archivos `historias-clinicas/imagen` ya existe en la tabla
+  `archivos` como previsión, pero no hay endpoints ni tablas clínicas.
+- **CU-5.x Economía**: cuotas, movimientos y estado de cuenta del matriculado;
+  tesorería como actor operativo. Sin tablas ni endpoints.
+- **CU-6.x Comisión por uso**: contratos y facturas de la plataforma a los
+  tenants, alta de socios de plataforma, rol `administrador_plataforma`
+  operativo y corrida mensual de conteo. Sin implementación; la etapa 6 queda
+  fuera del alcance de este documento por decisión del responsable.

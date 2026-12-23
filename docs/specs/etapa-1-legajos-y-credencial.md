@@ -1,6 +1,6 @@
 # Etapa 1 — Legajos digitales y credencial con QR
 
-**Estado:** núcleo implementado en local; etapa no cerrada.
+**Estado al 2026-12-23:** implementada en gran parte y desplegada; etapa no cerrada por datos institucionales y operación pendiente. El listado interno de credenciales está en `dev` pendiente de promoción/aplicación productiva.
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 
@@ -160,7 +160,7 @@ Traza a CA-1.5.
 Traza a CA-1.1.
 
 **Dado** una persona autorizada del Colegio y el runbook de cuentas.  
-**Cuando** el responsable crea su usuario en Supabase Auth y su membresía con la URL directa.  
+**Cuando** el responsable provisiona la cuenta inicial con el importador de usuarios o el circuito operativo autorizado y le asigna la membresía correspondiente.
 **Entonces** `GET /v1/auth/me` responde `200` con ese rol, existe la fila correspondiente en `membresias` y el contrato no contiene ninguna operación que inserte membresías mediante `app_user`.
 
 ### HU-1.13 — Datos para imprimir la credencial
@@ -198,13 +198,13 @@ Traza a CA-1.4.
 - RN-1.1 Matrícula única por tenant. Puede corregirse por PATCH con auditoría.
 - RN-1.2 `estadoHabilitacion` pertenece a `habilitado`, `no_habilitado`, `pendiente`. Alta sin estado produce `pendiente`.
 - RN-1.3 No hay DELETE de legajos. Quien deja de ejercer pasa a `no_habilitado`.
-- RN-1.4 Faltante = tipo obligatorio sin documento `presentado` para el año pedido, o cualquier presentado si no se filtra por año, o una fila explícita `faltante`. Periodicidad por tipo: PA-1.1.
+- RN-1.4 **Histórica, reemplazada por RN-1.18:** la definición original era tipo obligatorio sin documento `presentado` para el año pedido, o cualquier presentado si no se filtraba por año, o una fila explícita `faltante`. Ya no existen filas `faltante` ni esa regla operativa. Periodicidad por tipo: PA-1.1.
 - RN-1.5 Una sola credencial vigente por profesional. Emitir revoca la vigente en la misma transacción.
 - RN-1.6 Token: 32 bytes aleatorios en base64url sin padding, 43 caracteres y 256 bits. Nunca derivado de matrícula, DNI o id. Se guarda en claro para reimprimir el QR; su exposición solo permite ver la respuesta pública ya minimizada.
 - RN-1.7 La verificación devuelve exactamente `nombreCompleto`, `matricula`, `habilitado`, `tenantNombre`. Campos finales sujetos a PA-1.3.
 - RN-1.8 El token debe cumplir `^[A-Za-z0-9_-]{43}$` antes de ir a la base. Formato inválido, desconocido y revocado responden el mismo 404 con cuerpo uniforme y tiempo comparable.
 - RN-1.9 `urlVerificacion` se arma en el servidor como `tenants.configuracion.credencial.urlVerificacionBase` + `/` + token. La base es preferencia no secreta del tenant: https obligatorio en producción, sin query ni fragmento, validada al leerla. El path exacto lo decide el frontend y forma parte de esa base. Si falta o es inválida: `422 CONFIGURACION_INCOMPLETA`. El token nunca viaja como campo suelto. `CredencialDetalle` no incluye DNI, fecha de vencimiento, estado de habilitación ni texto "Activo": la habilitación se consulta en vivo por el QR.
-- RN-1.10 El profesional propio sale de `profesionalId` del contexto (`app.membresias_de_usuario`), nunca de un parámetro. Si no tiene legajo vinculado: `403 PROFESIONAL_NO_VINCULADO`. `documentacionFaltante` usa la misma regla RN-1.4 aplicada solo a su legajo. `LegajoPropio` no incluye `datos`, porque ese jsonb mezcla campos de planillas y `_origen`; qué campos adicionales ve sigue en PA-1.2.
+- RN-1.10 El profesional propio sale de `profesionalId` del contexto (`app.membresias_de_usuario`), nunca de un parámetro. Si no tiene legajo vinculado: `403 PROFESIONAL_NO_VINCULADO`. `documentacionFaltante` usa la regla vigente RN-1.18 aplicada solo a su legajo. `LegajoPropio` no incluye `datos`, porque ese jsonb mezcla campos de planillas y `_origen`; qué campos adicionales ve sigue en PA-1.2.
 - RN-1.11 `datos` acepta objeto plano de claves string con valores string, number, boolean o null; máximo 50 claves y 16 kB. Claves con prefijo `_` reservadas al importador.
 - RN-1.12 El importador no elige ganadores, no escribe con conflictos sin resolver, registra origen en `datos._origen.<campo>`, corre como `app_user` con tenant fijado, rechaza rutas dentro del repo, usa una transacción por corrida y audita conteos.
 - RN-1.13 Altas de cuentas y membresías solo por runbook con `DATABASE_URL_UNPOOLED`. Circuito futuro: PA-1.5.
@@ -350,14 +350,14 @@ Rutas sumadas por la actualización 2026-12-14 (detalle en la sección 16):
 
 `CredencialDetalle`:
 
-| Campo           | Tipo          | Regla                                                                          |
-| --------------- | ------------- | ------------------------------------------------------------------------------ |
-| id              | uuid          | requerido                                                                      |
-| nombreCompleto  | string        | nombre del legajo                                                              |
-| matricula       | string        | matrícula del legajo                                                           |
-| emitidaEn       | date-time     | fecha de emisión que se imprime; el frontend la formatea en la zona del tenant |
-| urlVerificacion | string        | URL https armada en el servidor; el token solo viaja como último segmento      |
-| fotoUrl         | string o null | hoy siempre null; ligada a PA-1.7                                              |
+| Campo           | Tipo          | Regla                                                                                                             |
+| --------------- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| id              | uuid          | requerido                                                                                                         |
+| nombreCompleto  | string        | nombre del legajo                                                                                                 |
+| matricula       | string        | matrícula del legajo                                                                                              |
+| emitidaEn       | date-time     | fecha de emisión que se imprime; el frontend la formatea en la zona del tenant                                    |
+| urlVerificacion | string        | URL https armada en el servidor; el token solo viaja como último segmento                                         |
+| fotoUrl         | string o null | nullable; si se edita por API debe ser URL válida HTTPS. La carga/vinculación gestionada de fotos sigue en PA-1.7 |
 
 `CredencialDetalle` no incluye DNI, fecha de vencimiento, estado de habilitación ni texto "Activo": la habilitación se consulta en vivo por el QR.
 
@@ -477,7 +477,7 @@ Marco legal: Ley 25.326. Finalidad: control institucional de matrícula y habili
 
 - Etapa 0 completa: guard, runner, errores, auditoría, idempotencia y contrato.
 - Frontend: `/panel/legajos`, `/panel/documentacion`, `/panel/credenciales`, `/verificar`.
-- Supabase Auth y operación manual de usuarios.
+- Autenticación propia y operación gobernada de usuarios/cuentas iniciales.
 
 Inconsistencias con el frontend:
 
@@ -541,7 +541,7 @@ Inconsistencias con el frontend:
 | T-1.19 | Exportación CSV                                   | HU-1.21 pasa; columnas por permiso, anti inyección y fila de auditoría de la exportación  |
 | T-1.20 | Autoedición de datos personales propios           | HU-1.22 pasa; allowlist estricta, upsert propio, auditoría sin valores y RLS propia       |
 
-Bloqueadas: edición de campos adicionales del legajo por el profesional, por PA-1.2 y el almacén; periodicidad anual fina, por PA-1.1; la carga de los tipos de documento reales, por PA-1.13; el almacén real de archivos en la nube para producción, por PA-0.15 y el [anexo de lanzamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
+Bloqueadas: edición de campos adicionales del legajo por el profesional, por PA-1.2; periodicidad anual fina, por PA-1.1; la carga de los tipos de documento reales, por PA-1.13; y la verificación operativa real del almacén en la nube para producción, por PA-0.15 y el [anexo de lanzamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
 
 ## 16. Actualización 2026-12-14 — documentación real, revisión, validación de formación, panel y exportación
 
@@ -592,11 +592,11 @@ stateDiagram-v2
 
 - RN-1.15 Estados del documento: `presentado` (en revisión), `aprobado`, `observado` y `rechazado`. «Pendiente de presentación» no es una fila: es la ausencia de documento activo para el tipo. Toda presentación entra en `presentado`, la haga el profesional por `/v1/profesionales/yo/documentos` o la registre el personal por `POST /v1/documentos` con la documentación física recibida en secretaría. Las acciones de revisión son tres endpoints distintos (`/aprobar`, `/observar`, `/rechazar`) bajo el permiso `documento.revisar`, coherentes con el estilo de `/credencial/revocar`; solo aplican a documentos en `presentado` o `aprobado` (este último caso corrige una aprobación equivocada) y cualquier otro estado responde `409 TRANSICION_INVALIDA`. El profesional puede actualizar el respaldo con PATCH propio mientras el documento está `presentado` (permanece en revisión) y **debe** hacerlo cuando está `observado`: la re-presentación lo devuelve a `presentado` sobre la misma fila. El PATCH propio sobre un documento `aprobado` o `rechazado` responde `409 TRANSICION_INVALIDA`. `rechazado` es terminal para la fila: una nueva presentación del mismo tipo y año crea una fila nueva. Esta regla reemplaza el estado `faltante` explícito del diseño original: ya no existen filas en `faltante`, el faltante se deriva (RN-1.18).
 - RN-1.16 Observar y rechazar exigen `motivo` de 2 a 500 caracteres; aprobar no admite motivo. Cada transición se audita en la misma transacción con acción `documento.presentar`, `documento.aprobar`, `documento.observar` o `documento.rechazar`, con diff de lista blanca (estado anterior y nuevo, `tipoDocumentoId`), nunca el contenido del archivo ni datos personales. `Documento` expone `motivoRevision` y `revisadoEn` de la última revisión, visibles también para el profesional: necesita saber qué corregir. La unicidad activa pasa a ser una sola fila por `(tenant_id, profesional_id, tipo_documento_id, coalesce(anio, 0))` en estados `presentado`, `aprobado` u `observado`; los `rechazado` quedan fuera del índice para permitir la nueva presentación. Este índice reemplaza al `documentos_presentado_unico` de la sección 6.
-- RN-1.17 El respaldo digital es un `archivoId` opcional que referencia a `/v1/archivos` con contexto `documentos/legajo` (módulo ya implementado en local sobre `UPLOADS_DIR`). La revisión es una decisión humana que puede apoyarse en el archivo digital o en el documento físico presentado en secretaría, por eso el sistema no exige el archivo para aprobar. El almacén durable en la nube sigue pendiente (PA-0.15) y se especifica en el [anexo de lanzamiento, dominio y almacenamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md): hasta cerrarlo, los respaldos digitales no se usan con datos reales en producción. La foto de credencial (PA-1.7) depende del mismo almacén.
+- RN-1.17 El respaldo digital es un `archivoId` opcional que referencia a `/v1/archivos` con contexto `documentos/legajo` (módulo implementado detrás de `AlmacenamientoArchivosService`, con driver `local` fuera de producción y driver `r2` para Cloudflare R2). La revisión es una decisión humana que puede apoyarse en el archivo digital o en el documento físico presentado en secretaría, por eso el sistema no exige el archivo para aprobar. La tecnología elegida es Cloudflare R2 y la configuración productiva cargada permite arrancar la API, pero la validez operativa real del bucket/credenciales, la prueba de subida/descarga y la migración/conciliación de objetos siguen pendientes; hasta cerrarlos, los respaldos digitales reales quedan en riesgo operativo. La foto de credencial (PA-1.7) depende del mismo almacén.
 
 #### Modelo y contrato del circuito
 
-`documentos` suma las columnas `estado` ampliado (`presentado`/`aprobado`/`observado`/`rechazado`, default `presentado`), `archivo_id` uuid nulo con FK compuesta al tenant, `motivo_revision` texto nulo y `revisado_en` timestamptz nulo. Como todavía no hay datos reales, las filas ficticias en `faltante` del seed se reescriben y el enum viejo se migra en la misma migración; no hay conciliación operativa que documentar. RLS: las políticas actuales de `documentos` ya cubren al profesional para su propio `profesional_id` en SELECT; INSERT/UPDATE propios se habilitan con la misma restricción de fila y `WITH CHECK` que impide escribir el documento de otro profesional o pasarlo directo a `aprobado`/`observado`/`rechazado` (el profesional solo puede dejarlo en `presentado`).
+`documentos` suma las columnas `estado` ampliado (`presentado`/`aprobado`/`observado`/`rechazado`, default `presentado`), `archivo_id` uuid nulo con FK compuesta al tenant, `motivo_revision` texto nulo y `revisado_en` timestamptz nulo. En el momento de esa migración no existían presentaciones documentales reales que conciliar; las filas ficticias en `faltante` del seed se reescribieron y el enum viejo se migró en la misma migración. Esta aclaración es histórica: hoy sí hay operación productiva con datos reales y cualquier cambio nuevo exige conciliación verificada. RLS: las políticas actuales de `documentos` ya cubren al profesional para su propio `profesional_id` en SELECT; INSERT/UPDATE propios se habilitan con la misma restricción de fila y `WITH CHECK` que impide escribir el documento de otro profesional o pasarlo directo a `aprobado`/`observado`/`rechazado` (el profesional solo puede dejarlo en `presentado`).
 
 `Documento` suma en el contrato: `estado` (enum nuevo), `archivoId` uuid o null, `motivoRevision` string o null, `revisadoEn` date-time o null.
 
@@ -650,7 +650,7 @@ Traza a CA-1.2.
 #### Reglas de negocio de la formación
 
 - RN-1.20 Validación: todo ítem nace en `estadoValidacion: "pendiente"`. Validar exige `documentoId` apuntando a un documento **del mismo profesional** en estado `aprobado` (la insignia de verificación no puede prometer lo que el sistema no verifica). La validación y su revocación son endpoints de acción (`/validar`, `/revocar-validacion`) bajo el permiso `formacion.validar`, auditados como `formacion.validar` y `formacion.revocar_validacion`; revocar exige `motivo` de 2 a 500 caracteres y ambas son idempotentes (repetir sobre el estado destino devuelve 200 sin cambios). Cualquier edición de los campos de contenido (`tipo`, `titulo`, `institucion`, `fecha`, `anio`, `horas`, `detalle`, `documentoId`) devuelve el ítem a `pendiente`, porque la validación certificaba la correspondencia exacta con el respaldo; el borrado lógico y la restauración no alteran el estado que el ítem tenía. Si el documento de respaldo deja de estar `aprobado` (la revisión corrige la aprobación pasándolo a `observado` o `rechazado`), todo ítem validado contra ese documento vuelve a `pendiente` en la misma transacción de la revisión, porque la validación ya no tiene respaldo que la sostenga.
-- RN-1.21 Tipos de formación y orden de exhibición: el enum de `tipo` pasa a `especializacion`, `diploma`, `curso` y `otro`, reemplazando a `curso`/`titulo`/`certificacion` del diseño de la adenda. Como no hay datos reales, la migración es directa y los seeds ficticios se reescriben: `titulo` pasa a `diploma` y `certificacion` se reparte entre `especializacion` y `otro` según el caso de cada fixture. `horas` sigue siendo solo de `curso`. El orden de exhibición —en el perfil público, en el legajo propio y en el detalle interno— es: primero `especializacion`, después `diploma`, `curso` y `otro`; dentro de cada tipo, por `fecha` descendente con nulos al final y desempate por `titulo`. El perfil público (`app.formaciones_publicas` y los DTOs públicos) **solo expone ítems validados**: lo pendiente de validación no se publica, porque el portal del Colegio avala lo que muestra. La vista interna y el legajo propio muestran todo con su `estadoValidacion`. `tieneRespaldo` se mantiene como hoy y es independiente de la validación.
+- RN-1.21 Tipos de formación y orden de exhibición: el enum de `tipo` pasa a `especializacion`, `diploma`, `curso` y `otro`, reemplazando a `curso`/`titulo`/`certificacion` del diseño de la adenda. En el momento de esa migración no había datos reales que preservar; fue directa y los seeds ficticios se reescribieron: `titulo` pasa a `diploma` y `certificacion` se reparte entre `especializacion` y `otro` según el caso de cada fixture. `horas` sigue siendo solo de `curso`. El orden de exhibición —en el perfil público, en el legajo propio y en el detalle interno— es: primero `especializacion`, después `diploma`, `curso` y `otro`; dentro de cada tipo, por `fecha` descendente con nulos al final y desempate por `titulo`. El perfil público (`app.formaciones_publicas` y los DTOs públicos) **solo expone ítems validados**: lo pendiente de validación no se publica, porque el portal del Colegio avala lo que muestra. La vista interna y el legajo propio muestran todo con su `estadoValidacion`. `tieneRespaldo` se mantiene como hoy y es independiente de la validación.
 
 `Formacion` suma en el contrato: `tipo` con el enum nuevo, `estadoValidacion` enum `pendiente`/`validada` y `validadaEn` date-time o null. `FormacionPublica` no cambia de campos: todo lo que muestra ya está validado por construcción.
 
@@ -713,13 +713,13 @@ El panel no reemplaza a `GET /v1/estadisticas` (`estadistica.leer`): el tablero 
 ### 16.7 Entrega, lanzamiento y dependencias
 
 - Presidencia aprobó la etapa 1 en la reunión y fijó entrega el **2026-12-19**. Cuando esté lista, el Colegio coordina el lanzamiento y la dirección web.
-- Las credenciales con datos reales se generan recién con el dominio propio del Colegio activo, por [ADR 0027](../adr/0027-dominio-propio-requerido-para-credenciales-reales.md); la operativa de dominio y almacenamiento está en el [anexo de lanzamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md). El almacén real de archivos en la nube sigue pendiente (PA-0.15) y se relaciona con PA-1.2 y PA-1.7 como antes.
+- Las credenciales con datos reales se generan recién con el dominio propio del Colegio activo, por [ADR 0027](../adr/0027-dominio-propio-requerido-para-credenciales-reales.md); la operativa de dominio y almacenamiento está en el [anexo de lanzamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md). El driver de almacenamiento Cloudflare R2 ya existe y la configuración cargada basta para el arranque productivo, pero la verificación real del bucket, el smoke de subida/descarga y la migración/verificación de objetos siguen pendientes y se relacionan con PA-1.2 y PA-1.7.
 - PA-1.12: si las credenciales se pueden imprimir antes de fin de año — condiciona la logística de la primera tanda. PA-1.14: contenido exacto de la credencial, dato institucional pendiente — el formato visual de impresión sigue fuera de esta API y `CredencialDetalle` no cambia.
 - La entrega incluye la capacitación breve ya prevista (T-1.13) y la prueba de aceptación con el Colegio (T-1.12), ahora recorrida también sobre el circuito de revisión, el panel y la exportación.
 
 ### 16.8 Cambios al contrato sumados por esta actualización
 
-Agregar a `docs/openapi/v1.yaml` cuando se implemente: operationIds `createMiDocumento`, `listMisDocumentos`, `updateMiDocumento`, `aprobarDocumento`, `observarDocumento`, `rechazarDocumento`, `validarFormacion`, `revocarValidacionFormacion`, `getPanelResumen`, `getPanelDocumentacionFaltante`, `exportProfesionalesCsv`; schemas `DocumentoPresentacion`, `DocumentoRePresentacion`, `DocumentoObservacion`, `DocumentoRechazo`, `PanelResumen`, `ProfesionalDocumentacionPendiente` y su `Pagina`; actualizar `Documento` (estado nuevo, `archivoId`, `motivoRevision`, `revisadoEn`), `Formacion` (tipo, `estadoValidacion`, `validadaEn`), `LegajoPropio` (`situacion` por faltante) y el catálogo de códigos de `Problema` con `DOCUMENTACION_INCOMPLETA`, `TRANSICION_INVALIDA` (ya usado en agenda), `RESPALDO_NO_APROBADO` y `EXPORTACION_EXCEDIDA`.
+Estas operaciones ya están implementadas y deben permanecer sincronizadas en `docs/openapi/v1.yaml`: operationIds `createMiDocumento`, `listMisDocumentos`, `updateMiDocumento`, `aprobarDocumento`, `observarDocumento`, `rechazarDocumento`, `validarFormacion`, `revocarValidacionFormacion`, `getPanelResumen`, `getPanelDocumentacionFaltante`, `exportProfesionalesCsv`; schemas `DocumentoPresentacion`, `DocumentoRePresentacion`, `DocumentoObservacion`, `DocumentoRechazo`, `PanelResumen`, `ProfesionalDocumentacionPendiente` y su `Pagina`; actualizar `Documento` (estado nuevo, `archivoId`, `motivoRevision`, `revisadoEn`), `Formacion` (tipo, `estadoValidacion`, `validadaEn`), `LegajoPropio` (`situacion` por faltante) y el catálogo de códigos de `Problema` con `DOCUMENTACION_INCOMPLETA`, `TRANSICION_INVALIDA` (ya usado en agenda), `RESPALDO_NO_APROBADO` y `EXPORTACION_EXCEDIDA`.
 
 ### 16.9 Tests sumados por esta actualización
 

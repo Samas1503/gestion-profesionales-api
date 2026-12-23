@@ -2,20 +2,20 @@
 
 Registro de decisiones que ya están tomadas para este backend. Lo que sigue abierto está en [preguntas abiertas](../preguntas-abiertas.md), no acá.
 
-| ADR                                                | Decisión                                                                |
-| -------------------------------------------------- | ----------------------------------------------------------------------- |
-| [0001](0001-nestjs-como-framework.md)              | NestJS como framework HTTP                                              |
-| [0002](0002-multitenant-y-rls.md)                  | Un schema compartido, `tenant_id` y RLS (reemplazada en parte por 0020) |
-| [0003](0003-supabase-auth-y-jwt.md)                | Supabase Auth y JWT, sin `user_metadata` para autorizar                 |
-| [0004](0004-api-versionada-en-v1.md)               | Contrato bajo `/v1`                                                     |
-| [0005](0005-proveedores-de-notificacion.md)        | WhatsApp y email detrás de una interfaz                                 |
-| [0006](0006-turnos-sin-superposicion.md)           | Una ocupación por hueco, con restricción de exclusión                   |
-| [0007](0007-arquitectura-mvc-en-capas.md)          | MVC en capas por módulo                                                 |
-| [0008](0008-neon-como-base-postgres.md)            | Neon como base Postgres de negocio                                      |
-| [0009](0009-swagger-y-scalar-sincronizados.md)     | Swagger y Scalar sincronizados con el contrato                          |
-| [0010](0010-codificacion-cie10-para-afecciones.md) | CIE-10 como codificación de las afecciones podológicas                  |
-| [0011](0011-tiempo-real-con-sse.md)                | Tiempo real con SSE y sondeo del servidor                               |
-| [0012](0012-drivers-de-base-y-de-autenticacion.md) | Drivers de base (`DB_DRIVER`) y auth (`AUTH_DRIVER`)                    |
+| ADR                                                | Decisión                                                                                        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [0001](0001-nestjs-como-framework.md)              | NestJS como framework HTTP                                                                      |
+| [0002](0002-multitenant-y-rls.md)                  | Un schema compartido, `tenant_id` y RLS (reemplazada en parte por 0020)                         |
+| [0003](0003-supabase-auth-y-jwt.md)                | Supabase Auth y JWT, sin `user_metadata` para autorizar (camino operativo reemplazado por 0028) |
+| [0004](0004-api-versionada-en-v1.md)               | Contrato bajo `/v1`                                                                             |
+| [0005](0005-proveedores-de-notificacion.md)        | WhatsApp y email detrás de una interfaz                                                         |
+| [0006](0006-turnos-sin-superposicion.md)           | Una ocupación por hueco, con restricción de exclusión                                           |
+| [0007](0007-arquitectura-mvc-en-capas.md)          | MVC en capas por módulo                                                                         |
+| [0008](0008-neon-como-base-postgres.md)            | Neon como base Postgres de negocio                                                              |
+| [0009](0009-swagger-y-scalar-sincronizados.md)     | Swagger y Scalar sincronizados con el contrato                                                  |
+| [0010](0010-codificacion-cie10-para-afecciones.md) | CIE-10 como codificación de las afecciones podológicas                                          |
+| [0011](0011-tiempo-real-con-sse.md)                | Tiempo real con SSE y sondeo del servidor                                                       |
+| [0012](0012-drivers-de-base-y-de-autenticacion.md) | Drivers de base (`DB_DRIVER`) y auth (`AUTH_DRIVER`; valores actualizados por 0028)             |
 
 Formato: contexto, decisión, consecuencias. Una decisión nueva se agrega como el siguiente número. No se reescribe una ADR aceptada: si cambia, se marca como reemplazada y se escribe otra.
 
@@ -50,3 +50,10 @@ La 0012 (drivers de base y de auth) la agrega `feat/fase-1`.
 | [0025](0025-dictado-por-voz-con-ia-propia-post-etapa-6.md)        | Dictado por voz de la historia clínica con IA propia de cada profesional, después de la etapa 6 |
 | [0026](0026-tipos-de-turno-configurables-por-profesional.md)      | Tipos de turno y duraciones configurables por profesional                                       |
 | [0027](0027-dominio-propio-requerido-para-credenciales-reales.md) | Las credenciales con datos reales se generan recién con el dominio propio del Colegio           |
+
+### Decisiones implementadas después del lanzamiento inicial
+
+| ADR                                                                 | Decisión                                                                                                             |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [0028](0028-autenticacion-propia-con-identificador-y-contrasena.md) | Autenticación productiva propia con username/DNI/correo y contraseña argon2id; reemplaza el camino operativo de 0003 |
+| [0029](0029-almacenamiento-privado-en-cloudflare-r2.md)             | Archivos detrás de driver interno, disco local solo fuera de producción y bucket privado Cloudflare R2               |
