@@ -2919,6 +2919,88 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+    post:
+      tags: [turnos]
+      operationId: createTurnoManual
+      x-roles:
+        - profesional
+        - paciente
+      x-permiso: turno.crear
+      summary: Alta manual de un turno propio
+      description: >
+        Permiso turno.crear con alcance propio. El profesional se toma siempre
+        de la sesión autenticada: el body no acepta `profesionalId` y un rol
+        sin legajo vinculado recibe 403 PROFESIONAL_NO_VINCULADO. Crea o reutiliza
+        el paciente del tenant por `(documentoTipo, documentoNumero)` igual que
+        la reserva; los datos de un paciente existente nunca se pisan. El alta
+        manual exige un intervalo futuro pero no exige que coincida con un hueco
+        público ni aplica la ventana de autoservicio de 15 días: si no coincide
+        exactamente con un hueco de la franja vigente, la respuesta lo marca con
+        `fueraDeHorario: true` sin bloquear la operación. Turnos activos y
+        bloqueos solapados del mismo profesional responden 409 TURNO_SUPERPUESTO.
+        El trigger de sincronización encola el turno para Google Calendar cuando
+        el profesional tiene la integración conectada, igual que el resto de las
+        mutaciones de agenda, y la escritura queda auditada sin datos del paciente.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: UUID opcional de idempotencia; misma clave y mismo cuerpo repiten la respuesta original por 24 h, y un cuerpo distinto responde 409 IDEMPOTENCIA_CONFLICTO
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearTurnoManual'
+      responses:
+        '201':
+          description: Turno creado; `origen` es `admin` y el estado inicial es `nuevo` o `confirmado` según el body
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoAgenda'
+        '400':
+          description: SOLICITUD_INVALIDA — body inválido, DNI/teléfono/fechas inválidos, `profesionalId` u otro campo no admitido, `estadoInicial` fuera del enum o falta `nombreCompleto` para el alta de un paciente que aún no comparte agenda
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO (rol sin legajo profesional vinculado)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: TURNO_SUPERPUESTO — el intervalo solapa un turno activo o bloqueo propio — o IDEMPOTENCIA_CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: FUERA_DE_HORARIO — el inicio ya pasó
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/turnos/{turnoId}:
     get:
       tags: [turnos]
@@ -3166,6 +3248,79 @@ paths:
                 $ref: '#/components/schemas/Problema'
         '422':
           description: FUERA_DE_HORARIO o TRANSICION_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/pacientes:
+    get:
+      tags: [pacientes]
+      operationId: listMisPacientes
+      x-roles:
+        - profesional
+      x-permiso: paciente.leer
+      summary: Pacientes que comparten agenda con el profesional
+      description: >
+        Permiso paciente.leer con alcance propio. Solo un usuario con rol
+        profesional y legajo vinculado puede usarlo. Devuelve únicamente
+        pacientes del tenant activo que tengan al menos un turno no eliminado
+        con el profesional de la sesión; pacientes de otros profesionales o de
+        otro tenant no aparecen ni revelan existencia. El orden es alfabético
+        determinístico, insensible a mayúsculas y acentos, por `nombreCompleto`
+        o por documento cuando el nombre es nulo, con desempate estable por id;
+        `cursor` continúa ese orden sin duplicados ni saltos.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - in: query
+          name: q
+          required: false
+          description: Búsqueda parcial insensible a mayúsculas y acentos por nombre o documento; los puntos y espacios del documento se ignoran
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: limite
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          required: false
+          description: Cursor opaco devuelto como `siguienteCursor` por la página anterior
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de pacientes propios; no incluye teléfonos ni datos clínicos
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPacientesProfesional'
+        '400':
+          description: SOLICITUD_INVALIDA — q o paginación inválidos, incluido cursor mal formado o adulterado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO para roles sin paciente.leer propio o PROFESIONAL_NO_VINCULADO para profesional sin legajo vinculado
           content:
             application/problem+json:
               schema:
@@ -7379,6 +7534,44 @@ components:
           enum: [nuevo, reservado, confirmado, cancelado]
         profesional:
           $ref: '#/components/schemas/ProfesionalAgenda'
+    CrearTurnoManual:
+      type: object
+      description: Alta manual de agenda del profesional autenticado; el profesional nunca viaja en el body
+      required: [documentoNumero, inicio, fin]
+      properties:
+        documentoTipo:
+          type: string
+          default: DNI
+          maxLength: 30
+          description: Se normaliza a mayúsculas; admite letras y `_`
+        documentoNumero:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: '30.123.456'
+          description: Para DNI se aceptan puntos/espacios y se normaliza a 7 u 8 dígitos (RN-2.5)
+        nombreCompleto:
+          type: string
+          minLength: 2
+          maxLength: 200
+          description: Obligatorio cuando el documento todavía no tiene turnos con este profesional; si el paciente ya existe, no pisa el dato guardado
+        telefono:
+          type: string
+          maxLength: 20
+          example: '+5493884000000'
+          description: E.164 con o sin espacios/guiones; se guarda como contacto de esta reserva y nunca se copia desde la ficha si se omite
+        inicio:
+          type: string
+          format: date-time
+          description: Instante futuro; tiene que ser anterior a fin. No exige coincidir con la grilla pública
+        fin:
+          type: string
+          format: date-time
+        estadoInicial:
+          type: string
+          enum: [nuevo, confirmado]
+          default: nuevo
+          description: '`confirmado` ejecuta la transición dentro de la misma transacción; `reservado` no se asigna por RN-2.9'
     ReprogramacionTurno:
       type: object
       required: [inicio, fin]
@@ -7405,6 +7598,59 @@ components:
           type: string
         documentoNumero:
           type: string
+    PacienteProfesionalResumen:
+      type: object
+      description: Resumen de un paciente que ya comparte agenda con el profesional autenticado
+      required:
+        [
+          id,
+          nombreCompleto,
+          documentoTipo,
+          documentoNumero,
+          telefonoContactoCargado,
+          totalTurnos,
+          ultimoTurnoEn,
+          proximoTurnoEn,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+          nullable: true
+        documentoTipo:
+          type: string
+        documentoNumero:
+          type: string
+        telefonoContactoCargado:
+          type: boolean
+          description: true si la ficha del paciente o algún turno con este profesional tiene teléfono cargado; el número nunca se expone
+        totalTurnos:
+          type: integer
+          minimum: 0
+          description: Turnos no eliminados con este profesional, incluidos cancelados como historial
+        ultimoTurnoEn:
+          type: string
+          format: date-time
+          nullable: true
+          description: Inicio del último turno pasado o en curso en estado nuevo, reservado o confirmado con este profesional
+        proximoTurnoEn:
+          type: string
+          format: date-time
+          nullable: true
+          description: Inicio del próximo turno futuro en estado nuevo, reservado o confirmado con este profesional
+    PaginaPacientesProfesional:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PacienteProfesionalResumen'
+        siguienteCursor:
+          type: string
+          nullable: true
     TurnoAgenda:
       type: object
       description: Turno en la agenda autenticada del profesional
