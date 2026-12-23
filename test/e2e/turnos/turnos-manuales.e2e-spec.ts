@@ -5,7 +5,11 @@ import request from 'supertest';
 import { tokenDev } from '../../helpers';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
 import { crearAppTurnos, PROF_A1, SCHEMA_A } from './entorno-de-prueba';
-import type { ClaveUsuarioDev } from '../../../src/modules/auth/drivers/usuarios-dev';
+import {
+  TENANT_DEMO_ID,
+  USUARIOS_DEV,
+  type ClaveUsuarioDev,
+} from '../../../src/modules/auth/drivers/usuarios-dev';
 
 let app: INestApplication;
 let driver: PgliteDriver;
@@ -78,6 +82,14 @@ beforeAll(async () => {
   driver = prueba.driver;
   cerrar = prueba.cerrar;
 
+  // Conexión mínima ficticia: alcanza para probar que el alta manual pasa por
+  // el mismo trigger de outbox de Calendar que el resto de las escrituras.
+  await driver.consultarComoAdministrador(
+    `insert into ${SCHEMA_A}.conexiones_calendario(
+       tenant_id, user_id, profesional_id, estado, google_calendar_id, conectada_en
+     ) values ($1,$2,$3,'conectada','cal-manual-ejemplo', now())`,
+    [TENANT_DEMO_ID, USUARIOS_DEV.profesional, PROF_A1],
+  );
   const res = await crearManual(
     cuerpoManual('30.222.001', intervaloSemilla, {
       documentoTipo: 'dni',
@@ -141,6 +153,37 @@ describe('POST /v1/turnos (alta manual del profesional)', () => {
     expect(res.body.paciente.nombreCompleto).toBe('Paciente Manual');
     // RN-2.6: el booleano es del contacto de esta reserva; no se copia desde pacientes.telefono.
     expect(res.body.telefonoContactoCargado).toBe(false);
+    const notificaciones = await driver.consultarComoAdministrador<{ id: string }>(
+      `select id from ${SCHEMA_A}.notificaciones where turno_id = $1`,
+      [res.body.id],
+    );
+    expect(notificaciones).toEqual([]);
+  });
+
+  it('programa recordatorios del teléfono de la reserva y encola Calendar en la misma escritura', async () => {
+    const notificaciones = await driver.consultarComoAdministrador<{
+      plantilla: string;
+      destino: string;
+      estado: string;
+    }>(
+      `select plantilla, destino, estado from ${SCHEMA_A}.notificaciones
+        where turno_id = $1 order by plantilla`,
+      [turnoSemilla.id],
+    );
+    expect(notificaciones).toEqual([
+      { plantilla: 'recordatorio_24h', destino: '+5493884000000', estado: 'pendiente' },
+      { plantilla: 'recordatorio_2h', destino: '+5493884000000', estado: 'pendiente' },
+    ]);
+
+    const pendientes = await driver.consultarComoAdministrador<{
+      estado: string;
+      google_event_id: string | null;
+    }>(
+      `select estado, google_event_id from ${SCHEMA_A}.sincronizaciones_calendario
+        where turno_id = $1`,
+      [turnoSemilla.id],
+    );
+    expect(pendientes).toEqual([{ estado: 'pendiente', google_event_id: null }]);
   });
 
   it('devuelve 409 TURNO_SUPERPUESTO al solapar un turno activo', async () => {
