@@ -1,6 +1,6 @@
 # Etapa 2 — Agenda de turnos
 
-Estado: implementada al 2026-12-13; próxima iteración especificada el 2026-12-14 tras la reunión del 13/12 con el Colegio (tipos de turno por profesional, validación de pacientes), sin implementar. Las decisiones del responsable del 2026-12-11 ampliaron el alcance: autogestión del paciente (portal OTP + enlaces), SSE, chatbot de WhatsApp, lectura institucional de agendas y ventana de 15 días. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
+Estado al 2026-12-23: implementada; próxima iteración especificada el 2026-12-14 tras la reunión del 13/12 con el Colegio (tipos de turno por profesional, validación de pacientes), sin implementar. Las decisiones del responsable del 2026-12-11 ampliaron el alcance: autogestión del paciente (portal OTP + enlaces), SSE, chatbot de WhatsApp, lectura institucional de agendas y ventana de 15 días. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
 
 ## Objetivo
 
@@ -38,7 +38,7 @@ La última historia se prueba en el frontend. La API tiene que responder con un 
 
 ## Notas para esta API
 
-El segundo criterio ya tiene respaldo en la base: `ocupaciones_agenda` rechaza el solape. Falta el caso de uso que inserta el turno y traduce el error a 409. El calendario de Google y el envío de WhatsApp no están conectados. La integración de Calendar ya tiene diseño cerrado, pero no implementación.
+El segundo criterio está respaldado en la base y en el caso de uso: `ocupaciones_agenda` rechaza el solape y la API lo traduce a `409`. La agenda implementada incluye disponibilidad pública, reserva idempotente, agenda del profesional, lectura institucional, cancelación/reprogramación/confirmación, portal del paciente, SSE, recordatorios y chatbot por WhatsApp, workers internos/serverless y reflejo opcional en Google Calendar. Las integraciones externas reales dependen de insumos operativos (Meta, Google Cloud y KMS/secret manager) y del `WORKER_TICK_CLAVE`/cron correspondiente; la iteración posterior de tipos de turno y validación de pacientes sigue especificada sin implementar.
 
 ## Iteración 2026-12-14 (especificada, sin implementar)
 

@@ -1,6 +1,6 @@
 # Etapa 0 — Fundación y arquitectura
 
-**Estado:** implementada en local en gran parte; pendiente producción, drivers reales y contrato.
+**Estado al 2026-12-23:** implementada en gran parte, desplegada y en uso productivo inicial; pendiente endurecimiento operativo. La autenticación activa es el driver `propio`; las referencias históricas a Supabase Auth/JWKS de esta spec quedan corregidas por esta actualización y por el ADR de autenticación propia.
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 
@@ -31,26 +31,26 @@ Anexos de seguridad del 2026-12-09: [auditoría global](etapa-0-anexo-auditoria.
 
 ## 2. Dentro / fuera de alcance
 
-| Dentro                                                | Fuera                                          | Lo cubre                       |
-| ----------------------------------------------------- | ---------------------------------------------- | ------------------------------ |
-| Pipeline HTTP y configuración validada                | Implementación de endpoints de negocio         | Etapas 1 a 5                   |
-| Neon, pooler, transacciones y migraciones             | Crear proyectos o recursos reales en la nube   | Tarea operativa posterior      |
-| Supabase Auth solo para autenticación                 | Consolidar Auth en otro proveedor              | PA-0.1                         |
-| Auditoría, idempotencia, errores, logging, rate limit | Lectura HTTP de auditoría: ver anexo           | PA-0.5, resuelta en el anexo   |
-| Swagger, Scalar y test de contrato                    | Edición final del YAML en esta entrega         | Tarea de implementación        |
-| Pruebas de capas, contrato, integración, RLS, e2e     | Dependencia nueva sin revisión                 | Reglas de cadena de suministro |
-| `.gitignore` para planillas                           | Carga de `matriculados.csv` o planillas reales | Nunca entran al repo           |
+| Dentro                                                       | Fuera                                                            | Lo cubre                        |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------- |
+| Pipeline HTTP y configuración validada                       | Implementación de endpoints de negocio                           | Etapas 1 a 5                    |
+| Neon, pooler, transacciones y migraciones                    | Crear proyectos o recursos reales en la nube                     | Tarea operativa posterior       |
+| Autenticación propia o proveedor externo solo para identidad | Consolidar/retirar proveedores históricos sin decisión operativa | PA-0.1 y registro de decisiones |
+| Auditoría, idempotencia, errores, logging, rate limit        | Lectura HTTP de auditoría: ver anexo                             | PA-0.5, resuelta en el anexo    |
+| Swagger, Scalar y test de contrato                           | Edición final del YAML en esta entrega                           | Tarea de implementación         |
+| Pruebas de capas, contrato, integración, RLS, e2e            | Dependencia nueva sin revisión                                   | Reglas de cadena de suministro  |
+| `.gitignore` para planillas                                  | Carga de `matriculados.csv` o planillas reales                   | Nunca entran al repo            |
 
 ## 3. Roles
 
-| Rol         | Qué hace en esta etapa                                          | Fuente                                  |
-| ----------- | --------------------------------------------------------------- | --------------------------------------- |
-| presidencia | Queda representado en sesión y auditoría                        | [matriz](../roles-y-permisos.md#matriz) |
-| secretaria  | Queda representado en sesión y auditoría                        | [matriz](../roles-y-permisos.md#matriz) |
-| tesoreria   | Queda representado en sesión y auditoría                        | [matriz](../roles-y-permisos.md#matriz) |
-| profesional | Puede autenticarse si tiene membresía                           | [matriz](../roles-y-permisos.md#matriz) |
-| paciente    | Puede autenticarse si tiene membresía; sin endpoints de negocio | [matriz](../roles-y-permisos.md#matriz) |
-| público     | Accede solo a rutas `@Publico()`                                | [matriz](../roles-y-permisos.md#matriz) |
+| Rol         | Qué hace en esta etapa                                          | Fuente                                          |
+| ----------- | --------------------------------------------------------------- | ----------------------------------------------- |
+| presidencia | Queda representado en sesión y auditoría                        | [matriz](../seguridad/matriz-roles-permisos.md) |
+| secretaria  | Queda representado en sesión y auditoría                        | [matriz](../seguridad/matriz-roles-permisos.md) |
+| tesoreria   | Queda representado en sesión y auditoría                        | [matriz](../seguridad/matriz-roles-permisos.md) |
+| profesional | Puede autenticarse si tiene membresía                           | [matriz](../seguridad/matriz-roles-permisos.md) |
+| paciente    | Puede autenticarse si tiene membresía; sin endpoints de negocio | [matriz](../seguridad/matriz-roles-permisos.md) |
+| público     | Accede solo a rutas `@Publico()`                                | [matriz](../seguridad/matriz-roles-permisos.md) |
 
 Las celdas **A definir** de la matriz no habilitan acceso. Se aplican como deny by default hasta cerrar la pregunta correspondiente.
 
@@ -174,7 +174,7 @@ Traza a RT-0.6.
 **Cuando** un cliente envía las requests rotando la primera entrada de `X-Forwarded-For` (por ejemplo `203.0.113.1, <ip-real>`, `203.0.113.2, <ip-real>`) y además `X-Real-IP` distinto en cada una.  
 **Entonces** al superar el límite recibe `429` igual, porque la clave es la última entrada, la que agrega el proxy de confianza.  
 **Y dado** `TRUST_PROXY=0`, **cuando** envía `X-Forwarded-For` arbitrario, **entonces** `req.ip` es la IP del socket, verificada en el log de la request.  
-**Test:** `test/e2e/ip-cliente.e2e-spec.ts`.
+**Test:** `test/e2e/fundacion/throttler-ip.e2e-spec.ts`.
 
 ## 5. Reglas de negocio
 
@@ -218,8 +218,8 @@ Orden del pipeline en `app.setup.ts`: helmet → CORS → límite de body → Re
 - RN-0.3 Service: casos de uso y reglas. Abre transacciones con `TransactionRunner`, pasa `trx` a repositories y lanza `ErrorDeDominio`. No importa `HttpException`, `express`, `kysely` ni `pg`.
 - RN-0.4 Repository: único lugar con SQL parametrizado. Recibe `trx` como primer parámetro, incluye `tenant_id` en el `WHERE` además de RLS y devuelve entities.
 - RN-0.5 Un módulo exporta solo su service. Sin dependencias circulares. Providers singleton; `Scope.REQUEST` está prohibido.
-- RN-0.6 Toda ruta exige Bearer salvo `@Publico()`. Todo handler declara `@Publico()` o `@Roles(...)`; sin ninguno, deny by default.
-- RN-0.7 JWT validado con `jose`, JWKS remoto de Supabase, algoritmos permitidos `ES256` y `RS256`, issuer `${SUPABASE_URL}/auth/v1`, audience `authenticated`, `exp` obligatorio y tolerancia máxima de 30 segundos. `sub` debe ser UUID. JWKS se cachea como máximo 10 minutos; un `kid` desconocido fuerza un refetch con límite de frecuencia. Nunca se autoriza con `user_metadata` ni `app_metadata`.
+- RN-0.6 Toda ruta exige Bearer salvo `@Publico()`. Todo handler declara `@Publico()`, `@SoloAutenticado()` o `@RequierePermiso(...)`; sin ninguno, deny by default. `@Roles` queda solo como compatibilidad histórica.
+- RN-0.7 La autenticación productiva vigente es `AUTH_DRIVER=propio`: ingreso por username, DNI o correo y contraseña argon2id, bloqueo temporario tras intentos fallidos, resolución de primer ingreso y JWT HS256 de 8 horas firmado con `AUTH_JWT_SECRET`. En local/tests puede usarse `AUTH_DRIVER=dev`, también HS256 pero prohibido en producción. `AUTH_DRIVER=supabase` queda como alternativa histórica/stub no operativa; si se retoma, su validación JWKS exige un anexo nuevo. Nunca se autoriza con `user_metadata` ni `app_metadata`.
 - RN-0.8 El tenant sale solo de membresías. `X-Tenant-Slug` es selector, no prueba de identidad. Sin header y un tenant: se usa ese. Sin header y varios: `400 TENANT_REQUERIDO`. Slug sin membresía: `403 SIN_PERMISO` uniforme. `profesionalId` es `profesionales.id` de la fila con `user_id = sub` dentro de ese tenant. No se cachean membresías: la revocación es inmediata. (2026-12-10, ADR 0020 implementado: `profesionales` es tabla tenant, así que `app.membresias_de_usuario` ya no la une —devuelve tenant/slug/nombre/schema/rol— y el guard resuelve `profesionalId` en una consulta separada dentro del schema tenant por `user_id`, habilitada por la política bootstrap de la tabla.)
 - RN-0.9 `TransactionRunner.runEnTenant` toma el contexto de AsyncLocalStorage, abre transacción y ejecuta en una sola sentencia `set_config('app.current_tenant_id', …, true)`, `set_config('app.current_user_id', …, true)`, `set_config('app.current_roles', …, true)` y `set_config('app.current_profesional_id', …, true)`; luego corre `fn(trx)`. `runPublico(slug, fn)` resuelve el tenant y fija solo tenant con roles vacíos. `runSistema(tenantId, fn)` fija tenant y `app.current_roles = 'sistema'`, sin usuario ni profesional; lo usan solo `worker.ts` y el webhook después de validar la firma y resolver el token de acción. `runSinTenant(fn)` queda para verificación de credencial y barrido del worker. `sistema` nunca sale de membresías: el CHECK de `membresias.rol` no lo admite y el guard descarta cualquier rol fuera del enum `Rol`. La auditoría del contexto sistema usa `actor_user_id` null y `actor_roles = '{sistema}'`. Está prohibido `set_config(..., false)` en `src/`. (2026-12-10, ADR 0020 implementado: la transacción de tenant además resuelve `schema_nombre` en control plane exigiendo `estado_provisionamiento = 'activo'` —sin schema activo, `ErrorTenantSinSchema` → 503—, ejecuta `SET LOCAL ROLE app_user` y fija `app.current_tenant_schema` y `search_path` transaccional `<schema>,app,public`; sin tenant, `search_path` queda `app,public`.)
 - RN-0.10 Neon usa Postgres 18 en el recurso administrado por Vercel (ADR 0018). El SQL conserva compatibilidad con Postgres 16. `main` es producción. `dev` es desarrollo compartido: se crea como hijo de `main` solo al inicio y después se resetea desde un branch vacío con schema, no desde producción. Los branches `preview/pr-<n>` son hijos de `dev`, nunca de `main`, y se borran al cerrar el PR.
@@ -228,8 +228,8 @@ Orden del pipeline en `app.setup.ts`: helmet → CORS → límite de body → Re
 - RN-0.13 Al arrancar, la API consulta el rol actual. Si tiene `rolsuper`, `rolbypassrls` o membresía `neon_superuser`, no arranca. En Neon la verificación mira `session_user` antes de cualquier `SET ROLE`; en producción además exige que el rol login sea `app_user`.
 - RN-0.14 El acceso a datos usa `pg` con SQL parametrizado sobre `Trx.query`. Las migraciones siguen siendo SQL plano. No se usa Kysely, Prisma, TypeORM ni Drizzle en esta etapa; el motivo está en ADR 0012 y ADR 0017. (2026-12-10, ADR 0020 implementado: la línea activa es `db/migrations/global/` para control plane y `db/migrations/tenant/` como templates de schema tenant; `supabase/migrations/` quedó como referencia legacy y no se aplica más.)
 - RN-0.15 No se usa `LISTEN/NOTIFY` ni advisory locks de sesión por el pooler. Los prepared statements de protocolo sí están permitidos; `PREPARE` de SQL no.
-- RN-0.16 Supabase se mantiene solo para Auth. No aloja tablas de negocio ni se usa su Data API. El proyecto usa claves asimétricas `ES256` o `RS256`. `SUPABASE_JWT_SECRET` y `SUPABASE_ANON_KEY` se eliminan del entorno de la API.
-- RN-0.17 El worker de notificaciones es un proceso propio (`worker.ts`) que sondea la base. Reemplaza el disparo previsto con `pg_cron` porque un compute suspendido no ejecutaría el cron.
+- RN-0.16 Supabase no se usa como base ni como autenticación operativa en la línea actual. La identidad inicial de producción se provisiona con el importador de usuarios y el driver `propio`. El ingreso federado con Google de ADR 0023 sigue siendo una decisión futura y no una dependencia implementada.
+- RN-0.17 Los workers de notificaciones/calendario corren dentro del proceso cuando este es persistente. En despliegues serverless un cron externo llama `POST /v1/interno/worker-tick`, protegido por `WORKER_TICK_CLAVE` y excluido del OpenAPI público por ser superficie operativa.
 - RN-0.18 El formato único de error es RFC 9457 problem+json. Incluye `type`, `title`, `status`, `detail`, `instance`, `codigo`, `requestId` y, solo en 400, `errores`. Nunca incluye stack, SQL, constraints ni el valor recibido.
 - RN-0.19 Mapeo Postgres: `23P01` a `409` específico, `23505` a `409` según constraint, `23503` a `422 REFERENCIA_INVALIDA`, `42501` a `403 SIN_PERMISO` con log warn, `57014` y errores de conexión a `503 SERVICIO_NO_DISPONIBLE`.
 - RN-0.20 Una línea de log por request, JSON, con método, ruta enmascarada, status, duración, requestId, tenantId y userId. Nunca registra credenciales, cuerpos, query con documentos, DNI, nombres, teléfonos, notas clínicas ni montos.
@@ -402,23 +402,23 @@ Errores: `401 NO_AUTENTICADO`, `403 SIN_PERMISO`, `400 TENANT_REQUERIDO`, `429 D
 
 ## 9. Seguridad y privacidad
 
-| Amenaza                                                    | Mitigación concreta                                                                            | Test que la cubre                             |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Token modificado o algoritmo indebido                      | allowlist ES256/RS256, JWKS, issuer/audience/exp                                               | `test/e2e/auth.e2e-spec.ts`                   |
-| Escalamiento por claims editables                          | autorización solo desde `membresias`                                                           | `test/e2e/authz.e2e-spec.ts`                  |
-| Tenant fijado por cliente                                  | membresía obligatoria y respuesta 403 uniforme                                                 | `test/e2e/tenant.e2e-spec.ts`                 |
-| Estado de sesión filtrado por pooler                       | `set_config(..., true)` dentro de transacción                                                  | `test/integration/transaction-runner.spec.ts` |
-| Bypass de RLS                                              | guardia de arranque y rol `app_user` creado por SQL                                            | `test/rls/roles.spec.ts`                      |
-| Escalamiento a contexto sistema                            | `sistema` no sale de membresías, el guard lo descarta y solo worker/webhook usan `runSistema`  | `test/e2e/authz.e2e-spec.ts`                  |
-| Rutas sin declaración de acceso                            | deny by default y test de arquitectura                                                         | `test/architecture/capas.spec.ts`             |
-| Datos internos en errores                                  | problem+json y mapeo explícito                                                                 | `test/unit/problem-details.filter.spec.ts`    |
-| Datos personales en logs                                   | logging mínimo y rutas enmascaradas                                                            | `test/unit/logging.interceptor.spec.ts`       |
-| Abuso de endpoints públicos                                | throttlers con nombre                                                                          | `test/e2e/throttler.e2e-spec.ts`              |
-| Spoofing de `X-Forwarded-For` para evadir el límite por IP | `TRUST_PROXY` por saltos, nunca `true`, sin headers alternativos; Vercel sobrescribe el header | `test/e2e/ip-cliente.e2e-spec.ts`             |
-| Reutilización indebida de requests                         | idempotencia con hash de cuerpo y expiración                                                   | `test/integration/idempotencia.spec.ts`       |
-| Cursor fabricado                                           | HMAC y validación                                                                              | `test/unit/paginacion.spec.ts`                |
-| Documentación expuesta en producción                       | deshabilitada por defecto o basic auth obligatoria                                             | `test/e2e/docs.e2e-spec.ts`                   |
-| Dependencia vulnerable o maliciosa                         | lockfile, revisión, edad mínima, auditoría, CI                                                 | chequeo de CI y colector de riesgo            |
+| Amenaza                                                    | Mitigación concreta                                                                            | Test que la cubre                                   |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Token modificado o secretos cruzados                       | HS256 con secreto por driver, expiración y verificación local estricta                         | `test/e2e/auth/`                                    |
+| Escalamiento por claims editables                          | autorización solo desde `membresias`                                                           | `test/e2e/auth/`                                    |
+| Tenant fijado por cliente                                  | membresía obligatoria y respuesta 403 uniforme                                                 | `test/e2e/fundacion/`                               |
+| Estado de sesión filtrado por pooler                       | `set_config(..., true)` dentro de transacción                                                  | `test/rls/` y `test/architecture/`                  |
+| Bypass de RLS                                              | guardia de arranque y rol `app_user` creado por SQL                                            | `test/rls/` y smoke `scripts/db-smoke.sh`           |
+| Escalamiento a contexto sistema                            | `sistema` no sale de membresías, el guard lo descarta y solo worker/webhook usan `runSistema`  | `test/e2e/auth/`                                    |
+| Rutas sin declaración de acceso                            | deny by default y test de arquitectura                                                         | `test/architecture/capas.spec.ts`                   |
+| Datos internos en errores                                  | problem+json y mapeo explícito                                                                 | `test/e2e/fundacion/problem-details-filter.spec.ts` |
+| Datos personales en logs                                   | logging mínimo y rutas enmascaradas                                                            | `test/e2e/fundacion/pipeline.e2e-spec.ts`           |
+| Abuso de endpoints públicos                                | throttlers con nombre                                                                          | `test/e2e/fundacion/throttler-ip.e2e-spec.ts`       |
+| Spoofing de `X-Forwarded-For` para evadir el límite por IP | `TRUST_PROXY` por saltos, nunca `true`, sin headers alternativos; Vercel sobrescribe el header | `test/e2e/fundacion/throttler-ip.e2e-spec.ts`       |
+| Reutilización indebida de requests                         | idempotencia con hash de cuerpo y expiración                                                   | `test/e2e/fundacion/idempotencia.e2e-spec.ts`       |
+| Cursor fabricado                                           | HMAC y validación                                                                              | `test/unit/cursor.spec.ts`                          |
+| Documentación expuesta en producción                       | deshabilitada por defecto o basic auth obligatoria                                             | `test/contract/documentacion.contract.spec.ts`      |
+| Dependencia vulnerable o maliciosa                         | lockfile, revisión, edad mínima, auditoría, CI                                                 | chequeo de CI y colector de riesgo                  |
 
 Marco legal: Ley 25.326. Art. 4: calidad, finalidad y minimización. Arts. 2, 7 y 8: datos sensibles de salud y secreto profesional. Arts. 9 y 10: seguridad y confidencialidad. Art. 12: transferencia internacional. Art. 14: acceso dentro de 10 días corridos. Art. 16: rectificación o supresión dentro de 5 días hábiles. Art. 21: registro de bases ante la AAIP. El responsable de la base es cada Colegio tenant. La transferencia internacional por región de Neon queda en PA-0.3. El circuito de derechos y la inscripción ante AAIP quedan en PA-0.8.
 
@@ -435,19 +435,19 @@ Reglas: versión nueva publicada hace al menos 7 días, lockfile commiteado y `n
 
 ## 10. Requisitos no funcionales
 
-| Requisito              | Objetivo inicial propuesto                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| Latencia               | `GET /v1/auth/me` p95 ≤ 150 ms sin contar refetch de JWKS; `GET /health/ready` p95 ≤ 100 ms |
-| Disponibilidad         | 99,5 % mensual propuesta; valores definitivos en PA-0.9                                     |
-| Statement timeout      | 5 segundos por transacción; 15 segundos para reportes                                       |
-| Pool                   | `DB_POOL_MAX` inicial 10                                                                    |
-| Rate limits            | valores de RN-0.22; definitivos en PA-0.9                                                   |
-| Logs                   | JSON, una línea por request, nivel configurable                                             |
-| Auditoría              | 100 % de operaciones sensibles en la misma transacción                                      |
-| Backups                | ventana de restauración de Neon más respaldo lógico cifrado externo                         |
-| Prueba de restauración | trimestral, documentada en runbook                                                          |
-| Cold start             | se reporta aparte; en producción se evalúa desactivar scale-to-zero                         |
-| Cobertura              | 80 % de líneas en services y 100 % de ramas en guards y filtro                              |
+| Requisito              | Objetivo inicial propuesto                                          |
+| ---------------------- | ------------------------------------------------------------------- |
+| Latencia               | `GET /v1/auth/me` p95 ≤ 150 ms; `GET /health/ready` p95 ≤ 100 ms    |
+| Disponibilidad         | 99,5 % mensual propuesta; valores definitivos en PA-0.9             |
+| Statement timeout      | 5 segundos por transacción; 15 segundos para reportes               |
+| Pool                   | `DB_POOL_MAX` inicial 10                                            |
+| Rate limits            | valores de RN-0.22; definitivos en PA-0.9                           |
+| Logs                   | JSON, una línea por request, nivel configurable                     |
+| Auditoría              | 100 % de operaciones sensibles en la misma transacción              |
+| Backups                | ventana de restauración de Neon más respaldo lógico cifrado externo |
+| Prueba de restauración | trimestral, documentada en runbook                                  |
+| Cold start             | se reporta aparte; en producción se evalúa desactivar scale-to-zero |
+| Cobertura              | 80 % de líneas en services y 100 % de ramas en guards y filtro      |
 
 El respaldo lógico periódico se hace con la URL directa, se cifra y se guarda fuera de Neon. Ubicación y custodia: PA-0.4.
 
@@ -456,7 +456,7 @@ El respaldo lógico periódico se hace con la URL directa, se cifra y se guarda 
 - Unit: services con repositorios mockeados, reglas, mappers, filtro de errores y validadores de configuración.
 - Integración: repositorios contra Postgres real con migraciones, conexión como `app_user`, `TransactionRunner` real y rollback por test.
 - RLS: migrar `scripts/db-smoke.sh` a Jest y cubrir aislamiento, ausencia de tenant, no filtrado por pooler, matriz rol × tabla × operación, funciones DEFINER y ausencia de `BYPASSRLS`.
-- E2E: app completa contra Postgres de test, JWT ES256 generado al vuelo y JWKS local. Casos de token ausente, vencido, `alg: none`, `HS256`, issuer/audience incorrectos, claims ignorados, slug ajeno, matriz ruta × rol, errores sin stack y 429. Además se verifica que ninguna request HTTP autenticada obtiene el rol `sistema`.
+- E2E: app completa contra PGlite/Postgres de test, con tokens del driver configurado. Casos de token ausente, inválido o cruzado, claims ignorados, slug ajeno, matriz ruta × rol, errores sin stack y 429. Además se verifica que ninguna request HTTP autenticada obtiene el rol `sistema`.
 - Contrato: documento generado por Swagger normalizado contra YAML, con exclusión explícita de operaciones `x-implementado: false`.
 - Arquitectura: imports permitidos y decoradores de acceso en cada handler.
 - Propiedades: `fast-check` propuesto; adopción en PA-0.7. Hasta entonces, tablas de ejemplos.
@@ -464,7 +464,7 @@ El respaldo lógico periódico se hace con la URL directa, se cifra y se guarda 
 
 ## 12. Dependencias
 
-- Supabase Auth con claves asimétricas para JWT.
+- Autenticación propia implementada; el eventual proveedor federado de Google queda como decisión futura.
 - Neon Postgres 18 y configuración operativa de branches, roles y backups.
 - Frontend: consume `/v1/auth/me`, `/v1/tenants/actual`, errores problem+json y `Pagina<T>`.
 - Todas las etapas 1 a 5 dependen de esta fundación.
@@ -474,18 +474,18 @@ Choque de hosting: el responsable indicó despliegue de la API en Vercel, sin re
 
 ## 13. Riesgos y mitigaciones
 
-| Riesgo                                                          | Mitigación                                                               |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Configuración de pooler filtra tenant entre requests            | transacción obligatoria, test de reutilización, lint                     |
-| Rol creado desde Neon salta RLS                                 | rol por SQL y guardia de arranque                                        |
-| Copia de datos reales a previews                                | previews solo desde `dev` sin datos reales                               |
-| Cold start de Neon                                              | medición separada y configuración de suspensión                          |
-| Documentación pública en producción                             | deshabilitada por defecto y basic auth obligatoria                       |
-| Falta de almacén de archivos                                    | no se implementan cargas de archivos; queda como dependencia/PA          |
-| Rate limit por instancia insuficiente con varias réplicas       | PA-0.2 decide store compartido                                           |
-| Serverless choca con worker, rate limit y pool por instancia    | PA-0.2 bloquea producción hasta resolver cron, store compartido y driver |
-| Servidor de Next agota el throttler `publico` por IP compartida | caché del frontend (60 s y 300 s), `limite` máximo 100 y PA-0.11         |
-| Dependencias nuevas vulnerables                                 | reglas de cadena de suministro y CI                                      |
+| Riesgo                                                            | Mitigación                                                                                           |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Configuración de pooler filtra tenant entre requests              | transacción obligatoria, test de reutilización, lint                                                 |
+| Rol creado desde Neon salta RLS                                   | rol por SQL y guardia de arranque                                                                    |
+| Copia de datos reales a previews                                  | previews solo desde `dev` sin datos reales                                                           |
+| Cold start de Neon                                                | medición separada y configuración de suspensión                                                      |
+| Documentación pública en producción                               | deshabilitada por defecto y basic auth obligatoria                                                   |
+| Operación real de R2 sin verificar                                | smoke de subida/descarga, conciliación de objetos y backup antes de depender de adjuntos productivos |
+| Rate limit por instancia insuficiente con varias réplicas         | PA-0.2 decide store compartido                                                                       |
+| Serverless fragmenta rate limit/pool y dificulta observar workers | cron/`worker-tick` implementado; PA-0.2 sigue para store compartido, observabilidad y ajustes        |
+| Servidor de Next agota el throttler `publico` por IP compartida   | caché del frontend (60 s y 300 s), `limite` máximo 100 y PA-0.11                                     |
+| Dependencias nuevas vulnerables                                   | reglas de cadena de suministro y CI                                                                  |
 
 ## 14. Preguntas abiertas
 
@@ -515,7 +515,7 @@ Choque de hosting: el responsable indicó despliegue de la API en Vercel, sin re
 | T-0.7  | ProblemDetailsFilter, catálogo y mapeo Postgres                          | Tabla de códigos cubierta por tests unitarios                                                                                                                                                                                                                                                                                                                   |
 | T-0.8  | RequestId y logging JSON con enmascarado                                 | Logs de prueba no contienen datos prohibidos                                                                                                                                                                                                                                                                                                                    |
 | T-0.9  | helmet, CORS y límite de body                                            | Configuraciones inválidas no arrancan; requests inválidas reciben 4xx esperado                                                                                                                                                                                                                                                                                  |
-| T-0.10 | AuthGuard con `jose` y JWKS                                              | Casos de token de la estrategia e2e pasan                                                                                                                                                                                                                                                                                                                       |
+| T-0.10 | AuthGuard con drivers dev/propio y verificación estricta                 | Casos de token de la estrategia e2e pasan                                                                                                                                                                                                                                                                                                                       |
 | T-0.11 | Resolución de membresía, RolesGuard y decoradores                        | Matriz ruta × rol pasa y slug ajeno da 403                                                                                                                                                                                                                                                                                                                      |
 | T-0.12 | `GET /v1/auth/me` y `GET /v1/tenants/actual`                             | HU-0.2 y HU-0.3 pasan                                                                                                                                                                                                                                                                                                                                           |
 | T-0.13 | Throttlers con nombre                                                    | Cada límite configurable tiene test de superación                                                                                                                                                                                                                                                                                                               |
@@ -527,7 +527,7 @@ Choque de hosting: el responsable indicó despliegue de la API en Vercel, sin re
 | T-0.19 | Migración de `db-smoke` a Jest RLS                                       | Matriz inicial rol × tabla × operación corre en CI                                                                                                                                                                                                                                                                                                              |
 | T-0.20 | CI ampliado                                                              | Pipeline ejecuta el orden definido                                                                                                                                                                                                                                                                                                                              |
 | T-0.21 | Runbook Neon                                                             | Documento operativo sin secretos describe proyecto, branches, rol, URLs, restauración y prueba                                                                                                                                                                                                                                                                  |
-| T-0.22 | Runbook Supabase Auth                                                    | Documento describe claves asimétricas, límites de login y ausencia de tablas de negocio                                                                                                                                                                                                                                                                         |
+| T-0.22 | Runbook de autenticación propia                                          | Documento describe provisionamiento de cuentas, secretos, bloqueo y rotación sin exponer valores                                                                                                                                                                                                                                                                |
 | T-0.23 | Actualizar transitivas de build con advisories                           | `glob` y `minimatch` vulnerables dejan las versiones bloqueadas                                                                                                                                                                                                                                                                                                 |
 | T-0.24 | Re-correr colector de cadena de suministro                               | Reporte nuevo queda enlazado sin secretos ni datos personales                                                                                                                                                                                                                                                                                                   |
 | T-0.25 | Sincronizar docs existentes en el mismo PR que la implementación         | `docs/contrato-api.md` cubre problem+json y paginación; `docs/arquitectura.md` muestra base en Neon y Supabase solo Auth; `docs/modelo-de-datos.md` incluye tablas y funciones nuevas; `README.md` actualiza stack y variables; `docs/AGENT.md` documenta variables de migración; ninguno menciona la base en Supabase ni `DATABASE_MIGRATION_URL` como vigente |

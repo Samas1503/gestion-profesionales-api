@@ -4,25 +4,34 @@ API multi-tenant para colegios profesionales y prestadores de salud. El primer t
 
 El frontend de ese Colegio está en [colegio-podologos-jujuy-web](https://github.com/Samas1503/colegio-podologos-jujuy-web) (Next.js) y consume `/v1`. Tiene su propio cerebro en `docs/CEREBRO.md` de ese repositorio. El contexto vivo de esta API es [docs/CEREBRO.md](docs/CEREBRO.md).
 
-Quien mantiene el repositorio e implementa las etapas es Samuel Paredes.
+Quien mantiene el repositorio e implementa las etapas es el responsable del proyecto.
 
 ## Estado actual
 
-La rama `dev` tiene la fase 1 en curso: base técnica, etapa 1 con la adenda de legajo y etapa 3 implementadas en gran parte, con la arquitectura de schema por institución de ADR 0020/0021 aplicada también en la branch cloud `dev` de Neon. No es una versión de producción.
+La rama `dev` concentra el código integrado. Ya existe un despliegue operativo del backend en Vercel contra la branch `main` de Neon con datos reales del primer tenant, y un entorno de desarrollo/preview desplegado para pruebas; la branch `dev` de Neon conserva datos ficticios. La autenticación activa en producción es el driver `propio` (identificador + contraseña, JWT HS256 firmado con `AUTH_JWT_SECRET`), no Supabase Auth ni la autenticación de desarrollo.
 
 Implementado y cubierto por tests:
 
-- Pipeline HTTP seguro, problem+json, throttling, idempotencia, paginación por cursor y readiness.
-- Migraciones SQL, RLS, borrado lógico, auditoría separada por tenant/plataforma y permisos como datos.
-- Autenticación de desarrollo, selección de tenant por membresía, usuarios, validación y roles.
-- Legajos, datos personales por rol, formación, documentos, faltantes, credenciales QR y verificación pública.
-- Contenidos del portal, padrón público y perfiles públicos.
-- Swagger `/docs`, Scalar `/reference`, contrato OpenAPI sincronizado y matriz endpoint × rol ejecutable.
-- Importador CLI conciliado y seed ficticio de demo.
+- Pipeline HTTP seguro, problem+json, throttling por contexto, idempotencia, paginación por cursor y readiness.
+- Migraciones SQL, schema por institución, RLS, borrado lógico, auditoría separada por tenant/plataforma y permisos como datos.
+- Autenticación de desarrollo para local/tests y autenticación propia con username, DNI o correo, contraseña argon2id, bloqueo tras intentos fallidos y resolución del primer ingreso.
+- Selección de tenant por membresía, usuarios, validación de registros, roles, personal administrativo y precarga/vinculación de cuentas de profesionales.
+- Legajos, datos personales por rol, formación validada, documentos con revisión, bloqueo de emisión por documentación incompleta, credenciales QR, verificación pública, listado interno de credenciales, autoedición del profesional, panel operativo y exportación CSV auditada.
+- Archivos con metadata tenant, validación de contexto y contenido, descarga autorizada, portadas de contenidos y driver de almacenamiento local/Cloudflare R2.
+- Contenidos del portal, padrón público, perfiles públicos, solicitudes públicas de matriculación con revisión interna, y quejas/sugerencias internas.
+- Agenda de turnos: horarios y bloqueos, disponibilidad, reserva pública idempotente con control de solapes, cancelación/reprogramación, recordatorios y chatbot por WhatsApp, portal del paciente con OTP, enlaces firmados, SSE de disponibilidad y reflejo opcional en Google Calendar.
+- Swagger `/docs`, Scalar `/reference`, contrato OpenAPI y matriz endpoint × rol ejecutable con tests.
+- Importador CLI conciliado de legajos, importador CLI de usuarios iniciales y seed ficticio de demo.
 
-Pendiente antes de producción: promoción gobernada a `main`, Supabase Auth por JWKS, alojamiento, runbooks completos, almacén de archivos, cierre legal/operativo de región y backups/exportaciones por tenant. Turnos, historia clínica y finanzas no están implementados.
+No implementado o solo especificado:
 
-La orden de trabajo y las fechas de la demo están en [docs/plan-fase-1.md](docs/plan-fase-1.md).
+- Historia clínica y gestión económica siguen sin implementación de negocio.
+- La iteración de la etapa 2 con tipos de turno configurables, validación manual de pacientes y código de acceso único está especificada, no implementada.
+- Las convocatorias e inscripciones a cursos de la etapa 3 están especificadas, no implementadas.
+
+Pendiente de endurecimiento operativo: custodia/verificación del dominio ya activo y de la puerta de salida para credenciales reales, insumos externos de Meta/Google/KMS, verificación operativa de R2 con prueba real de subida/descarga, backups/exportaciones lógicas por tenant, runbooks operativos completos, cierre legal de región/transferencia y flujo gobernado de promoción entre ramas/entornos.
+
+El plan original de coordinación de la fase 1 quedó como referencia histórica en [docs/plan-fase-1.md](docs/plan-fase-1.md); el estado vigente se sigue en [docs/CEREBRO.md](docs/CEREBRO.md), [docs/roadmap.md](docs/roadmap.md) y los backlogs por etapa.
 
 ## Arquitectura, en breve
 
@@ -110,7 +119,7 @@ Con `AUTH_DRIVER=dev` no hay contraseñas ni Supabase: se inicia sesión con una
 | `profesional-b`               | profesional (con legajo)  | colegio-demo-b          |
 | `paciente-b`                  | paciente                  | colegio-demo-b          |
 
-### Cómo iniciar sesión
+### Cómo iniciar sesión en desarrollo
 
 ```bash
 curl -X POST http://localhost:3001/v1/auth/dev/sesion \
@@ -135,6 +144,10 @@ curl http://localhost:3001/v1/auth/me \
 
 Las claves dev están en `src/modules/auth/drivers/usuarios-dev.ts`; son ficticias y no sirven en producción.
 
+### Ingreso con el driver `propio`
+
+En producción y en cualquier entorno con `AUTH_DRIVER=propio`, el ingreso usa `POST /v1/auth/ingreso` con `identificador` (username, DNI o correo) y `contrasena`. Responde un JWT propio con vencimiento de 8 horas. Las contraseñas se guardan hasheadas con argon2id; el error de ingreso es uniforme para no enumerar usuarios y la cuenta se bloquea temporariamente después de 5 intentos fallidos. Si `/v1/auth/me` devuelve `debeOfrecerCambio`, el frontend ofrece `POST /v1/auth/cambiar-contrasena` o `POST /v1/auth/mantener-contrasena-inicial`. No se documentan usuarios ni contraseñas reales en este repositorio.
+
 ## Correr junto al frontend
 
 1. Esta API en el puerto 3001 (`npm run start:dev`).
@@ -150,7 +163,7 @@ Las claves dev están en `src/modules/auth/drivers/usuarios-dev.ts`; son fictici
 
 ### Neon
 
-`DB_DRIVER=neon` está implementado con `pg` y es el destino de entornos reales. El proyecto cloud usa Postgres 18 en `aws-sa-east-1`; la branch `dev` ya está migrada/sembrada con datos ficticios y la convención de schemas ADR 0021. `main` sigue sin migraciones ni datos de negocio.
+`DB_DRIVER=neon` está implementado con `pg` y es el driver de los entornos desplegados. El proyecto cloud usa Postgres 18 en `aws-sa-east-1`. La branch `dev` está migrada/sembrada con datos ficticios y la convención de schemas ADR 0021; la branch `main` ya está migrada y contiene datos reales operativos del primer tenant. No se cargan datos reales en `dev` ni se usan bases productivas para pruebas locales.
 
 - `DATABASE_URL`: cadena pooled del rol **`app_user`**, sin `BYPASSRLS`; la usa la aplicación en runtime.
 - `DATABASE_URL_UNPOOLED`: cadena directa del rol owner/migración, **solo para CLI, migraciones, provisión, seed e importación**. No la lee la API.
@@ -160,7 +173,7 @@ Las claves dev están en `src/modules/auth/drivers/usuarios-dev.ts`; son fictici
 
 ### Supabase
 
-Supabase queda solo como destino previsto de autenticación (`AUTH_DRIVER=supabase` por JWKS). Ya no existe driver Supabase de base de datos y no se usa `SUPABASE_SERVICE_ROLE_KEY` en esta API.
+Supabase queda solo como alternativa histórica/futura de autenticación externa (`AUTH_DRIVER=supabase` por JWKS), pero ese driver sigue siendo un stub que no arranca. La producción actual usa `AUTH_DRIVER=propio`. Ya no existe driver Supabase de base de datos y no se usa `SUPABASE_SERVICE_ROLE_KEY` en esta API.
 
 ## Verificación contra Postgres local
 
@@ -200,25 +213,49 @@ npm run importar -- --ayuda
 
 Las planillas se leen **solo desde rutas fuera del repositorio o desde `data-local/`** (ignorada por git). Nunca se commitean planillas reales: contienen datos personales. Tampoco se lee ni se versiona `matriculados.csv`.
 
+Para la carga inicial de cuentas (comisión, administrador, asociados o usuarios ficticios de prueba) existe otro CLI:
+
+```bash
+npm run importar:usuarios -- --ayuda
+```
+
+Las contraseñas iniciales nunca se imprimen en consola ni se commitean: el CLI las escribe solo en el archivo indicado por `--salida`, con permisos `600` y fuera del repositorio o en `data-local/`. La operativa detallada está en [docs/runbooks/alta-de-cuentas.md](docs/runbooks/alta-de-cuentas.md).
+
 ## Variables de entorno
 
 El modelo está en [`.env.example`](.env.example). No tiene secretos. Copialo a `.env` y no commitees ese archivo.
 
-| Variable                | Uso                                                                    |
-| ----------------------- | ---------------------------------------------------------------------- |
-| `PORT`                  | Puerto HTTP. Default 3001                                              |
-| `DB_DRIVER`             | `pglite` en desarrollo/tests; `neon` implementado para entornos reales |
-| `PGLITE_DATA_DIR`       | Datos locales de PGlite. Default `.data/pglite`                        |
-| `DATABASE_URL`          | Runtime pooled de Neon con el rol `app_user`                           |
-| `DATABASE_URL_UNPOOLED` | Directa de Neon; solo CLI/migraciones/operación, no la lee la API      |
-| `AUTH_DRIVER`           | `dev` en fase 1; `supabase` es stub                                    |
-| `DEV_AUTH_SECRET`       | Firma de tokens dev, mínimo 32 caracteres                              |
-| `SUPABASE_URL`          | Solo para el driver Supabase Auth futuro                               |
-| `CORS_ORIGINS`          | Lista exacta de orígenes, sin comodín                                  |
-| `TRUST_PROXY`           | Entero de saltos o CIDR; nunca `true` ni `*`                           |
-| `DB_POOL_MAX`           | Máximo de conexiones del pool Neon. Default 10                         |
-| `CURSOR_SECRET`         | Firma de cursores; obligatoria en producción                           |
-| `THROTTLE_*`            | Límites por minuto de global, auth, público y verificación             |
+| Variable                                   | Uso                                                                                                                          |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                     | Puerto HTTP. Default 3001                                                                                                    |
+| `DB_DRIVER`                                | `pglite` en desarrollo/tests; `neon` en entornos desplegados                                                                 |
+| `PGLITE_DATA_DIR`                          | Datos locales de PGlite. Default `.data/pglite`                                                                              |
+| `DATABASE_URL`                             | Runtime pooled de Neon con el rol `app_user`                                                                                 |
+| `DATABASE_URL_UNPOOLED`                    | Directa de Neon; solo CLI/migraciones/operación, no la lee la API                                                            |
+| `AUTH_DRIVER`                              | `dev` para local/tests, `propio` en producción; `supabase` sigue siendo stub y no arranca                                    |
+| `DEV_AUTH_SECRET`                          | Firma de tokens dev, mínimo 32 caracteres                                                                                    |
+| `AUTH_JWT_SECRET`                          | Firma de los JWT del driver `propio`, mínimo 32 caracteres; obligatoria con ese driver                                       |
+| `SUPABASE_URL`                             | Reservada solo si se retoma el driver Supabase Auth, hoy stub histórico                                                      |
+| `CORS_ORIGINS`                             | Lista exacta de orígenes, sin comodín                                                                                        |
+| `TRUST_PROXY`                              | Entero de saltos o CIDR; nunca `true` ni `*`                                                                                 |
+| `DB_POOL_MAX`                              | Máximo de conexiones del pool Neon. Default 10                                                                               |
+| `CURSOR_SECRET`                            | Firma de cursores; obligatoria en producción                                                                                 |
+| `API_DOCS_ENABLED`, `API_DOCS_USER`        | Publicación opcional de `/docs` y `/reference` fuera de desarrollo, detrás de basic auth si se habilita                      |
+| `API_DOCS_PASSWORD`                        | Credencial de la documentación cuando se habilita fuera de desarrollo                                                        |
+| `STORAGE_DRIVER`, `UPLOADS_DIR`            | `local` solo desarrollo/test; `r2` obligatorio en producción                                                                 |
+| `R2_ACCOUNT_ID`, `R2_ENDPOINT`             | Configuración de Cloudflare R2; endpoint derivado o explícito                                                                |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Credenciales del bucket R2, solo en el entorno                                                                               |
+| `R2_BUCKET`                                | Bucket privado de archivos                                                                                                   |
+| `THROTTLE_*`                               | Límites de global, auth, público, verificación, reserva, webhook y formulario                                                |
+| `META_WHATSAPP_*`                          | Token, número, verify token y app secret de Meta Cloud API; sin ellas el envío queda simulado                                |
+| `PORTAL_TOKEN_SECRET`                      | Firma HMAC de los tokens del portal del paciente; obligatoria en producción                                                  |
+| `ENLACES_BASE_URL`                         | Base pública del frontend para enlaces firmados Confirmo/Reprogramar                                                         |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth de Google Calendar, junto con redirect y URL de resultado del frontend                                                 |
+| `GOOGLE_CALENDAR_*`                        | Redirect del callback, URL de resultado e intervalo del worker                                                               |
+| `GOOGLE_TOKEN_ENCRYPTION_KEY`              | Clave local de desarrollo/tests para cifrar refresh tokens; producción exige decisión KMS/secret manager                     |
+| `DEV_LOGIN_CLAVE`                          | Clave opcional del login dev en un sandbox desplegado; no corresponde a producción con `AUTH_DRIVER=propio`                  |
+| `WORKER_TICK_CLAVE`                        | Clave del disparo HTTP interno de workers en serverless; sin ella `POST /v1/interno/worker-tick` responde como no encontrado |
+| `SEED_VERIFICACION_BASE_URL`               | Base pública de verificación usada solo al sembrar datos ficticios                                                           |
 
 ## Estructura
 
@@ -229,10 +266,13 @@ src/                    API NestJS
   database/             DbDriver, PGlite/Neon, transacciones, migraciones
   docs/                 Montaje de Swagger/Scalar
   health/               GET /health y /health/ready
-  modules/              auth, tenants, usuarios, permisos, auditoría,
-                        profesionales, formación, documentos, credenciales,
-                        contenidos, portal-publico y stubs de etapas siguientes
-  cli/                  migrar, seed e importador
+  modules/              auth, tenants, usuarios, permisos, auditoría, archivos,
+                        profesionales, formación, documentos, credenciales, panel,
+                        contenidos, portal-publico, solicitudes-matriculacion,
+                        sugerencias, turnos, notificaciones, portal-paciente,
+                        integracion-calendario, estadisticas, interno y stubs de
+                        historia-clinica/finanzas
+  cli/                  migrar, seed, importador de legajos e importador de usuarios
 db/migrations/global/   Control plane en SQL plano (public y app)
 db/migrations/tenant/   Templates del schema tenant (placeholders {{schema}}/{{tenant_id}})
 supabase/               Línea legacy de migraciones/seed, solo referencia histórica
@@ -252,7 +292,7 @@ docs/                   Especificación en español
 - [Visión y alcance](docs/vision-y-alcance.md)
 - [Arquitectura](docs/arquitectura.md)
 - [Análisis y diseño](docs/analisis-y-diseno/README.md) — diagramas Mermaid
-- [Modelo de datos](docs/modelo-de-datos.md) — detalle de columnas parcialmente histórico
+- [Modelo de datos](docs/modelo-de-datos.md) — inventario lógico vigente; detalle físico exacto en migraciones
 - [Contrato de la API](docs/contrato-api.md) y [OpenAPI /v1](docs/openapi/v1.yaml)
 - [Matriz endpoint × rol](docs/matriz-endpoints-roles.md) y [matriz de permisos](docs/seguridad/matriz-roles-permisos.md)
 - [Runbooks operativos](docs/runbooks/)
@@ -266,17 +306,17 @@ docs/                   Especificación en español
 
 ## Etapas
 
-El orden es el de la propuesta acordada. El detalle está en [docs/roadmap.md](docs/roadmap.md) y el plan de la fase 1 en [docs/plan-fase-1.md](docs/plan-fase-1.md).
+El orden funcional es el de la propuesta acordada, pero la implementación ya no sigue el recorte original de la demo: la etapa 2 también se implementó. El detalle está en [docs/roadmap.md](docs/roadmap.md); [docs/plan-fase-1.md](docs/plan-fase-1.md) queda como plan histórico de coordinación.
 
-| Etapa | Nombre                                | Estado al 2026-12-10                                                                             |
-| ----- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 0     | Fundación técnica                     | Implementada en local en gran parte, con schema por institución; pendiente producción y runbooks |
-| 1     | Legajos digitales y credencial con QR | Núcleo implementado en local; no cerrada                                                         |
-| 2     | Agenda de turnos                      | No iniciada; próxima después de este entregable                                                  |
-| 3     | Portal público, cursos y eventos      | Implementación inicial en local; no cerrada                                                      |
-| 4     | Historia clínica digital              | No iniciada; specs actualizadas                                                                  |
-| 5     | Gestión económica                     | No iniciada                                                                                      |
-| 6     | Comisión por uso del sistema          | Planificada (~1 año); no implementar hasta su aprobación                                         |
+| Etapa | Nombre                                | Estado al 2026-12-23                                                                                              |
+| ----- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 0     | Fundación técnica                     | Implementada en gran parte y en uso en entornos desplegados; pendiente endurecimiento operativo                   |
+| 1     | Legajos digitales y credencial con QR | Implementada en gran parte, incluidas las correcciones de la reunión del 13/12; pendiente cierre operativo        |
+| 2     | Agenda de turnos                      | Implementada; iteración de tipos de turno y validación/código de pacientes especificada sin implementar           |
+| 3     | Portal público, cursos y eventos      | Implementada en gran parte; convocatorias/inscripciones especificadas sin implementar; pendiente cierre operativo |
+| 4     | Historia clínica digital              | No iniciada; specs y anexos actualizados                                                                          |
+| 5     | Gestión económica                     | No iniciada                                                                                                       |
+| 6     | Comisión por uso del sistema          | Planificada (~1 año); no implementar hasta su aprobación                                                          |
 
 ## Contribución
 

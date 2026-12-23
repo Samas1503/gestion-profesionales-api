@@ -37,7 +37,7 @@ Criterios de aceptación:
 
 ## 3. Roles
 
-**Decisión del 2026-12-09 (Samuel, responsable): los códigos son solo para los profesionales.** El rol `paciente` nunca ve el código interno (catálogo, símbolos, leyenda, selector ni marcas): ni en la API, ni en vistas del paciente, ni en exportaciones o impresión de su historia. Público y sin autenticar, nunca. Los roles administradores conservan solo el acceso ya especificado.
+**Decisión del 2026-12-09 del responsable: los códigos son solo para los profesionales.** El rol `paciente` nunca ve el código interno (catálogo, símbolos, leyenda, selector ni marcas): ni en la API, ni en vistas del paciente, ni en exportaciones o impresión de su historia. Público y sin autenticar, nunca. Los roles administradores conservan solo el acceso ya especificado.
 
 | Rol                       | Qué hace en este anexo                                                                                                                                                    | Alcance  |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -46,7 +46,7 @@ Criterios de aceptación:
 | presidencia               | Sin acceso                                                                                                                                                                | No       |
 | secretaria                | Sin acceso                                                                                                                                                                | No       |
 | tesoreria                 | Sin acceso                                                                                                                                                                | No       |
-| paciente                  | No (decidido por Samuel 2026-12-09): nunca ve el código interno, ni en la API, ni en vistas del paciente, ni en exportaciones                                             | No       |
+| paciente                  | No (decidido por el responsable el 2026-12-09): nunca ve el código interno, ni en la API, ni en vistas del paciente, ni en exportaciones                                  | No       |
 | administrador_plataforma  | Sin acceso a marcas; opera el catálogo solo por migración                                                                                                                 | No       |
 | público                   | Sin acceso: `401` sin autenticar                                                                                                                                          | No       |
 
@@ -314,7 +314,7 @@ GRANT SELECT ON public.catalogo_afecciones_internas TO app_user;
 
 Notas:
 
-- La política de tenant se complementa con la misma restricción de historia propia que el anexo A (`EXISTS` sobre la historia con `app.current_profesional_id()`), para que un profesional no tratante no lea marcas ni por SQL directo. La política de ocultar eliminados admite la excepción `app.incluir_eliminados()` del anexo de borrado lógico solo para soporte.
+- La política de tenant se complementa con la misma restricción de historia propia que el anexo A (`EXISTS` sobre la historia con `app.current_profesional_id()`), para que un profesional no tratante no lea marcas ni por SQL directo. La política de ocultar eliminados admite la excepción `app.ver_eliminados()` del anexo de borrado lógico solo para soporte.
 - El `UPDATE` se otorga a `app_user` **solo** para la anulación (escribe `eliminado_en/por/motivo`); la aplicación no expone ninguna otra actualización. Se evalúa un trigger que rechace `UPDATE` de cualquier otra columna (pendiente de implementación, T-4C.3).
 - La FK de `encuentro_id` es compuesta `(tenant_id, historia_id, encuentro_id)` hacia `encuentros` cuando la tabla exista; la columna admite nulo porque la marca se puede hacer fuera de un encuentro.
 - Habilitación por tenant: fila en `catalogo_ajustes_tenant` con `catalogo_codigo = 'afecciones_internas'` y la acción de habilitación que defina el anexo B (ver pedido al integrador en la sección 15). Sin esa fila, la API devuelve `403` aunque el rol y la membresía sean válidos.
@@ -494,7 +494,7 @@ sequenceDiagram
 
 - **PA-4C.1** ¿«HALLUS» o «hallux»? La lámina dice «HALLUS» y se respeta; no se corrige por cuenta propia. Para María.
 - **PA-4C.2** ¿Cada código interno tiene equivalencia CIE-10 (`cie10_sugerido`) o conviven sin mapeo? Columna creada nula; no se carga nada hasta decidir.
-- ~~**PA-4C.3** ¿El rol `paciente` ve las marcas de su propia historia?~~ **Cerrada el 2026-12-09:** paciente = No. **Decisión del 2026-12-09 (Samuel, responsable): los códigos son solo para los profesionales.** El rol `paciente` nunca ve el código interno (catálogo, símbolos, leyenda, selector ni marcas): ni en la API, ni en vistas del paciente, ni en exportaciones o impresión de su historia. Público y sin autenticar, nunca. Los roles administradores conservan solo el acceso ya especificado.
+- ~~**PA-4C.3** ¿El rol `paciente` ve las marcas de su propia historia?~~ **Cerrada el 2026-12-09:** paciente = No. **Decisión del 2026-12-09 del responsable: los códigos son solo para los profesionales.** El rol `paciente` nunca ve el código interno (catálogo, símbolos, leyenda, selector ni marcas): ni en la API, ni en vistas del paciente, ni en exportaciones o impresión de su historia. Público y sin autenticar, nunca. Los roles administradores conservan solo el acceso ya especificado.
 - **PA-4C.4** Validación de los trazos de los 30 símbolos SVG por **María C. Pardo (tesorera del Colegio)** contra la lámina original.
 - **PA-4C.5** ¿Vale la propuesta de vincular campos `zona_corporal` de plantillas con el catálogo `afecciones_internas` (sección 11)?
 - **PA-4C.6** ¿Los códigos 10/11 se aplican solo al dedo 1 y los 29/30 solo al dedo 5? Si es así, ¿la API lo valida o solo advierte?

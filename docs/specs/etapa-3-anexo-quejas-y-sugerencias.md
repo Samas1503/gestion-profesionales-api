@@ -1,12 +1,12 @@
 # Etapa 3 — Anexo: quejas y sugerencias para directivos
 
-**Estado:** especificado, sin implementar.
+**Estado al 2026-12-23:** implementado en backend; pendiente solo de cerrar PA-3.15/PA-3.16 si se amplían roles visibles o emisores.
 
 **Fecha de la especificación:** 2026-12-14, por lo decidido en la [reunión del 2026-12-13](../referencias/reunion-2026-12-13.md) (requerimiento 1).
 
 Referencias: [spec de la etapa 3](etapa-3-portal-publico.md), [ADR 0024](../adr/0024-quejas-y-sugerencias-solo-directivos.md), [roles y permisos](../roles-y-permisos.md), [preguntas abiertas](../preguntas-abiertas.md), [anexo de usuarios y roles](etapa-0-anexo-usuarios-roles-permisos.md).
 
-**Nota de arquitectura.** Por ADR 0020 la tabla de este anexo pertenece al schema tenant `tenant_<slug_seguro>_<uuid12>` de cada institución y se crea como un pack nuevo de `db/migrations/tenant/` cuando se implemente. Cumple `tenant_id` con CHECK fijo, FK compuestas, RLS forzada y grants explícitos a `app_user`.
+**Nota de arquitectura.** Por ADR 0020 la tabla de este anexo pertenece al schema tenant `tenant_<slug_seguro>_<uuid12>` de cada institución y se crea como un pack nuevo de `db/migrations/tenant/` en la migración implementada. Cumple `tenant_id` con CHECK fijo, FK compuestas, RLS forzada y grants explícitos a `app_user`.
 
 ## 1. Decisiones del 2026-12-14 (reunión del 13/12)
 

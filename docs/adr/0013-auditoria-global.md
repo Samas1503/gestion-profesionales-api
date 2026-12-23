@@ -1,7 +1,9 @@
 # ADR 0013 — Auditoría global de toda acción
 
-- Estado: parcialmente actualizada por [ADR 0020](0020-schema-por-institucion-con-control-plane-en-public.md) en la ubicación de las tablas de auditoría; la cobertura global y las reglas append-only siguen vigentes
+- Estado: parcialmente reemplazada por [ADR 0020](0020-schema-por-institucion-con-control-plane-en-public.md) en la ubicación física y separación de auditorías; la cobertura global y las reglas append-only siguen vigentes
 - Fecha: 2026-12-09
+
+> **Lectura vigente 2026-12-23.** La implementación no usa una única `public.auditoria` ni la extiende con `alcance`: esa tabla legacy no existe en la línea actual. La auditoría operativa de cada institución vive en `<schema>.auditoria` y los eventos sin tenant/cross-tenant en `public.auditoria_plataforma`, como registran ADR 0020 y el anexo de auditoría. Toda mención de esta ADR a `public.auditoria` describe la decisión original y debe leerse corregida por esa separación.
 
 ## Contexto
 
@@ -9,7 +11,7 @@ Requisito del responsable del 2026-12-09: **toda acción realizada en el sistema
 
 ## Decisión
 
-- Se **extiende** `public.auditoria` con una migración nueva (`20261210120000_auditoria_global.sql`), sin editar migraciones existentes, con columnas: `ip inet`, `user_agent` (truncado), `metodo`, `ruta` (plantilla de ruta, no URL cruda), `resultado` (`exito`, `denegado`, `error`), `status`, `diff` jsonb antes/después con campos sensibles enmascarados, `hash` y `hash_anterior` bytea (cadena de evidencia opcional, activada por configuración) y `alcance` (`tenant` o `plataforma`).
+- Se **extiende** `public.auditoria` con una migración nueva (`20261210120000_auditoria_global.sql`), sin editar migraciones existentes, con columnas: `ip inet`, `user_agent` (truncado), `metodo`, `ruta` (plantilla de ruta, no URL cruda), `resultado` (`exito`, `denegado`, `error`), `status`, `diff` jsonb antes/después con campos sensibles enmascarados, `hash` y `hash_anterior` text (cadena de evidencia activada por configuración) y `alcance` (`tenant` o `plataforma`).
 - `tenant_id` pasa a ser **nullable**, solo para filas de `alcance = 'plataforma'` y para acciones de autenticación o rutas públicas sin tenant resoluble (por ejemplo, login fallido sin membresía, verificación pública de credencial). Un CHECK impide `tenant_id` nulo con `alcance = 'tenant'`. Con esto la etapa 6 usa la misma tabla y no crea `auditoria_plataforma`: se extiende, no se duplica.
 - La cobertura es por defecto, nunca opt-in: un **interceptor global de NestJS** registra cada request —incluidas 401/403 y errores— en una **transacción aparte** que no se pierde con el rollback de la operación. Además, un `AuditoriaService` explícito registra los **eventos de dominio con diff en la misma transacción** del cambio (atomicidad de HU-0.10).
 - Append-only por permisos de base y por trigger: `REVOKE UPDATE, DELETE, TRUNCATE` a `app_user`, `GRANT` solo de `SELECT, INSERT`, y un trigger que rechaza cualquier UPDATE/DELETE. Nunca hay borrado lógico en esta tabla.
@@ -22,11 +24,11 @@ Requisito del responsable del 2026-12-09: **toda acción realizada en el sistema
 ## Consecuencias
 
 - RT-0.5 de la etapa 0 queda reformulado y ampliado en [el anexo de auditoría](../specs/etapa-0-anexo-auditoria.md), que reemplaza la redacción anterior.
-- La spec de etapa 6 tiene que ajustarse: no se crea `auditoria_plataforma`; sus eventos van a `auditoria` con `alcance = 'plataforma'` (pedido al integrador).
+- La spec de etapa 6 quedó corregida por ADR 0020 en la implementación actual: los eventos de plataforma van a `public.auditoria_plataforma` y los de cada tenant a `<schema>.auditoria`; no existe una tabla única con `alcance`.
 - Cada request agrega al menos una escritura en la transacción del interceptor. El volumen crece con el tráfico: la retención y la purga documentada son parte de la operación, no opcionales.
 - El interceptor escribe con una conexión y transacción propias, así que una fila de request puede quedar aunque la operación falle (es lo deseado), pero puede no existir la fila de dominio (que sí se pierde con el rollback). Los tests e2e distinguen ambos casos.
-- La cadena de hashes es opcional y costosa en concurrencia (serializa inserciones por tenant); se activa por `AUDITORIA_HASH_CHAIN=true` y por defecto queda desactivada.
-- Las filas sin tenant no las lee nadie por RLS de tenant; su lectura queda reservada a la etapa 6 (administrador de plataforma). Mientras tanto, solo se consultan por SQL operativo con el rol propietario.
+- La cadena de hashes es costosa en concurrencia porque serializa inserciones por tenant. En la implementación vigente se controla con `AUDITORIA_CADENA_HASH` (default `true`; solo `false` la desactiva).
+- Las filas de `public.auditoria_plataforma` no las lee ningún tenant por RLS; su lectura operativa queda reservada a administración/plataforma. La lectura autorizada de cada tenant se hace sobre la auditoría de su propio schema.
 
 ## Alternativas descartadas
 

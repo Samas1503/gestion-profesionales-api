@@ -1,6 +1,6 @@
 # ADR 0003 — Supabase Auth y JWT
 
-- Estado: aceptada
+- Estado: reemplazada como camino productivo por [ADR 0028](0028-autenticacion-propia-con-identificador-y-contrasena.md); conservada como contexto histórico y posible alternativa federada
 - Fecha: 2026-12-08
 
 ## Contexto

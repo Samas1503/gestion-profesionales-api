@@ -1,6 +1,6 @@
 # Etapa 2 — Agenda de turnos
 
-Estado: implementada al 2026-12-13 (ver [backlog](../backlog/etapa-2.md)); la actualización del 2026-12-14 especifica la próxima iteración, sin implementar.  
+Estado al 2026-12-23: implementada (ver [backlog](../backlog/etapa-2.md)); la actualización del 2026-12-14 especifica la próxima iteración, sin implementar.
 Fecha: 2026-12-08.
 
 Referencias: [roadmap de la etapa](../roadmap/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md), [backlog](../backlog/etapa-2.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md), [anexo Google Calendar](etapa-2-anexo-google-calendar.md).
@@ -9,7 +9,7 @@ Referencias: [roadmap de la etapa](../roadmap/etapa-2-agenda-de-turnos.md), [mó
 
 **2026-12-11 — Decisiones del responsable.** Se cerraron todas las preguntas abiertas de la etapa (PA-2.1 a PA-2.10) y esta spec quedó actualizada: duración por franja horaria sin catálogo de prestaciones; recordatorios a las 24 h y 2 h antes con botones Confirmo/Reprogramar; tope de 2 turnos activos por documento sin CAPTCHA; SSE propio para disponibilidad en vivo; autogestión del paciente por portal web con DNI + código OTP de WhatsApp y por enlaces firmados; presidencia y secretaría con lectura de agendas sin cambios; ventana de reserva de 15 días sin antelación mínima; cambios de disponibilidad que nunca afectan turnos agendados; proveedor Meta Cloud API directo; chatbot de WhatsApp dentro del alcance; 3 reintentos con espera creciente; KMS a decidir antes de producción. Donde una sección anterior difiere, manda esta actualización.
 
-**2026-12-10 — Nota de arquitectura.** ADR 0020 adoptó schemas por institución y ya está implementado. Cuando esta etapa se implemente, las tablas operativas de agenda, notificaciones, integraciones e idempotencia pertenecen al schema tenant; solo los índices opacos de ruteo y el control plane quedan en `public`. Las referencias de esta spec a tablas compartidas son diseño previo a esa separación y se interpretan corregidas por ella.
+**2026-12-10 — Nota de arquitectura.** ADR 0020 adoptó schemas por institución y ya está implementado. En la implementación vigente las tablas operativas de agenda, notificaciones, integraciones e idempotencia pertenecen al schema tenant; solo los índices opacos de ruteo y el control plane quedan en `public`. Las referencias de esta spec a tablas compartidas son diseño previo a esa separación y se interpretan corregidas por ella.
 
 ## 1. Objetivo y alcance
 

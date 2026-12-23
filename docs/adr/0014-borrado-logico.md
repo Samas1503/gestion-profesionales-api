@@ -1,36 +1,52 @@
-# ADR 0014 — Borrado lógico en todas las tablas de negocio
+# ADR 0014 — Borrado lógico en tablas de negocio
 
-- Estado: aceptada
+- Estado: aceptada como invariante de negocio; implementación parcial al 2026-12-23
 - Fecha: 2026-12-09
 
 ## Contexto
 
-El responsable pidió que «eliminar» nunca pierda datos: toda tabla de la base necesita borrado lógico, restauración autorizada, auditoría y compatibilidad con PGlite, Postgres 16 y Neon. La única excepción es `public.auditoria`, append-only por definición.
+El responsable pidió que «eliminar» nunca pierda datos: las operaciones de baja de negocio tienen que ser reversibles, auditadas y compatibles con PGlite, Postgres y Neon. La auditoría es append-only por definición y la historia clínica futura será inalterable por la Ley 26.529.
 
-La fundación ya otorga `DELETE` a `app_user` en algunas tablas y las etapas tienen reglas distintas: los legajos no se borran (RN-1.3), los contenidos sí tienen `DELETE` auditado, los bloqueos tienen `DELETE`, y la historia clínica es inalterable por la Ley 26.529. Además, las claves únicas actuales impedirían volver a cargar una matrícula, documento o código después de un borrado lógico.
-
-La defensa tiene que vivir en la base y en el repositorio de la API. Un filtro manual por endpoint sería fácil de olvidar; un borrado físico en cascada rompería la trazabilidad.
+La fundación original otorgaba `DELETE` físico a `app_user` en algunas tablas y las etapas tienen reglas distintas: los legajos no se borran, los contenidos y formaciones sí tienen baja restaurable, y varias tablas técnicas no representan recursos restaurables. Además, las claves únicas de negocio no pueden impedir una recarga legítima después de una baja lógica.
 
 ## Decisión
 
-- Toda tabla de `public` salvo `auditoria` lleva `eliminado_en timestamptz NULL`, `eliminado_por uuid NULL` y `motivo_eliminacion text NULL`, con un CHECK de coherencia: `eliminado_en` y `eliminado_por` son ambos nulos o ambos no nulos.
-- Una migración agrega el helper SQL `app.agregar_borrado_logico(tabla regclass)`. Las migraciones lo ejecutan tabla por tabla para crear columnas, CHECK, políticas y revocaciones con una sola convención. La aplicación usa además un repositorio base que filtra `eliminado_en IS NULL` por defecto.
-- La visibilidad tiene defensa en profundidad: política RLS `RESTRICTIVE` para `SELECT` y `UPDATE` con `eliminado_en IS NULL OR app.incluir_eliminados()`. `app.incluir_eliminados()` lee `current_setting('app.incluir_eliminados', true)`, activado con `set_config(..., true)` por el servidor solo dentro de la transacción y después de verificar `<recurso>.restaurar` o `eliminados.ver`.
-- Se revoca `DELETE` y `TRUNCATE` a `app_user` en todas las tablas. No existe borrado físico desde la API. La purga legal o por retención es un procedimiento futuro, documentado, ejecutado fuera de la aplicación y solo por administradores autorizados.
-- Todo `DELETE` HTTP existente o futuro significa borrado lógico y responde `204`. La restauración usa `POST /v1/<recurso>/{id}/restaurar`. Los listados y detalles autenticados pueden aceptar `incluirEliminados=true` solo para roles autorizados; sin permiso responden `403`.
-- Las restricciones únicas de negocio reutilizables se convierten en índices únicos parciales `WHERE eliminado_en IS NULL`. Las claves primarias, claves técnicas de referencia, tokens de seguridad e idempotencia conservan unicidad total.
-- La conciliación por dominio queda fijada en [el anexo de borrado lógico](../specs/etapa-0-anexo-borrado-logico.md): los legajos no tienen `DELETE` (RN-1.3 sigue vigente), los contenidos y bloqueos se borran lógicamente, y los registros clínicos append-only tienen las columnas por consistencia pero un trigger rechaza marcarlas.
-- Toda eliminación y restauración se audita en `public.auditoria` como `<recurso>.eliminar` o `<recurso>.restaurar`, con actor, roles, timestamp, IP, request y motivo operativo en `detalle`, sin contenido clínico ni datos personales innecesarios.
+- El borrado operativo de una entidad de negocio que pueda eliminarse es lógico, no físico: `eliminado_en`, `eliminado_por` y `motivo_eliminacion` dejan traza reversible sin ocultar la auditoría.
+- Las filas eliminadas quedan ocultas por defecto en base y aplicación. La visibilidad para borrar/restaurar se habilita solo desde el servidor, dentro de una transacción y después de la autorización.
+- El borrado físico queda fuera de la API para las tablas cubiertas. Cualquier purga legal o técnica es operación aparte, documentada y autorizada.
+- La restauración no es destructiva: puede fallar con `409` si una clave vigente, una dependencia o una ocupación nueva entra en conflicto.
+- Entidades append-only o legalmente inalterables no se borran: se corrigen con eventos/anulaciones posteriores.
+- Los catálogos y proyecciones estrictamente técnicos pueden tener ciclo propio si no representan un recurso restaurable de negocio; esa excepción tiene que ser explícita en el modelo y en la migración.
+
+## Implementación vigente al 2026-12-23
+
+La implementación usa nombres distintos de los del diseño inicial:
+
+- Helper de migración: `app.habilitar_borrado_logico(regclass)` (no `agregar_borrado_logico`). Agrega las tres columnas, crea la política restrictiva `<tabla>_vigentes` y revoca `DELETE` a `app_user` en la tabla procesada.
+- Lectura de eliminados: `app.ver_eliminados()` devuelve verdadero cuando `app.ver_eliminados = 'on'`. El driver lo fija con `set_config(..., true)` cuando el service abre la transacción con `verEliminados: true`.
+- Helpers TypeScript: `borrarLogico`/`restaurar` en `src/database/borrado-logico.ts`, con lista blanca cerrada de tablas. Hoy esa lista no cubre todas las tablas que físicamente tienen columnas; agregar una operación exige ampliarla de forma deliberada.
+- Endpoints implementados de baja/restauración lógica: contenidos y formaciones. También hay baja lógica de sugerencias y retiro lógico de membresías/roles. No todo recurso con `DELETE` usa el mismo helper ni todo recurso con columnas expone restauración.
+
+Cobertura física real por `app.habilitar_borrado_logico`:
+
+- Control plane: `tenants`, catálogos de roles/permisos, `usuarios`, `usuario_institucion`, `membresias`, `roles_plataforma`.
+- Tenant: `profesionales`, `profesionales_datos_personales`, `formaciones`, `tipos_documento`, `documentos`, `credenciales`, `contenidos`, `pacientes`, `turnos`, `conexiones_calendario`, `sincronizaciones_calendario`, `solicitudes_matriculacion`, `solicitud_matriculacion_documentos` y `sugerencias`.
+
+Excepciones y desviaciones verificadas:
+
+- `auditoria`, `auditoria_plataforma` e historiales append-only no llevan borrado.
+- `archivos`, `horarios`, `bloqueos`, `ocupaciones_agenda`, `notificaciones`, `acciones_turno`, `otp_paciente`, `conversaciones_chatbot`, `webhook_eventos`, `idempotencia`, índices de ruteo, secretos y outbox no llevan las tres columnas o no son recursos restaurables.
+- La API reemplaza horarios con `DELETE` físico + inserción en la misma transacción y borra bloqueos físicamente. Los triggers de agenda también hacen `DELETE` físico de `ocupaciones_agenda`. Es una desviación de la invariante original, registrada como deuda; no debe extenderse a nuevas entidades de negocio.
+- `ocupaciones_agenda` no tiene estado `vigente` ni borrado lógico: es una proyección reconstruida por triggers y una restricción de exclusión anti-solape.
+- La política de vigentes es restrictiva para `SELECT`; los servicios además filtran explícitamente y abren `verEliminados` para las operaciones de baja/restauración. No asumir restauración genérica sin service, permiso y tests.
 
 ## Consecuencias
 
-- La migración inicial no se edita. Una migración nueva agrega columnas y políticas a las tablas existentes; cada migración posterior ejecuta el helper al crear una tabla.
-- Los `ON DELETE CASCADE` físicos dejan de ser el mecanismo de negocio. Las dependencias se resuelven con soft-cascade explícita o con `409 ELIMINACION_BLOQUEADA`.
-- `ocupaciones_agenda` es una proyección de turnos y bloqueos: sus filas se conservan y se invalidan con un estado propio de proyección (`vigente`), porque la invalidez puede originarla el sistema y no siempre hay un usuario para `eliminado_por`. La exclusión contra superposición ignora filas no vigentes o eliminadas. Los triggers que hoy usan `DELETE` físico tienen que cambiar antes de revocar ese privilegio.
-- La restauración puede fallar por una clave única recreada, por dependencias eliminadas o por un hueco de agenda ocupado; es un `409` explícito, no una operación automática destructiva.
-- El requisito convive con append-only: entradas, fichas, afecciones y evoluciones clínicas no se borran ni lógicamente; se corrigen por entradas o eventos de anulación. Lo mismo se mantiene para movimientos económicos hasta cerrar su forma de corrección.
-- El frontend puede ofrecer «eliminar» con confirmación y «restaurar» solo a roles autorizados. El público nunca ve filas eliminadas.
-- Las pruebas de RLS y de contrato tienen que cubrir tanto el filtro por defecto como la activación transaccional de `incluirEliminados`. Un endpoint que active el setting sin autorización sería una vulnerabilidad.
+- Las operaciones nuevas de baja de negocio deben usar la convención y agregar migración, permiso, auditoría y tests. No copiar el atajo físico de agenda.
+- Las restricciones únicas reutilizables deben ser parciales o estar diseñadas para coexistir con filas eliminadas; tokens, idempotencia y claves técnicas conservan unicidad total.
+- `ON DELETE CASCADE` físico no es un mecanismo de negocio para entidades restaurables; las dependencias se resuelven con reglas explícitas o `409`.
+- El frontend puede ofrecer «eliminar» y «restaurar» solo cuando el contrato del recurso lo implementa. El público nunca ve filas eliminadas.
+- Las diferencias entre la invariante y la cobertura actual quedan como deuda documentada, no como licencia para nuevos borrados físicos.
 
 ## Alternativas descartadas
 

@@ -17,9 +17,9 @@ El objetivo del responsable es:
 
 Esto es una decisión arquitectónica mayor. No es renombrar tablas ni moverlas con `ALTER TABLE ... SET SCHEMA`: cambia autenticación, auditoría, resolución de tenant, migraciones, workers, backups, seeds, tests, funciones públicas y la provisión de nuevas instituciones.
 
-## 2. Estado actual verificado
+## 2. Estado previo verificado antes de ADR 0020
 
-La arquitectura vigente viene de ADR 0002:
+La arquitectura de partida venía de ADR 0002:
 
 - una sola base y schema `public` compartido;
 - `tenant_id` en tablas de negocio;
@@ -28,7 +28,7 @@ La arquitectura vigente viene de ADR 0002:
 - contexto por transacción con `app.current_tenant_id`;
 - runtime como `app_user`, sin `service_role`.
 
-Verificado contra migraciones y código al 2026-12-10:
+Verificado contra migraciones y código al 2026-12-10, inmediatamente antes del corte:
 
 1. Hay 29 tablas en `public`. Unas 21 son de negocio/auditoría/idempotencia de tenant; el resto es control de plataforma, identidad o catálogos.
 2. `public.auditoria` mezcla hoy eventos de todos los tenants y admite `tenant_id` nulo para eventos de plataforma o sin tenant. Esto contradice el nuevo requisito de auditorías separadas.
@@ -162,19 +162,19 @@ Reglas:
 
 ### 5.1 `public`: control plane y datos globales
 
-| Objeto propuesto                                                      | Destino        | Motivo                                                                                                                                                                 |
-| --------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tenants`                                                             | `public`       | Registro global: `id`, `slug`, `nombre`, `tipo`, `zona_horaria`, `schema_nombre`, estado de provisión, timestamps/baja lógica. Es necesario antes de elegir schema.    |
-| `usuarios`                                                            | `public`       | Identidad global; una persona puede pertenecer a varias instituciones. No lleva contraseñas. El email/nombre visible son control plane mínimo, no datos del legajo.    |
-| `usuario_institucion`                                                 | `public`       | Mínimo control plane: usuario × tenant y estado de validación vigente. Es necesario para saber a qué tenants puede entrar un usuario. El historial queda en el tenant. |
-| asignaciones de roles (`membresias`/`usuario_rol`)                    | `public`       | Decisión del responsable: la autorización por institución queda en control plane. El acceso efectivo se restringe por membresía validada, contexto y RLS.              |
-| `roles`, `permisos`, `rol_permiso`                                    | `public`       | Catálogos globales de autorización.                                                                                                                                    |
-| `roles_plataforma`                                                    | `public`       | Rol sin tenant.                                                                                                                                                        |
-| `catalogo_versiones`, `catalogo_codigos`, `catalogo_zonas`, etc.      | `public`       | Catálogos de referencia compartidos, por ejemplo CIE-10. No son datos de una institución.                                                                              |
-| `auditoria_plataforma`                                                | `public`       | Solo eventos sin tenant, cross-tenant, autenticación inicial o administración de plataforma. No mezcla auditorías de negocio de instituciones.                         |
-| índices globales de ruteo opaco                                       | `public`       | Solo hashes/ids opacos y `tenant_id`: credenciales QR, `state` OAuth u otros tokens públicos que no llevan tenant en la URL. Nunca secretos ni payloads.               |
-| contratos/facturas/pagos de plataforma (etapa 6)                      | `public`       | Son datos de la relación comercial plataforma-institución, no datos operativos de la institución. Deben minimizar referencias personales y usar ids/conteos.           |
-| configuración de plataforma, feature flags globales, provisionamiento | `public`/`app` | Control plane.                                                                                                                                                         |
+| Objeto propuesto                                                      | Destino        | Motivo                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tenants`                                                             | `public`       | Registro global: `id`, `slug`, `nombre`, `tipo`, `zona_horaria`, `schema_nombre`, estado de provisión, timestamps/baja lógica. Es necesario antes de elegir schema.                                                                     |
+| `usuarios`                                                            | `public`       | Identidad global; una persona puede pertenecer a varias instituciones. Con ADR 0028 sí guarda hash argon2id y estado de acceso propio. El email/nombre visible son control plane mínimo, no datos del legajo.                           |
+| `usuario_institucion`                                                 | `public`       | Mínimo control plane: usuario × tenant y estado de validación vigente. Es necesario para saber a qué tenants puede entrar un usuario. El historial queda en el tenant.                                                                  |
+| asignaciones de roles (`membresias`)                                  | `public`       | Decisión del responsable: la autorización por institución queda en control plane. El acceso efectivo se restringe por pertenencia validada (`usuario_institucion`), contexto y RLS. `usuario_rol` no existe en la implementación final. |
+| `roles`, `permisos`, `rol_permiso`                                    | `public`       | Catálogos globales de autorización.                                                                                                                                                                                                     |
+| `roles_plataforma`                                                    | `public`       | Rol sin tenant.                                                                                                                                                                                                                         |
+| `catalogo_versiones`, `catalogo_codigos`, `catalogo_zonas`, etc.      | `public`       | Catálogos de referencia compartidos, por ejemplo CIE-10. No son datos de una institución.                                                                                                                                               |
+| `auditoria_plataforma`                                                | `public`       | Solo eventos sin tenant, cross-tenant, autenticación inicial o administración de plataforma. No mezcla auditorías de negocio de instituciones.                                                                                          |
+| índices globales de ruteo opaco                                       | `public`       | Solo hashes/ids opacos y `tenant_id`: credenciales QR, `state` OAuth u otros tokens públicos que no llevan tenant en la URL. Nunca secretos ni payloads.                                                                                |
+| contratos/facturas/pagos de plataforma (etapa 6)                      | `public`       | Son datos de la relación comercial plataforma-institución, no datos operativos de la institución. Deben minimizar referencias personales y usar ids/conteos.                                                                            |
+| configuración de plataforma, feature flags globales, provisionamiento | `public`/`app` | Control plane.                                                                                                                                                                                                                          |
 
 `tenants.configuracion` actual debería dividirse: lo necesario para resolver/operar el tenant queda en `public.tenants`; preferencias específicas como URL base de credencial, recordatorios, retención y política de exportación/backup van al schema tenant en una tabla de configuración. Los metadatos mínimos de custodia/programación que necesite el orquestador pueden repetirse en control plane sin contener datos de negocio.
 
@@ -409,7 +409,7 @@ Sale cuando la suite completa y los tests de RLS/permisos pasan sin usar tablas 
 
 ### Fase 4 — Corte de datos existentes
 
-Como hoy no hay producción ni datos reales, lo preferible es reconstruir entornos dev/test en vez de mantener una migración online compleja. Si existieran datos reales:
+En aquel corte no había producción ni datos reales, por lo que lo preferible fue reconstruir entornos dev/test en vez de mantener una migración online compleja. Si hoy existieran datos reales —y de hecho producción ya existe para otros fines— cualquier rescate/corte nuevo exigiría:
 
 1. congelar escrituras;
 2. provisionar schemas;
@@ -488,9 +488,9 @@ La implementación se completó el mismo día en la rama `dev`, antes de la demo
 Respecto de las fases de la sección 10:
 
 - **Fase 1 (infraestructura) — hecha.** `tenants` tiene `schema_nombre` y `estado_provisionamiento`; los drivers PGlite/Neon resuelven el schema dentro de la transacción, exigen tenant `activo` y fijan `search_path` transaccional `<schema>,app,public` con `SET LOCAL ROLE app_user`; las migraciones se separaron en `db/migrations/global/` y `db/migrations/tenant/` con registro en `app.migraciones_globales` y `app.migraciones_tenant`; la provisión la hace el CLI (`npm run db:migrate`, también `db:seed` para sus tenants) o `scripts/apply-migrations.sh`, nunca `app_user`. Verificado en PGlite y Postgres 16/18.
-- **Fase 2 (template y auditoría) — hecha para los módulos implementados.** Los packs núcleo, legajos y portal existen como templates; `auditoria` vive en cada schema tenant y `auditoria_plataforma` en `public`; el índice opaco de credenciales es `public.ruteo_credenciales`. Los packs de agenda, historia y finanzas **no existen** porque esas etapas no se implementan en este entregable, coherente con la regla de no crear tablas muertas.
+- **Fase 2 (template y auditoría) — hecha para los módulos implementados.** Los packs núcleo, legajos y portal existen como templates; `auditoria` vive en cada schema tenant y `auditoria_plataforma` en `public`; el índice opaco de credenciales es `public.ruteo_credenciales`. Al 2026-12-10 los packs de agenda, historia y finanzas no existían, coherente con la regla de no crear tablas muertas; el pack de agenda se agregó después y el estado actual está en la sección 15.1.
 - **Fase 3 (refactor) — hecha.** Los repositorios referencian tablas tenant sin calificar y control plane como `public.*`/`app.*`; `app.membresias_de_usuario` ya no une `profesionales` y el guard resuelve `profesional_id` en una consulta tenant separada por `user_id`; seed, importador y workers/CLI quedaron adaptados; un test de arquitectura prohíbe `public.<tabla tenant>` y `public.auditoria` en `src/`. No hubo cambios de endpoints ni de contrato OpenAPI.
-- **Fase 4 (corte) — resuelta por reprovisión.** Como no hay producción ni datos reales, no se hizo copia de datos: las migraciones legacy de `supabase/migrations/` no se trasladan a los schemas tenant. La operación aplicada en dev fue reprovisionar y sembrar datos ficticios. La branch cloud `dev` de Neon ya fue reprovisionada con la línea de schemas y la cuarentena legacy; quedan los runbooks operativos para repetir el procedimiento de forma gobernada.
+- **Fase 4 (corte) — resuelta por reprovisión.** Como en ese momento no había producción ni datos reales, no se hizo copia de datos: las migraciones legacy de `supabase/migrations/` no se trasladan a los schemas tenant. La operación aplicada en dev fue reprovisionar y sembrar datos ficticios. La branch cloud `dev` de Neon ya fue reprovisionada con la línea de schemas y la cuarentena legacy; quedan los runbooks operativos para repetir el procedimiento de forma gobernada.
 - **Fase 5 (endurecimiento) — pendiente.** Faltan el exportador lógico por tenant con custodia/retención (PA-0.4), los runbooks de provisión/suspensión/restauración, el monitoreo de drift, el benchmark de fan-out y el alta operativa real de tenants.
 
 Actualización de nombres: la primera implementación usó transitoriamente `tenant_<uuidhex>`; ADR 0021 la reemplazó por `tenant_<slug_seguro>_<uuid12>`. La migración global `20261210120500` renombra schemas existentes y la migración tenant `20261210124000` reescribe funciones tenant-local, porque `ALTER SCHEMA ... RENAME TO` no actualiza las referencias dentro de sus cuerpos. El camino quedó probado en PGlite y en Postgres 16 sobre una base preparada primero con la convención vieja.
@@ -499,3 +499,31 @@ Dos diferencias de implementación respecto de lo que el análisis imaginaba, am
 
 1. **Configuración.** `public.tenants.configuracion` no se conserva ni siquiera en mínima parte en la línea nueva: toda la configuración operativa está en `<schema>.configuracion(datos)`. La migración de cuarentena respalda la columna legacy en `legacy_pre_adr0020.tenants_configuracion_respaldo` y luego la quita de `public.tenants`; no queda una columna operativa ni inerte en control plane.
 2. **Políticas `*_definidor` y rol operativo.** Las tablas accedidas por funciones definidoras tienen políticas `*_definidor` que habilitan al owner de la función sin abrir nada a `app_user`. Esto aplica tanto a las tablas tenant como a las de control plane leídas por `membresias_de_usuario`, `registrar_auditoria` o el ruteo opaco. Separado de eso, provisión, seed, importación y migraciones son operaciones administrativas: deben correr con el rol owner/migración de la branch, con ownership/bypass suficiente; ese rol nunca es runtime.
+
+## 15.1 Actualización al 2026-12-23: packs reales del schema tenant
+
+Desde las notas de 2026-12-10 el schema tenant creció con los módulos implementados. Inventario verificado contra `db/migrations/tenant/` al 2026-12-23:
+
+| Pack                                   | Tablas reales en el schema tenant                                                                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Núcleo                                 | `configuracion`, `auditoria`, `idempotencia`                                                                                                                                   |
+| Legajos                                | `profesionales`, `profesionales_datos_personales`, `tipos_documento`, `documentos`, `formaciones`, `credenciales`, `validaciones_registro_usuario` (historial de validaciones) |
+| Portal institucional                   | `contenidos`, `sugerencias`, `solicitudes_matriculacion`, `solicitud_matriculacion_documentos`, `precargas_cuenta_profesional`                                                 |
+| Archivos                               | `archivos`                                                                                                                                                                     |
+| Agenda (implementada desde 2026-12-11) | `pacientes`, `horarios`, `bloqueos`, `turnos`, `ocupaciones_agenda`, `acciones_turno`, `notificaciones`, `webhook_eventos`, `otp_paciente`, `conversaciones_chatbot`           |
+| Integración calendario                 | `conexiones_calendario`, `conexiones_calendario_secretos`, `oauth_inicios_calendario`, `sincronizaciones_calendario`                                                           |
+
+Los packs de historia clínica y gestión económica siguen sin existir, coherente con la regla de no crear tablas muertas.
+
+Novedades del control plane desde 2026-12-10:
+
+- `public.ruteo_oauth_calendario`: índice opaco `state_hash → tenant_id` para el callback OAuth de Google Calendar sin tenant en la ruta (migración `20261213110000`), exactamente el mecanismo previsto en la sección 6 del análisis.
+- Autenticación propia (migración `20261214120000_acceso_por_identificador`): `public.usuarios` suma `username`, `dni`, `password_hash` (argon2id), `debe_ofrecer_cambio`, `intentos_fallidos`, `bloqueado_hasta`; las funciones de acceso son `SECURITY DEFINER` en `app` con `REVOKE` de `PUBLIC` y `GRANT` solo a `app_user`. El hash nunca sale de control plane.
+- `app.listar_tenants_activos` permite al worker iterar tenants activos sin tabla de negocio en `public`.
+
+La regla arquitectónica no cambió: ninguna tabla operativa de negocio existe en `public` y el test de arquitectura lo sigue prohibiendo. Lo que sí se movió al tenant, como estaba previsto, es todo dato operativo; lo que quedó en `public` es identidad de acceso y control de plataforma, no datos de negocio.
+
+Drift conocido que este documento no corrige:
+
+- El exportador lógico por tenant, los runbooks de provisión/suspensión/restauración, el monitoreo de drift y el benchmark de fan-out siguen pendientes (fase 5).
+- La restauración point-in-time sigue siendo por branch completa de Neon; exportar un tenant es una operación lógica separada que todavía no está construida.

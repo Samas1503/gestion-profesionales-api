@@ -1,12 +1,14 @@
 # Plan de la fase 1 del backend
 
+> **Estado del documento al 2026-12-23: histórico.** Este fue el plan de coordinación de la demo de diciembre. Sus fechas ya pasaron y varias decisiones operativas quedaron superadas: la etapa 2 sí se implementó después, existe producción inicial en Vercel/Neon, la autenticación productiva es `propio` ([ADR 0028](adr/0028-autenticacion-propia-con-identificador-y-contrasena.md)) y el almacenamiento productivo es Cloudflare R2 detrás del driver interno ([ADR 0029](adr/0029-almacenamiento-privado-en-cloudflare-r2.md)). No usarlo como estado actual ni como orden vigente. Para eso ver [CEREBRO.md](CEREBRO.md), [roadmap.md](roadmap.md), los backlogs y las notas de implementación de cada spec.
+
 Fase 1 = [etapa 0](specs/etapa-0-fundacion-arquitectura.md) + [etapa 1](specs/etapa-1-legajos-y-credencial.md), con el recorte de la orden de trabajo: base de datos PGlite en local y en tests y autenticación de desarrollo. Actualización del 2026-12-09: el driver Neon ya está implementado con `pg` y Supabase quedó retirado como base de datos; Supabase sigue solo como camino pendiente de Auth. Rama `feat/fase-1`. Este documento no contiene datos personales, montos ni secretos.
 
 **2026-12-10 — Nota de arquitectura.** Las rutas de archivos de migración y el SQL de este plan (`supabase/migrations/…`, `CREATE TABLE public.…`) son el registro de cómo se ejecutaron los work items en la línea legacy compartida. Esa implementación quedó reemplazada en lo físico por [ADR 0020](adr/0020-schema-por-institucion-con-control-plane-en-public.md), ya implementada: las migraciones activas son `db/migrations/global/` y `db/migrations/tenant/`, y las tablas operativas viven en el schema `tenant_<slug_seguro>_<uuid12>` de cada institución. No usar este plan como guía de ubicación física; el detalle vigente está en las notas de implementación de la ADR.
 
 ## 0. Replanificación: entregable de la reunión (prioridad máxima)
 
-Orden del responsable del 2026-12-09: para la reunión hay que tener implementadas en `feat/fase-1` las **etapas 0, 1 (con la adenda de campos del legajo) y 3**. La **etapa 2 no se implementa** ahora: pasa al próximo entregable. Etapas 4 a 6, tampoco. Esta sección manda sobre las oleadas de §7 y §7 bis; las filas de work items de esas secciones siguen valiendo en lo que esta no cambie.
+Orden histórica del responsable del 2026-12-09, ya cumplida/superada: para la reunión había que tener implementadas en `feat/fase-1` las **etapas 0, 1 (con la adenda de campos del legajo) y 3**. La **etapa 2 no se implementaba** en ese entregable: quedaba para después. Nota actual: esa etapa ya fue implementada posteriormente. Etapas 4 a 6, tampoco. Esta sección manda sobre las oleadas de §7 y §7 bis; las filas de work items de esas secciones siguen valiendo en lo que esta no cambie.
 
 **Fechas (confirmadas por el responsable el 2026-12-09).** La reunión es el **domingo 13/12/2026 a las 22:00** (hora de Jujuy). La demo de punta a punta funciona el **sábado 12/12 por la tarde o la noche**. **Congelamiento de funcionalidades: domingo 13/12 a las 18:00**; después, solo arreglos. El día extra es colchón, no alcance.
 

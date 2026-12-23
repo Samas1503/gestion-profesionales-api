@@ -1,6 +1,6 @@
 # Migración de datos
 
-Notas para cuando el Colegio entregue las planillas y los registros. Al 2026-12-10 ya existe un importador CLI de legajos para la fase 1 (`src/cli/importador`), implementado sobre el `DbDriver` configurado (PGlite en desarrollo; Neon cuando corresponda). No inventa el mapeo de columnas ni elige ganadores en una contradicción: eso se resuelve antes de aplicar. Con ADR 0020 el importador resuelve el tenant por slug en control plane, lo provisiona si todavía no tiene schema activo y escribe los legajos dentro del schema `tenant_<slug_seguro>_<uuid12>` de esa institución, nunca en `public`.
+Notas operativas para planillas y registros del Colegio. Estado al 2026-12-23: ya existe y se usó una primera carga productiva del primer tenant con datos reales. Hay dos importadores distintos: `src/cli/importador` concilia legajos desde fuentes CSV y `src/cli/importar-usuarios` provisiona comisión/administrador/cuentas iniciales o legajos del padrón. Ninguno inventa el mapeo ni elige ganadores en una contradicción: eso se resuelve antes de aplicar. Con ADR 0020 escriben dentro del schema `tenant_<slug_seguro>_<uuid12>` de la institución, nunca en `public`; el alta de cuentas se detalla en [runbooks/alta-de-cuentas.md](runbooks/alta-de-cuentas.md).
 
 Las fuentes reales no se copian al repositorio. El importador solo acepta rutas fuera del repo o dentro de `data-local/` (ignorada por git), y el reporte/consola muestran conteos, filas e ids de conflicto, no nombres, documentos ni matrículas.
 
@@ -37,7 +37,7 @@ Si la base de desarrollo todavía tiene la línea legacy anterior a ADR 0020, no
 
 ## Geblix
 
-La etapa 2 reemplaza el uso de Geblix (agenda, recordatorios por WhatsApp, chatbot e historia clínica) junto con Google Calendar. Esos dos no se sincronizan hoy y por eso se superponen turnos.
+La agenda de la etapa 2 ya está implementada en backend (reserva, recordatorios, chatbot, portal del paciente y reflejo opcional en Google Calendar). La sustitución organizativa de Geblix y la eventual migración histórica siguen siendo una decisión/operación pendiente: no hay export acordado ni carga automática de pacientes, turnos o historias. En el estado original Geblix y Google Calendar no se sincronizaban y por eso se superponían turnos.
 
 No hay un export acordado ni un mapeo de pacientes, turnos o historias. Hasta que exista:
 
@@ -47,7 +47,7 @@ No hay un export acordado ni un mapeo de pacientes, turnos o historias. Hasta qu
 
 En la reunión se mencionó una novedad de Geblix sobre historias clínicas a partir de enero. Hay que mirarla antes de diseñar la migración de la etapa 4, para no copiar un formato que el producto de origen ya cambió. Sigue abierta.
 
-Google Calendar, en el criterio de la etapa 2, recibe los turnos de esta agenda. No es la fuente que manda: si el calendario y la base disienten, manda `ocupaciones_agenda`.
+Google Calendar ya tiene integración backend implementada como copia unidireccional y mínima de esta agenda hacia el calendario secundario del profesional. No es la fuente que manda: si el calendario y la base difieren, la disponibilidad real la define `ocupaciones_agenda`.
 
 ## Qué no migrar
 

@@ -1,6 +1,6 @@
 # Backlog — Etapa 6, comisión por uso del sistema (planificada)
 
-Estado al 2026-12-09: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa (~1 año después de la puesta en marcha). La tabla base `roles_plataforma` ya existe en la migración de usuarios/roles de la fase 1 y hay un usuario ficticio de desarrollo, pero no hay endpoints, contratos, facturas, cobros ni `auditoria_plataforma`.
+Estado al 2026-12-23: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. Las tablas base `roles_plataforma` y `auditoria_plataforma` ya existen en control plane y hay usuarios ficticios de desarrollo, pero no hay endpoints, contratos, facturas, cobros, solicitudes de alta de socios ni conteo/facturación.
 
 ## Decisiones de diseño ya cerradas
 
@@ -11,7 +11,7 @@ Estado al 2026-12-09: **planificada, no iniciada**. No implementar hasta la apro
 - [x] Definir el medio de cobro (PA-6.5): Mercado Pago, integración planificada y credenciales solo por entorno.
 - [x] Definir la visibilidad del tenant (PA-6.7): la institución ve sus contratos y facturas mensuales con detalle por asociado; `presidencia`, `secretaria`, `tesoreria` y `administrador_institucion`, solo lectura y auditado.
 - [x] Cerrar PA-6.6: el rol de plataforma se identifica en base con `roles_plataforma`, sin `tenant_id` y fuera de `membresias`.
-- [x] Cerrar PA-6.8: las acciones de plataforma se auditan aparte en `auditoria_plataforma` (tabla planificada, todavía no migrada).
+- [x] Cerrar PA-6.8: las acciones de plataforma se auditan aparte en `auditoria_plataforma` (tabla ya migrada; falta el flujo funcional de la etapa).
 - [x] Definir quién valida el registro de usuarios: `administrador_institucion` o `secretaria`. La validación de usuarios ya existe en la fundación; el conteo y la facturación de socios activos no existen.
 - [x] Visibilidad del administrador de la institución (2026-12-08): también ve contratos y facturas de su institución, solo lectura y auditado.
 - [x] Solicitudes de alta de socios (2026-12-08): las pide `administrador_institucion` y las resuelve `administrador_plataforma`; activo = solicitud aprobada + validación vigente + acceso.

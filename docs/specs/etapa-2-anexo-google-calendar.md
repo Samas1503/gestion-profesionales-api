@@ -1,12 +1,12 @@
 # Etapa 2 — Anexo Google Calendar
 
-Estado: diseño aceptado, sin implementar.
+Estado al 2026-12-23: implementado en backend; pendiente de insumos externos reales (proyecto Google Cloud, verificación de app y KMS/secret manager) y de prueba operativa end-to-end.
 
 Fecha: 2026-12-09.
 
 Referencias: [spec de etapa 2](etapa-2-agenda-de-turnos.md), [ADR 0019](../adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md), [preguntas abiertas](../preguntas-abiertas.md#turnos), [roles y permisos](../roles-y-permisos.md).
 
-**2026-12-10 — Nota de arquitectura.** ADR 0020 adoptó schemas por institución y ya está implementado. Cuando esta integración se implemente, sus tablas operativas y secretos cifrados pertenecen al schema del tenant; el callback sin tenant en la ruta requiere un índice público mínimo `state_hash → tenant_id`, sin verifier ni secretos. Ver [análisis 08](../analisis-y-diseno/08-schema-por-institucion.md).
+**2026-12-10 — Nota de arquitectura.** ADR 0020 adoptó schemas por institución y ya está implementado. En la implementación vigente sus tablas operativas y secretos cifrados pertenecen al schema del tenant; el callback sin tenant en la ruta usa el índice público mínimo `state_hash → tenant_id`, sin verifier ni secretos. Ver [análisis 08](../analisis-y-diseno/08-schema-por-institucion.md).
 
 Referencias externas verificadas el 2026-12-09: [scopes de Calendar API](https://developers.google.com/workspace/calendar/api/auth), [expiración de refresh tokens OAuth](https://developers.google.com/identity/protocols/oauth2#refresh-token-expiration) y [OpenID Connect de Google](https://developers.google.com/identity/openid-connect/openid-connect). La configuración vigente debe confirmarse de nuevo en Google Cloud Console antes del lanzamiento.
 
@@ -193,7 +193,7 @@ Por turno:
 
 ## 7. Modelo de datos previsto
 
-La migración de etapa 2 debe crear estas tablas. Los nombres pueden refinarse al implementar, pero las invariantes no.
+La migración implementada `db/migrations/tenant/20261213120000_calendario.sql` creó estas tablas. Esta sección se conserva como modelo/invariantes; los detalles físicos exactos se verifican contra esa migración.
 
 ### `conexiones_calendario`
 

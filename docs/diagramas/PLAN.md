@@ -3,8 +3,10 @@
 > **Copia en el repo back (`gestion-profesionales-api`).** Este plan cubre los 49 diagramas de los dos repos. Los de este repo son D1–D47; en la etapa de implementación van en `docs/diagramas/`. El repo front (`colegio-podologos-jujuy-web`) tiene una copia idéntica en `docs/diagramas/PLAN.md`.
 
 Proyecto: sistema del Colegio de Podólogos de la Provincia de Jujuy.
-Fecha: 2026-12-09. Versión 4 del plan, con todas las decisiones de Samuel.
+Fecha: 2026-12-09. Versión 4 del plan, con todas las decisiones del responsable.
 Estado: **solo plan.** Todavía no se generaron los diagramas, los scripts ni el workflow de sincronización. Este commit agrega únicamente este plan.
+
+> **Nota de contexto (2026-12-23):** este plan sigue sin ejecutarse — `docs/diagramas/` no contiene ningún `.html` generado — y queda como documento histórico de decisiones. Además sus referencias están desactualizadas en dos sentidos: los documentos `05`, `06` y `07` de `analisis-y-diseno/` fueron reescritos el 2026-12-23 (cambiaron los diagramas, las líneas citadas y la cantidad de bloques Mermaid), y varios diagramas del inventario describen diseños que la implementación posterior modificó (estados de turnos, autenticación propia, agenda ya implementada). Si alguna vez se retoma, hay que rehacer el inventario de la sección 1 contra los documentos vigentes antes de generar nada; no usar las tablas de este plan como fuente.
 
 Skill: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) v2.6. Se instala con `npx skills add cathrynlavery/diagram-design`. Ofrece 54 tipos visuales; cada diagrama es un `.html` autocontenido con SVG inline, sin JS y sin build.
 
@@ -12,22 +14,22 @@ Skill: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-d
 
 ## 0. Decisiones (2026-12-09)
 
-| #   | Pregunta                                                                         | Decisión de Samuel                                                                                                                                                             |
-| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | ¿Asignar IDs a los diagramas sin número y agregarlos a las tablas de los README? | **Sí.** Back D43–D47; front F1–F2. Las filas exactas están en §4.4.                                                                                                            |
-| 2   | ¿Incluir los 2 diagramas del front?                                              | **Sí.** El total es **49** (47 back + 2 front).                                                                                                                                |
-| 3   | Casos de uso D2–D7 y D35                                                         | **Matriz rol × caso de uso** (tipo _DP security matrix_).                                                                                                                      |
-| 4   | ¿Partir los diagramas grandes y mostrar D15 sin columnas?                        | **Sí.** D12, D13, D36 y F1 se parten; D15 va sin columnas. Los subdiagramas exactos están en §2.1.                                                                             |
-| 5   | D25, branches de Neon                                                            | **Git graph.**                                                                                                                                                                 |
-| 6   | Título de D9                                                                     | **“Alta de profesional”.** Se corrige el encabezado `## Alta de matriculado` de `03-secuencias.md:46`.                                                                         |
-| 7   | ¿Piloto o los 49 juntos?                                                         | **Los 49 juntos, sin fase piloto.** El plan completo está en §6.                                                                                                               |
-| 8   | Sincronización Mermaid ↔ HTML                                                    | **En CI.** El mecanismo está en §5.2.                                                                                                                                          |
-| 9   | Paleta de colores                                                                | **Estilo por defecto de la skill, sin onboarding.** Los diagramas son para la documentación y no necesitan la paleta del Colegio. Ver §3.                                      |
-| 10  | Tabla de F1 y F2 en el front                                                     | **En `docs/README.md`** del repo front (la primera opción). Ver §4.4.                                                                                                          |
-| 11  | D6 y D7, matriz con un solo actor                                                | **Se agrega una columna “Sistema”**, tomada del `subgraph S["Sistema"]` de la fuente. Ver §2.3.                                                                                |
-| 12  | D13c, 17 mensajes                                                                | **Se parte** en “stream” y “corte y fallback”: `D13c-sse-stream-dispositivo-2.html` y `D13d-sse-corte-y-fallback.html`. Ver §2.1.                                              |
-| 13  | El chequeo de CI, ¿informativo u obligatorio?                                    | **Bloquea el merge hasta solucionarlo**, como check obligatorio en la protección de `main`. Decisión inicial; la reemplaza la 14.                                              |
-| 14  | Cómo se aplica el bloqueo del merge                                              | **Regla de trabajo:** el chequeo de CI se mantiene y **no se mergea con el check `sincronizacion` en rojo**. Samuel no pasa a GitHub Pro ni hace públicos los repos. Ver §5.3. |
+| #   | Pregunta                                                                         | Decisión del responsable                                                                                                                                                               |
+| --- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | ¿Asignar IDs a los diagramas sin número y agregarlos a las tablas de los README? | **Sí.** Back D43–D47; front F1–F2. Las filas exactas están en §4.4.                                                                                                                    |
+| 2   | ¿Incluir los 2 diagramas del front?                                              | **Sí.** El total es **49** (47 back + 2 front).                                                                                                                                        |
+| 3   | Casos de uso D2–D7 y D35                                                         | **Matriz rol × caso de uso** (tipo _DP security matrix_).                                                                                                                              |
+| 4   | ¿Partir los diagramas grandes y mostrar D15 sin columnas?                        | **Sí.** D12, D13, D36 y F1 se parten; D15 va sin columnas. Los subdiagramas exactos están en §2.1.                                                                                     |
+| 5   | D25, branches de Neon                                                            | **Git graph.**                                                                                                                                                                         |
+| 6   | Título de D9                                                                     | **“Alta de profesional”.** Se corrige el encabezado `## Alta de matriculado` de `03-secuencias.md:46`.                                                                                 |
+| 7   | ¿Piloto o los 49 juntos?                                                         | **Los 49 juntos, sin fase piloto.** El plan completo está en §6.                                                                                                                       |
+| 8   | Sincronización Mermaid ↔ HTML                                                    | **En CI.** El mecanismo está en §5.2.                                                                                                                                                  |
+| 9   | Paleta de colores                                                                | **Estilo por defecto de la skill, sin onboarding.** Los diagramas son para la documentación y no necesitan la paleta del Colegio. Ver §3.                                              |
+| 10  | Tabla de F1 y F2 en el front                                                     | **En `docs/README.md`** del repo front (la primera opción). Ver §4.4.                                                                                                                  |
+| 11  | D6 y D7, matriz con un solo actor                                                | **Se agrega una columna “Sistema”**, tomada del `subgraph S["Sistema"]` de la fuente. Ver §2.3.                                                                                        |
+| 12  | D13c, 17 mensajes                                                                | **Se parte** en “stream” y “corte y fallback”: `D13c-sse-stream-dispositivo-2.html` y `D13d-sse-corte-y-fallback.html`. Ver §2.1.                                                      |
+| 13  | El chequeo de CI, ¿informativo u obligatorio?                                    | **Bloquea el merge hasta solucionarlo**, como check obligatorio en la protección de `main`. Decisión inicial; la reemplaza la 14.                                                      |
+| 14  | Cómo se aplica el bloqueo del merge                                              | **Regla de trabajo:** el chequeo de CI se mantiene y **no se mergea con el check `sincronizacion` en rojo**. el responsable no pasa a GitHub Pro ni hace públicos los repos. Ver §5.3. |
 
 No quedan preguntas ni impedimentos abiertos.
 
@@ -479,7 +481,7 @@ Por la decisión 14, rige la regla de trabajo **no se mergea con el check `sincr
 
 **Regla:** **no se mergea con el check `sincronizacion` en rojo.** El workflow de §5.2 se mantiene y corre en cada PR hacia `main`, incluidos los dos PR #2 (`docs/specs-etapas` → `main`). GitHub no impide el botón Merge: la regla la aplica quien mergea, revisando que el check esté en verde.
 
-**Por qué es una regla de trabajo:** los dos repos son privados y de una cuenta personal. En GitHub Free, la protección de ramas y los rulesets no están disponibles (la API respondió 403). Samuel decidió no pasar a GitHub Pro ni hacer públicos los repos. Si en algún momento la cuenta pasa a Pro, se puede marcar `sincronizacion` como check obligatorio en la protección de `main`.
+**Por qué es una regla de trabajo:** los dos repos son privados y de una cuenta personal. En GitHub Free, la protección de ramas y los rulesets no están disponibles (la API respondió 403). el responsable decidió no pasar a GitHub Pro ni hacer públicos los repos. Si en algún momento la cuenta pasa a Pro, se puede marcar `sincronizacion` como check obligatorio en la protección de `main`.
 
 **Dónde se anota la regla**, como parte de los commits planeados:
 
@@ -605,6 +607,6 @@ Cada commit se verifica antes de enviarlo:
 
 ---
 
-## 8. Preguntas abiertas para Samuel
+## 8. Preguntas abiertas para el responsable
 
-No queda nada abierto: Samuel resolvió las 14 decisiones de §0.
+No queda nada abierto: el responsable resolvió las 14 decisiones de §0.

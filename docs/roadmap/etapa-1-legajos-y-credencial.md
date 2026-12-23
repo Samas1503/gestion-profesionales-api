@@ -1,6 +1,6 @@
 # Etapa 1 — Legajos digitales y credencial con QR
 
-Estado: núcleo implementado en local; **aprobada por presidencia en la reunión del 2026-12-13 con entrega fijada al 2026-12-19**. Cuando esté lista, el Colegio coordina el lanzamiento y la dirección web. La reunión amplió el alcance (ver la sección de actualización más abajo). Spec: [etapa 1](../specs/etapa-1-legajos-y-credencial.md).
+Estado al 2026-12-23: implementada en gran parte y desplegada. La primera línea productiva usa datos reales del Colegio; `GET /v1/credenciales` y la migración RLS asociada están en `dev` pendientes de migrar/aplicar y promover. La etapa sigue abierta por los datos operativos pendientes y por la verificación productiva de la puerta de salida requerida para credenciales impresas reales; el dominio institucional del frontend ya existe. Spec: [etapa 1](../specs/etapa-1-legajos-y-credencial.md).
 
 ## Objetivo
 
@@ -70,4 +70,4 @@ Criterios sumados por la reunión del 2026-12-13:
 
 ## Notas para esta API
 
-El guard, la RLS por rol, la auditoría y el borrado lógico ya están activos en los flujos implementados en local; la etapa no se da por cerrada hasta la entrega del 2026-12-19 con la prueba de aceptación del Colegio. La verificación no debe devolver más que nombre, matrícula, habilitación y nombre del Colegio. Lo que falta para cerrar está en el [backlog](../backlog/etapa-1.md).
+El guard, la RLS por rol, la auditoría y el borrado lógico ya están activos en los flujos implementados y cubiertos por tests. La verificación pública no devuelve más que nombre, matrícula, habilitación y nombre del Colegio. En el backend ya están la revisión de documentación, el bloqueo de emisión por documentación incompleta, la validación de formación, el panel operativo, la exportación CSV auditada, la autoedición de datos personales propios y el listado interno de credenciales; este último aún no está promovido/aplicado en producción. Lo que falta para cerrar está en el [backlog](../backlog/etapa-1.md).

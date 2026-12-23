@@ -10,7 +10,7 @@ El primer tenant previsto es el Colegio de Podólogos de la Provincia de Jujuy. 
 
 Concentrar en un solo sistema la información de los matriculados, la verificación de la habilitación, la difusión de capacitaciones, la agenda de turnos, la historia clínica y el control de fondos. La herramienta tiene que poder usarla también una comisión que venga después, y otro colegio o servicio que no sea este.
 
-El orden de construcción es el de la propuesta: cada etapa se entrega probada, con una capacitación breve a quien la vaya a usar. El ritmo se adapta con el Colegio. La orden vigente y el estado real ya no son los de la fundación inicial: ver [plan-fase-1.md](plan-fase-1.md) y [CEREBRO.md](CEREBRO.md).
+El orden de construcción es el de la propuesta: cada etapa se entrega probada, con una capacitación breve a quien la vaya a usar. El ritmo se adapta con el Colegio. Al 2026-12-23 las etapas 0, 1, 2 y 3 ya tienen implementación real y despliegue inicial; historia clínica y gestión económica siguen sin implementación de negocio. El [plan-fase-1.md](plan-fase-1.md) queda como referencia histórica de coordinación; el estado vigente se verifica en [CEREBRO.md](CEREBRO.md), [roadmap.md](roadmap.md), los backlogs y el código.
 
 ## Qué entra en el sistema completo
 
@@ -44,7 +44,7 @@ La agenda que se quiere reemplazar está en Geblix más Google Calendar. No se s
 ## Dónde seguir
 
 - [Cerebro](CEREBRO.md)
-- [Plan de la fase 1](plan-fase-1.md)
+- [Plan de la fase 1](plan-fase-1.md) — referencia histórica
 - [Arquitectura](arquitectura.md)
 - [Roadmap](roadmap.md)
 - [Preguntas abiertas](preguntas-abiertas.md)

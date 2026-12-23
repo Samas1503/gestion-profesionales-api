@@ -6,41 +6,50 @@ Leé esto junto con [CEREBRO.md](CEREBRO.md) y [GLOSARY.md](GLOSARY.md) antes de
 
 Backend genérico y multi-tenant para colegios profesionales y prestadores de salud. El primer tenant es el Colegio de Podólogos de la Provincia de Jujuy. El frontend de ese Colegio es [colegio-podologos-jujuy-web](https://github.com/Samas1503/colegio-podologos-jujuy-web), con cerebro propio en `docs/CEREBRO.md`. El contrato compartido es [openapi/v1.yaml](openapi/v1.yaml).
 
-La orden vigente está en [plan-fase-1.md](plan-fase-1.md): entregar la base, la etapa 1 con la adenda de legajo y la etapa 3 para la demo. La etapa 2 no se implementa en este entregable. Etapas 4, 5 y 6 tampoco.
+El plan de la fase 1 quedó como referencia histórica de coordinación: sus fechas de demo ya pasaron y la etapa 2 sí fue implementada después. El estado vigente se toma de [CEREBRO.md](CEREBRO.md), [roadmap.md](roadmap.md) y los backlogs, verificando siempre contra código, migraciones y tests. Etapas 4, 5 y 6 no están implementadas; las iteraciones nuevas especificadas no se implementan salvo pedido explícito.
 
 Quien implementa las etapas es el responsable del repositorio. Una sesión de agente no "completa" una etapa de paso: hace un work item acotado, documentación o la tarea que le pidieron.
 
 ## Fuentes y confiabilidad
 
 1. Estado vivo y próximo paso: [CEREBRO.md](CEREBRO.md).
-2. Orden de trabajo de la demo: [plan-fase-1.md](plan-fase-1.md).
+2. Estado por etapa y deuda operativa: [roadmap.md](roadmap.md) y `docs/backlog/`.
 3. Alcance y criterios verificables: la spec de la etapa en `docs/specs/`.
-4. Lo implementado: código, migraciones y tests. Verificá siempre contra estos archivos.
-5. [openapi/v1.yaml](openapi/v1.yaml) es el contrato objetivo compartido con el frontend, pero al 2026-12-09 está pendiente de sincronización con lo ya implementado (WI-H). No asumas que describe el comportamiento actual sin mirar el código.
-6. [arquitectura.md](arquitectura.md) y [modelo-de-datos.md](modelo-de-datos.md) ya describen la separación control plane/data plane, pero su detalle de columnas sigue siendo en parte diseño histórico de la línea compartida y de packs no implementados; [contrato-api.md](contrato-api.md) conserva partes del borrador inicial. Si difieren del código o del cerebro, ganan el código y el cerebro.
+4. Lo implementado: código, migraciones y tests. Verificá siempre contra estos archivos; ganan sobre cualquier documento.
+5. [openapi/v1.yaml](openapi/v1.yaml) es el contrato compartido con el frontend y tiene tests de documentación/contrato. Al 2026-12-23 cubre las operaciones publicadas por el runtime, incluido el stream SSE de disponibilidad; las rutas objetivo de historia/finanzas llevan `x-implementado: false`. `POST /v1/interno/worker-tick` existe pero está excluido deliberadamente del documento público con `@ApiExcludeController`. Igualmente, antes de confiar en un detalle fino contrastalo con código y `/docs/openapi.json` en desarrollo.
+6. [arquitectura.md](arquitectura.md) describe la arquitectura vigente y [modelo-de-datos.md](modelo-de-datos.md) el inventario lógico implementado. El detalle físico exacto sigue siendo el de las migraciones; si cualquier documento difiere del código o del cerebro, ganan el código y el cerebro.
+7. [plan-fase-1.md](plan-fase-1.md) es histórico: explica cómo se coordinó la primera demo, no el orden ni el estado actuales.
 
 ## Límites de los módulos
 
-| Carpeta                        | Toca                                                | No adelanta                                                                             |
-| ------------------------------ | --------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `src/common`, `src/config`     | Pipeline HTTP, contexto, errores, paginación        | Reglas de negocio                                                                       |
-| `src/database`                 | Drivers, transacciones, migraciones, borrado lógico | SQL suelto en controllers/services                                                      |
-| `src/modules/auth`             | JWT, membresía, tenant activo                       | Contraseñas propias                                                                     |
-| `src/modules/tenants`          | Lectura del tenant actual                           | Reglas de un colegio en particular                                                      |
-| `src/modules/permisos`         | Matriz como datos y permisos efectivos              | Excepciones por módulo fuera de la matriz                                               |
-| `src/modules/usuarios`         | Registro, validación, roles y personal              | Alta de tenants                                                                         |
-| `src/modules/auditoria`        | Registro y lectura auditada                         | Datos personales o clínicos en el diff                                                  |
-| `src/modules/profesionales`    | Legajo, habilitación y datos personales por rol     | Historia clínica                                                                        |
-| `src/modules/formacion`        | Formación del legajo                                | Contenidos públicos de cursos                                                           |
-| `src/modules/documentos`       | Tipos, presentado / faltante                        | Almacén real de archivos                                                                |
-| `src/modules/credenciales`     | Token, emisión, revocación y verificación mínima    | Datos internos en la respuesta pública                                                  |
-| `src/modules/contenidos`       | Administración y lectura pública de contenidos      | Inscripciones: especificadas en el anexo de la etapa 3; implementar solo cuando se pida |
-| `src/modules/portal-publico`   | Padrón y perfiles públicos                          | Datos personales internos                                                               |
-| `src/modules/turnos`           | Etapa 2, todavía stub                               | Implementarla en este entregable                                                        |
-| `src/modules/notificaciones`   | Etapa 2, todavía stub                               | Envío real o textos de chatbot                                                          |
-| `src/modules/historia-clinica` | Etapa 4, todavía stub                               | Finanzas                                                                                |
-| `src/modules/finanzas`         | Etapa 5, todavía stub                               | Aranceles inventados                                                                    |
-| `src/cli/importador`           | Importación conciliada de legajos                   | Datos reales dentro del repo                                                            |
+| Carpeta                                 | Toca                                                                  | No adelanta                                                                             |
+| --------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `src/common`, `src/config`              | Pipeline HTTP, contexto, errores, paginación                          | Reglas de negocio                                                                       |
+| `src/database`                          | Drivers, transacciones, migraciones, borrado lógico                   | SQL suelto en controllers/services                                                      |
+| `src/modules/auth`                      | JWT, ingreso propio, membresía, tenant activo                         | Supabase Auth real ni federación nueva sin decisión                                     |
+| `src/modules/tenants`                   | Lectura del tenant actual                                             | Reglas de un colegio en particular                                                      |
+| `src/modules/permisos`                  | Matriz como datos y permisos efectivos                                | Excepciones por módulo fuera de la matriz                                               |
+| `src/modules/usuarios`                  | Registro, validación, roles, personal y vinculación de cuentas        | Alta de tenants                                                                         |
+| `src/modules/auditoria`                 | Registro y lectura auditada                                           | Datos personales o clínicos en el diff                                                  |
+| `src/modules/archivos`                  | Metadata, descarga autorizada y drivers local/R2                      | URLs públicas ni buckets/secretos reales en el repo                                     |
+| `src/modules/profesionales`             | Legajo, habilitación, datos personales, panel/exportación relacionada | Historia clínica                                                                        |
+| `src/modules/formacion`                 | Formación del legajo y validación                                     | Contenidos públicos de cursos                                                           |
+| `src/modules/documentos`                | Tipos, presentación, revisión y faltantes                             | Reglas clínicas                                                                         |
+| `src/modules/credenciales`              | Token, emisión, revocación, listado interno y verificación mínima     | Datos internos en la respuesta pública                                                  |
+| `src/modules/contenidos`                | Administración, portadas y lectura pública de contenidos              | Inscripciones: especificadas en el anexo de la etapa 3; implementar solo cuando se pida |
+| `src/modules/portal-publico`            | Padrón y perfiles públicos                                            | Datos personales internos                                                               |
+| `src/modules/solicitudes-matriculacion` | Solicitud pública y resolución interna                                | Adjuntos digitales completos ni datos de la solicitud en respuestas públicas            |
+| `src/modules/sugerencias`               | Quejas y sugerencias internas                                         | Exposición pública                                                                      |
+| `src/modules/turnos`                    | Agenda, horarios, bloqueos, reserva y disponibilidad implementados    | Tipos de turno ni validación manual/código de paciente: especificados, no implementados |
+| `src/modules/notificaciones`            | Cola, worker, webhook, recordatorios y chatbot implementados          | Textos o proveedores nuevos sin aprobación                                              |
+| `src/modules/portal-paciente`           | OTP, enlaces firmados, autogestión y SSE implementados                | Código de acceso único: especificado, no implementado                                   |
+| `src/modules/integracion-calendario`    | OAuth, cifrado de tokens, worker y reflejo en Google Calendar         | Sincronización desde Google ni datos del paciente en eventos                            |
+| `src/modules/estadisticas`              | Tablero agregado según permisos                                       | Métricas de negocio sin permiso ni minimización                                         |
+| `src/modules/interno`                   | Disparo serverless de workers con clave propia                        | Exposición pública ni ejecución sin `WORKER_TICK_CLAVE`                                 |
+| `src/modules/historia-clinica`          | Etapa 4, todavía stub                                                 | Finanzas                                                                                |
+| `src/modules/finanzas`                  | Etapa 5, todavía stub                                                 | Aranceles inventados                                                                    |
+| `src/cli/importador`                    | Importación conciliada de legajos                                     | Datos reales dentro del repo                                                            |
+| `src/cli/usuarios-iniciales`            | Importación inicial de usuarios/cuentas                               | Contraseñas en consola o en el repo                                                     |
 
 ## Reglas de tenant y autorización
 
@@ -93,7 +102,7 @@ npm run start:dev
 
 La API escucha en `3001` por defecto. `db:migrate` aplica las migraciones globales de `db/migrations/global/` con el driver configurado (`pglite` por defecto), sincroniza la matriz de permisos, provisiona los tenants pendientes (crea su schema `tenant_<slug_seguro>_<uuid12>` desde los templates de `db/migrations/tenant/`) y aplica el fan-out de migraciones tenant en los activos. `db:seed` inserta dos tenants ficticios en control plane, los provisiona y siembra usuarios dev, legajos y contenidos inventados dentro de sus schemas. `.data/` está ignorada por git.
 
-Atención: en el checkout del responsable `.env` puede apuntar a la branch cloud `dev` de Neon. Antes de correr migraciones, seed o importaciones, mirá `DB_DRIVER` sin imprimir secretos. Para forzar el trabajo local descartable, exportá `DB_DRIVER=pglite`; los CLI no pisan variables ya exportadas. Nunca uses la branch cloud para datos reales ni como si fuera producción.
+Atención: en el checkout del responsable `.env` puede apuntar a la branch cloud `dev` de Neon. Antes de correr migraciones, seed o importaciones, mirá `DB_DRIVER` sin imprimir secretos. Para forzar el trabajo local descartable, exportá `DB_DRIVER=pglite`; los CLI no pisan variables ya exportadas. Nunca uses la branch cloud `dev` para datos reales ni como si fuera producción. La branch `main` ya tiene datos reales: no la uses para pruebas, seed ni depuración, y no corras migraciones contra ella sin una orden operativa explícita del responsable.
 
 Verificación contra Postgres local/CI:
 
@@ -135,25 +144,26 @@ La migración tiene que poder correr en Postgres 16/18, PGlite y Neon. No depend
 
 ## Qué no hacer
 
-- No implementar la etapa 2, 4, 5 ni 6 en este entregable salvo pedido explícito.
+- No implementar las etapas 4, 5 ni 6, ni iteraciones especificadas de etapas ya implementadas, salvo pedido explícito.
 - No implementar el flujo de una etapa "de yapa".
 - No inventar campos de negocio, zonas del pie, tipos de prontuario, precios, cuotas ni textos de chatbot. Si falta un dato, va a `docs/preguntas-abiertas.md`.
 - No poner secretos, precios, acuerdos privados ni datos personales en el repo, en el cerebro ni en los ejemplos. Los seeds y fixtures son ficticios.
 - No usar la matrícula como token del QR.
 - No debilitar la exclusión de `ocupaciones_agenda` para "arreglar" un 409.
 - No desactivar RLS para que un test pase.
-- No desplegar con datos reales todavía: el proyecto Neon y sus runbooks operativos no están cerrados, Supabase Auth sigue siendo stub, y PGlite/auth dev están prohibidos en producción.
+- No usar datos reales en desarrollo, tests ni seeds. La producción ya existe: no la degrades, no habilites `AUTH_DRIVER=dev` ni PGlite allí, no publiques documentación sin protección y no ejecutes migraciones/seed/importaciones contra `main` sin orden operativa explícita.
 - No copiar el cerebro del frontend acá, ni este allá. Se cruzan por el OpenAPI.
-- No tratar `docs/openapi/v1.yaml` como fiel al runtime hasta cerrar WI-H.
+- No tratar `docs/openapi/v1.yaml` como inventario completo del runtime sin contrastarlo con código, `/docs/openapi.json` y los tests de contrato.
 
 ## Dónde están las specs
 
 - Visión: `docs/vision-y-alcance.md`
-- Plan activo: `docs/plan-fase-1.md`
+- Estado por etapa: `docs/roadmap.md` y `docs/backlog/`
+- Plan histórico de la fase 1: `docs/plan-fase-1.md`
 - Arquitectura y alta de tenant: `docs/arquitectura.md`
-- Datos: `docs/modelo-de-datos.md` (detalle de columnas parcialmente histórico)
-- Contrato objetivo: `docs/openapi/v1.yaml` y `docs/contrato-api.md` (pendiente de sincronización)
-- Roles y permisos: `docs/roles-y-permisos.md` y `docs/seguridad/matriz-roles-permisos.md`
+- Datos: `docs/modelo-de-datos.md` (inventario lógico vigente; detalle físico exacto en migraciones)
+- Contrato: `docs/openapi/v1.yaml` y `docs/contrato-api.md` (verificar detalles finos contra runtime)
+- Roles y permisos: `docs/roles-y-permisos.md` como modelo conceptual y `docs/seguridad/matriz-roles-permisos.md` como matriz generada vigente
 - Etapas: `docs/roadmap/`
 - Turnos: `docs/modulos/turnos.md`
 - Migración desde Excel, papel y Geblix: `docs/migracion-de-datos.md`

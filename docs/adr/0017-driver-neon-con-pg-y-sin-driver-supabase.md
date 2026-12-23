@@ -10,7 +10,7 @@
 ## Decisión
 
 - `DB_DRIVER` admite solo `pglite` y `neon`. `supabase` deja de ser un valor válido de base de datos.
-- Supabase queda únicamente como camino pendiente de autenticación (`AUTH_DRIVER=supabase`, JWKS), según ADR 0003.
+- En su momento Supabase quedó como camino pendiente de autenticación (`AUTH_DRIVER=supabase`, JWKS), según ADR 0003. Con [ADR 0028](0028-autenticacion-propia-con-identificador-y-contrasena.md) ese driver sigue existiendo solo como stub/alternativa histórica y el camino productivo es `propio`.
 - El driver Neon usa `pg` sobre TCP con pool propio. No se agrega Kysely ni otro query builder; esto confirma para Neon la desviación ya registrada en ADR 0012.
 - `DATABASE_URL` es la conexión pooled de runtime del rol login `app_user`; `DATABASE_URL_UNPOOLED` es directa y solo para migraciones, seed operativo y administración.
 - Cada transacción de negocio ejecuta `SET LOCAL ROLE app_user`, fija tenant/usuario/roles/profesional y `app.ver_eliminados` con `set_config(..., true)` y aplica `statement_timeout` de 5 segundos.
@@ -23,4 +23,4 @@
 - `DB_DRIVER=supabase` falla en validación de configuración. No existe una migración automática porque nunca fue un driver usable.
 - La conexión real exige TLS; en producción la configuración exige `sslmode=require` o `verify-full` y `channel_binding=require`. Se recomienda `verify-full`.
 - El alta del proyecto, branches, rol login y secretos es operación fuera del repositorio. Los valores reales van solo en `.env` local o en el gestor de secretos.
-- Esta decisión actualiza las partes de ADR 0008 y de la spec de etapa 0 que mencionaban Kysely o un driver Supabase de base; no cambia Neon como destino ni Supabase Auth como alternativa de autenticación pendiente.
+- Esta decisión actualiza las partes de ADR 0008 y de la spec de etapa 0 que mencionaban Kysely o un driver Supabase de base; no cambia Neon como destino. La referencia a Supabase Auth como alternativa pendiente quedó superada como camino productivo por ADR 0028.
