@@ -128,6 +128,7 @@ Salen de la reunión, de la propuesta y de la operación real. Si una sesión ne
 - **PA-4A.12** Si hace falta una zona propia para el tobillo (`PIE-TOBILLO`) o si alcanza con `PIE-RETROPIE-DORSAL` («Retropié y tobillo»).
 - **PA-4.11** Cómo se registra la clasificación de diabetes del paciente (campo fijo del núcleo, pregunta de plantilla o ambos). Reunión del 2026-12-13. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
 - **PA-4.12** Descripciones de afecciones aportadas por los podólogos matriculados expertos (reunión a planificar). Ver [spec etapa 4](specs/etapa-4-historia-clinica.md) y [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
+- **PA-4.13** Reconciliar el `GET /v1/pacientes` proyectado para historia clínica (búsqueda exacta por `documentoTipo` + `documentoNumero`, 0 o 1 resultado) con el listado de agenda implementado el 2026-12-23 (`q`, `limite` y cursor). Antes de implementar etapa 4 hay que decidir si conviven en esa ruta mediante filtros o si alguna operación cambia de ruta; no resolverlo silenciosamente en código.
 
 ## Economía
 
