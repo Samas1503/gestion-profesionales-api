@@ -1181,7 +1181,7 @@ paths:
         - name: q
           required: false
           in: query
-          description: Prefijo de nombre, apellido, nombre completo o matrícula, sin distinguir mayúsculas
+          description: Prefijo de nombre completo o matrícula, sin distinguir mayúsculas
           schema:
             minLength: 2
             maxLength: 50

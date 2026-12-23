@@ -56,14 +56,6 @@ beforeAll(async () => {
   driver = prueba.driver;
   cerrar = prueba.cerrar;
 
-  // La alta genérica del fixture no completa nombre/apellido. Acá se agregan
-  // solo para cubrir la búsqueda explícita por esos campos sin alterar el orden.
-  await driver.consultarComoAdministrador(
-    `update ${SCHEMA_A}.profesionales
-     set nombre = 'Bruno', apellido = 'Ficticio'
-     where id = $1`,
-    [PROF_A2],
-  );
   // Una credencial revocada no cuenta como vigente: PROF_A2 debe seguir
   // apareciendo en conCredencial=false y con los campos de credencial nulos.
   await driver.consultarComoAdministrador(
@@ -144,6 +136,20 @@ describe('GET /v1/credenciales: listado paginado', () => {
     },
   );
 
+  it('administrador-institucion pasa el permiso pero hoy la RLS devuelve la página vacía (pendiente migración)', async () => {
+    // credencial.leer quedó concedido a administrador_institucion para la
+    // galería. Las políticas tenant actuales de profesionales/credenciales no
+    // incluyen ese rol, así que la RLS filtra todas las filas: la migración
+    // correctiva es pedido al integrador y este caso deja visible el
+    // comportamiento transitorio. Cuando la migración llegue, este test debe
+    // pasar a esperar los mismos datos que secretaria.
+    const res = await request(app.getHttpServer())
+      .get('/v1/credenciales')
+      .set(como('administrador-institucion'))
+      .expect(200);
+    expect(res.body.datos).toEqual([]);
+  });
+
   it.each(['profesional', 'tesoreria', 'paciente'] as const)('%s recibe 403', async (rol) => {
     const res = await request(app.getHttpServer())
       .get('/v1/credenciales')
@@ -160,13 +166,22 @@ describe('GET /v1/credenciales: listado paginado', () => {
     ['ana', ['MP-0001']],
     ['MP-0002', ['MP-0002']],
     ['bruno', ['MP-0002']],
-    ['ficticio', ['MP-0002']],
   ])('filtra q %s como prefijo sin distinguir mayúsculas', async (q, matriculas) => {
     const res = await request(app.getHttpServer())
       .get(`/v1/credenciales?q=${encodeURIComponent(q)}`)
       .set(como('secretaria'))
       .expect(200);
     expect(res.body.datos.map((x: { matricula: string }) => x.matricula)).toEqual(matriculas);
+  });
+
+  it('q no matchea el apellido suelto: mismo criterio que el listado de profesionales', async () => {
+    // El prefijo corre solo sobre nombre_completo y matrícula. 'Ficticio' es
+    // el apellido dentro de 'Bruno Ficticio', no su prefijo: no hay coincidencia.
+    const res = await request(app.getHttpServer())
+      .get('/v1/credenciales?q=ficticio')
+      .set(como('secretaria'))
+      .expect(200);
+    expect(res.body.datos).toEqual([]);
   });
 
   it('conCredencial=true devuelve solo vigentes con fecha y URL de verificación', async () => {

@@ -88,11 +88,10 @@ export class CredencialesRepository {
    * con o sin credencial vigente. El LEFT JOIN trae como mucho una credencial
    * porque `credenciales_vigente_unica` es única por tenant/profesional.
    *
-   * La búsqueda replica el criterio del listado de profesionales (prefijo en
-   * minúsculas, sin unaccent) y lo extiende a las columnas nombre/apellido del
-   * legajo, que son las que el contrato de la galería nombra explícitamente.
-   * La paginación es exactamente la misma: cursor (nombre_completo, id) y
-   * orden `nombre_completo, id`, leyendo limite + 1 en el service.
+   * La búsqueda y la paginación son exactamente las del listado de
+   * profesionales: `q` es prefijo en minúsculas de nombre_completo o
+   * matrícula (sin unaccent), cursor (nombre_completo, id), orden
+   * `nombre_completo, id` y limite + 1 leído en el service.
    */
   async listarResumen(
     trx: Trx,
@@ -119,8 +118,6 @@ export class CredencialesRepository {
          and (
            $3::text is null
            or left(lower(p.nombre_completo), char_length($3)) = lower($3)
-           or left(lower(coalesce(p.nombre, '')), char_length($3)) = lower($3)
-           or left(lower(coalesce(p.apellido, '')), char_length($3)) = lower($3)
            or left(lower(p.matricula), char_length($3)) = lower($3)
          )
          and (

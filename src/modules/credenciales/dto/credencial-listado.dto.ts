@@ -14,8 +14,7 @@ export class ListCredencialesQueryDto extends PaginacionQueryDto {
   @ApiPropertyOptional({
     minLength: 2,
     maxLength: 50,
-    description:
-      'Prefijo de nombre, apellido, nombre completo o matrícula, sin distinguir mayúsculas',
+    description: 'Prefijo de nombre completo o matrícula, sin distinguir mayúsculas',
   })
   @IsOptional()
   @IsString()
