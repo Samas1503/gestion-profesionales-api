@@ -352,6 +352,58 @@ paths:
         no-store. No expone especialidades.'
       security:
         - bearerAuth: []
+    patch:
+      operationId: updateMiLegajo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatosPersonalesPropiosCambios'
+      responses:
+        '200':
+          description: Operación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegajoPropio'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Actualiza los datos personales propios
+      tags:
+        - profesionales
+      x-permiso: datos_personales.actualizar_propio
+      x-roles:
+        - profesional
+      description:
+        'Autoedición estricta del profesional autenticado. Opera solo sobre el profesionalId resuelto de la sesión:
+        no acepta id por path ni por body. Solo admite fechaNacimiento, email, telefono y domicilio; cualquier otra
+        clave responde 400 y no modifica nada. Devuelve la misma vista LegajoPropio que GET /v1/profesionales/yo.
+        Cache-Control: no-store.'
+      security:
+        - bearerAuth: []
   /v1/profesionales/{profesionalId}:
     get:
       operationId: getProfesional
@@ -3754,7 +3806,10 @@ paths:
         - presidencia
         - secretaria
         - tesoreria
-      description: Catálogo paginado de tipos documentales y obligatoriedad.
+        - profesional
+      description:
+        Catálogo paginado de tipos documentales vigentes del tenant y obligatoriedad. El profesional lo consulta
+        para presentar su documentación; no puede crear ni editar tipos.
       security:
         - bearerAuth: []
     post:
@@ -6327,6 +6382,31 @@ components:
           type: string
           nullable: true
           maxLength: 300
+    DatosPersonalesPropiosCambios:
+      type: object
+      properties:
+        fechaNacimiento:
+          type: string
+          nullable: true
+          format: date
+        telefono:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '+540000000000'
+        email:
+          type: string
+          nullable: true
+          maxLength: 254
+          example: ana.ejemplo@ejemplo.invalid
+        domicilio:
+          type: string
+          nullable: true
+          maxLength: 300
+      description:
+        Autoedición parcial del profesional. Solo estas cuatro claves son válidas; null borra el valor y omitir la
+        clave conserva el actual. No acepta dni, matrícula, nombre, apellido, estado, datosProfesionales, ids ni
+        ninguna otra clave.
     Formacion:
       type: object
       properties:

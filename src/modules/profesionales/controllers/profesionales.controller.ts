@@ -15,6 +15,7 @@ import { ApiRespuestasProblema } from '../../../common/decorators/api-respuestas
 import { PaginacionQueryDto } from '../../../common/pagination/paginacion-query.dto';
 import { RequierePermiso } from '../../../common/decorators/requiere-permiso.decorator';
 import { ProfesionalAltaDto, ProfesionalCambiosDto } from '../dto/profesional-entrada.dto';
+import { DatosPersonalesPropiosCambiosDto } from '../dto/datos-personales.dto';
 import {
   ExportProfesionalesQueryDto,
   ListProfesionalesQueryDto,
@@ -102,6 +103,16 @@ export class ProfesionalesController {
   @ApiRespuestasProblema(401, 403, 429)
   obtenerPropio(): Promise<LegajoPropioDto> {
     return this.service.obtenerPropio();
+  }
+
+  @Patch('yo')
+  @RequierePermiso('datos_personales.actualizar_propio')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ operationId: 'updateMiLegajo' })
+  @ApiOkResponse({ type: LegajoPropioDto })
+  @ApiRespuestasProblema(400, 401, 403, 429)
+  actualizarPropio(@Body() body: DatosPersonalesPropiosCambiosDto): Promise<LegajoPropioDto> {
+    return this.service.actualizarPropio(body);
   }
 
   @Post('yo/documentos')

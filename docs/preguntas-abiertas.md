@@ -70,7 +70,7 @@ Salen de la reunión y de la propuesta. No se resolvieron en este repositorio. S
 - Lista de documentos del prontuario y cuáles son obligatorios.
 - Formato visual de la credencial. Existe un generador offline que no está en este repositorio.
 - **PA-1.1** Qué tipos de documento son anuales (periodicidad por tipo) para calcular faltantes por año. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-1.2** Qué campos del legajo ve el profesional además de los de `LegajoPropio`, qué puede editar y cómo presenta documentación (depende del almacén). La lectura propia básica ya está especificada en etapa 1. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+- **PA-1.2** Qué campos del legajo ve el profesional además de los de `LegajoPropio` y qué otros campos puede editar. La presentación documental propia y la autoedición de `fechaNacimiento`, `email`, `telefono` y `domicilio` ya están especificadas en etapa 1. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 - **PA-1.3** Campos que muestra la verificación pública: el roadmap del backend dice nombre, matrícula, habilitación y Colegio; el frontend dice solo matrícula y habilitación. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 - **PA-1.6** Si un profesional `no_habilitado` conserva la credencial activa (verificación responde `habilitado=false`) o se revoca al cambiar el estado. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
 - **PA-1.7** Foto del profesional en la credencial impresa: si se usa y dónde se guarda (depende del almacén de archivos). Mientras tanto `fotoUrl` es null. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).

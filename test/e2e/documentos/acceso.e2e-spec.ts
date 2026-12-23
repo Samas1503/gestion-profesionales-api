@@ -31,7 +31,9 @@ afterAll(async () => {
 });
 
 const LECTURA = ['presidencia', 'secretaria', 'tesoreria'] as const;
+const LECTURA_TIPOS = [...LECTURA, 'profesional'] as const;
 const SIN_ACCESO = ['administrador-institucion', 'profesional', 'paciente'] as const;
+const SIN_ACCESO_TIPOS = ['administrador-institucion', 'paciente'] as const;
 const ESCRITURA_TIPOS = ['presidencia', 'secretaria'] as const;
 const DENEGADO_TIPOS = [
   'tesoreria',
@@ -42,10 +44,10 @@ const DENEGADO_TIPOS = [
 
 describe('matriz de acceso del módulo documentos', () => {
   describe('GET /v1/tipos-documento', () => {
-    it.each(LECTURA)('%s tiene acceso', async (rol) => {
+    it.each(LECTURA_TIPOS)('%s tiene acceso', async (rol) => {
       await request(app.getHttpServer()).get('/v1/tipos-documento').set(como(rol)).expect(200);
     });
-    it.each(SIN_ACCESO)('%s recibe 403', async (rol) => {
+    it.each(SIN_ACCESO_TIPOS)('%s recibe 403', async (rol) => {
       await request(app.getHttpServer()).get('/v1/tipos-documento').set(como(rol)).expect(403);
     });
     it('sin token recibe 401', async () => {

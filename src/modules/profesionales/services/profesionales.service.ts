@@ -8,6 +8,7 @@ import { Trx } from '../../../database/db-driver';
 import { TransactionRunner } from '../../../database/transaction-runner';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import { ProfesionalAltaDto, ProfesionalCambiosDto } from '../dto/profesional-entrada.dto';
+import { DatosPersonalesPropiosCambiosDto } from '../dto/datos-personales.dto';
 import {
   LegajoPropioDto,
   PaginaProfesionalesDto,
@@ -194,6 +195,23 @@ function camposPresentes(valor: object): string[] {
   return Object.entries(valor)
     .filter(([, v]) => v !== undefined)
     .map(([k]) => k);
+}
+
+const CAMPOS_PROPIOS_PERMITIDOS = new Set(['fechaNacimiento', 'email', 'telefono', 'domicilio']);
+
+function seleccionarCamposPropios(
+  entrada: DatosPersonalesPropiosCambiosDto,
+): DatosPersonalesPropiosCambiosDto {
+  const salida: DatosPersonalesPropiosCambiosDto = {};
+  if (entrada.fechaNacimiento !== undefined) salida.fechaNacimiento = entrada.fechaNacimiento;
+  if (entrada.email !== undefined) salida.email = entrada.email;
+  if (entrada.telefono !== undefined) salida.telefono = entrada.telefono;
+  if (entrada.domicilio !== undefined) salida.domicilio = entrada.domicilio;
+  return salida;
+}
+
+function clavesNoPermitidas(entrada: DatosPersonalesPropiosCambiosDto): string[] {
+  return Object.keys(entrada).filter((clave) => !CAMPOS_PROPIOS_PERMITIDOS.has(clave));
 }
 
 function snapshotProfesional(p: ProfesionalEntity): Record<string, unknown> {
@@ -417,6 +435,30 @@ export class ProfesionalesService {
     });
   }
 
+  private async armarLegajoPropio(
+    trx: Trx,
+    tenantId: string,
+    profesional: ProfesionalEntity,
+  ): Promise<LegajoPropioDto> {
+    const profesionalId = profesional.id;
+    const tipos = await this.repo.listarTiposObligatorios(trx, tenantId);
+    const documentos = await this.repo.documentosDeProfesional(trx, tenantId, profesionalId);
+    const formacion = await this.repo.formacionesDeProfesional(trx, tenantId, profesionalId);
+    const datosPersonales = await this.repo.obtenerDatosPersonales(trx, tenantId, profesionalId);
+    await this.auditoria.registrar(trx, {
+      accion: 'datos_personales.leer',
+      recursoTipo: 'datos_personales',
+      recursoId: profesionalId,
+      detalle: {},
+    });
+    return mapearLegajoPropio({
+      profesional,
+      documentacionFaltante: calcularTiposFaltantes(tipos, documentos),
+      formacion,
+      datosPersonales,
+    });
+  }
+
   async obtenerPropio(): Promise<LegajoPropioDto> {
     const sesion = contextoRequest.requerirSesion();
     if (!sesion.roles.includes('profesional')) throw new ErrorDeDominio('SIN_PERMISO');
@@ -425,34 +467,43 @@ export class ProfesionalesService {
     return this.runner.runEnTenant(async (trx) => {
       const profesional = await this.repo.obtenerPorId(trx, sesion.tenant.id, profesionalId);
       if (!profesional) throw new ErrorDeDominio('PROFESIONAL_NO_VINCULADO');
-      const tipos = await this.repo.listarTiposObligatorios(trx, sesion.tenant.id);
-      const documentos = await this.repo.documentosDeProfesional(
+      return this.armarLegajoPropio(trx, sesion.tenant.id, profesional);
+    });
+  }
+
+  async actualizarPropio(entrada: DatosPersonalesPropiosCambiosDto): Promise<LegajoPropioDto> {
+    const sesion = contextoRequest.requerirSesion();
+    if (!sesion.roles.includes('profesional')) throw new ErrorDeDominio('SIN_PERMISO');
+    if (!sesion.profesionalId) throw new ErrorDeDominio('PROFESIONAL_NO_VINCULADO');
+    const valorEntrada: unknown = entrada;
+    if (!valorEntrada || typeof valorEntrada !== 'object' || Array.isArray(valorEntrada)) {
+      throw new ErrorDeDominio('SOLICITUD_INVALIDA', 'Debe enviar un objeto de cambios');
+    }
+    if (clavesNoPermitidas(entrada).length) {
+      throw new ErrorDeDominio('SOLICITUD_INVALIDA', 'Contiene campos no editables');
+    }
+    const cambiosPermitidos = seleccionarCamposPropios(entrada);
+    const campos = camposPresentes(cambiosPermitidos);
+    if (!campos.length) {
+      throw new ErrorDeDominio('SOLICITUD_INVALIDA', 'Debe enviar al menos un campo');
+    }
+    const profesionalId = sesion.profesionalId;
+    return this.runner.runEnTenant(async (trx) => {
+      const profesional = await this.repo.obtenerPorId(trx, sesion.tenant.id, profesionalId);
+      if (!profesional) throw new ErrorDeDominio('PROFESIONAL_NO_VINCULADO');
+      await this.repo.upsertDatosPersonales(
         trx,
         sesion.tenant.id,
         profesionalId,
-      );
-      const formacion = await this.repo.formacionesDeProfesional(
-        trx,
-        sesion.tenant.id,
-        profesionalId,
-      );
-      const datosPersonales = await this.repo.obtenerDatosPersonales(
-        trx,
-        sesion.tenant.id,
-        profesionalId,
+        cambiosPermitidos,
       );
       await this.auditoria.registrar(trx, {
-        accion: 'datos_personales.leer',
+        accion: 'datos_personales.actualizar_propio',
         recursoTipo: 'datos_personales',
         recursoId: profesionalId,
-        detalle: {},
+        detalle: { campos },
       });
-      return mapearLegajoPropio({
-        profesional,
-        documentacionFaltante: calcularTiposFaltantes(tipos, documentos),
-        formacion,
-        datosPersonales,
-      });
+      return this.armarLegajoPropio(trx, sesion.tenant.id, profesional);
     });
   }
 
