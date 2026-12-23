@@ -90,7 +90,7 @@ function esSolapeAgenda(error: unknown, restriccion: string): boolean {
 const CONSULTA_TURNO = `
   select
     t.id, t.inicio, t.fin, t.estado, t.origen, t.profesional_id,
-    (coalesce(t.telefono_contacto, pac.telefono) is not null) as tiene_telefono,
+    (t.telefono_contacto is not null) as tiene_telefono,
     pac.id as paciente_id,
     pac.nombre_completo as paciente_nombre,
     pac.documento_tipo as paciente_documento_tipo,
@@ -436,80 +436,74 @@ export class TurnosRepository {
     const q = f.q?.trim();
     if (q) {
       const partes = [
-        `position(lower(translate(${param(q)}, '${acentos}', '${sinAcentos}')) in lower(translate(coalesce(o.nombre_completo, ''), '${acentos}', '${sinAcentos}'))) > 0`,
+        `position(lower(translate(${param(q)}, '${acentos}', '${sinAcentos}')) in lower(translate(coalesce(b.nombre_completo, ''), '${acentos}', '${sinAcentos}'))) > 0`,
       ];
       const qDocumento = q.replace(/[.\s]/g, '');
       if (qDocumento)
         partes.push(
-          `position(lower(translate(${param(qDocumento)}, '${acentos}', '${sinAcentos}')) in lower(translate(o.documento_numero, '${acentos}', '${sinAcentos}'))) > 0`,
+          `position(lower(translate(${param(qDocumento)}, '${acentos}', '${sinAcentos}')) in lower(translate(b.documento_numero, '${acentos}', '${sinAcentos}'))) > 0`,
         );
       condiciones.push(`(${partes.join(' or ')})`);
     }
     if (f.despuesOrden && f.despuesId) {
       condiciones.push(
-        `(o.orden, o.id) > (${param(f.despuesOrden)}::text, ${param(f.despuesId)}::uuid)`,
+        `(b.orden, b.id) > (${param(f.despuesOrden)}::text, ${param(f.despuesId)}::uuid)`,
       );
     }
     params.push(f.limite);
     const filas = await trx.query<FilaPacienteProfesional>(
-      `with agregados as (
+      `with base as (
          select
            p.id,
            p.nombre_completo,
            p.documento_tipo,
            p.documento_numero,
-           (
-             p.telefono is not null
-             or exists (
-               select 1
-                 from turnos tc
-                where tc.tenant_id = p.tenant_id
-                  and tc.paciente_id = p.id
-                  and tc.profesional_id = $2::uuid
-                  and tc.eliminado_en is null
-                  and tc.telefono_contacto is not null
-             )
-           ) as tiene_telefono,
-           count(t.id)::int as total_turnos,
-           max(t.inicio) filter (
-             where t.inicio <= now() and t.estado in ('nuevo', 'reservado', 'confirmado')
-           ) as ultimo_turno_en,
-           min(t.inicio) filter (
-             where t.inicio >= now() and t.estado in ('nuevo', 'reservado', 'confirmado')
-           ) as proximo_turno_en
-           from pacientes p
-           join turnos t
-             on t.tenant_id = p.tenant_id
-            and t.paciente_id = p.id
-            and t.profesional_id = $2::uuid
-            and t.eliminado_en is null
-          where p.tenant_id = $1::uuid
-            and p.eliminado_en is null
-          group by p.id, p.nombre_completo, p.documento_tipo, p.documento_numero, p.telefono
-       ), ordenados as (
-         select
-           agregados.*,
+           p.telefono,
            lower(translate(
-             coalesce(agregados.nombre_completo, agregados.documento_tipo || ' ' || agregados.documento_numero),
+             coalesce(p.nombre_completo, p.documento_tipo || ' ' || p.documento_numero),
              '${acentos}',
              '${sinAcentos}'
            )) as orden
-           from agregados
+           from pacientes p
+          where p.tenant_id = $1::uuid
+            and p.eliminado_en is null
+            and exists (
+              select 1
+                from turnos te
+               where te.tenant_id = p.tenant_id
+                 and te.paciente_id = p.id
+                 and te.profesional_id = $2::uuid
+                 and te.eliminado_en is null
+            )
+       ), pagina as (
+         select b.*
+           from base b
+          ${condiciones.length ? `where ${condiciones.join(' and ')}` : ''}
+          order by b.orden, b.id
+          limit $${params.length}
        )
        select
-         o.id,
-         o.nombre_completo,
-         o.documento_tipo,
-         o.documento_numero,
-         o.tiene_telefono,
-         o.total_turnos,
-         o.ultimo_turno_en,
-         o.proximo_turno_en,
-         o.orden
-         from ordenados o
-        ${condiciones.length ? `where ${condiciones.join(' and ')}` : ''}
-        order by o.orden, o.id
-        limit $${params.length}`,
+         b.id,
+         b.nombre_completo,
+         b.documento_tipo,
+         b.documento_numero,
+         (b.telefono is not null or bool_or(t.telefono_contacto is not null)) as tiene_telefono,
+         count(t.id)::int as total_turnos,
+         max(t.inicio) filter (
+           where t.inicio <= now() and t.estado in ('nuevo', 'reservado', 'confirmado')
+         ) as ultimo_turno_en,
+         min(t.inicio) filter (
+           where t.inicio >= now() and t.estado in ('nuevo', 'reservado', 'confirmado')
+         ) as proximo_turno_en,
+         b.orden
+         from pagina b
+         join turnos t
+           on t.tenant_id = $1::uuid
+          and t.paciente_id = b.id
+          and t.profesional_id = $2::uuid
+          and t.eliminado_en is null
+        group by b.id, b.nombre_completo, b.documento_tipo, b.documento_numero, b.telefono, b.orden
+        order by b.orden, b.id`,
       params,
     );
     return filas.map(mapearPacienteProfesional);

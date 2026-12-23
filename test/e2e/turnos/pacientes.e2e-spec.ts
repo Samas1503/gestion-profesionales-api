@@ -114,6 +114,18 @@ beforeAll(async () => {
      values ($1,'DNI','30111099','Paciente Sin Turnos')`,
     [TENANT_DEMO_ID],
   );
+  await driver.consultarComoAdministrador(
+    `insert into ${SCHEMA_A}.pacientes(tenant_id, documento_tipo, documento_numero, nombre_completo)
+     values ($1,'DNI','30111005',null)`,
+    [TENANT_DEMO_ID],
+  );
+  const sinNombreId = await pacienteIdPorDocumento('30111005');
+  await insertarTurnoDirecto(
+    sinNombreId,
+    'nuevo',
+    '2099-02-01T12:00:00.000Z',
+    '2099-02-01T12:30:00.000Z',
+  );
 }, 120000);
 
 afterAll(async () => {
@@ -129,11 +141,12 @@ describe('GET /v1/pacientes (listado propio del profesional)', () => {
 
     expect(res.headers['cache-control']).toBe('no-store');
     const datos = res.body.datos as PacienteResumen[];
-    expect(datos).toHaveLength(3);
+    expect(datos).toHaveLength(4);
     expect(datos.map((p) => p.documentoNumero).sort()).toEqual([
       '30111001',
       '30111002',
       '30111004',
+      '30111005',
     ]);
     expect(datos.some((p) => p.documentoNumero === '30111003')).toBe(false);
     expect(datos.some((p) => p.documentoNumero === '30111099')).toBe(false);
@@ -168,6 +181,15 @@ describe('GET /v1/pacientes (listado propio del profesional)', () => {
     expect(bruno?.totalTurnos).toBe(3);
     expect(bruno?.ultimoTurnoEn).toBe('2020-01-06T12:00:00.000Z');
     expect(bruno?.proximoTurnoEn).toEqual(expect.any(String));
+
+    const sinNombre = datos.find((p) => p.documentoNumero === '30111005');
+    expect(sinNombre).toMatchObject({
+      nombreCompleto: null,
+      telefonoContactoCargado: false,
+      totalTurnos: 1,
+      ultimoTurnoEn: null,
+      proximoTurnoEn: '2099-02-01T12:00:00.000Z',
+    });
   });
 
   it('busca por nombre sin importar mayúsculas ni acentos', async () => {
@@ -199,7 +221,7 @@ describe('GET /v1/pacientes (listado propio del profesional)', () => {
   it('pagina por cursor sin duplicados ni saltos en orden alfabético estable', async () => {
     const vistos: PacienteResumen[] = [];
     let cursor: string | undefined;
-    for (let pagina = 0; pagina < 3; pagina += 1) {
+    for (let pagina = 0; pagina < 4; pagina += 1) {
       const res = await request(app.getHttpServer())
         .get('/v1/pacientes')
         .set(auth('profesional'))
@@ -213,8 +235,30 @@ describe('GET /v1/pacientes (listado propio del profesional)', () => {
       'Alicia Ejemplo',
       'Ángeles Ñúñez',
       'Bruno Ejemplo',
+      null,
     ]);
-    expect(new Set(vistos.map((p) => p.id)).size).toBe(3);
+    expect(vistos[3].documentoNumero).toBe('30111005');
+    expect(new Set(vistos.map((p) => p.id)).size).toBe(4);
+  });
+
+  it('el cursor queda acotado al filtro q sin mezclar el resto del listado', async () => {
+    const primera = await request(app.getHttpServer())
+      .get('/v1/pacientes')
+      .set(auth('profesional'))
+      .query({ q: 'ejemplo', limite: 1 })
+      .expect(200);
+    expect((primera.body.datos as PacienteResumen[]).map((p) => p.documentoNumero)).toEqual([
+      '30111004',
+    ]);
+    const segunda = await request(app.getHttpServer())
+      .get('/v1/pacientes')
+      .set(auth('profesional'))
+      .query({ q: 'ejemplo', limite: 1, cursor: primera.body.siguienteCursor })
+      .expect(200);
+    expect((segunda.body.datos as PacienteResumen[]).map((p) => p.documentoNumero)).toEqual([
+      '30111002',
+    ]);
+    expect(segunda.body.siguienteCursor).toBeNull();
   });
 
   it('un cursor inválido responde 400 SOLICITUD_INVALIDA', async () => {
