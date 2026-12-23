@@ -3,6 +3,7 @@ import request from 'supertest';
 import { PgliteDriver } from '../../../src/database/drivers/pglite.driver';
 import { tokenDev } from '../../helpers';
 import { crearAppDocumentos, SCHEMA_A, TIPO_IDENTIDAD, TIPO_TITULO } from './helpers-documentos';
+import { TENANT_DEMO_ID } from '../../../src/modules/auth/drivers/usuarios-dev';
 
 type Clave = Parameters<typeof tokenDev>[0];
 
@@ -62,6 +63,29 @@ describe('HU-1.4: tipos de documento', () => {
     for (const tipo of res.body.datos) {
       expect(Object.keys(tipo).sort()).toEqual(['codigo', 'id', 'nombre', 'obligatorio'].sort());
     }
+  });
+
+  it('el profesional lee el catálogo vigente y no ve tipos eliminados lógicamente', async () => {
+    const tipoEliminado = '41000000-0000-4000-8000-000000000099';
+    await driver.consultarComoAdministrador(
+      `insert into ${SCHEMA_A}.tipos_documento(id, tenant_id, codigo, nombre, obligatorio)
+       values ($1, $2, 'tipo_eliminado_test', 'Tipo eliminado de prueba', false)`,
+      [tipoEliminado, TENANT_DEMO_ID],
+    );
+    await driver.consultarComoAdministrador(
+      `update ${SCHEMA_A}.tipos_documento
+       set eliminado_en = now()
+       where tenant_id = $1 and id = $2`,
+      [TENANT_DEMO_ID, tipoEliminado],
+    );
+
+    const res = await request(app.getHttpServer())
+      .get('/v1/tipos-documento')
+      .set(como('profesional'))
+      .expect(200);
+    const codigos = res.body.datos.map((t: { codigo: string }) => t.codigo);
+    expect(codigos).toEqual(expect.arrayContaining(['titulo', 'documento_identidad']));
+    expect(codigos).not.toContain('tipo_eliminado_test');
   });
 
   it('presidencia edita nombre y obligatorio con PATCH', async () => {

@@ -271,25 +271,26 @@ Toda tabla nueva futura de esta etapa debe cumplir `tenant_id NOT NULL`, FK comp
 
 Rutas autenticadas con throttler `global` salvo indicación. Listados usan `Pagina<T>`.
 
-| Método | Ruta                                                   | Rol                                | Novedad                   |
-| ------ | ------------------------------------------------------ | ---------------------------------- | ------------------------- |
-| GET    | `/v1/profesionales`                                    | presidencia, secretaria, tesoreria | paginación y filtros      |
-| POST   | `/v1/profesionales`                                    | presidencia, secretaria            | completa request/response |
-| GET    | `/v1/profesionales/yo`                                 | profesional                        | `LegajoPropio`            |
-| GET    | `/v1/profesionales/yo/credencial`                      | profesional                        | `CredencialDetalle`       |
-| GET    | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria, tesoreria | `ProfesionalDetalle`      |
-| PATCH  | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria            | `ProfesionalCambios`      |
-| GET    | `/v1/tipos-documento`                                  | presidencia, secretaria, tesoreria | nuevo                     |
-| POST   | `/v1/tipos-documento`                                  | presidencia, secretaria            | nuevo                     |
-| PATCH  | `/v1/tipos-documento/{tipoDocumentoId}`                | presidencia, secretaria            | nuevo                     |
-| GET    | `/v1/documentos`                                       | presidencia, secretaria, tesoreria | objeto `tipoDocumento`    |
-| POST   | `/v1/documentos`                                       | presidencia, secretaria, tesoreria | agrega requestBody        |
-| PATCH  | `/v1/documentos/{documentoId}`                         | presidencia, secretaria, tesoreria | nuevo                     |
-| GET    | `/v1/documentos/faltantes`                             | presidencia, secretaria, tesoreria | nuevo                     |
-| GET    | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria            | completa response         |
-| POST   | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria            | nuevo                     |
-| POST   | `/v1/profesionales/{profesionalId}/credencial/revocar` | presidencia, secretaria            | nuevo                     |
-| GET    | `/v1/verificacion/{token}`                             | público                            | errores y 429             |
+| Método | Ruta                                                   | Rol                                             | Novedad                         |
+| ------ | ------------------------------------------------------ | ----------------------------------------------- | ------------------------------- |
+| GET    | `/v1/profesionales`                                    | presidencia, secretaria, tesoreria              | paginación y filtros            |
+| POST   | `/v1/profesionales`                                    | presidencia, secretaria                         | completa request/response       |
+| GET    | `/v1/profesionales/yo`                                 | profesional                                     | `LegajoPropio`                  |
+| PATCH  | `/v1/profesionales/yo`                                 | profesional                                     | `DatosPersonalesPropiosCambios` |
+| GET    | `/v1/profesionales/yo/credencial`                      | profesional                                     | `CredencialDetalle`             |
+| GET    | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria, tesoreria              | `ProfesionalDetalle`            |
+| PATCH  | `/v1/profesionales/{profesionalId}`                    | presidencia, secretaria                         | `ProfesionalCambios`            |
+| GET    | `/v1/tipos-documento`                                  | presidencia, secretaria, tesoreria, profesional | nuevo                           |
+| POST   | `/v1/tipos-documento`                                  | presidencia, secretaria                         | nuevo                           |
+| PATCH  | `/v1/tipos-documento/{tipoDocumentoId}`                | presidencia, secretaria                         | nuevo                           |
+| GET    | `/v1/documentos`                                       | presidencia, secretaria, tesoreria              | objeto `tipoDocumento`          |
+| POST   | `/v1/documentos`                                       | presidencia, secretaria, tesoreria              | agrega requestBody              |
+| PATCH  | `/v1/documentos/{documentoId}`                         | presidencia, secretaria, tesoreria              | nuevo                           |
+| GET    | `/v1/documentos/faltantes`                             | presidencia, secretaria, tesoreria              | nuevo                           |
+| GET    | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria                         | completa response               |
+| POST   | `/v1/profesionales/{profesionalId}/credencial`         | presidencia, secretaria                         | nuevo                           |
+| POST   | `/v1/profesionales/{profesionalId}/credencial/revocar` | presidencia, secretaria                         | nuevo                           |
+| GET    | `/v1/verificacion/{token}`                             | público                                         | errores y 429                   |
 
 Rutas sumadas por la actualización 2026-12-14 (detalle en la sección 16):
 
@@ -359,7 +360,7 @@ Rutas sumadas por la actualización 2026-12-14 (detalle en la sección 16):
 
 `CredencialDetalle` no incluye DNI, fecha de vencimiento, estado de habilitación ni texto "Activo": la habilitación se consulta en vivo por el QR.
 
-`LegajoPropio`: `id`, `nombreCompleto`, `matricula`, `estadoHabilitacion`, `documentacionFaltante: [{ codigo, nombre }]`. No incluye `datos`.
+`LegajoPropio`: `id`, `nombreCompleto`, `matricula`, `estadoHabilitacion`, `nombre`, `apellido`, `fechaAltaMatricula`, `fotoUrl`, `lugarAtencion`, `documentacionFaltante: [{ codigo, nombre }]`, `formacion` y `datosPersonales`. No incluye `datos` ni `userId`.
 
 `Verificacion`: `nombreCompleto`, `matricula`, `habilitado`, `tenantNombre`.
 
@@ -368,6 +369,7 @@ Rutas sumadas por la actualización 2026-12-14 (detalle en la sección 16):
 - `GET /v1/profesionales`: operationId `listProfesionales`; filtros `estadoHabilitacion`, `q` prefijo de nombre o matrícula de 2 a 50 caracteres, `limite`, `cursor`. Orden `nombreCompleto,id`. Errores 400, 401, 403, 429.
 - `POST /v1/profesionales`: 201 `ProfesionalDetalle`, `Location`, 400, 403, `409 MATRICULA_DUPLICADA`.
 - `GET /v1/profesionales/yo`: operationId `getMiLegajo`; rol `profesional`; `Cache-Control: no-store`; 200 `LegajoPropio`; `403 PROFESIONAL_NO_VINCULADO` si no hay legajo vinculado. La ruta `yo` se declara antes de `{profesionalId}` y `{profesionalId}` usa validación UUID, así `yo` nunca se interpreta como id.
+- `PATCH /v1/profesionales/yo`: operationId `updateMiLegajo`; permiso `datos_personales.actualizar_propio` Propio; `Cache-Control: no-store`; 200 `LegajoPropio`; actualiza solo los cuatro campos permitidos de RN-1.27 y rechaza cualquier otra clave con 400. También se declara antes de `PATCH {profesionalId}`.
 - `GET /v1/profesionales/yo/credencial`: operationId `getMiCredencial`; rol `profesional`; `Cache-Control: no-store`; 200 `CredencialDetalle`; 404 si no tiene vigente; `422 CONFIGURACION_INCOMPLETA` si la base de verificación no sirve.
 - `GET /v1/profesionales/{profesionalId}`: operationId `getProfesional`; 404 uniforme si no existe o pertenece a otro tenant.
 - `PATCH /v1/profesionales/{profesionalId}`: 200, 400, 403, 404, `409 MATRICULA_DUPLICADA`.
@@ -474,19 +476,19 @@ Inconsistencias con el frontend:
 
 ## 13. Riesgos y mitigaciones
 
-| Riesgo                           | Mitigación                                                             |
-| -------------------------------- | ---------------------------------------------------------------------- |
-| Planillas contradictorias        | importador en simulación y resolución explícita                        |
-| Datos personales en git          | rechazo de rutas del repo, `.gitignore`, revisión PR                   |
-| Token expuesto en QR físico      | exposición limitada a datos públicos mínimos y revocación disponible   |
-| Roles excesivos en tesorería     | deny by default en emisión y alta de legajo                            |
-| Periodicidad documental incierta | no calcular vencimientos hasta PA-1.1                                  |
-| Acceso propio excesivo           | solo lectura, sin `datos`, RLS por legajo vinculado y 404/403 uniforme |
+| Riesgo                           | Mitigación                                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------------------- |
+| Planillas contradictorias        | importador en simulación y resolución explícita                                              |
+| Datos personales en git          | rechazo de rutas del repo, `.gitignore`, revisión PR                                         |
+| Token expuesto en QR físico      | exposición limitada a datos públicos mínimos y revocación disponible                         |
+| Roles excesivos en tesorería     | deny by default en emisión y alta de legajo                                                  |
+| Periodicidad documental incierta | no calcular vencimientos hasta PA-1.1                                                        |
+| Acceso propio excesivo           | lectura/escritura por lista blanca, sin `datos`, RLS por legajo vinculado y 404/403 uniforme |
 
 ## 14. Preguntas abiertas
 
 - [PA-1.1](../preguntas-abiertas.md#legajos): periodicidad por tipo de documento.
-- [PA-1.2](../preguntas-abiertas.md#legajos): campos adicionales y edición del legajo por el profesional. La **presentación documental propia** quedó resuelta por la actualización 2026-12-14 (sección 16.1); siguen abiertos los campos que ve y puede editar.
+- [PA-1.2](../preguntas-abiertas.md#legajos): campos adicionales y edición del legajo por el profesional. La **presentación documental propia** quedó resuelta por la actualización 2026-12-14 (sección 16.1) y la autoedición de `fechaNacimiento`, `email`, `telefono` y `domicilio` por la actualización 2026-12-22 (sección 17); siguen abiertos los demás campos que ve y puede editar.
 - [PA-1.3](../preguntas-abiertas.md#legajos): campos finales de verificación pública.
 - [PA-1.4](../preguntas-abiertas.md#legal-y-datos-personales): aviso y base de legitimación del padrón.
 - [PA-1.5](../preguntas-abiertas.md#plataforma-e-infraestructura): circuito de alta de cuentas y membresías.
@@ -521,8 +523,9 @@ Inconsistencias con el frontend:
 | T-1.17 | Validación de formación y orden de exhibición     | HU-1.19 pasa; perfil público solo muestra validadas y especializaciones primero           |
 | T-1.18 | Panel de inicio                                   | HU-1.20 pasa; minimización verificada para secretaría (sin datos de auditoría)            |
 | T-1.19 | Exportación CSV                                   | HU-1.21 pasa; columnas por permiso, anti inyección y fila de auditoría de la exportación  |
+| T-1.20 | Autoedición de datos personales propios           | HU-1.22 pasa; allowlist estricta, upsert propio, auditoría sin valores y RLS propia       |
 
-Bloqueadas: edición del legajo por el profesional, por PA-1.2 y el almacén; periodicidad anual fina, por PA-1.1; la carga de los tipos de documento reales, por PA-1.13; el almacén real de archivos en la nube para producción, por PA-0.15 y el [anexo de lanzamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
+Bloqueadas: edición de campos adicionales del legajo por el profesional, por PA-1.2 y el almacén; periodicidad anual fina, por PA-1.1; la carga de los tipos de documento reales, por PA-1.13; el almacén real de archivos en la nube para producción, por PA-0.15 y el [anexo de lanzamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
 
 ## 16. Actualización 2026-12-14 — documentación real, revisión, validación de formación, panel y exportación
 
@@ -708,3 +711,34 @@ Agregar a `docs/openapi/v1.yaml` cuando se implemente: operationIds `createMiDoc
 - RLS: el profesional solo inserta/actualiza documentos de su propio legajo y nunca en estados de revisión; tesorería no revisa ni valida.
 - Unit: máquina de estados del documento con tabla de transiciones válidas e inválidas; faltante redefinido; orden de exhibición de formación; escape anti inyección y armado del CSV con tabla de casos.
 - Contrato: la exportación no incluye columnas de datos personales cuando el actor no tiene `datos_personales.leer`; el panel no contiene actor, IP ni diff en ninguna entrada de actividad.
+
+## 17. Actualización 2026-12-22 — autoedición de datos personales y catálogo documental propio
+
+Decisión operativa posterior a la entrega: el profesional puede completar y corregir una parte estrictamente acotada de sus datos personales desde su cuenta. Esta sección manda sobre cualquier sección anterior que difiera.
+
+### HU-1.22 — Autoedición propia de datos personales
+
+**Dado** un usuario autenticado con rol `profesional` y legajo vinculado.  
+**Cuando** envía `PATCH /v1/profesionales/yo` con alguna de las claves `fechaNacimiento`, `email`, `telefono` o `domicilio`.  
+**Entonces** recibe `200 LegajoPropio` con la misma forma de `GET /v1/profesionales/yo`, los cambios quedan persistidos en la misma transacción y existe auditoría `datos_personales.actualizar_propio` con los nombres de los campos, sin sus valores.  
+**Y cuando** envía `dni`, `matricula`, `nombre`, `apellido`, `estado`, `datosProfesionales`, un id o cualquier otra clave, **entonces** recibe `400` y ningún campo permitido del mismo body se aplica.  
+**Y dado** un profesional sin legajo vinculado, **cuando** usa la ruta, **entonces** recibe `403 PROFESIONAL_NO_VINCULADO`.  
+**Y dado** presidencia o secretaría, **cuando** usa la ruta propia sin tener también rol `profesional`, **entonces** recibe `403`: su edición interna sigue siendo `PATCH /v1/profesionales/{profesionalId}`.
+
+### Reglas de la autoedición
+
+- RN-1.26 Endpoint: `PATCH /v1/profesionales/yo`, operationId `updateMiLegajo`, permiso `datos_personales.actualizar_propio` con alcance `propio` solo para el rol `profesional`. Se declara antes de `PATCH /v1/profesionales/{profesionalId}`. El profesional se resuelve exclusivamente desde `profesionalId` del contexto de sesión; ningún id del path o del body participa. Responde `Cache-Control: no-store`, `401`, `403`, `400` y `429` según corresponda.
+- RN-1.27 `DatosPersonalesPropiosCambios` admite exactamente `fechaNacimiento`, `email`, `telefono` y `domicilio`, con las mismas validaciones que esos campos tienen en `DatosPersonalesCambios`. La validación estricta de DTO rechaza cualquier otra clave antes de tocar la base y el service repite esa lista blanca como defensa en profundidad. `null` borra un valor anulable; omitir la clave lo conserva. Un body sin ninguna clave permitida responde `400`.
+- RN-1.28 La escritura usa el mismo upsert 1:1 de datos personales del PATCH interno. La RLS del tenant permite al rol `profesional` insertar o actualizar únicamente la fila cuyo `profesional_id` coincide con `app.current_profesional_id()`, tanto en `USING` como en `WITH CHECK`. No se habilita `DELETE` ni edición del legajo institucional.
+- RN-1.29 No existe unicidad de email de contacto ni validación estricta de formato de teléfono en el PATCH de secretaría: el teléfono solo comparte el límite de 30 caracteres y el email la validación `IsEmail` más 254 caracteres. El email persistido tampoco se normaliza a minúsculas en ese circuito. La normalización trim/lowercase pertenece a la precarga de primer ingreso de ADR 0023; esta ruta exige una cuenta ya autenticada y vinculada, no genera ni re-vincula cuentas y por eso no crea precargas nuevas ni modifica la identidad de login.
+- RN-1.30 La respuesta vuelve a armar `LegajoPropio` desde la base y, como incluye datos personales, conserva la auditoría de lectura `datos_personales.leer` además del evento de dominio de actualización. Ninguna de las dos filas guarda valores de DNI, nacimiento, teléfono, email ni domicilio.
+
+### Lectura del catálogo documental por el profesional
+
+- RN-1.31 `GET /v1/tipos-documento` exige `tipo_documento.leer` con alcance `si` porque es un catálogo del tenant, no una fila propiedad de un profesional. El rol `profesional` recibe ese permiso solo para lectura. No recibe `tipo_documento.crear`, `tipo_documento.actualizar` ni permisos internos de documentos de otros legajos. El listado sigue filtrando borrados lógicos; en el modelo actual no existe una columna `activo`, así que “vigente” significa `eliminado_en is null`.
+
+### Contrato y tests sumados por esta actualización
+
+- OpenAPI: operationId `updateMiLegajo`, schema `DatosPersonalesPropiosCambios`, respuesta `LegajoPropio` y `x-roles` de `GET /v1/tipos-documento` con `profesional`.
+- E2E: actualización de las cuatro claves, rechazo sin mutación de cada clave prohibida, body vacío, validaciones inválidas, sin sesión, roles internos/paciente, profesional sin legajo, upsert cuando la fila no existe, ruteo `yo`, auditoría sin valores y lectura del catálogo.
+- RLS: el profesional inserta/actualiza solo su fila de datos personales; no puede insertar ni actualizar la de otro legajo. El catálogo sigue siendo legible pero no escribible por el profesional.

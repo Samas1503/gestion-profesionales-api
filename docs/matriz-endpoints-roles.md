@@ -81,6 +81,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/profesionales/{profesionalId}/formacion/{formacionId}/validar` | `validarFormacion` | `formacion.validar` | Sí | Sí | No | A definir | No | No | No | No | 401 |
 | `GET /v1/profesionales/exportacion` | `exportProfesionalesCsv` | `profesional.exportar` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
 | `GET /v1/profesionales/yo` | `getMiLegajo` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
+| `PATCH /v1/profesionales/yo` | `updateMiLegajo` | `datos_personales.actualizar_propio` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/profesionales/yo/credencial` | `getMiCredencial` | `credencial.leer` | Sí | Sí | No | No | Propio | No | No | No | 401 |
 | `GET /v1/profesionales/yo/documentos` | `listMisDocumentos` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `POST /v1/profesionales/yo/documentos` | `createMiDocumento` | `documento.presentar` | No | No | No | No | Propio | No | No | No | 401 |
@@ -112,7 +113,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `DELETE /v1/sugerencias/{sugerenciaId}` | `deleteSugerencia` | `sugerencia.gestionar` | Sí | A definir | A definir | A definir | No | No | No | No | 401 |
 | `POST /v1/sugerencias/{sugerenciaId}/restaurar` | `restoreSugerencia` | `sugerencia.restaurar` | Sí | No | No | No | No | No | No | No | 401 |
 | `GET /v1/tenants/actual` | `getCurrentTenant` | `tenant.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
-| `GET /v1/tipos-documento` | `listTiposDocumento` | `tipo_documento.leer` | Sí | Sí | Sí | No | No | No | No | No | 401 |
+| `GET /v1/tipos-documento` | `listTiposDocumento` | `tipo_documento.leer` | Sí | Sí | Sí | No | Sí | No | No | No | 401 |
 | `POST /v1/tipos-documento` | `createTipoDocumento` | `tipo_documento.crear` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `PATCH /v1/tipos-documento/{tipoDocumentoId}` | `updateTipoDocumento` | `tipo_documento.actualizar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `GET /v1/turnos` | `listTurnos` | `turno.leer` | Sí | Sí | No | No | Propio | Propio | No | No | 401 |

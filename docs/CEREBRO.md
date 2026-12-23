@@ -18,14 +18,14 @@ La orden de trabajo vigente está en [plan-fase-1.md](plan-fase-1.md): fase 1 = 
 
 ## Etapas y estado real
 
-Estado de la rama `dev` al 2026-12-10. «En local» significa implementado sobre PGlite y cubierto por tests, sin producción.
+Estado de la rama `dev` al 2026-12-22. «En local» significa implementado sobre PGlite y cubierto por tests, sin producción.
 
 | #   | Etapa                        | Estado                                                                                                                                                                                                                                   |
 | --- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0   | Fundación técnica            | ADR 0020 implementado (schema por institución); driver Neon y branch cloud `dev`; documentación HTTP implementada; queda deuda residual de sincronización completa del OpenAPI estático; pendiente producción                            |
-| 1   | Legajos y credencial QR      | Núcleo implementado en local sobre schemas tenant; correcciones de la reunión 13/12 implementadas en `feat/reunion-13-12-etapas-1-3`, pendiente de PR/CI; no cerrada                                                                     |
+| 1   | Legajos y credencial QR      | Núcleo implementado en local sobre schemas tenant; correcciones de la reunión 13/12 integradas en `dev`; autoedición propia pendiente de PR en `feat/profesional-autoedicion-datos`; no cerrada                                          |
 | 2   | Agenda de turnos             | Implementada completa el 2026-12-13, incluido Google Calendar; suite 1687/1687 verde, OpenAPI sincronizado, migraciones y seed en Neon `dev`, pusheada a `origin/dev`. Sandbox serverless desplegado en Vercel (ver bitácora 2026-12-13) |
-| 3   | Portal público               | Implementación inicial en local sobre schemas tenant; correcciones de la reunión 13/12 implementadas en `feat/reunion-13-12-etapas-1-3`, pendiente de PR/CI; no cerrada                                                                  |
+| 3   | Portal público               | Implementación inicial en local sobre schemas tenant; correcciones de la reunión 13/12 integradas en `dev`; no cerrada                                                                                                                   |
 | 4   | Historia clínica             | No iniciada; specs y anexos actualizados                                                                                                                                                                                                 |
 | 5   | Gestión económica            | No iniciada                                                                                                                                                                                                                              |
 | 6   | Comisión por uso del sistema | Planificada (~1 año); no implementar hasta su aprobación                                                                                                                                                                                 |
@@ -70,7 +70,7 @@ Todo query de negocio corre dentro del schema del tenant del contexto, con `tena
 
 ## Estado del código
 
-Al 2026-12-15 la rama `feat/reunion-13-12-etapas-1-3` contiene una entrega backend pendiente de PR/CI con las correcciones de la reunión del 13/12 para etapas 1 y 3: circuito documental con revisión, validación de formación, bloqueo de credencial por documentación incompleta, panel, exportación CSV, solicitudes públicas de matriculación, sugerencias, precarga/vinculación Google y quita de especialidades/localidad según ADR 0022. No está mergeada y no reemplaza el estado de `dev` hasta que el responsable la revise.
+Al 2026-12-22 la rama `feat/profesional-autoedicion-datos` agrega la autoedición acotada de datos personales del profesional y su lectura del catálogo de tipos de documento. Está pendiente de PR/CI y no reemplaza el estado de `dev` hasta que el responsable la revise.
 
 Al 2026-12-10 la arquitectura de schema por institución de ADR 0020 está implementada en la rama `dev` y la convención legible de ADR 0021 ya está aplicada también en Neon `dev`: el estado anterior de schema compartido y los nombres `tenant_<uuidhex>` quedaron reemplazados. La implementación fue verificada en PGlite, en Postgres 16 por el camino psql —incluido el caso realista de renombrar una base que ya tenía la convención vieja— y contra la branch cloud `dev` de Neon. La suite completa quedó en 50/50 suites y 727/727 tests verdes. CI corre la línea de migraciones y el smoke en Postgres 16 y 18. Los CLI cargan `.env` sin pisar variables ya exportadas.
 
@@ -92,6 +92,7 @@ Implementado en local sobre PGlite:
 - Importador CLI conciliado: resuelve el tenant por slug, lo provisiona si falta y escribe dentro de su schema confiando en el `search_path` del driver; simulación, resoluciones, reporte sin datos personales y mapeo configurable.
 - Seed ficticio e idempotente: dos tenants (`colegio-podologos-jujuy` y `colegio-demo-b`) insertados en control plane, provisionados y sembrados en sus schemas tenant con usuarios dev por rol, legajos y contenidos inventados. No hay datos reales.
 - En `feat/storage-cloudflare-r2`, el módulo de archivos queda detrás de una abstracción con driver `local` (default en desarrollo/test) y driver `r2` (obligatorio en producción): claves `<tenantSlug>/<contexto>/<yyyy>/<mm>/<archivoId>.<ext>`, subida sin pisar objetos, streaming asíncrono, rollback con borrado del driver y 404 de dominio si el objeto falta. No cambian endpoints ni permisos.
+- En `feat/profesional-autoedicion-datos`, `PATCH /v1/profesionales/yo` permite al profesional actualizar solo `fechaNacimiento`, `email`, `telefono` y `domicilio` de su propio legajo con upsert transaccional, auditoría sin valores y RLS propia; `GET /v1/tipos-documento` queda disponible para ese rol en solo lectura. La edición ampliada sigue bloqueada por PA-1.2.
 
 No implementado o no apto para producción:
 
@@ -113,16 +114,23 @@ No implementado o no apto para producción:
 
 ## Próximo paso
 
-1. Revisar el PR backend `feat/reunion-13-12-etapas-1-3` contra `dev`, exigir CI verde y mergearlo solo con decisión del responsable. La rama no debe tocarse con rebase ni force-push.
-2. Después del merge, aplicar migraciones/seed ficticio al entorno compartido que corresponda y habilitar al frontend a consumir el contrato actualizado para la entrega del 2026-12-19.
+1. Revisar el PR backend `feat/profesional-autoedicion-datos` contra `dev`, exigir CI verde y mergearlo solo con decisión del responsable. La rama no debe tocarse con rebase ni force-push.
+2. Después del merge, aplicar la migración tenant nueva al entorno compartido que corresponda y habilitar al frontend a consumir `PATCH /v1/profesionales/yo` y `GET /v1/tipos-documento` para la autoedición.
 3. Cerrar la deuda previa de OpenAPI/WI-H para las operaciones preexistentes que todavía no están volcadas al YAML estático, sin mezclarla con esta entrega.
-4. Recién después: Supabase Auth JWKS, runbooks, alojamiento, almacén de archivos, exportaciones lógicas y producción.
+4. Recién después: Supabase Auth JWKS, runbooks, alojamiento, operación real del almacén de archivos, exportaciones lógicas y producción.
 
-WI-R (matriz endpoint × rol) sigue cerrado y regenerado con las rutas nuevas; WI-H quedó parcialmente retomado para esta superficie, no cerrado completo por la deuda previa indicada arriba.
+WI-R (matriz endpoint × rol) sigue cerrado y regenerado con las rutas nuevas; WI-H quedó actualizado para esta superficie, no cerrado completo por la deuda previa indicada arriba.
 
 La arquitectura de schema por institución de ADR 0020 ya está implementada, Neon `dev` está reprovisionado y los schemas ya usan la convención legible de ADR 0021. Lo que queda de ella es endurecimiento operativo posterior a la demo: exportador lógico por tenant con custodia/retención (PA-0.4), evaluación de project-per-institution antes de producción si aparece una exigencia real de restauración/PITR independiente (PA-0.13), runbooks de provisión/suspensión/reactivación/restauración, monitoreo de drift entre schemas, alta operativa real de tenants y una solución completa para la carrera de idempotencia concurrente. El plan de referencia está en [analisis-y-diseno/08-schema-por-institucion.md](analisis-y-diseno/08-schema-por-institucion.md).
 
 ## Bitácora de sesiones
+
+### 2026-12-22 — Autoedición de datos personales del profesional
+
+- Rama `feat/profesional-autoedicion-datos`: implementado `PATCH /v1/profesionales/yo` con DTO estricto de cuatro campos, lista blanca repetida en el service, `profesionalId` solo desde sesión, upsert transaccional, respuesta `LegajoPropio` y auditoría `datos_personales.actualizar_propio` sin valores. La migración tenant nueva habilita en RLS insert/update únicamente de la fila del legajo vinculado; no se habilita delete ni edición institucional.
+- `tipo_documento.leer` quedó otorgado al profesional con alcance `si` porque el catálogo es del tenant; sigue sin permisos de crear/editar tipos ni de operar documentos ajenos. En el modelo actual “vigente” significa no eliminado lógicamente.
+- Se actualizaron OpenAPI, spec de etapa 1, contrato consolidado, PA-1.2 y matrices generadas. RN-1.29 documenta la paridad real de validaciones de email/teléfono y que esta ruta no crea precargas ni cambia la identidad de login porque exige una cuenta ya autenticada y vinculada.
+- Pendiente: revisión del PR/CI y, después del merge, aplicar la migración tenant y la sincronización de permisos en el entorno compartido que corresponda; el frontend puede consumir `PATCH /v1/profesionales/yo` y `GET /v1/tipos-documento`.
 
 ### 2026-12-22 — Almacenamiento con driver local/Cloudflare R2
 

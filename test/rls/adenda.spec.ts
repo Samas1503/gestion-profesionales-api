@@ -81,6 +81,67 @@ describe('RLS: adenda del legajo (datos personales y formaciones)', () => {
     ).rejects.toMatchObject({ codigo: '42501' });
   });
 
+  it('el profesional actualiza solo su fila de datos personales', async () => {
+    const propias = await comoRol(driver, profesional(TENANT_A, PROF_A1), (trx) =>
+      trx.query<{ profesional_id: string }>(
+        `update profesionales_datos_personales
+         set telefono = '+540000000111'
+         where tenant_id = $1 and profesional_id = $2
+         returning profesional_id`,
+        [TENANT_A, PROF_A1],
+      ),
+    );
+    expect(propias).toHaveLength(1);
+
+    const ajenas = await comoRol(driver, profesional(TENANT_A, PROF_A1), (trx) =>
+      trx.query<{ profesional_id: string }>(
+        `update profesionales_datos_personales
+         set telefono = '+540000000999'
+         where tenant_id = $1 and profesional_id = $2
+         returning profesional_id`,
+        [TENANT_A, PROF_A2],
+      ),
+    );
+    expect(ajenas).toHaveLength(0);
+    const filasAjenas = await driver.consultarComoAdministrador<{ telefono: string | null }>(
+      `select telefono from ${SCHEMA_A}.profesionales_datos_personales
+       where tenant_id = $1 and profesional_id = $2`,
+      [TENANT_A, PROF_A2],
+    );
+    expect(filasAjenas[0].telefono).not.toBe('+540000000999');
+  });
+
+  it('el profesional inserta solo la fila de datos personales de su propio legajo', async () => {
+    const profesionalSinDatos = 'aa000000-0000-4000-8000-0000000000a3';
+    const profesionalAjenoSinDatos = 'aa000000-0000-4000-8000-0000000000a4';
+    await driver.consultarComoAdministrador(
+      `insert into ${SCHEMA_A}.profesionales (id, tenant_id, nombre_completo, matricula, estado_habilitacion) values
+       ($1, $3, 'Delfina Ejemplo', 'MP-0003', 'habilitado'),
+       ($2, $3, 'Emilio Ejemplo', 'MP-0004', 'habilitado')`,
+      [profesionalSinDatos, profesionalAjenoSinDatos, TENANT_A],
+    );
+
+    const insertadas = await comoRol(driver, profesional(TENANT_A, profesionalSinDatos), (trx) =>
+      trx.query<{ profesional_id: string }>(
+        `insert into profesionales_datos_personales (tenant_id, profesional_id, telefono)
+           values ($1, $2, '+540000000112')
+           returning profesional_id`,
+        [TENANT_A, profesionalSinDatos],
+      ),
+    );
+    expect(insertadas).toHaveLength(1);
+
+    await expect(
+      comoRol(driver, profesional(TENANT_A, profesionalSinDatos), (trx) =>
+        trx.query(
+          `insert into profesionales_datos_personales (tenant_id, profesional_id, telefono)
+           values ($1, $2, '+540000000113')`,
+          [TENANT_A, profesionalAjenoSinDatos],
+        ),
+      ),
+    ).rejects.toMatchObject({ codigo: '42501' });
+  });
+
   it('un respaldo de otro profesional viola la FK compuesta (23503)', async () => {
     // El documento presentado es de PROF_A1: no puede respaldar una formación de PROF_A2.
     const documentoDeOtro = await driver.consultarComoAdministrador<{ id: string }>(
