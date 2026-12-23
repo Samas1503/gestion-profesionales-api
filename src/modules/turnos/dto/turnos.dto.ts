@@ -132,6 +132,61 @@ export class PacienteAgendaDto {
   documentoNumero!: string;
 }
 
+/** Resumen del paciente que ya comparte agenda con el profesional autenticado. */
+export class PacienteProfesionalResumenDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ nullable: true })
+  nombreCompleto!: string | null;
+
+  @ApiProperty()
+  documentoTipo!: string;
+
+  @ApiProperty()
+  documentoNumero!: string;
+
+  @ApiProperty({ description: 'True si hay teléfono de contacto cargado; nunca el número' })
+  telefonoContactoCargado!: boolean;
+
+  @ApiProperty({ description: 'Turnos no eliminados con este profesional, incluidos cancelados' })
+  totalTurnos!: number;
+
+  @ApiProperty({
+    nullable: true,
+    format: 'date-time',
+    description: 'Inicio del último turno vigente pasado o en curso con este profesional',
+  })
+  ultimoTurnoEn!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    format: 'date-time',
+    description: 'Inicio del próximo turno vigente futuro con este profesional',
+  })
+  proximoTurnoEn!: string | null;
+}
+
+export class PaginaPacientesProfesionalDto {
+  @ApiProperty({ type: [PacienteProfesionalResumenDto] })
+  datos!: PacienteProfesionalResumenDto[];
+
+  @ApiProperty({ nullable: true })
+  siguienteCursor!: string | null;
+}
+
+export class ListarPacientesQueryDto extends PaginacionQueryDto {
+  @ApiPropertyOptional({
+    description:
+      'Búsqueda parcial insensible a mayúsculas y acentos por nombre o documento; puntos/espacios del documento se ignoran',
+    maxLength: 100,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+}
+
 /** Turno en la agenda del profesional (HU-2.6, HU-2.9). */
 export class TurnoAgendaDto {
   @ApiProperty({ format: 'uuid' })

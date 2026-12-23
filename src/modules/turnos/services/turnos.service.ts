@@ -9,6 +9,7 @@ import { AuditoriaService } from '../../auditoria/auditoria.service';
 import {
   EstadoTurno,
   HuecoEntidad,
+  PacienteProfesionalResumenEntidad,
   ProfesionalAgendaEntidad,
   ReservaConfirmadaEntidad,
   TurnoAgendaEntidad,
@@ -347,6 +348,37 @@ export class TurnosService {
       return {
         datos,
         siguienteCursor: hayMas && ultimo ? this.cursor.codificar(ultimo.inicio, ultimo.id) : null,
+      };
+    });
+  }
+
+  /**
+   * Listado propio de pacientes: solo quienes ya comparten agenda con el
+   * profesional de la sesión. El orden alfabético normalizado (nombre visible o
+   * documento como fallback) es estable para la paginación por cursor.
+   */
+  async pacientesProfesional(e: {
+    q?: string;
+    limite: number;
+    cursor?: string;
+  }): Promise<Pagina<PacienteProfesionalResumenEntidad>> {
+    const sesion = contextoRequest.requerirSesion();
+    const profesionalId = this.profesionalDeSesion(sesion);
+    return this.runner.runEnTenant(async (trx) => {
+      const decodificado = e.cursor ? this.cursor.decodificar(e.cursor) : null;
+      const filas = await this.repo.pacientesProfesional(trx, sesion.tenant.id, {
+        profesionalId,
+        q: e.q?.trim() || null,
+        despuesOrden: decodificado?.k ?? null,
+        despuesId: decodificado?.id ?? null,
+        limite: e.limite + 1,
+      });
+      const hayMas = filas.length > e.limite;
+      const datos = hayMas ? filas.slice(0, e.limite) : filas;
+      const ultimo = datos[datos.length - 1];
+      return {
+        datos,
+        siguienteCursor: hayMas && ultimo ? this.cursor.codificar(ultimo.orden, ultimo.id) : null,
       };
     });
   }
