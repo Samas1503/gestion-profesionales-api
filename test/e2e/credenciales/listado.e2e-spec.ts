@@ -136,18 +136,22 @@ describe('GET /v1/credenciales: listado paginado', () => {
     },
   );
 
-  it('administrador-institucion pasa el permiso pero hoy la RLS devuelve la página vacía (pendiente migración)', async () => {
-    // credencial.leer quedó concedido a administrador_institucion para la
-    // galería. Las políticas tenant actuales de profesionales/credenciales no
-    // incluyen ese rol, así que la RLS filtra todas las filas: la migración
-    // correctiva es pedido al integrador y este caso deja visible el
-    // comportamiento transitorio. Cuando la migración llegue, este test debe
-    // pasar a esperar los mismos datos que secretaria.
+  it('administrador-institucion recibe los mismos datos que secretaria', async () => {
+    const esperado = await request(app.getHttpServer())
+      .get('/v1/credenciales')
+      .set(como('secretaria'))
+      .expect(200);
     const res = await request(app.getHttpServer())
       .get('/v1/credenciales')
       .set(como('administrador-institucion'))
       .expect(200);
-    expect(res.body.datos).toEqual([]);
+
+    expect(res.body).toEqual(esperado.body);
+    expect(res.body.datos.map((x: { matricula: string }) => x.matricula)).toEqual([
+      'MP-0001',
+      'MP-0002',
+      'MP-0003',
+    ]);
   });
 
   it.each(['profesional', 'tesoreria', 'paciente'] as const)('%s recibe 403', async (rol) => {

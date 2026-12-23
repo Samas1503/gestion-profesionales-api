@@ -264,19 +264,19 @@ describe('GET /v1/estadisticas', () => {
     expect(res.body.actividad).toBeNull();
   });
 
-  it('administrador-institucion ve credenciales, usuarios y actividad', async () => {
-    // credencial.leer quedó concedido a administrador_institucion (galería de
-    // credenciales), así que el bloque credenciales ya no sale en null. Las
-    // políticas RLS de profesionales/credenciales todavía no incluyen ese rol:
-    // hasta la migración correctiva (pedido al integrador) los conteos salen
-    // en cero. Se verifica la estructura del bloque, no los números.
+  it('administrador-institucion ve credenciales reales, usuarios y actividad', async () => {
+    // credencial.leer está concedido a administrador_institucion para la
+    // galería de credenciales; con la RLS alineada, el bloque credenciales
+    // agrega las mismas filas que ve secretaria. El bloque legajos sigue en
+    // null porque profesional.leer no está concedido a ese rol.
+    const esperado = await admin('secretaria', 'get', '/v1/estadisticas').expect(200);
     const res = await admin('administrador-institucion', 'get', '/v1/estadisticas').expect(200);
     expect(res.body.legajos).toBeNull();
-    expect(res.body.credenciales).not.toBeNull();
+    expect(res.body.credenciales).toEqual(esperado.body.credenciales);
     expect(res.body.credenciales).toMatchObject({
-      habilitados: expect.any(Number),
-      conCredencialVigente: expect.any(Number),
-      sinCredencialVigente: expect.any(Number),
+      habilitados: 2,
+      conCredencialVigente: 1,
+      sinCredencialVigente: 1,
     });
     expect(Array.isArray(res.body.credenciales.emitidasPorMes)).toBe(true);
     expect(res.body.documentacion).toBeNull();

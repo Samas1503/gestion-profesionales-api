@@ -1255,7 +1255,6 @@ paths:
         - presidencia
         - secretaria
         - administrador_institucion
-        - profesional
       description:
         'Listado interno paginado por cursor, con una fila por legajo vigente tenga o no credencial.
         El alcance propio del profesional no habilita esta colección: su lectura es por

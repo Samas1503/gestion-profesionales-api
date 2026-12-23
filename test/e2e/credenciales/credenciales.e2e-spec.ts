@@ -302,15 +302,18 @@ describe('matriz de acceso del módulo credenciales', () => {
         .set(como(rol))
         .expect(403);
     });
-    it('administrador-institucion ya pasó el permiso pero hoy la RLS devuelve 404 (pendiente migración)', async () => {
-      // credencial.leer quedó concedido a administrador_institucion para la
-      // galería. Las políticas tenant actuales no incluyen ese rol en
-      // profesionales/credenciales; la migración correctiva es pedido al
-      // integrador y este caso deja visible el comportamiento transitorio.
-      await request(app.getHttpServer())
+    it('administrador-institucion recibe los mismos datos que secretaria', async () => {
+      const esperado = await request(app.getHttpServer())
+        .get(`/v1/profesionales/${PROF_A1}/credencial`)
+        .set(como('secretaria'))
+        .expect(200);
+      const res = await request(app.getHttpServer())
         .get(`/v1/profesionales/${PROF_A1}/credencial`)
         .set(como('administrador-institucion'))
-        .expect(404);
+        .expect(200);
+
+      expect(res.body).toEqual(esperado.body);
+      expect(res.body.matricula).toBe('MP-0001');
     });
     it('sin token recibe 401', async () => {
       await request(app.getHttpServer()).get(`/v1/profesionales/${PROF_A1}/credencial`).expect(401);
