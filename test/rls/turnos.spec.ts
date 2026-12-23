@@ -32,6 +32,8 @@ const TURNO_A2 = 'aa000000-0000-4000-8000-0000000000a5';
 const TURNO_B1 = 'bb000000-0000-4000-8000-0000000000b3';
 const PROF_A2 = 'aa000000-0000-4000-8000-0000000000a2';
 const PACIENTE_SIN_TURNO = 'aa000000-0000-4000-8000-0000000000a6';
+const PACIENTE_SOLO_A2 = 'aa000000-0000-4000-8000-0000000000a7';
+const TURNO_SOLO_A2 = 'aa000000-0000-4000-8000-0000000000a8';
 
 async function admin(sql: string, params: unknown[] = []): Promise<void> {
   await driver.consultarComoAdministrador(sql, params);
@@ -73,12 +75,19 @@ beforeAll(async () => {
      values ($1,$2,'DNI','00000003','Paciente Sin Turnos')`,
     [PACIENTE_SIN_TURNO, TENANT_A],
   );
+  // Paciente que solo comparte agenda con A2: nunca aparece para A1.
+  await admin(
+    `insert into ${SCHEMA_A}.pacientes(id, tenant_id, documento_tipo, documento_numero, nombre_completo)
+     values ($1,$2,'DNI','00000004','Paciente Solo A2')`,
+    [PACIENTE_SOLO_A2, TENANT_A],
+  );
   // Turnos futuros: A1 tiene uno propio, A2 otro, B1 uno en el tenant B.
   await admin(
     `insert into ${SCHEMA_A}.turnos(id, tenant_id, profesional_id, paciente_id, inicio, fin, estado, origen)
      values ($1,$2,$3,$4,'2099-01-05 12:00+00','2099-01-05 12:30+00','nuevo','web'),
-            ($5,$2,$6,$4,'2099-01-06 12:00+00','2099-01-06 12:30+00','nuevo','web')`,
-    [TURNO_A1, TENANT_A, PROF_A1, PACIENTE_A, TURNO_A2, PROF_A2],
+            ($5,$2,$6,$4,'2099-01-06 12:00+00','2099-01-06 12:30+00','nuevo','web'),
+            ($7,$2,$6,$8,'2099-01-08 12:00+00','2099-01-08 12:30+00','nuevo','web')`,
+    [TURNO_A1, TENANT_A, PROF_A1, PACIENTE_A, TURNO_A2, PROF_A2, TURNO_SOLO_A2, PACIENTE_SOLO_A2],
   );
   await admin(
     `insert into ${SCHEMA_B}.turnos(id, tenant_id, profesional_id, paciente_id, inicio, fin, estado, origen)
@@ -100,13 +109,16 @@ describe('RLS turnos: lectura por rol', () => {
   });
 
   it('profesional solo lee pacientes con turnos propios', async () => {
-    for (const profesionalId of [PROF_A1, PROF_A2]) {
-      const filas = await comoRol(driver, profesional(TENANT_A, profesionalId), (trx) =>
-        trx.query<{ id: string }>('select id from pacientes'),
-      );
-      // Ambos comparten PACIENTE_A; ninguno ve a la paciente sin turnos.
-      expect(filas.map((f) => f.id)).toEqual([PACIENTE_A]);
-    }
+    const deA1 = await comoRol(driver, profesional(TENANT_A, PROF_A1), (trx) =>
+      trx.query<{ id: string }>('select id from pacientes'),
+    );
+    expect(deA1.map((f) => f.id)).toEqual([PACIENTE_A]);
+
+    const deA2 = await comoRol(driver, profesional(TENANT_A, PROF_A2), (trx) =>
+      trx.query<{ id: string }>('select id from pacientes order by id'),
+    );
+    expect(deA2.map((f) => f.id).sort()).toEqual([PACIENTE_A, PACIENTE_SOLO_A2].sort());
+    expect(deA2.map((f) => f.id)).not.toContain(PACIENTE_SIN_TURNO);
   });
 
   it.each(['presidencia', 'secretaria'] as const)(
@@ -116,7 +128,7 @@ describe('RLS turnos: lectura por rol', () => {
       const filas = await comoRol(driver, settings, (trx) =>
         trx.query<{ id: string }>('select id from turnos order by id'),
       );
-      expect(filas.map((f) => f.id).sort()).toEqual([TURNO_A1, TURNO_A2].sort());
+      expect(filas.map((f) => f.id).sort()).toEqual([TURNO_A1, TURNO_A2, TURNO_SOLO_A2].sort());
     },
   );
 
@@ -139,11 +151,37 @@ describe('RLS turnos: lectura por rol', () => {
     const ocupaciones = await comoRol(driver, sinRol(TENANT_A), (trx) =>
       trx.query('select id from ocupaciones_agenda'),
     );
-    expect(ocupaciones.length).toBe(2);
+    expect(ocupaciones.length).toBe(3);
   });
 });
 
 describe('RLS turnos: escritura solo del profesional dueño o sistema', () => {
+  it('app_user no tiene escritura directa sobre pacientes ni siquiera como profesional', async () => {
+    const contexto = profesional(TENANT_A, PROF_A1);
+    await expect(
+      comoRol(driver, contexto, (trx) =>
+        trx.query(
+          `insert into pacientes(tenant_id, documento_tipo, documento_numero, nombre_completo)
+           values ($1,'DNI','00000010','Paciente Directo')`,
+          [TENANT_A],
+        ),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      comoRol(driver, contexto, (trx) =>
+        trx.query('update pacientes set nombre_completo = $1 where id = $2', [
+          'Cambio Directo',
+          PACIENTE_A,
+        ]),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      comoRol(driver, contexto, (trx) =>
+        trx.query('delete from pacientes where id = $1', [PACIENTE_A]),
+      ),
+    ).rejects.toThrow();
+  });
+
   it.each(['presidencia', 'secretaria'] as const)(
     '%s no puede insertar, actualizar ni borrar turnos (escritura institucional)',
     async (rol) => {
@@ -251,7 +289,7 @@ describe('RLS turnos: aislamiento entre tenants', () => {
     expect(filas.map((f) => f.id)).toEqual([TURNO_B1]);
   });
 
-  it('reservar_turno corre como definer en el contexto público', async () => {
+  it('reservar_turno corre como definer en el contexto público y habilita solo lectura propia', async () => {
     const turnoId = await comoRol(driver, sinRol(TENANT_A), (trx) =>
       trx.query<{ reservar_turno: string }>(
         `select reservar_turno($1,'DNI','00000009','Paciente Ejemplo','+540000000009',
@@ -260,5 +298,18 @@ describe('RLS turnos: aislamiento entre tenants', () => {
       ),
     );
     expect(turnoId[0].reservar_turno).toBeTruthy();
+
+    const pacientesDeA1 = await comoRol(driver, profesional(TENANT_A, PROF_A1), (trx) =>
+      trx.query<{ documento_numero: string }>(
+        `select documento_numero from pacientes where documento_numero = '00000009'`,
+      ),
+    );
+    expect(pacientesDeA1).toHaveLength(1);
+    const pacientesDeA2 = await comoRol(driver, profesional(TENANT_A, PROF_A2), (trx) =>
+      trx.query<{ documento_numero: string }>(
+        `select documento_numero from pacientes where documento_numero = '00000009'`,
+      ),
+    );
+    expect(pacientesDeA2).toEqual([]);
   });
 });
