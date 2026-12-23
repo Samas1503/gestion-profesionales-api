@@ -269,6 +269,7 @@ export const MATRIZ: FilaMatriz[] = [
   fila('credencial.leer', 1, 'Ver credenciales de los legajos', {
     presidencia: 'si',
     secretaria: 'si',
+    administrador_institucion: 'si',
     profesional: 'propio',
   }),
   fila('credencial.emitir', 1, 'Emitir la credencial digital', {

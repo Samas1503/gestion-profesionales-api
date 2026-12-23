@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Trx } from '../../../database/db-driver';
-import { CredencialConLegajo } from '../entities/credencial.entity';
+import { CredencialConLegajo, CredencialListadoEntity } from '../entities/credencial.entity';
 
 type FilaCredencial = {
   id: string;
@@ -11,6 +11,28 @@ type FilaCredencial = {
   matricula: string;
   foto_url: string | null;
 };
+
+type FilaCredencialListado = {
+  profesional_id: string;
+  nombre_completo: string;
+  matricula: string;
+  foto_url: string | null;
+  estado_habilitacion: CredencialListadoEntity['estadoHabilitacion'];
+  token_verificacion: string | null;
+  emitida_en: string | Date | null;
+};
+
+function mapearFilaListado(fila: FilaCredencialListado): CredencialListadoEntity {
+  return {
+    profesionalId: fila.profesional_id,
+    nombreCompleto: fila.nombre_completo,
+    matricula: fila.matricula,
+    fotoUrl: fila.foto_url,
+    estadoHabilitacion: fila.estado_habilitacion,
+    tokenVerificacion: fila.token_verificacion,
+    emitidaEn: fila.emitida_en === null ? null : new Date(fila.emitida_en),
+  };
+}
 
 /** Columnas públicas que devuelve la función tenant-local `verificar_credencial`. */
 export type FilaVerificacionCredencial = {
@@ -59,6 +81,65 @@ export class CredencialesRepository {
       [profesionalId],
     );
     return filas[0] ? mapearFila(filas[0]) : null;
+  }
+
+  /**
+   * Galería interna: una fila por profesional vigente del padrón operativo,
+   * con o sin credencial vigente. El LEFT JOIN trae como mucho una credencial
+   * porque `credenciales_vigente_unica` es única por tenant/profesional.
+   *
+   * La búsqueda replica el criterio del listado de profesionales (prefijo en
+   * minúsculas, sin unaccent) y lo extiende a las columnas nombre/apellido del
+   * legajo, que son las que el contrato de la galería nombra explícitamente.
+   * La paginación es exactamente la misma: cursor (nombre_completo, id) y
+   * orden `nombre_completo, id`, leyendo limite + 1 en el service.
+   */
+  async listarResumen(
+    trx: Trx,
+    e: {
+      tenantId: string;
+      q?: string;
+      conCredencial?: boolean;
+      cursor: { k: string; id: string } | null;
+      limite: number;
+    },
+  ): Promise<CredencialListadoEntity[]> {
+    const filas = await trx.query<FilaCredencialListado>(
+      `select p.id as profesional_id, p.nombre_completo, p.matricula, p.foto_url,
+              p.estado_habilitacion, c.token_verificacion, c.emitida_en
+       from profesionales p
+       left join credenciales c
+         on c.tenant_id = p.tenant_id
+        and c.profesional_id = p.id
+        and c.revocada_en is null
+        and c.eliminado_en is null
+       where p.tenant_id = $1
+         and p.eliminado_en is null
+         and ($2::boolean is null or (c.id is not null) = $2)
+         and (
+           $3::text is null
+           or left(lower(p.nombre_completo), char_length($3)) = lower($3)
+           or left(lower(coalesce(p.nombre, '')), char_length($3)) = lower($3)
+           or left(lower(coalesce(p.apellido, '')), char_length($3)) = lower($3)
+           or left(lower(p.matricula), char_length($3)) = lower($3)
+         )
+         and (
+           $4::text is null
+           or p.nombre_completo > $4
+           or (p.nombre_completo = $4 and p.id > $5::uuid)
+         )
+       order by p.nombre_completo, p.id
+       limit $6`,
+      [
+        e.tenantId,
+        e.conCredencial ?? null,
+        e.q ?? null,
+        e.cursor?.k ?? null,
+        e.cursor?.id ?? null,
+        e.limite + 1,
+      ],
+    );
+    return filas.map(mapearFilaListado);
   }
 
   async existeProfesional(trx: Trx, profesionalId: string): Promise<boolean> {

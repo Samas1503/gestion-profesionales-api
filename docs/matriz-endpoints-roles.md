@@ -51,6 +51,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `PATCH /v1/contenidos/{contenidoId}` | `updateContenido` | `contenido.actualizar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `DELETE /v1/contenidos/{contenidoId}` | `deleteContenido` | `contenido.eliminar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/contenidos/{contenidoId}/restaurar` | `restoreContenido` | `contenido.restaurar` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `GET /v1/credenciales` | `listCredenciales` | `credencial.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
 | `GET /v1/documentos` | `listDocumentos` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `POST /v1/documentos` | `createDocumento` | `documento.crear` | Sí | Sí | Sí | No | No | No | No | No | 401 |
 | `PATCH /v1/documentos/{documentoId}` | `updateDocumento` | `documento.actualizar` | Sí | Sí | Sí | No | No | No | No | No | 401 |
@@ -70,7 +71,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/profesionales` | `createProfesional` | `profesional.crear` | Sí | Sí | No | No | No | No | No | No | 401 |
 | `GET /v1/profesionales/{profesionalId}` | `getProfesional` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `PATCH /v1/profesionales/{profesionalId}` | `updateProfesional` | `profesional.actualizar` | Sí | Sí | No | No | No | No | No | No | 401 |
-| `GET /v1/profesionales/{profesionalId}/credencial` | `getCredencial` | `credencial.leer` | Sí | Sí | No | No | Propio | No | No | No | 401 |
+| `GET /v1/profesionales/{profesionalId}/credencial` | `getCredencial` | `credencial.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
 | `POST /v1/profesionales/{profesionalId}/credencial` | `issueCredencial` | `credencial.emitir` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/profesionales/{profesionalId}/credencial/revocar` | `revokeCredencial` | `credencial.revocar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/profesionales/{profesionalId}/formacion` | `createFormacion` | `formacion.crear` | Sí | Sí | No | No | No | No | No | No | 401 |
@@ -82,7 +83,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/profesionales/exportacion` | `exportProfesionalesCsv` | `profesional.exportar` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
 | `GET /v1/profesionales/yo` | `getMiLegajo` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `PATCH /v1/profesionales/yo` | `updateMiLegajo` | `datos_personales.actualizar_propio` | No | No | No | No | Propio | No | No | No | 401 |
-| `GET /v1/profesionales/yo/credencial` | `getMiCredencial` | `credencial.leer` | Sí | Sí | No | No | Propio | No | No | No | 401 |
+| `GET /v1/profesionales/yo/credencial` | `getMiCredencial` | `credencial.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
 | `GET /v1/profesionales/yo/documentos` | `listMisDocumentos` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `POST /v1/profesionales/yo/documentos` | `createMiDocumento` | `documento.presentar` | No | No | No | No | Propio | No | No | No | 401 |
 | `PATCH /v1/profesionales/yo/documentos/{documentoId}` | `updateMiDocumento` | `documento.presentar` | No | No | No | No | Propio | No | No | No | 401 |

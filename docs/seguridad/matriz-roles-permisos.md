@@ -53,7 +53,7 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `formacion.validar` | Validar o revocar la validación de formación del legajo | Sí | Sí | No | A definir | No | No | No | No |
 | `panel.leer` | Ver el panel operativo de inicio | Sí | Sí | A definir | A definir | No | No | No | No |
 | `profesional.exportar` | Exportar el listado de legajos en CSV | Sí | Sí | A definir | A definir | No | No | No | No |
-| `credencial.leer` | Ver credenciales de los legajos | Sí | Sí | No | No | Propio | No | No | No |
+| `credencial.leer` | Ver credenciales de los legajos | Sí | Sí | No | Sí | Propio | No | No | No |
 | `credencial.emitir` | Emitir la credencial digital | Sí | Sí | A definir | No | No | No | No | No |
 | `credencial.revocar` | Revocar la credencial digital | Sí | Sí | A definir | No | No | No | No | No |
 | `verificacion.consultar` | Verificar el token del QR de una credencial | Sí | Sí | Sí | Sí | Sí | Sí | No | Sí |

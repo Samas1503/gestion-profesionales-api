@@ -195,26 +195,26 @@ Columnas: **P** presidencia, **S** secretaria, **T** tesoreria, **AI** administr
 
 ### Etapa 1 — legajos y credencial
 
-| Acción                                                       | P   | S   | T         | AI        | Prof   | Pac | AP  | Púb |
-| ------------------------------------------------------------ | --- | --- | --------- | --------- | ------ | --- | --- | --- |
-| Listar y ver legajos (profesional.leer)                      | Sí  | Sí  | Sí        | A definir | Propio | No  | No  | No  |
-| Alta de legajo (profesional.crear)                           | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
-| Editar legajo y habilitación (profesional.editar)            | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
-| Ver documentación y faltantes (documento.leer)               | Sí  | Sí  | Sí        | A definir | Propio | No  | No  | No  |
-| Registrar/editar documentación (documento.registrar)         | Sí  | Sí  | Sí        | A definir | No     | No  | No  | No  |
-| Presentar documentación propia (documento.presentar)         | No  | No  | No        | No        | Propio | No  | No  | No  |
-| Emitir o revocar credencial (credencial.emitir)              | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
-| Ver credencial propia y datos de impresión (credencial.leer) | Sí  | Sí  | No        | A definir | Propio | No  | No  | No  |
-| Verificar QR (credencial.verificar)                          | Sí  | Sí  | Sí        | Sí        | Sí     | Sí  | No  | Sí  |
-| Ver el padrón de habilitados (padron.leer)                   | Sí  | Sí  | Sí        | Sí        | Sí     | Sí  | No  | Sí  |
-| Importación en simulación (importacion.simular)              | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
-| Aplicar importación (importacion.aplicar)                    | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
-| Revisar documentación presentada (documento.revisar)         | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
-| Validar cursos y especializaciones (formacion.validar)       | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
-| Ver el panel de inicio (panel.leer)                          | Sí  | Sí  | A definir | A definir | No     | No  | No  | No  |
-| Exportar legajos a CSV (profesional.exportar)                | Sí  | Sí  | A definir | A definir | No     | No  | No  | No  |
+| Acción                                                  | P   | S   | T         | AI        | Prof   | Pac | AP  | Púb |
+| ------------------------------------------------------- | --- | --- | --------- | --------- | ------ | --- | --- | --- |
+| Listar y ver legajos (profesional.leer)                 | Sí  | Sí  | Sí        | A definir | Propio | No  | No  | No  |
+| Alta de legajo (profesional.crear)                      | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Editar legajo y habilitación (profesional.editar)       | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Ver documentación y faltantes (documento.leer)          | Sí  | Sí  | Sí        | A definir | Propio | No  | No  | No  |
+| Registrar/editar documentación (documento.registrar)    | Sí  | Sí  | Sí        | A definir | No     | No  | No  | No  |
+| Presentar documentación propia (documento.presentar)    | No  | No  | No        | No        | Propio | No  | No  | No  |
+| Emitir o revocar credencial (credencial.emitir)         | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Ver credenciales y datos de impresión (credencial.leer) | Sí  | Sí  | No        | Sí        | Propio | No  | No  | No  |
+| Verificar QR (credencial.verificar)                     | Sí  | Sí  | Sí        | Sí        | Sí     | Sí  | No  | Sí  |
+| Ver el padrón de habilitados (padron.leer)              | Sí  | Sí  | Sí        | Sí        | Sí     | Sí  | No  | Sí  |
+| Importación en simulación (importacion.simular)         | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Aplicar importación (importacion.aplicar)               | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Revisar documentación presentada (documento.revisar)    | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Validar cursos y especializaciones (formacion.validar)  | Sí  | Sí  | No        | A definir | No     | No  | No  | No  |
+| Ver el panel de inicio (panel.leer)                     | Sí  | Sí  | A definir | A definir | No     | No  | No  | No  |
+| Exportar legajos a CSV (profesional.exportar)           | Sí  | Sí  | A definir | A definir | No     | No  | No  | No  |
 
-La spec de etapa 1 da a tesorería la documentación (registrar y editar) y los faltantes, pero **no** el alta de legajo ni la emisión de credencial: la matriz sigue a la spec. `administrador_institucion` no aparece en la spec de etapa 1: queda **A definir** (= denegado) hasta que se resuelva.
+La spec de etapa 1 da a tesorería la documentación (registrar y editar) y los faltantes, pero **no** el alta de legajo ni la emisión de credencial: la matriz sigue a la spec. `administrador_institucion` no aparece en la operativa general de la etapa 1 y sigue **A definir** (= denegado) allí; por decisión posterior para habilitar la galería interna de credenciales tiene `credencial.leer` en **Sí**, solo lectura.
 
 ### Etapa 2 — agenda de turnos
 
