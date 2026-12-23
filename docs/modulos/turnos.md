@@ -4,7 +4,7 @@ Especificación para la etapa 2. Junta el criterio de la propuesta con la refere
 
 La UI es del frontend. Acá está el comportamiento que la API tiene que sostener.
 
-**Estado de implementación al 2026-12-23:** la agenda base de la etapa 2 está implementada en backend: horarios/bloqueos, disponibilidad, reserva pública idempotente anti-solape, cancelación/reprogramación, recordatorios 24 h/2 h, chatbot de WhatsApp, portal del paciente con OTP, enlaces firmados, SSE de disponibilidad, integración opcional con Google Calendar y workers con disparo serverless. Las secciones de tipos de turno configurables y validación/código único de pacientes describen la iteración especificada del 2026-12-14 y **todavía no están implementadas**.
+**Estado de implementación al 2026-12-23:** la agenda base de la etapa 2 está implementada en backend: horarios/bloqueos, disponibilidad, reserva pública idempotente anti-solape, cancelación/reprogramación, recordatorios 24 h/2 h, chatbot de WhatsApp, portal del paciente con OTP, enlaces firmados, SSE de disponibilidad, integración opcional con Google Calendar y workers con disparo serverless. También están implementadas las extensiones de agenda propia `GET /v1/pacientes` (listado paginado de pacientes que ya comparten agenda) y `POST /v1/turnos` (alta manual propia fuera de hueco exacto, con 409 por solape); el contrato exacto está en la [spec](../specs/etapa-2-agenda-de-turnos.md). Las secciones de tipos de turno configurables y validación/código único de pacientes describen la iteración especificada del 2026-12-14 y **todavía no están implementadas**.
 
 ## Flujo de quien reserva
 

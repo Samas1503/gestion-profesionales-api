@@ -296,6 +296,16 @@ describe('POST /v1/turnos (alta manual del profesional)', () => {
     expect(conflicto.body.codigo).toBe('IDEMPOTENCIA_CONFLICTO');
   });
 
+  it('una Idempotency-Key inválida se trata como ausente según la convención opcional existente', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/turnos')
+      .set('Authorization', `Bearer ${tokenDev('profesional')}`)
+      .set('Idempotency-Key', 'no-es-un-uuid')
+      .send(cuerpoManual('30222013', intervaloFuturo(8, 15), { nombreCompleto: 'Paciente Manual' }))
+      .expect(201);
+    expect(res.body.origen).toBe('admin');
+  });
+
   it('dos altas simultáneas del mismo intervalo no producen doble reserva', async () => {
     const intervalo = intervaloFuturo(8, 12);
     const [r1, r2] = await Promise.all([
