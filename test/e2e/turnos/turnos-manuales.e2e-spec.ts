@@ -139,7 +139,8 @@ describe('POST /v1/turnos (alta manual del profesional)', () => {
     expect(res.body.estado).toBe('confirmado');
     expect(res.body.paciente.id).toBe(turnoSemilla.paciente.id);
     expect(res.body.paciente.nombreCompleto).toBe('Paciente Manual');
-    expect(res.body.telefonoContactoCargado).toBe(true);
+    // RN-2.6: el booleano es del contacto de esta reserva; no se copia desde pacientes.telefono.
+    expect(res.body.telefonoContactoCargado).toBe(false);
   });
 
   it('devuelve 409 TURNO_SUPERPUESTO al solapar un turno activo', async () => {

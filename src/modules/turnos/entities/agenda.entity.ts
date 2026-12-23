@@ -35,7 +35,7 @@ export type TurnoAgendaEntidad = {
   origen: string;
   profesionalId: string;
   paciente: PacienteAgendaEntidad;
-  /** True si el turno o la ficha del paciente tienen contacto; nunca expone el número. */
+  /** Booleano del contacto de esta reserva, nunca el número: RN-2.6 minimiza el dato. */
   telefonoContactoCargado: boolean;
   /**
    * RN-2.11: el turno quedó fuera de la franja vigente después de una
