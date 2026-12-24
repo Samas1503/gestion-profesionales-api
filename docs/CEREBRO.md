@@ -121,10 +121,11 @@ No implementado o pendiente operativo:
 ## Próximo paso
 
 1. El responsable revisa y mergea la PR documental `docs/actualizar-docs-y-analisis-back` contra `dev`; ningún agente la mergea.
-2. Ejecutar `npm run db:migrate` en Neon `dev` para aplicar `20261223171500_admin_lectura_credenciales.sql` y sincronizar permisos, incluido `turno.crear` propio. Antes de promover credenciales o las extensiones de agenda a producción, repetir el mismo comando contra Neon `main`.
-3. Hacer smoke operativo real de R2 (subida/descarga) y revisar si existen objetos previos que inventariar/migrar.
-4. Cerrar endurecimiento operativo de producción: runbooks, backups/exportaciones lógicas, monitoreo de drift, revisión de dependencias y decisión de autenticación futura.
-5. No iniciar etapas 4, 5 ni 6 sin orden explícita.
+2. El responsable revisa y mergea la PR #19 de seguimiento documental/test de agenda propia; ningún agente la mergea.
+3. Ejecutar `npm run db:migrate` en Neon `dev` para aplicar `20261223171500_admin_lectura_credenciales.sql` y sincronizar permisos, incluido `turno.crear` propio. Antes de promover credenciales o las extensiones de agenda a producción, repetir el mismo comando contra Neon `main`.
+4. Hacer smoke operativo real de R2 (subida/descarga) y revisar si existen objetos previos que inventariar/migrar.
+5. Cerrar endurecimiento operativo de producción: runbooks, backups/exportaciones lógicas, monitoreo de drift, revisión de dependencias y decisión de autenticación futura.
+6. No iniciar etapas 4, 5 ni 6 sin orden explícita.
 
 WI-R (matriz endpoint × rol) sigue cerrado y regenerado con las rutas nuevas. WI-H queda sustancialmente cerrado en esta rama documental: el YAML ya cubre las operaciones runtime y solo conserva las diferencias explícitas de metadata/ids transitorios indicadas arriba.
 
@@ -136,7 +137,7 @@ La arquitectura de schema por institución de ADR 0020 ya está implementada, Ne
 
 - Rama `feat/etapa-2-pacientes-y-alta-manual`: implementados `GET /v1/pacientes` (solo pacientes que ya comparten agenda con el profesional, búsqueda normalizada, cursor firmado y minimización del teléfono) y `POST /v1/turnos` (alta manual propia, documento/teléfono normalizados, idempotencia opcional —una clave no UUID se trata como ausente—, 409 por turno o bloqueo solapado, `fueraDeHorario` fuera de hueco exacto, `origen: "admin"` y auditoría sin datos del paciente). `turno.crear` quedó con `profesional: propio`; no hubo migración SQL nueva ni se ejecutó ninguna migración contra Neon/producción.
 - La documentación quedó sincronizada en OpenAPI, spec, módulo, backlog de etapa 2 y matrices. PA-4.13 quedó abierta para reconciliar después el `GET /v1/pacientes` de agenda con la búsqueda exacta proyectada para historia clínica.
-- Verificación final de la sesión: lint, format:check, typecheck y build limpios; suite completa 96/96 suites y 2209/2209 tests verdes. Cobertura específica incluida: pacientes 9/9, alta manual 16/16, RLS turnos 16/16, matriz endpoint × rol 979/979 y unitarios de servicio/mapper 7/7. La PR #18 fue mergeada externamente en `dev` por el responsable, no por el agente; la precisión documental/test sobre idempotencia y esta actualización de estado quedaron como seguimiento en la misma rama. Pendiente: `npm run db:migrate` para sincronizar permisos en entornos compartidos y promoción manual a producción.
+- Verificación final de la sesión: lint, format:check, typecheck y build limpios; suite completa 96/96 suites y 2209/2209 tests verdes. Cobertura específica incluida: pacientes 9/9, alta manual 16/16, RLS turnos 16/16, matriz endpoint × rol 979/979 y unitarios de servicio/mapper 7/7. La PR #18 fue mergeada externamente en `dev` por el responsable, no por el agente; la precisión documental/test sobre idempotencia y esta actualización de estado quedaron en la PR #19 de seguimiento. Pendiente: `npm run db:migrate` para sincronizar permisos en entornos compartidos y promoción manual a producción.
 
 ### 2026-12-23 — Actualización integral documental y de análisis/diseño
 
