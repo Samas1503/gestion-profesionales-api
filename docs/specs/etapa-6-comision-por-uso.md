@@ -64,12 +64,12 @@ El circuito vigente usa `POST /v1/usuarios/{userId}/validar` con permiso `usuari
 
 La validación del registro y la habilitación del legajo (`profesionales.estado_habilitacion`: `habilitado`, `no_habilitado`, `pendiente`) quedan separadas:
 
-| Aspecto        | Habilitación del legajo (etapa 1)                                    | Validación del registro (fundación, consumida por etapa 6)                         |
-| -------------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
-| Qué habilita   | El ejercicio profesional y la presencia en el padrón público y el QR | El uso del sistema por una cuenta de usuario              |
-| Sobre qué      | El legajo del profesional (`profesionales`)                          | La cuenta del usuario en el tenant (`membresias.user_id`) |
-| Quién          | Presidencia (HU-1.3 de la etapa 1)                                   | `administrador_institucion` o `secretaria`                |
-| A quién aplica | Solo profesionales matriculados                                      | Cualquier usuario con cuenta en la institución            |
+| Aspecto        | Habilitación del legajo (etapa 1)                                    | Validación del registro (fundación, consumida por etapa 6) |
+| -------------- | -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Qué habilita   | El ejercicio profesional y la presencia en el padrón público y el QR | El uso del sistema por una cuenta de usuario               |
+| Sobre qué      | El legajo del profesional (`profesionales`)                          | La cuenta del usuario en el tenant (`membresias.user_id`)  |
+| Quién          | Presidencia (HU-1.3 de la etapa 1)                                   | `administrador_institucion` o `secretaria`                 |
+| A quién aplica | Solo profesionales matriculados                                      | Cualquier usuario con cuenta en la institución             |
 
 No encajan limpiamente porque no son lo mismo: un matriculado puede estar habilitado y no tener cuenta, y una cuenta de personal administrativo no tiene legajo. Unirlas obligaría a cambiar la etapa 1 y dejaría fuera a usuarios sin legajo. Por eso la fundación ya tiene su propio registro de validación y la etapa 1 no cambia.
 
@@ -424,16 +424,17 @@ stateDiagram-v2
 
 ## 6. Preparación técnica existente y arquitectura prevista
 
-| Pieza | Estado al 2026-12-24 | Uso previsto en esta etapa |
-| ----- | -------------------- | -------------------------- |
-| `administrador_institucion` | Rol implementado en la fundación | Solicita altas de socios y lee contratos/facturas de su institución |
-| `POST /v1/usuarios/{userId}/validar` | Implementado | Mantiene el estado de validación que el conteo consume; no se duplica |
-| `POST /v1/personal` | Implementado | Designa personal administrativo; no se duplica ni se factura por ese solo hecho |
-| `public.usuario_institucion` + `public.membresias` | Implementado en control plane | Prueban validación vigente y acceso sin leer tablas operativas del tenant |
-| `public.roles_plataforma` + `app.es_administrador_plataforma` | Implementado como base, sin circuito operativo de asignación | Autoriza las operaciones de plataforma cuando PA-6.9 defina quién administra esas filas |
-| `public.auditoria_plataforma` | Implementado, append-only y con RLS | Recibe los eventos de contratos, facturas, conteo, resolución de solicitudes y webhooks |
-| `<schema>.validaciones_registro_usuario` | Implementado como historial tenant | Trazabilidad institucional de validaciones; el conteo no lo reescribe |
-| Contratos, facturas, líneas, solicitudes y eventos de pago | No existen | Tablas conceptuales de control plane de esta etapa |
+| Pieza                                                         | Estado al 2026-12-24                                                | Uso previsto en esta etapa                                                                                                                              |
+| ------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `administrador_institucion`                                   | Rol implementado en la fundación                                    | Solicita altas de socios y lee contratos/facturas de su institución                                                                                     |
+| `POST /v1/usuarios/{userId}/validar`                          | Implementado                                                        | Mantiene el estado de validación que el conteo consume; no se duplica                                                                                   |
+| `POST /v1/personal`                                           | Implementado                                                        | Designa personal administrativo; no se duplica ni se factura por ese solo hecho                                                                         |
+| `public.usuario_institucion` + `public.membresias`            | Implementado en control plane                                       | Prueban validación vigente y acceso sin leer tablas operativas del tenant                                                                               |
+| `public.roles_plataforma` + `app.es_administrador_plataforma` | Implementado como base, sin circuito operativo de asignación        | Autoriza las operaciones de plataforma cuando PA-6.9 defina quién administra esas filas                                                                 |
+| Permisos base de etapa 6 en la matriz                         | Ya existen como datos sincronizados, sin endpoints que los consuman | Se reutilizan `contrato_plataforma.*`, `factura_plataforma.*`, `solicitud_alta.*` y `reporte_uso.leer`; se corrige/completa lo indicado en la sección 9 |
+| `public.auditoria_plataforma`                                 | Implementado, append-only y con RLS                                 | Recibe los eventos de contratos, facturas, conteo, resolución de solicitudes y webhooks                                                                 |
+| `<schema>.validaciones_registro_usuario`                      | Implementado como historial tenant                                  | Trazabilidad institucional de validaciones; el conteo no lo reescribe                                                                                   |
+| Contratos, facturas, líneas, solicitudes y eventos de pago    | No existen                                                          | Tablas conceptuales de control plane de esta etapa                                                                                                      |
 
 **Arquitectura de conteo cross-tenant.** La corrida no abre una conexión con `service_role` ni lee datos clínicos/operativos. Determina acceso y validación desde control plane (`usuarios`, `usuario_institucion`, `membresias`) y desde las solicitudes de alta aprobadas. Solo para completar la foto visible de una línea puede ejecutar una lectura acotada por cada schema tenant activo, en contexto `sistema`, buscando `profesional_id` y `matricula` por `user_id`; copia únicamente esos identificadores y el nombre visible ya disponible en control plane. Nunca copia documento, contacto, datos clínicos, turnos, archivos ni configuración interna. Si la lectura de matricula falla, la línea conserva `profesionalId`/`matricula` nulos y la incidencia queda auditada; no se inventa el dato.
 
@@ -547,21 +548,27 @@ Son criterios de diseño para la implementación futura. Ninguna ruta existe hoy
 
 ## 9. Roles y permisos conceptuales
 
-No se agregan a la matriz ni a migraciones en esta rama. La propuesta usa permisos separados para lectura institucional y administración de plataforma.
+**Corrección de cotejo 2026-12-24:** la matriz implementada ya contiene permisos preparatorios de etapa 6 y están sincronizados en `public.rol_permiso`, aunque no existe ningún endpoint que los consuma. No corresponde duplicarlos con nombres nuevos. La propuesta los reutiliza así:
 
-| Permiso conceptual | administrador_plataforma | administrador_institucion | presidencia | secretaria | tesoreria | profesional/paciente/público |
-| ------------------ | ------------------------ | ------------------------- | ----------- | ---------- | --------- | ---------------------------- |
-| `contrato_plataforma.leer` | sí, cross-tenant | sí, solo su tenant | sí, solo su tenant | sí, solo su tenant | sí, solo su tenant | no |
-| `contrato_plataforma.gestionar` | sí | no | no | no | no | no |
-| `factura_plataforma.leer` | sí, cross-tenant | sí, solo su tenant | sí, solo su tenant | sí, solo su tenant | sí, solo su tenant | no |
-| `factura_plataforma.gestionar` | sí | no | no | no | no | no |
-| `solicitud_alta_socio.leer` | sí, cross-tenant | sí, solo su tenant | no | no | no | no |
-| `solicitud_alta_socio.crear` | no | sí, solo su tenant | no | no | no | no |
-| `solicitud_alta_socio.anular` | no | sí, solo su tenant | no | no | no | no |
-| `solicitud_alta_socio.resolver` | sí | no | no | no | no | no |
-| `conteo_plataforma.ejecutar` | sí | no | no | no | no | no |
-| `reporte_plataforma.leer` | sí | no | no | no | no | no |
-| `auditoria_plataforma.leer` | sí | no | no | no | no | no |
+| Permiso existente                | administrador_plataforma | administrador_institucion | presidencia        | secretaria         | tesoreria          | profesional/paciente/público | Uso conceptual                           |
+| -------------------------------- | ------------------------ | ------------------------- | ------------------ | ------------------ | ------------------ | ---------------------------- | ---------------------------------------- |
+| `contrato_plataforma.leer`       | sí, cross-tenant         | sí, solo su tenant        | sí, solo su tenant | sí, solo su tenant | sí, solo su tenant | no                           | lectura de contratos                     |
+| `contrato_plataforma.crear`      | sí                       | no                        | no                 | no                 | no                 | no                           | alta de borradores                       |
+| `contrato_plataforma.actualizar` | sí                       | no                        | no                 | no                 | no                 | no                           | edición, activación y finalización       |
+| `factura_plataforma.leer`        | sí, cross-tenant         | sí, solo su tenant        | sí, solo su tenant | sí, solo su tenant | sí, solo su tenant | no                           | lectura de facturas/líneas               |
+| `factura_plataforma.crear`       | sí                       | no                        | no                 | no                 | no                 | no                           | conteo, generación y emisión de facturas |
+| `solicitud_alta.leer`            | sí, cross-tenant         | solo su tenant            | no                 | no                 | no                 | no                           | lectura de solicitudes                   |
+| `solicitud_alta.crear`           | no                       | sí, solo su tenant        | no                 | no                 | no                 | no                           | alta de solicitudes                      |
+| `solicitud_alta.resolver`        | sí                       | no                        | no                 | no                 | no                 | no                           | aprobación/rechazo por plataforma        |
+| `reporte_uso.leer`               | sí                       | no                        | no                 | no                 | no                 | no                           | reporte cross-tenant                     |
+
+Brechas detectadas que deberán corregirse en la migración de permisos de la implementación:
+
+1. La celda actual de `solicitud_alta.leer` para `administrador_institucion` es `propio`. Para esta operación el alcance útil es leer las solicitudes **del tenant** que administra, no solo las creadas personalmente por ese usuario; la implementación debe cambiarla a `si` o documentar una semántica específica antes de usarla.
+2. No existe permiso para anular una solicitud pendiente. Se propone agregar `solicitud_alta.anular` solo para `administrador_institucion` de su tenant; mientras tanto no se implementa esa operación.
+3. No existe permiso/API de lectura de `auditoria_plataforma`. Esta spec no define endpoint para eso: PA-6.10 debe decidir primero qué lectura corresponde y con qué minimización.
+4. `factura_plataforma.crear` cubre conteo y emisión porque ambas operaciones son exclusivas de plataforma. Si se necesitara separación operativa más fina, se evalúa antes de implementar; no se duplica ahora.
+5. `permisos.etapa` admite hasta etapa 6 al 2026-12-24. Las etapas 7 a 10 necesitarán ampliar ese CHECK si agregan permisos numerados por etapa.
 
 La validación de usuarios sigue usando `usuario.validar` y la designación de personal `personal.designar`; no se duplican permisos. `administrador_plataforma` no se mezcla con membresías de tenant.
 
@@ -571,43 +578,44 @@ Todas las operaciones son objetivo de diseño y, cuando se decida implementarlas
 
 ### Rutas del tenant autenticado
 
-| Método | Ruta conceptual | Rol/permiso | Propósito |
-| ------ | ------------- | ----------- | --------- |
-| GET | `/v1/contratos-plataforma` | `contrato_plataforma.leer` | Lista contratos del tenant actual por cursor |
-| GET | `/v1/contratos-plataforma/{contratoId}` | `contrato_plataforma.leer` | Detalle de contrato propio; 404 uniforme si ajeno |
-| GET | `/v1/facturas-plataforma` | `factura_plataforma.leer` | Lista facturas del tenant actual con filtros `periodo`, `estadoPago`, `contratoId` |
-| GET | `/v1/facturas-plataforma/{facturaId}` | `factura_plataforma.leer` | Detalle con líneas propias; 404 uniforme si ajena |
-| GET | `/v1/solicitudes-alta-socios` | `solicitud_alta_socio.leer` | Lista solicitudes del tenant actual por estado/cursor |
-| POST | `/v1/solicitudes-alta-socios` | `solicitud_alta_socio.crear` | Crea solicitud pendiente para un usuario del tenant |
-| POST | `/v1/solicitudes-alta-socios/{solicitudId}/anular` | `solicitud_alta_socio.anular` | Anula solo si está pendiente |
+| Método | Ruta conceptual                                    | Rol/permiso                                      | Propósito                                                                          |
+| ------ | -------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| GET    | `/v1/contratos-plataforma`                         | `contrato_plataforma.leer`                       | Lista contratos del tenant actual por cursor                                       |
+| GET    | `/v1/contratos-plataforma/{contratoId}`            | `contrato_plataforma.leer`                       | Detalle de contrato propio; 404 uniforme si ajeno                                  |
+| GET    | `/v1/facturas-plataforma`                          | `factura_plataforma.leer`                        | Lista facturas del tenant actual con filtros `periodo`, `estadoPago`, `contratoId` |
+| GET    | `/v1/facturas-plataforma/{facturaId}`              | `factura_plataforma.leer`                        | Detalle con líneas propias; 404 uniforme si ajena                                  |
+| GET    | `/v1/solicitudes-alta-socios`                      | `solicitud_alta.leer`                            | Lista solicitudes del tenant actual por estado/cursor                              |
+| POST   | `/v1/solicitudes-alta-socios`                      | `solicitud_alta.crear`                           | Crea solicitud pendiente para un usuario del tenant                                |
+| POST   | `/v1/solicitudes-alta-socios/{solicitudId}/anular` | `solicitud_alta.anular` (propuesto, hoy ausente) | Anula solo si está pendiente                                                       |
 
 ### Rutas de administración de plataforma
 
 Estas rutas no usan `X-Tenant-Slug` como selector de tenant. El tenant del recurso se toma del cuerpo, de la propia fila o de un filtro validado.
 
-| Método | Ruta conceptual | Rol/permiso | Propósito |
-| ------ | ------------- | ----------- | --------- |
-| GET/POST | `/v1/plataforma/contratos` | `contrato_plataforma.leer/gestionar` | Lista cross-tenant o crea borrador |
-| GET/PATCH | `/v1/plataforma/contratos/{contratoId}` | `contrato_plataforma.leer/gestionar` | Lee o edita borrador/campos permitidos |
-| POST | `/v1/plataforma/contratos/{contratoId}/activar` | `contrato_plataforma.gestionar` | Activa sin solape |
-| POST | `/v1/plataforma/contratos/{contratoId}/finalizar` | `contrato_plataforma.gestionar` | Finaliza vigencia operativa |
-| GET | `/v1/plataforma/facturas` | `factura_plataforma.leer` | Lista cross-tenant con filtros |
-| GET | `/v1/plataforma/facturas/{facturaId}` | `factura_plataforma.leer` | Detalle con líneas |
-| POST | `/v1/plataforma/facturacion/conteo` | `conteo_plataforma.ejecutar` | Ejecuta/repite conteo dentro de ventana y antes de emisión |
-| POST | `/v1/plataforma/facturas/{facturaId}/emitir` | `factura_plataforma.gestionar` | Emite y congela la foto |
-| GET | `/v1/plataforma/solicitudes-alta-socios` | `solicitud_alta_socio.leer` | Lista cross-tenant por tenant/estado |
-| POST | `/v1/plataforma/solicitudes-alta-socios/{solicitudId}/aprobar` | `solicitud_alta_socio.resolver` | Aprueba y calcula efecto de facturación |
-| POST | `/v1/plataforma/solicitudes-alta-socios/{solicitudId}/rechazar` | `solicitud_alta_socio.resolver` | Rechaza con motivo |
-| GET | `/v1/plataforma/reporte` | `reporte_plataforma.leer` | Reporte cross-tenant por período |
-| GET | `/v1/plataforma/auditoria` | `auditoria_plataforma.leer` | Lectura paginada de auditoría de plataforma |
+| Método | Ruta conceptual                                                 | Rol/permiso                      | Propósito                                                  |
+| ------ | --------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------- |
+| GET    | `/v1/plataforma/contratos`                                      | `contrato_plataforma.leer`       | Lista cross-tenant                                         |
+| POST   | `/v1/plataforma/contratos`                                      | `contrato_plataforma.crear`      | Crea borrador                                              |
+| GET    | `/v1/plataforma/contratos/{contratoId}`                         | `contrato_plataforma.leer`       | Lee detalle                                                |
+| PATCH  | `/v1/plataforma/contratos/{contratoId}`                         | `contrato_plataforma.actualizar` | Edita borrador/campos permitidos                           |
+| POST   | `/v1/plataforma/contratos/{contratoId}/activar`                 | `contrato_plataforma.actualizar` | Activa sin solape                                          |
+| POST   | `/v1/plataforma/contratos/{contratoId}/finalizar`               | `contrato_plataforma.actualizar` | Finaliza vigencia operativa                                |
+| GET    | `/v1/plataforma/facturas`                                       | `factura_plataforma.leer`        | Lista cross-tenant con filtros                             |
+| GET    | `/v1/plataforma/facturas/{facturaId}`                           | `factura_plataforma.leer`        | Detalle con líneas                                         |
+| POST   | `/v1/plataforma/facturacion/conteo`                             | `factura_plataforma.crear`       | Ejecuta/repite conteo dentro de ventana y antes de emisión |
+| POST   | `/v1/plataforma/facturas/{facturaId}/emitir`                    | `factura_plataforma.crear`       | Emite y congela la foto                                    |
+| GET    | `/v1/plataforma/solicitudes-alta-socios`                        | `solicitud_alta.leer`            | Lista cross-tenant por tenant/estado                       |
+| POST   | `/v1/plataforma/solicitudes-alta-socios/{solicitudId}/aprobar`  | `solicitud_alta.resolver`        | Aprueba y calcula efecto de facturación                    |
+| POST   | `/v1/plataforma/solicitudes-alta-socios/{solicitudId}/rechazar` | `solicitud_alta.resolver`        | Rechaza con motivo                                         |
+| GET    | `/v1/plataforma/reporte`                                        | `reporte_uso.leer`               | Reporte cross-tenant por período                           |
 
 ### Webhook del proveedor
 
-| Método | Ruta conceptual | Acceso | Propósito |
-| ------ | ------------- | ------ | --------- |
-| POST | `/v1/webhooks/mercado-pago/plataforma` | público proveedor, firma obligatoria, throttler `webhook` | Registra eventos de pago idempotentemente y actualiza estado |
+| Método | Ruta conceptual                        | Acceso                                                    | Propósito                                                    |
+| ------ | -------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------ |
+| POST   | `/v1/webhooks/mercado-pago/plataforma` | público proveedor, firma obligatoria, throttler `webhook` | Registra eventos de pago idempotentemente y actualiza estado |
 
-No se define aún una acción de “pagar” desde el frontend ni un endpoint de checkout porque el circuito exacto de Mercado Pago y quién lo inicia queda en PA-6.15. La visibilidad de facturas decidida por el responsable no implica por sí sola una acción de pago en línea.
+No se define endpoint de lectura de `auditoria_plataforma` hasta cerrar PA-6.10; la escritura append-only sí es obligatoria. Tampoco se define aún una acción de “pagar” desde el frontend ni un endpoint de checkout porque el circuito exacto de Mercado Pago y quién lo inicia queda en PA-6.15. La visibilidad de facturas decidida por el responsable no implica por sí sola una acción de pago en línea.
 
 ## 11. DTOs conceptuales
 
@@ -615,15 +623,15 @@ Los ejemplos nunca llevan montos reales. `<decimal>` representa un string decima
 
 `ContratoPlataformaAlta`:
 
-| Campo | Regla conceptual |
-| ----- | ---------------- |
-| `tenantId` | uuid requerido de tenant activo |
-| `tipoVigencia` | `semestral` o `anual` |
-| `fechaInicio` / `fechaFin` | dates coherentes con la vigencia |
-| `montoMensualPorAsociado` | `<decimal>` requerido, mayor que cero, cargado fuera del repo |
-| `moneda` | `<moneda>` requerida, sin valor fijado en documentación |
-| `diaCorteAltas` | propuesta acotada: entero 1 a 28, default 15; el tratamiento de 29 a 31 queda dentro de PA-6.14 |
-| `observaciones` | texto opcional acotado, sin cláusulas completas ni datos personales |
+| Campo                      | Regla conceptual                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `tenantId`                 | uuid requerido de tenant activo                                                                 |
+| `tipoVigencia`             | `semestral` o `anual`                                                                           |
+| `fechaInicio` / `fechaFin` | dates coherentes con la vigencia                                                                |
+| `montoMensualPorAsociado`  | `<decimal>` requerido, mayor que cero, cargado fuera del repo                                   |
+| `moneda`                   | `<moneda>` requerida, sin valor fijado en documentación                                         |
+| `diaCorteAltas`            | propuesta acotada: entero 1 a 28, default 15; el tratamiento de 29 a 31 queda dentro de PA-6.14 |
+| `observaciones`            | texto opcional acotado, sin cláusulas completas ni datos personales                             |
 
 `ContratoPlataforma`: `id`, `tenant: {id,slug,nombre}`, `tipoVigencia`, `fechaInicio`, `fechaFin`, `estado`, `montoMensualPorAsociado`, `moneda`, `diaCorteAltas`, `creadoEn`, `actualizadoEn`.
 
@@ -645,60 +653,60 @@ Los ejemplos nunca llevan montos reales. `<decimal>` representa un string decima
 
 ## 12. Validaciones y errores conceptuales
 
-| Campo/entrada | Regla conceptual |
-| ------------- | ---------------- |
-| `periodo` | `aaaa-mm` válido; no futuro salvo operación administrativa explícita |
-| `tipoVigencia` | `semestral` o `anual`; coherencia exacta de fechas validada en implementación |
-| `diaCorteAltas` | propuesta acotada: entero 1 a 28 para evitar meses sin ese día; default 15. Si el contrato necesita 29 a 31, el comportamiento en meses cortos debe cerrarse en PA-6.14 antes de implementar |
-| `monto` | string decimal mayor que cero, hasta dos decimales; respuesta canónica con dos decimales |
-| `moneda` | código acotado de configuración; nunca hardcodeado en tests con valor comercial real |
-| `usuarioId` de solicitud | usuario existente y vinculado al tenant de la solicitud; el circuito para una persona sin cuenta queda en PA-6.13 |
-| `motivo` de rechazo/anulación | texto acotado requerido en rechazo y opcional/requerido según decisión final de anulación |
-| `Idempotency-Key` | UUID requerida en altas de contratos/solicitudes y en operaciones repetibles de conteo/emisión cuando no sean naturalmente idempotentes |
+| Campo/entrada                 | Regla conceptual                                                                                                                                                                             |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `periodo`                     | `aaaa-mm` válido; no futuro salvo operación administrativa explícita                                                                                                                         |
+| `tipoVigencia`                | `semestral` o `anual`; coherencia exacta de fechas validada en implementación                                                                                                                |
+| `diaCorteAltas`               | propuesta acotada: entero 1 a 28 para evitar meses sin ese día; default 15. Si el contrato necesita 29 a 31, el comportamiento en meses cortos debe cerrarse en PA-6.14 antes de implementar |
+| `monto`                       | string decimal mayor que cero, hasta dos decimales; respuesta canónica con dos decimales                                                                                                     |
+| `moneda`                      | código acotado de configuración; nunca hardcodeado en tests con valor comercial real                                                                                                         |
+| `usuarioId` de solicitud      | usuario existente y vinculado al tenant de la solicitud; el circuito para una persona sin cuenta queda en PA-6.13                                                                            |
+| `motivo` de rechazo/anulación | texto acotado requerido en rechazo y opcional/requerido según decisión final de anulación                                                                                                    |
+| `Idempotency-Key`             | UUID requerida en altas de contratos/solicitudes y en operaciones repetibles de conteo/emisión cuando no sean naturalmente idempotentes                                                      |
 
-| Código conceptual | Status | Cuándo |
-| ----------------- | ------ | ------ |
-| `CONTRATO_SOLAPADO` | 409 | Ya existe contrato vigente solapado para el tenant |
-| `CONTRATO_NO_EDITABLE` | 409 | Se intenta editar un campo congelado o un contrato finalizado |
-| `CONTRATO_NO_VIGENTE` | 422 | Conteo/emisión/alta sobre contrato no vigente |
-| `FACTURA_YA_EMITIDA` | 409 | Repetir emisión o cambiar foto después de emitir |
-| `CONTEO_FUERA_DE_VENTANA` | 422 | Intento de conteo fuera de los días 1 a 7 |
-| `CONTEO_YA_EMITIDO` | 409 | Repetir conteo cuando la factura ya está emitida |
-| `SOLICITUD_NO_PENDIENTE` | 409 | Resolver/anular una solicitud ya cerrada |
-| `SOLICITUD_DUPLICADA` | 409 | Ya existe solicitud pendiente/aprobada vigente para ese usuario y contrato |
-| `REFERENCIA_INVALIDA` | 422 | Tenant, usuario, contrato o factura inconsistente |
-| `PROVEEDOR_PAGO_NO_CONFIGURADO` | 503 | La integración aún no tiene credenciales/configuración operativa |
-| `WEBHOOK_FIRMA_INVALIDA` | 401 | Firma o secreto de webhook inválido |
-| `NO_ENCONTRADO` | 404 | Recurso inexistente, ajeno o no visible |
-| `SIN_PERMISO` | 403 | Rol sin acceso |
-| `NO_AUTENTICADO` | 401 | Sin sesión válida |
+| Código conceptual               | Status | Cuándo                                                                     |
+| ------------------------------- | ------ | -------------------------------------------------------------------------- |
+| `CONTRATO_SOLAPADO`             | 409    | Ya existe contrato vigente solapado para el tenant                         |
+| `CONTRATO_NO_EDITABLE`          | 409    | Se intenta editar un campo congelado o un contrato finalizado              |
+| `CONTRATO_NO_VIGENTE`           | 422    | Conteo/emisión/alta sobre contrato no vigente                              |
+| `FACTURA_YA_EMITIDA`            | 409    | Repetir emisión o cambiar foto después de emitir                           |
+| `CONTEO_FUERA_DE_VENTANA`       | 422    | Intento de conteo fuera de los días 1 a 7                                  |
+| `CONTEO_YA_EMITIDO`             | 409    | Repetir conteo cuando la factura ya está emitida                           |
+| `SOLICITUD_NO_PENDIENTE`        | 409    | Resolver/anular una solicitud ya cerrada                                   |
+| `SOLICITUD_DUPLICADA`           | 409    | Ya existe solicitud pendiente/aprobada vigente para ese usuario y contrato |
+| `REFERENCIA_INVALIDA`           | 422    | Tenant, usuario, contrato o factura inconsistente                          |
+| `PROVEEDOR_PAGO_NO_CONFIGURADO` | 503    | La integración aún no tiene credenciales/configuración operativa           |
+| `WEBHOOK_FIRMA_INVALIDA`        | 401    | Firma o secreto de webhook inválido                                        |
+| `NO_ENCONTRADO`                 | 404    | Recurso inexistente, ajeno o no visible                                    |
+| `SIN_PERMISO`                   | 403    | Rol sin acceso                                                             |
+| `NO_AUTENTICADO`                | 401    | Sin sesión válida                                                          |
 
 ## 13. Seguridad, privacidad y auditoría
 
-| Amenaza | Mitigación conceptual | Verificación futura |
-| ------- | --------------------- | ------------------- |
-| Acceso cross-tenant indebido | RLS en control plane por `tenant_id` para lectura institucional y `app.es_administrador_plataforma` para administración | tests RLS por tenant y rol |
-| Escalamiento por membresía de tenant | `administrador_plataforma` nunca se guarda en `membresias` ni sale de claims editables | test de matriz/permisos |
-| Lectura de datos operativos ajenos durante el conteo | lectura controlada por schema solo de identificadores de facturación; sin datos clínicos/contacto | test de minimización y auditoría |
-| Manipulación de montos | decimal exacto, constraints, inmutabilidad de factura emitida | tests unitarios de aritmética |
-| Doble facturación | unicidad `(tenant, período, usuario, tipo_linea)` o invariante equivalente; idempotencia de conteo/emisión | tests de concurrencia e idempotencia |
-| Repudio de aprobaciones/cambios | auditoría append-only con hash en plataforma o tenant según actor | tests de cadena de hash |
-| Webhook falsificado/repetido | firma obligatoria, idempotencia por evento, sin payload secreto en logs | tests de webhook |
-| Exposición de credenciales de Mercado Pago | variables de entorno del despliegue; nunca en repo, auditoría ni configuración tenant visible | revisión de configuración |
-| Fuga de datos personales en reporte | solo nombre visible/matrícula en líneas y agregados en reporte; nada de documento/contacto | tests de contrato/mappers |
+| Amenaza                                              | Mitigación conceptual                                                                                                   | Verificación futura                  |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Acceso cross-tenant indebido                         | RLS en control plane por `tenant_id` para lectura institucional y `app.es_administrador_plataforma` para administración | tests RLS por tenant y rol           |
+| Escalamiento por membresía de tenant                 | `administrador_plataforma` nunca se guarda en `membresias` ni sale de claims editables                                  | test de matriz/permisos              |
+| Lectura de datos operativos ajenos durante el conteo | lectura controlada por schema solo de identificadores de facturación; sin datos clínicos/contacto                       | test de minimización y auditoría     |
+| Manipulación de montos                               | decimal exacto, constraints, inmutabilidad de factura emitida                                                           | tests unitarios de aritmética        |
+| Doble facturación                                    | unicidad `(tenant, período, usuario, tipo_linea)` o invariante equivalente; idempotencia de conteo/emisión              | tests de concurrencia e idempotencia |
+| Repudio de aprobaciones/cambios                      | auditoría append-only con hash en plataforma o tenant según actor                                                       | tests de cadena de hash              |
+| Webhook falsificado/repetido                         | firma obligatoria, idempotencia por evento, sin payload secreto en logs                                                 | tests de webhook                     |
+| Exposición de credenciales de Mercado Pago           | variables de entorno del despliegue; nunca en repo, auditoría ni configuración tenant visible                           | revisión de configuración            |
+| Fuga de datos personales en reporte                  | solo nombre visible/matrícula en líneas y agregados en reporte; nada de documento/contacto                              | tests de contrato/mappers            |
 
 Las lecturas del tenant se auditan en `<schema>.auditoria`; las operaciones de plataforma en `public.auditoria_plataforma`. La creación/anulación de solicitudes se audita en el tenant porque la ejecuta la institución; la aprobación/rechazo en plataforma porque la ejecuta el administrador de plataforma. La corrida de conteo registra actor `sistema` o administrador según quién la disparó, período, cantidad y resultado, nunca listados completos en `detalle`.
 
 ## 14. Requisitos no funcionales y estrategia de tests
 
-| Requisito | Objetivo conceptual |
-| --------- | ------------------- |
-| Exactitud | totales iguales a suma decimal de líneas, tolerancia cero |
-| Idempotencia | repetir conteo/emisión/webhook no duplica efectos |
-| Aislamiento | 0 filas visibles de otro tenant en rutas institucionales |
-| Auditabilidad | 100% de lecturas de contratos/facturas y escrituras administrativas registradas |
-| Rendimiento | listados paginados por cursor; conteo por tenant sin bloquear la API interactiva |
-| Trazabilidad | toda línea de factura puede explicarse por conteo o solicitud aprobada |
+| Requisito     | Objetivo conceptual                                                              |
+| ------------- | -------------------------------------------------------------------------------- |
+| Exactitud     | totales iguales a suma decimal de líneas, tolerancia cero                        |
+| Idempotencia  | repetir conteo/emisión/webhook no duplica efectos                                |
+| Aislamiento   | 0 filas visibles de otro tenant en rutas institucionales                         |
+| Auditabilidad | 100% de lecturas de contratos/facturas y escrituras administrativas registradas  |
+| Rendimiento   | listados paginados por cursor; conteo por tenant sin bloquear la API interactiva |
+| Trazabilidad  | toda línea de factura puede explicarse por conteo o solicitud aprobada           |
 
 Tests mínimos cuando se implemente:
 
@@ -734,19 +742,18 @@ La etapa podrá considerarse implementada cuando, en un entorno sin datos reales
 
 ## 17. Tareas preliminares
 
-| Tarea | Trabajo conceptual | Terminado cuando |
-| ----- | ------------------ | ---------------- |
-| T-6.1 | Cerrar PA-6.9 a PA-6.16 | Existen decisiones escritas antes de implementar |
-| T-6.2 | Migración de contratos/facturas/líneas/solicitudes/eventos de pago en control plane | RLS y constraints verificados en Postgres 16/18 |
-| T-6.3 | Permisos conceptuales en matriz y sincronización | Matriz endpoint × rol en verde |
-| T-6.4 | Endpoints de contratos | HU-6.1 y HU-6.2 pasan |
-| T-6.5 | Endpoints de solicitudes | HU-6.6 pasa |
-| T-6.6 | Worker/endpoint de conteo y emisión | HU-6.3 a HU-6.7 pasan con idempotencia |
-| T-6.7 | Lectura institucional de facturas y contratos | HU-6.8 pasa con auditoría |
-| T-6.8 | Integración Mercado Pago y webhook | HU-6.9 pasa; bloqueada por credenciales/configuración real y PA-6.15 |
-| T-6.9 | Reporte cross-tenant y lectura de auditoría | HU-6.10 pasa |
-| T-6.10 | OpenAPI objetivo y sincronización frontend/backend | Contrato verificado y puntos espejo actualizados |
-
+| Tarea  | Trabajo conceptual                                                                  | Terminado cuando                                                                                                                   |
+| ------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| T-6.1  | Cerrar PA-6.9 a PA-6.16                                                             | Existen decisiones escritas antes de implementar                                                                                   |
+| T-6.2  | Migración de contratos/facturas/líneas/solicitudes/eventos de pago en control plane | RLS y constraints verificados en Postgres 16/18                                                                                    |
+| T-6.3  | Corrección/complemento de permisos existentes y sincronización                      | `solicitud_alta.leer` queda con alcance correcto, `solicitud_alta.anular` se agrega si se confirma, matriz endpoint × rol en verde |
+| T-6.4  | Endpoints de contratos                                                              | HU-6.1 y HU-6.2 pasan                                                                                                              |
+| T-6.5  | Endpoints de solicitudes                                                            | HU-6.6 pasa                                                                                                                        |
+| T-6.6  | Worker/endpoint de conteo y emisión                                                 | HU-6.3 a HU-6.7 pasan con idempotencia                                                                                             |
+| T-6.7  | Lectura institucional de facturas y contratos                                       | HU-6.8 pasa con auditoría                                                                                                          |
+| T-6.8  | Integración Mercado Pago y webhook                                                  | HU-6.9 pasa; bloqueada por credenciales/configuración real y PA-6.15                                                               |
+| T-6.9  | Reporte cross-tenant y lectura de auditoría                                         | HU-6.10 pasa                                                                                                                       |
+| T-6.10 | OpenAPI objetivo y sincronización frontend/backend                                  | Contrato verificado y puntos espejo actualizados                                                                                   |
 
 ## 18. Fuera de alcance
 

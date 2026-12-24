@@ -176,9 +176,9 @@ Insumos y políticas:
 
 ## 9. Endpoints de la API
 
-| Método | Ruta                             | Rol                           | Cache    |
-| ------ | -------------------------------- | ----------------------------- | -------- |
-| POST   | `/v1/sugerencias`                | profesional                   | no-store |
+| Método | Ruta                                       | Rol                           | Cache    |
+| ------ | ------------------------------------------ | ----------------------------- | -------- |
+| POST   | `/v1/sugerencias`                          | profesional                   | no-store |
 | GET    | `/v1/sugerencias`                          | presidencia (PA-3.15 abierta) | no-store |
 | GET    | `/v1/sugerencias/{sugerenciaId}`           | presidencia (PA-3.15 abierta) | no-store |
 | PATCH  | `/v1/sugerencias/{sugerenciaId}`           | presidencia (PA-3.15 abierta) | no-store |

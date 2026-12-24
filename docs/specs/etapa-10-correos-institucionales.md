@@ -33,23 +33,23 @@ La etapa busca presentar un contacto institucional estable y profesional sin exp
 
 ### 3.1 Decisiones cerradas
 
-| ID      | Decisión                                                                                                                                                                                                                                                                                                                                                              | Fecha      |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| PA-10.2 | La dirección es `nombre.apellido` normalizado; el username del sistema permanece privado. Ante homónimos se aplican sufijos determinísticos. Las casillas de rol son excepción institucional y reasignable.                                                                                                                                                             | 2026-12-14 |
-| PA-10.3 | Todo profesional recibe casilla al habilitarse el legajo; además existen casillas de rol para autoridades y personal.                                                                                                                                                                                                                                                   | 2026-12-14 |
-| PA-10.4 | Al darse de baja el legajo, la casilla se suspende el mismo día; el contenido se preserva 90 días y después se elimina definitivamente. Solo la institución puede reactivarla dentro del plazo.                                                                                                                                                                          | 2026-12-14 |
-| PA-10.5 | Contraseñas en modo mixto: autogestión del profesional con el proveedor por defecto y respaldo institucional desde el panel. La contraseña inicial es generada por el sistema y exige cambio en el primer ingreso.                                                                                                                                                       | 2026-12-14 |
-| PA-10.6 | La puesta en marcha incluye DNS asistido: MX/SPF/DKIM. El sistema valida el dominio antes de provisionar y rechaza provisionar sobre un dominio no verificado.                                                                                                                                                                                                          | 2026-12-14 |
-| PA-10.7 | Los correos transaccionales del propio sistema usan un proveedor transaccional separado de las casillas institucionales. No se mezcla reputación ni operación.                                                                                                                                                                                                          | 2026-12-14 |
-| PA-10.8 | La casilla institucional es el contacto oficial público: reemplaza al correo personal en padrón y credencial. Los correos personales quedan solo como dato interno del legajo.                                                                                                                                                                                           | 2026-12-14 |
-| —       | Casillas reales como diseño final; Cloudflare Email Routing queda descartado como solución final porque solo reenvía.                                                                                                                                                                                                                                                    | 2026-12-14 |
-| —       | El esquema transitorio de reenvío preserva direcciones publicadas; al pasar a casillas reales cambian los MX/configuración del dominio, no las direcciones. No hay contenido institucional que migrar porque el buzón institucional todavía no existe.                                                                                                                     | 2026-12-14 |
-| —       | El driver de proveedor contempla dos modos: casillas reales y reglas de reenvío. El segundo modo permite que la transición también pueda gestionarse desde el panel si se decide implementarlo.                                                                                                                                                                          | 2026-12-14 |
-| —       | Gestión desde el panel del sistema, no desde la consola del proveedor, para alta, suspensión, reseteo y aliases.                                                                                                                                                                                                                                                         | 2026-12-14 |
-| —       | Backend neutro de dominio: una instalación sirve a varias instituciones y no queda atada al dominio de ninguna.                                                                                                                                                                                                                                                          | 2026-12-14 |
-| —       | Driver de proveedor intercambiable, con el mismo patrón conceptual que `AUTH_DRIVER`/`DB_DRIVER`: el dominio no conoce al proveedor.                                                                                                                                                                                                                                     | 2026-12-14 |
-| —       | La cuenta del proveedor la abre y la paga la institución. El sistema solo consume credenciales de API configuradas por entorno/tenant; no hay acuerdos comerciales ni costos en el repositorio.                                                                                                                                                                            | 2026-12-14 |
-| —       | Multi-institución por configuración de tenant: el dominio de correo de cada institución vive en `<schema>.configuracion(datos)`.                                                                                                                                                                                                                                         | 2026-12-14 |
+| ID      | Decisión                                                                                                                                                                                                                                               | Fecha      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| PA-10.2 | La dirección es `nombre.apellido` normalizado; el username del sistema permanece privado. Ante homónimos se aplican sufijos determinísticos. Las casillas de rol son excepción institucional y reasignable.                                            | 2026-12-14 |
+| PA-10.3 | Todo profesional recibe casilla al habilitarse el legajo; además existen casillas de rol para autoridades y personal.                                                                                                                                  | 2026-12-14 |
+| PA-10.4 | Al darse de baja el legajo, la casilla se suspende el mismo día; el contenido se preserva 90 días y después se elimina definitivamente. Solo la institución puede reactivarla dentro del plazo.                                                        | 2026-12-14 |
+| PA-10.5 | Contraseñas en modo mixto: autogestión del profesional con el proveedor por defecto y respaldo institucional desde el panel. La contraseña inicial es generada por el sistema y exige cambio en el primer ingreso.                                     | 2026-12-14 |
+| PA-10.6 | La puesta en marcha incluye DNS asistido: MX/SPF/DKIM. El sistema valida el dominio antes de provisionar y rechaza provisionar sobre un dominio no verificado.                                                                                         | 2026-12-14 |
+| PA-10.7 | Los correos transaccionales del propio sistema usan un proveedor transaccional separado de las casillas institucionales. No se mezcla reputación ni operación.                                                                                         | 2026-12-14 |
+| PA-10.8 | La casilla institucional es el contacto oficial público: reemplaza al correo personal en padrón y credencial. Los correos personales quedan solo como dato interno del legajo.                                                                         | 2026-12-14 |
+| —       | Casillas reales como diseño final; Cloudflare Email Routing queda descartado como solución final porque solo reenvía.                                                                                                                                  | 2026-12-14 |
+| —       | El esquema transitorio de reenvío preserva direcciones publicadas; al pasar a casillas reales cambian los MX/configuración del dominio, no las direcciones. No hay contenido institucional que migrar porque el buzón institucional todavía no existe. | 2026-12-14 |
+| —       | El driver de proveedor contempla dos modos: casillas reales y reglas de reenvío. El segundo modo permite que la transición también pueda gestionarse desde el panel si se decide implementarlo.                                                        | 2026-12-14 |
+| —       | Gestión desde el panel del sistema, no desde la consola del proveedor, para alta, suspensión, reseteo y aliases.                                                                                                                                       | 2026-12-14 |
+| —       | Backend neutro de dominio: una instalación sirve a varias instituciones y no queda atada al dominio de ninguna.                                                                                                                                        | 2026-12-14 |
+| —       | Driver de proveedor intercambiable, con el mismo patrón conceptual que `AUTH_DRIVER`/`DB_DRIVER`: el dominio no conoce al proveedor.                                                                                                                   | 2026-12-14 |
+| —       | La cuenta del proveedor la abre y la paga la institución. El sistema solo consume credenciales de API configuradas por entorno/tenant; no hay acuerdos comerciales ni costos en el repositorio.                                                        | 2026-12-14 |
+| —       | Multi-institución por configuración de tenant: el dominio de correo de cada institución vive en `<schema>.configuracion(datos)`.                                                                                                                       | 2026-12-14 |
 
 ### 3.2 Pregunta abierta
 
@@ -59,20 +59,20 @@ La aprobación de la etapa en sí misma también es una puerta explícita: esta 
 
 ## 4. Dentro / fuera de alcance
 
-| Dentro previsto                                                                 | Fuera previsto                                                                      | Estado                                  |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------- |
-| Configuración y verificación del dominio de correo del tenant                    | Registro o compra del dominio                                                       | Operación externa de cada institución   |
-| Provisionamiento automático de casilla al habilitar un legajo                    | Alta manual de profesionales en el proveedor fuera del panel                        | Descartado como operación normal        |
-| Casillas reales de profesionales                                                | Reenvío como solución final                                                          | Descartado                              |
-| Casillas de rol institucionales reasignables                                     | Casillas personales del desarrollador o de la plataforma                            | Fuera                                   |
-| Suspensión, reactivación dentro de 90 días y eliminación diferida                | Recuperación de contenido después de la eliminación definitiva                      | No garantizado; depende del proveedor   |
-| Reset institucional de contraseña como respaldo                                  | Autenticación del correo dentro de la API del sistema                               | Fuera                                   |
-| Aliases administrados                                                           | Listas de distribución generales, grupos o mailing lists                            | No pedido                               |
-| Modo driver de reglas de reenvío para la transición                              | Obligación de migrar contenido recibido en casillas personales                      | Fuera; no hay buzón institucional previo |
-| Auditoría de lecturas y operaciones                                             | Lectura, copia, indexación o respaldo del contenido de correos por esta API         | Prohibido                               |
-| Uso público de la dirección institucional en padrón y credencial                 | Exposición del correo personal o del username del sistema                           | Prohibido                               |
-| Integración posterior con frontend del tenant                                    | Implementar frontend en esta spec                                                    | Diseño separado                         |
-| Proveedor transaccional para correos salientes del sistema                       | Usar las casillas de personas para envíos transaccionales                           | Pieza separada, no mezclar              |
+| Dentro previsto                                                   | Fuera previsto                                                              | Estado                                   |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------- |
+| Configuración y verificación del dominio de correo del tenant     | Registro o compra del dominio                                               | Operación externa de cada institución    |
+| Provisionamiento automático de casilla al habilitar un legajo     | Alta manual de profesionales en el proveedor fuera del panel                | Descartado como operación normal         |
+| Casillas reales de profesionales                                  | Reenvío como solución final                                                 | Descartado                               |
+| Casillas de rol institucionales reasignables                      | Casillas personales del desarrollador o de la plataforma                    | Fuera                                    |
+| Suspensión, reactivación dentro de 90 días y eliminación diferida | Recuperación de contenido después de la eliminación definitiva              | No garantizado; depende del proveedor    |
+| Reset institucional de contraseña como respaldo                   | Autenticación del correo dentro de la API del sistema                       | Fuera                                    |
+| Aliases administrados                                             | Listas de distribución generales, grupos o mailing lists                    | No pedido                                |
+| Modo driver de reglas de reenvío para la transición               | Obligación de migrar contenido recibido en casillas personales              | Fuera; no hay buzón institucional previo |
+| Auditoría de lecturas y operaciones                               | Lectura, copia, indexación o respaldo del contenido de correos por esta API | Prohibido                                |
+| Uso público de la dirección institucional en padrón y credencial  | Exposición del correo personal o del username del sistema                   | Prohibido                                |
+| Integración posterior con frontend del tenant                     | Implementar frontend en esta spec                                           | Diseño separado                          |
+| Proveedor transaccional para correos salientes del sistema        | Usar las casillas de personas para envíos transaccionales                   | Pieza separada, no mezclar               |
 
 ## 5. Conceptos
 
@@ -94,13 +94,13 @@ La aprobación de la etapa en sí misma también es una puerta explícita: esta 
 
 ## 6. Roles y permisos previstos
 
-Los permisos siguientes son propuesta conceptual. No existen en la matriz implementada y no deben agregarse hasta la aprobación.
+Los permisos siguientes son propuesta conceptual. No existen en la matriz implementada y no deben agregarse hasta la aprobación. Además, al 2026-12-24 `permisos.etapa` y el tipo `FilaMatriz["etapa"]` solo admiten etapas 0 a 6: antes de incorporarlos habrá que ampliar deliberadamente esa cota junto con la migración de la etapa aprobada.
 
-| Permiso                            | Acción                                                                 | P         | S   | T   | AI  | Prof | Pac | AP  | Púb |
-| ---------------------------------- | ---------------------------------------------------------------------- | --------- | --- | --- | --- | ---- | --- | --- | --- |
-| `correo_institucional.leer`        | Listar y consultar dominio, casillas, aliases y estado operativo       | A definir | Sí  | No  | Sí  | No   | No  | No  | No  |
-| `correo_institucional.gestionar`   | Crear, suspender, reactivar, resetear contraseña y administrar aliases | A definir | Sí  | No  | Sí  | No   | No  | No  | No  |
-| `correo_institucional.configurar`  | Configurar dominio/modo y ejecutar validación inicial o revalidación   | No        | No  | No  | Sí  | No   | No  | No  | No  |
+| Permiso                           | Acción                                                                 | P         | S   | T   | AI  | Prof | Pac | AP  | Púb |
+| --------------------------------- | ---------------------------------------------------------------------- | --------- | --- | --- | --- | ---- | --- | --- | --- |
+| `correo_institucional.leer`       | Listar y consultar dominio, casillas, aliases y estado operativo       | A definir | Sí  | No  | Sí  | No   | No  | No  | No  |
+| `correo_institucional.gestionar`  | Crear, suspender, reactivar, resetear contraseña y administrar aliases | A definir | Sí  | No  | Sí  | No   | No  | No  | No  |
+| `correo_institucional.configurar` | Configurar dominio/modo y ejecutar validación inicial o revalidación   | No        | No  | No  | Sí  | No   | No  | No  | No  |
 
 Convenciones:
 
@@ -259,16 +259,16 @@ Estados conceptuales: `pendiente`, `activa`, `suspendida`, `eliminacion_programa
 
 La interfaz exacta se define al implementar, pero el contrato mínimo del driver debe cubrir:
 
-| Operación conceptual                    | Modo `casillas` | Modo `reenvio` |
-| --------------------------------------- | --------------- | -------------- |
-| Verificar dominio y estado DNS/proveedor | Sí              | Sí             |
-| Crear dirección primaria                 | Sí              | Sí, como regla |
-| Suspender dirección                      | Sí              | Sí, desactivar |
-| Reactivar dirección                      | Sí              | Sí             |
-| Resetear credenciales                    | Sí              | No aplica      |
+| Operación conceptual                     | Modo `casillas` | Modo `reenvio`                     |
+| ---------------------------------------- | --------------- | ---------------------------------- |
+| Verificar dominio y estado DNS/proveedor | Sí              | Sí                                 |
+| Crear dirección primaria                 | Sí              | Sí, como regla                     |
+| Suspender dirección                      | Sí              | Sí, desactivar                     |
+| Reactivar dirección                      | Sí              | Sí                                 |
+| Resetear credenciales                    | Sí              | No aplica                          |
 | Reemplazar aliases                       | Sí              | Opcional/no aplica según proveedor |
-| Eliminar dirección                       | Sí              | Sí             |
-| Consultar estado operativo               | Sí              | Sí             |
+| Eliminar dirección                       | Sí              | Sí                                 |
+| Consultar estado operativo               | Sí              | Sí                                 |
 
 El driver debe ser idempotente por clave interna de operación o por identificador de proveedor cuando el proveedor lo permita. Las operaciones remotas se registran con identificadores opacos de proveedor, nunca con secretos.
 
@@ -316,23 +316,23 @@ El ejemplo usa `example.invalid` y no representa un tenant real. No incluye API 
 
 ### 10.2 Tabla conceptual `correos_casillas`
 
-| Columna                     | Regla conceptual                                                                                          |
-| --------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `id`                        | uuid PK                                                                                                   |
-| `tenant_id`                 | uuid NOT NULL, CHECK fijo del tenant                                                                      |
-| `tipo`                      | `profesional` o `rol`                                                                                     |
-| `profesional_id`            | nullable; FK compuesta al legajo cuando `tipo = profesional`                                               |
-| `rol_institucional`         | nullable; valor funcional controlado cuando `tipo = rol`                                                   |
-| `direccion_local`           | parte local normalizada; única por tenant junto con el dominio configurado                                |
-| `direccion`                 | dirección completa derivada/persistida para estabilidad                                                   |
-| `proveedor`                 | identificador corto del driver/proveedor                                                                  |
-| `proveedor_casilla_id`      | identificador opaco del proveedor, nullable hasta provisionar                                             |
-| `estado`                    | `pendiente`, `activa`, `suspendida`, `eliminacion_programada`, `eliminada`, `error`                        |
-| `suspendida_en`             | timestamptz nullable                                                                                      |
-| `eliminacion_programada`    | timestamptz nullable, normalmente suspensión + 90 días                                                     |
-| `eliminada_en`              | timestamptz nullable                                                                                      |
-| `ultimo_error_codigo`       | código técnico sanitizado, nullable                                                                       |
-| `created_at` / `updated_at` | timestamps habituales                                                                                     |
+| Columna                     | Regla conceptual                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `id`                        | uuid PK                                                                             |
+| `tenant_id`                 | uuid NOT NULL, CHECK fijo del tenant                                                |
+| `tipo`                      | `profesional` o `rol`                                                               |
+| `profesional_id`            | nullable; FK compuesta al legajo cuando `tipo = profesional`                        |
+| `rol_institucional`         | nullable; valor funcional controlado cuando `tipo = rol`                            |
+| `direccion_local`           | parte local normalizada; única por tenant junto con el dominio configurado          |
+| `direccion`                 | dirección completa derivada/persistida para estabilidad                             |
+| `proveedor`                 | identificador corto del driver/proveedor                                            |
+| `proveedor_casilla_id`      | identificador opaco del proveedor, nullable hasta provisionar                       |
+| `estado`                    | `pendiente`, `activa`, `suspendida`, `eliminacion_programada`, `eliminada`, `error` |
+| `suspendida_en`             | timestamptz nullable                                                                |
+| `eliminacion_programada`    | timestamptz nullable, normalmente suspensión + 90 días                              |
+| `eliminada_en`              | timestamptz nullable                                                                |
+| `ultimo_error_codigo`       | código técnico sanitizado, nullable                                                 |
+| `created_at` / `updated_at` | timestamps habituales                                                               |
 
 Restricciones conceptuales:
 
@@ -345,48 +345,48 @@ Restricciones conceptuales:
 
 ### 10.3 Tabla conceptual `correos_aliases`
 
-| Columna               | Regla conceptual                                             |
-| --------------------- | ------------------------------------------------------------ |
-| `id`                  | uuid PK                                                      |
-| `tenant_id`           | uuid NOT NULL, CHECK fijo                                    |
-| `casilla_id`          | FK compuesta a `correos_casillas`                            |
-| `alias_local`         | parte local normalizada                                      |
-| `alias`               | dirección completa derivada                                  |
-| `proveedor_alias_id`  | identificador opaco del proveedor                            |
-| `estado`              | `activo`, `pendiente`, `eliminado`                           |
-| `created_at`          | timestamp habitual                                           |
+| Columna              | Regla conceptual                   |
+| -------------------- | ---------------------------------- |
+| `id`                 | uuid PK                            |
+| `tenant_id`          | uuid NOT NULL, CHECK fijo          |
+| `casilla_id`         | FK compuesta a `correos_casillas`  |
+| `alias_local`        | parte local normalizada            |
+| `alias`              | dirección completa derivada        |
+| `proveedor_alias_id` | identificador opaco del proveedor  |
+| `estado`             | `activo`, `pendiente`, `eliminado` |
+| `created_at`         | timestamp habitual                 |
 
 Unicidad global de alias dentro del tenant: un alias no puede colisionar con otra casilla primaria, casilla de rol o alias vivo.
 
 ### 10.4 Tabla conceptual `correos_operaciones`
 
-| Columna               | Regla conceptual                                                                 |
-| --------------------- | -------------------------------------------------------------------------------- |
-| `id`                  | uuid PK                                                                          |
-| `tenant_id`           | uuid NOT NULL, CHECK fijo                                                        |
-| `casilla_id`          | nullable; FK compuesta cuando corresponde                                        |
+| Columna               | Regla conceptual                                                                  |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `id`                  | uuid PK                                                                           |
+| `tenant_id`           | uuid NOT NULL, CHECK fijo                                                         |
+| `casilla_id`          | nullable; FK compuesta cuando corresponde                                         |
 | `tipo`                | provisionar, suspender, reactivar, resetear, aliases, eliminar, verificar_dominio |
 | `estado`              | `pendiente`, `procesando`, `completada`, `error`, `cancelada`                     |
-| `intentos`            | contador acotado                                                                 |
-| `proximo_intento_en`  | timestamptz nullable                                                             |
-| `ultimo_error_codigo` | código sanitizado                                                                |
-| `created_at`          | timestamp habitual                                                               |
+| `intentos`            | contador acotado                                                                  |
+| `proximo_intento_en`  | timestamptz nullable                                                              |
+| `ultimo_error_codigo` | código sanitizado                                                                 |
+| `created_at`          | timestamp habitual                                                                |
 
 Sirve para reintentos e idempotencia de operaciones externas. No guarda contraseñas temporales ni respuestas completas del proveedor.
 
 ### 10.5 Tabla conceptual `correos_reenvios` (modo transitorio)
 
-| Columna                    | Regla conceptual                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `id`                       | uuid PK                                                                          |
-| `tenant_id`                | uuid NOT NULL, CHECK fijo                                                        |
-| `profesional_id`           | nullable; FK compuesta si la regla corresponde a un profesional                   |
-| `direccion`                | dirección institucional completa                                                 |
-| `destino_email`            | destino personal/interno protegido por RLS y minimización                         |
-| `proveedor_regla_id`       | identificador opaco del proveedor                                                |
-| `estado_verificacion`      | `pendiente`, `verificado`, `fallido`                                             |
-| `activo`                   | boolean                                                                          |
-| `created_at` / `updated_at` | timestamps habituales                                                            |
+| Columna                     | Regla conceptual                                                |
+| --------------------------- | --------------------------------------------------------------- |
+| `id`                        | uuid PK                                                         |
+| `tenant_id`                 | uuid NOT NULL, CHECK fijo                                       |
+| `profesional_id`            | nullable; FK compuesta si la regla corresponde a un profesional |
+| `direccion`                 | dirección institucional completa                                |
+| `destino_email`             | destino personal/interno protegido por RLS y minimización       |
+| `proveedor_regla_id`        | identificador opaco del proveedor                               |
+| `estado_verificacion`       | `pendiente`, `verificado`, `fallido`                            |
+| `activo`                    | boolean                                                         |
+| `created_at` / `updated_at` | timestamps habituales                                           |
 
 Esta tabla solo aplica si se implementa la administración del modo transitorio. Si el reenvío sigue operándose manualmente fuera del sistema, no se crea.
 
@@ -396,11 +396,11 @@ Todas las rutas siguientes son **propuestas conceptuales**. No existen en `docs/
 
 ### 11.1 Dominio y configuración
 
-| Método | Ruta                                             | Permiso conceptual                     | operationId conceptual                |
-| ------ | ------------------------------------------------ | -------------------------------------- | ------------------------------------- |
-| GET    | `/v1/correos-institucionales/dominio`            | `correo_institucional.leer`            | `getDominioCorreoInstitucional`       |
-| PUT    | `/v1/correos-institucionales/dominio`            | `correo_institucional.configurar`      | `upsertDominioCorreoInstitucional`    |
-| POST   | `/v1/correos-institucionales/dominio/verificar`  | `correo_institucional.configurar`      | `verificarDominioCorreoInstitucional` |
+| Método | Ruta                                            | Permiso conceptual                | operationId conceptual                |
+| ------ | ----------------------------------------------- | --------------------------------- | ------------------------------------- |
+| GET    | `/v1/correos-institucionales/dominio`           | `correo_institucional.leer`       | `getDominioCorreoInstitucional`       |
+| PUT    | `/v1/correos-institucionales/dominio`           | `correo_institucional.configurar` | `upsertDominioCorreoInstitucional`    |
+| POST   | `/v1/correos-institucionales/dominio/verificar` | `correo_institucional.configurar` | `verificarDominioCorreoInstitucional` |
 
 Fichas conceptuales:
 
@@ -410,16 +410,16 @@ Fichas conceptuales:
 
 ### 11.2 Casillas
 
-| Método | Ruta                                                                       | Permiso conceptual                   | operationId conceptual                         |
-| ------ | -------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------- |
-| GET    | `/v1/correos-institucionales/casillas`                                     | `correo_institucional.leer`          | `listCasillasCorreoInstitucional`              |
-| POST   | `/v1/correos-institucionales/casillas`                                     | `correo_institucional.gestionar`     | `createCasillaCorreoInstitucional`             |
-| GET    | `/v1/correos-institucionales/casillas/{casillaId}`                         | `correo_institucional.leer`          | `getCasillaCorreoInstitucional`                |
-| POST   | `/v1/correos-institucionales/casillas/{casillaId}/suspender`               | `correo_institucional.gestionar`     | `suspenderCasillaCorreoInstitucional`          |
-| POST   | `/v1/correos-institucionales/casillas/{casillaId}/reactivar`               | `correo_institucional.gestionar`     | `reactivarCasillaCorreoInstitucional`          |
-| POST   | `/v1/correos-institucionales/casillas/{casillaId}/resetear-contrasena`     | `correo_institucional.gestionar`     | `resetearContrasenaCasillaCorreoInstitucional` |
-| PUT    | `/v1/correos-institucionales/casillas/{casillaId}/aliases`                 | `correo_institucional.gestionar`     | `replaceAliasesCasillaCorreoInstitucional`     |
-| POST   | `/v1/correos-institucionales/casillas/{casillaId}/eliminar`                | `correo_institucional.gestionar`     | `eliminarCasillaCorreoInstitucional`           |
+| Método | Ruta                                                                   | Permiso conceptual               | operationId conceptual                         |
+| ------ | ---------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------- |
+| GET    | `/v1/correos-institucionales/casillas`                                 | `correo_institucional.leer`      | `listCasillasCorreoInstitucional`              |
+| POST   | `/v1/correos-institucionales/casillas`                                 | `correo_institucional.gestionar` | `createCasillaCorreoInstitucional`             |
+| GET    | `/v1/correos-institucionales/casillas/{casillaId}`                     | `correo_institucional.leer`      | `getCasillaCorreoInstitucional`                |
+| POST   | `/v1/correos-institucionales/casillas/{casillaId}/suspender`           | `correo_institucional.gestionar` | `suspenderCasillaCorreoInstitucional`          |
+| POST   | `/v1/correos-institucionales/casillas/{casillaId}/reactivar`           | `correo_institucional.gestionar` | `reactivarCasillaCorreoInstitucional`          |
+| POST   | `/v1/correos-institucionales/casillas/{casillaId}/resetear-contrasena` | `correo_institucional.gestionar` | `resetearContrasenaCasillaCorreoInstitucional` |
+| PUT    | `/v1/correos-institucionales/casillas/{casillaId}/aliases`             | `correo_institucional.gestionar` | `replaceAliasesCasillaCorreoInstitucional`     |
+| POST   | `/v1/correos-institucionales/casillas/{casillaId}/eliminar`            | `correo_institucional.gestionar` | `eliminarCasillaCorreoInstitucional`           |
 
 Fichas conceptuales:
 
@@ -436,12 +436,12 @@ Fichas conceptuales:
 
 Estas rutas existen conceptualmente solo si se decide administrar la transición desde el panel. No forman parte del diseño final de casillas reales.
 
-| Método | Ruta                                                               | Permiso conceptual               | operationId conceptual                  |
-| ------ | ------------------------------------------------------------------ | -------------------------------- | --------------------------------------- |
-| GET    | `/v1/correos-institucionales/reenvios`                             | `correo_institucional.leer`      | `listReenviosCorreoInstitucional`       |
-| POST   | `/v1/correos-institucionales/reenvios`                             | `correo_institucional.gestionar` | `createReenvioCorreoInstitucional`      |
-| PATCH  | `/v1/correos-institucionales/reenvios/{reenvioId}`                 | `correo_institucional.gestionar` | `updateReenvioCorreoInstitucional`      |
-| DELETE | `/v1/correos-institucionales/reenvios/{reenvioId}`                 | `correo_institucional.gestionar` | `deleteReenvioCorreoInstitucional`      |
+| Método | Ruta                                               | Permiso conceptual               | operationId conceptual             |
+| ------ | -------------------------------------------------- | -------------------------------- | ---------------------------------- |
+| GET    | `/v1/correos-institucionales/reenvios`             | `correo_institucional.leer`      | `listReenviosCorreoInstitucional`  |
+| POST   | `/v1/correos-institucionales/reenvios`             | `correo_institucional.gestionar` | `createReenvioCorreoInstitucional` |
+| PATCH  | `/v1/correos-institucionales/reenvios/{reenvioId}` | `correo_institucional.gestionar` | `updateReenvioCorreoInstitucional` |
+| DELETE | `/v1/correos-institucionales/reenvios/{reenvioId}` | `correo_institucional.gestionar` | `deleteReenvioCorreoInstitucional` |
 
 El listado puede mostrar el destino solo minimizado/enmascarado para operación interna. La verificación del destino por el proveedor es requisito para considerar la regla operativa. `POST` exige `Idempotency-Key`.
 
@@ -451,131 +451,131 @@ Los nombres son propuestas de contrato y pueden ajustarse en implementación, pe
 
 ### `DominioCorreoInstitucional`
 
-| Campo                    | Tipo            | Regla                                                                 |
-| ------------------------ | --------------- | --------------------------------------------------------------------- |
-| `dominio`                | string          | dominio verificable, sin usuario ni contraseña                        |
-| `modo`                   | enum            | `casillas` / `reenvio`                                                |
-| `driver`                 | string          | identificador corto del driver configurado                            |
-| `estadoVerificacion`     | enum            | `no_configurado`, `pendiente`, `verificado`, `fallido`                |
-| `mx`                     | objeto resumen  | `estado`, `observado` sanitizado                                      |
-| `spf`                    | objeto resumen  | `estado`, `observado` sanitizado                                      |
-| `dkim`                   | objeto resumen  | `estado`, `observado` sanitizado                                      |
-| `verificadoEn`           | date-time/null  | última verificación apta                                              |
-| `ultimaValidacionEn`     | date-time/null  | último intento de validación                                          |
+| Campo                | Tipo           | Regla                                                  |
+| -------------------- | -------------- | ------------------------------------------------------ |
+| `dominio`            | string         | dominio verificable, sin usuario ni contraseña         |
+| `modo`               | enum           | `casillas` / `reenvio`                                 |
+| `driver`             | string         | identificador corto del driver configurado             |
+| `estadoVerificacion` | enum           | `no_configurado`, `pendiente`, `verificado`, `fallido` |
+| `mx`                 | objeto resumen | `estado`, `observado` sanitizado                       |
+| `spf`                | objeto resumen | `estado`, `observado` sanitizado                       |
+| `dkim`               | objeto resumen | `estado`, `observado` sanitizado                       |
+| `verificadoEn`       | date-time/null | última verificación apta                               |
+| `ultimaValidacionEn` | date-time/null | último intento de validación                           |
 
 ### `DominioCorreoInstitucionalUpsert`
 
-| Campo     | Tipo   | Regla                                             |
-| --------- | ------ | ------------------------------------------------- |
-| `dominio` | string | requerido, hostname válido del tenant             |
-| `modo`    | enum   | requerido, `casillas` / `reenvio`                 |
-| `driver`  | string | opcional hasta PA-10.1; no puede ser arbitrario   |
+| Campo     | Tipo   | Regla                                           |
+| --------- | ------ | ----------------------------------------------- |
+| `dominio` | string | requerido, hostname válido del tenant           |
+| `modo`    | enum   | requerido, `casillas` / `reenvio`               |
+| `driver`  | string | opcional hasta PA-10.1; no puede ser arbitrario |
 
 No acepta `apiKey`, `secret`, `password` ni campos equivalentes.
 
 ### `CasillaCorreoInstitucional`
 
-| Campo                       | Tipo            | Regla                                                                 |
-| --------------------------- | --------------- | --------------------------------------------------------------------- |
-| `id`                        | uuid            | interno                                                               |
-| `tipo`                      | enum            | `profesional` / `rol`                                                 |
-| `profesionalId`             | uuid/null       | presente solo en casilla de profesional                               |
-| `rolInstitucional`          | string/null     | presente solo en casilla de rol                                       |
-| `direccion`                 | string          | dirección institucional completa                                      |
-| `estado`                    | enum            | ciclo de vida definido                                                |
-| `aliases`                   | array           | direcciones alias activas o pendientes                                |
-| `creadoEn`                  | date-time       | alta interna                                                          |
-| `suspendidaEn`              | date-time/null  | si corresponde                                                        |
-| `eliminacionProgramadaPara` | date-time/null  | si corresponde                                                        |
-| `ultimoErrorCodigo`         | string/null     | código sanitizado, sin respuesta cruda del proveedor                  |
+| Campo                       | Tipo           | Regla                                                |
+| --------------------------- | -------------- | ---------------------------------------------------- |
+| `id`                        | uuid           | interno                                              |
+| `tipo`                      | enum           | `profesional` / `rol`                                |
+| `profesionalId`             | uuid/null      | presente solo en casilla de profesional              |
+| `rolInstitucional`          | string/null    | presente solo en casilla de rol                      |
+| `direccion`                 | string         | dirección institucional completa                     |
+| `estado`                    | enum           | ciclo de vida definido                               |
+| `aliases`                   | array          | direcciones alias activas o pendientes               |
+| `creadoEn`                  | date-time      | alta interna                                         |
+| `suspendidaEn`              | date-time/null | si corresponde                                       |
+| `eliminacionProgramadaPara` | date-time/null | si corresponde                                       |
+| `ultimoErrorCodigo`         | string/null    | código sanitizado, sin respuesta cruda del proveedor |
 
 Nunca incluye contraseña, hash de contraseña, API key, contenido de correo ni correo personal.
 
 ### `CrearCasillaCorreoInstitucional`
 
-| Campo               | Tipo      | Regla                                                                 |
-| ------------------- | --------- | --------------------------------------------------------------------- |
-| `tipo`              | enum      | requerido, `profesional` / `rol`                                      |
-| `profesionalId`     | uuid      | requerido si `tipo = profesional`, prohibido si `tipo = rol`           |
-| `rolInstitucional`  | enum      | requerido si `tipo = rol`, prohibido si `tipo = profesional`           |
+| Campo              | Tipo | Regla                                                        |
+| ------------------ | ---- | ------------------------------------------------------------ |
+| `tipo`             | enum | requerido, `profesional` / `rol`                             |
+| `profesionalId`    | uuid | requerido si `tipo = profesional`, prohibido si `tipo = rol` |
+| `rolInstitucional` | enum | requerido si `tipo = rol`, prohibido si `tipo = profesional` |
 
 La parte local se deriva por reglas del dominio; el operador no escribe una dirección personal arbitraria para un profesional.
 
 ### `ResetContrasenaCorreoInstitucional`
 
-| Campo                 | Tipo        | Regla                                                                                     |
-| --------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| `entrega`             | enum        | `enlace_proveedor` / `mostrar_una_vez`                                                    |
-| `expiraEn`            | date-time   | vencimiento de la credencial o enlace temporal                                            |
-| `contrasenaTemporal`  | string/null | solo si `entrega = mostrar_una_vez`; no persistida ni repetida en consultas posteriores   |
+| Campo                | Tipo        | Regla                                                                                   |
+| -------------------- | ----------- | --------------------------------------------------------------------------------------- |
+| `entrega`            | enum        | `enlace_proveedor` / `mostrar_una_vez`                                                  |
+| `expiraEn`           | date-time   | vencimiento de la credencial o enlace temporal                                          |
+| `contrasenaTemporal` | string/null | solo si `entrega = mostrar_una_vez`; no persistida ni repetida en consultas posteriores |
 
 ### `AliasesCasillaCorreoInstitucional`
 
-| Campo     | Tipo  | Regla                                                                 |
-| --------- | ----- | --------------------------------------------------------------------- |
+| Campo     | Tipo  | Regla                                                                   |
+| --------- | ----- | ----------------------------------------------------------------------- |
 | `aliases` | array | partes locales o direcciones normalizadas; reemplazo total del conjunto |
 
 ### `ReenvioCorreoInstitucional`
 
-| Campo                 | Tipo        | Regla                                                       |
-| --------------------- | ----------- | ----------------------------------------------------------- |
-| `id`                  | uuid        | interno                                                     |
-| `profesionalId`       | uuid/null   | si corresponde                                              |
-| `direccion`           | string      | dirección institucional                                     |
-| `destinoEnmascarado`  | string      | destino minimizado, nunca completo en listados              |
-| `estadoVerificacion`  | enum        | `pendiente` / `verificado` / `fallido`                      |
-| `activo`              | boolean     | estado de la regla                                          |
+| Campo                | Tipo      | Regla                                          |
+| -------------------- | --------- | ---------------------------------------------- |
+| `id`                 | uuid      | interno                                        |
+| `profesionalId`      | uuid/null | si corresponde                                 |
+| `direccion`          | string    | dirección institucional                        |
+| `destinoEnmascarado` | string    | destino minimizado, nunca completo en listados |
+| `estadoVerificacion` | enum      | `pendiente` / `verificado` / `fallido`         |
+| `activo`             | boolean   | estado de la regla                             |
 
 ## 13. Validaciones y errores conceptuales
 
-| Campo/regla             | Validación conceptual                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| `dominio`               | hostname válido, sin esquema, path ni credenciales; pertenencia/verificación pendiente |
-| parte local             | normalización determinística, longitud válida para correo, sin espacios ni caracteres no admitidos |
-| `profesionalId`         | legajo del tenant; habilitado para provisionamiento automático/manual de profesional   |
-| `rolInstitucional`      | conjunto controlado por configuración final                                            |
-| `aliases`               | sin duplicados internos ni colisión con casillas/aliases vivos                         |
-| `Idempotency-Key`       | UUID requerida en creaciones manuales y operaciones que no sean naturalmente idempotentes |
-| `confirmar`             | debe ser literal `true` en eliminación manual definitiva                               |
+| Campo/regla        | Validación conceptual                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `dominio`          | hostname válido, sin esquema, path ni credenciales; pertenencia/verificación pendiente             |
+| parte local        | normalización determinística, longitud válida para correo, sin espacios ni caracteres no admitidos |
+| `profesionalId`    | legajo del tenant; habilitado para provisionamiento automático/manual de profesional               |
+| `rolInstitucional` | conjunto controlado por configuración final                                                        |
+| `aliases`          | sin duplicados internos ni colisión con casillas/aliases vivos                                     |
+| `Idempotency-Key`  | UUID requerida en creaciones manuales y operaciones que no sean naturalmente idempotentes          |
+| `confirmar`        | debe ser literal `true` en eliminación manual definitiva                                           |
 
-| Código conceptual                  | Status | Cuándo                                                                                  |
-| ---------------------------------- | ------ | --------------------------------------------------------------------------------------- |
-| `DOMINIO_CORREO_NO_CONFIGURADO`    | 404/422 | no existe configuración del tenant para la operación                                     |
-| `DOMINIO_CORREO_NO_VERIFICADO`     | 422    | se intenta provisionar o activar sobre dominio no verificado                             |
-| `CONFIGURACION_CORREO_INVALIDA`    | 422    | modo/driver/dominio inválido o cambio incompatible                                       |
-| `CASILLA_DUPLICADA`                | 409    | ya existe casilla viva para ese profesional/rol/dirección                                |
-| `ALIAS_DUPLICADO`                  | 409    | alias colisiona con casilla, rol u otro alias vivo                                       |
-| `PROFESIONAL_NO_HABILITADO`        | 422    | se intenta crear casilla personal para legajo no habilitado                              |
-| `TRANSICION_CORREO_INVALIDA`       | 409    | reactivar fuera de plazo, eliminar una activa sin suspensión cuando corresponda, etc.    |
-| `DESTINO_REENVIO_NO_VERIFICADO`    | 422    | se intenta activar una regla de reenvío con destino pendiente o fallido                  |
-| `PROVEEDOR_CORREO_NO_DISPONIBLE`   | 503    | falla técnica transitoria del proveedor o del driver                                     |
-| `PROVEEDOR_CORREO_RECHAZADO`       | 502/422 | el proveedor rechaza la operación por validación externa, con detalle sanitizado         |
-| `IDEMPOTENCIA_REQUERIDA`           | 428    | falta clave en operación que la exige                                                    |
-| `IDEMPOTENCIA_CONFLICTO`           | 409    | misma clave con cuerpo distinto                                                          |
-| `NO_AUTENTICADO`                   | 401    | sin sesión                                                                               |
-| `SIN_PERMISO`                      | 403    | rol sin permiso o alcance denegado                                                       |
-| `NO_ENCONTRADO`                    | 404    | casilla/reenvío/configuración inexistente o fuera de alcance                             |
+| Código conceptual                | Status  | Cuándo                                                                                |
+| -------------------------------- | ------- | ------------------------------------------------------------------------------------- |
+| `DOMINIO_CORREO_NO_CONFIGURADO`  | 404/422 | no existe configuración del tenant para la operación                                  |
+| `DOMINIO_CORREO_NO_VERIFICADO`   | 422     | se intenta provisionar o activar sobre dominio no verificado                          |
+| `CONFIGURACION_CORREO_INVALIDA`  | 422     | modo/driver/dominio inválido o cambio incompatible                                    |
+| `CASILLA_DUPLICADA`              | 409     | ya existe casilla viva para ese profesional/rol/dirección                             |
+| `ALIAS_DUPLICADO`                | 409     | alias colisiona con casilla, rol u otro alias vivo                                    |
+| `PROFESIONAL_NO_HABILITADO`      | 422     | se intenta crear casilla personal para legajo no habilitado                           |
+| `TRANSICION_CORREO_INVALIDA`     | 409     | reactivar fuera de plazo, eliminar una activa sin suspensión cuando corresponda, etc. |
+| `DESTINO_REENVIO_NO_VERIFICADO`  | 422     | se intenta activar una regla de reenvío con destino pendiente o fallido               |
+| `PROVEEDOR_CORREO_NO_DISPONIBLE` | 503     | falla técnica transitoria del proveedor o del driver                                  |
+| `PROVEEDOR_CORREO_RECHAZADO`     | 502/422 | el proveedor rechaza la operación por validación externa, con detalle sanitizado      |
+| `IDEMPOTENCIA_REQUERIDA`         | 428     | falta clave en operación que la exige                                                 |
+| `IDEMPOTENCIA_CONFLICTO`         | 409     | misma clave con cuerpo distinto                                                       |
+| `NO_AUTENTICADO`                 | 401     | sin sesión                                                                            |
+| `SIN_PERMISO`                    | 403     | rol sin permiso o alcance denegado                                                    |
+| `NO_ENCONTRADO`                  | 404     | casilla/reenvío/configuración inexistente o fuera de alcance                          |
 
 Los detalles de error nunca incluyen secretos, contraseñas temporales, respuestas completas del proveedor ni correos personales completos.
 
 ## 14. Seguridad y privacidad
 
-| Amenaza                                                            | Mitigación conceptual                                                                                  |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Filtración de API key del proveedor                                | custodia cifrada/gestor de secretos, menor privilegio, nunca por API ni logs, rotación documentada      |
-| Filtración de contraseñas iniciales/temporales                     | preferencia por enlace del proveedor; fallback de una sola visualización, `no-store`, sin persistencia  |
-| Administrador usa el panel para leer correos                       | la función no existe: el sistema no accede a contenido; cualquier acceso al buzón ocurre fuera de la API |
-| Reseteos abusivos de contraseña                                    | permiso específico, auditoría completa, rate limit y visibilidad operativa de operaciones               |
-| Enumeración de casillas por público                                | no hay endpoints públicos de gestión; la exposición futura en padrón es una decisión separada y mínima  |
-| Homónimos o direcciones ambiguas                                   | normalización determinística, unicidad por tenant, sufijos estables y persistencia de la dirección      |
-| Suplantación por alias                                             | unicidad global de direcciones/aliases dentro del tenant y prohibición de aliases arbitrarios ajenos    |
-| Provisionamiento en dominio mal configurado                        | validación DNS/proveedor obligatoria antes de provisionar                                               |
-| Pérdida de operaciones por caída del proveedor                     | operaciones pendientes, reintentos acotados, estado visible y reintento manual auditado                 |
-| Eliminación accidental                                             | suspensión previa, retención de 90 días, confirmación explícita para eliminación manual                 |
-| Fuga de correos personales en modo reenvío                         | destino solo interno, minimizado/enmascarado en respuestas y nunca público                              |
-| Cruce de datos entre tenants                                       | schema por institución, `tenant_id` fijo, RLS forzada y tests A/B                                       |
-| Contenido sensible en auditoría                                    | lista blanca de campos; nunca texto de correos, contraseñas, tokens ni respuestas crudas del proveedor  |
-| Confusión entre correo transaccional y casillas personales         | proveedores y flujos separados; las casillas institucionales no se usan como buzón del sistema          |
+| Amenaza                                                    | Mitigación conceptual                                                                                    |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Filtración de API key del proveedor                        | custodia cifrada/gestor de secretos, menor privilegio, nunca por API ni logs, rotación documentada       |
+| Filtración de contraseñas iniciales/temporales             | preferencia por enlace del proveedor; fallback de una sola visualización, `no-store`, sin persistencia   |
+| Administrador usa el panel para leer correos               | la función no existe: el sistema no accede a contenido; cualquier acceso al buzón ocurre fuera de la API |
+| Reseteos abusivos de contraseña                            | permiso específico, auditoría completa, rate limit y visibilidad operativa de operaciones                |
+| Enumeración de casillas por público                        | no hay endpoints públicos de gestión; la exposición futura en padrón es una decisión separada y mínima   |
+| Homónimos o direcciones ambiguas                           | normalización determinística, unicidad por tenant, sufijos estables y persistencia de la dirección       |
+| Suplantación por alias                                     | unicidad global de direcciones/aliases dentro del tenant y prohibición de aliases arbitrarios ajenos     |
+| Provisionamiento en dominio mal configurado                | validación DNS/proveedor obligatoria antes de provisionar                                                |
+| Pérdida de operaciones por caída del proveedor             | operaciones pendientes, reintentos acotados, estado visible y reintento manual auditado                  |
+| Eliminación accidental                                     | suspensión previa, retención de 90 días, confirmación explícita para eliminación manual                  |
+| Fuga de correos personales en modo reenvío                 | destino solo interno, minimizado/enmascarado en respuestas y nunca público                               |
+| Cruce de datos entre tenants                               | schema por institución, `tenant_id` fijo, RLS forzada y tests A/B                                        |
+| Contenido sensible en auditoría                            | lista blanca de campos; nunca texto de correos, contraseñas, tokens ni respuestas crudas del proveedor   |
+| Confusión entre correo transaccional y casillas personales | proveedores y flujos separados; las casillas institucionales no se usan como buzón del sistema           |
 
 Marco legal orientativo: las direcciones institucionales y los datos de contacto son datos personales o relacionados con personas. La minimización, trazabilidad y custodia deben evaluarse antes de producción conforme a la Ley 25.326 y a la política de la institución. Esta spec no redacta textos legales ni reemplaza esa evaluación.
 
@@ -637,35 +637,35 @@ Cuando se implemente, la cobertura mínima debe incluir:
 
 ## 19. Riesgos y mitigaciones
 
-| Riesgo                                                                 | Mitigación                                                                                     |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Elegir un proveedor cuya API no cubra el ciclo completo                | PA-10.1 exige verificación de capacidades antes de aprobar implementación                       |
-| Confundir reenvío transitorio con buzón real                           | separación explícita de modos y documentación de que el reenvío no cumple el objetivo final     |
-| Exponer correos personales durante la transición                       | minimización, enmascaramiento y ninguna publicación del destino                                 |
-| Perder trazabilidad ante fallos externos                               | operaciones persistentes, reintentos acotados y auditoría                                       |
-| Reasignar una dirección histórica a otra persona                       | no reasignación automática y eliminación terminal trazable                                      |
-| Crear una dependencia del dominio de un solo tenant                    | configuración por tenant y backend neutro de dominio                                            |
-| Mezclar reputación/cuotas del sistema con correos de personas          | proveedor transaccional separado                                                                |
-| Delegar demasiado poder operativo sin control                          | permisos específicos, `a_definir` denegado, auditoría y revisión antes de producción            |
+| Riesgo                                                        | Mitigación                                                                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Elegir un proveedor cuya API no cubra el ciclo completo       | PA-10.1 exige verificación de capacidades antes de aprobar implementación                   |
+| Confundir reenvío transitorio con buzón real                  | separación explícita de modos y documentación de que el reenvío no cumple el objetivo final |
+| Exponer correos personales durante la transición              | minimización, enmascaramiento y ninguna publicación del destino                             |
+| Perder trazabilidad ante fallos externos                      | operaciones persistentes, reintentos acotados y auditoría                                   |
+| Reasignar una dirección histórica a otra persona              | no reasignación automática y eliminación terminal trazable                                  |
+| Crear una dependencia del dominio de un solo tenant           | configuración por tenant y backend neutro de dominio                                        |
+| Mezclar reputación/cuotas del sistema con correos de personas | proveedor transaccional separado                                                            |
+| Delegar demasiado poder operativo sin control                 | permisos específicos, `a_definir` denegado, auditoría y revisión antes de producción        |
 
 ## 20. Desglose de tareas conceptual
 
-| Tarea   | Trabajo previsto                                                                 | Terminado cuando                                                                 |
-| ------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| T-10.1  | Cerrar PA-10.1 y aprobar la etapa                                                | Hay proveedor, capacidades verificadas y orden explícita de implementación        |
-| T-10.2  | Diseñar custodia de credenciales del proveedor                                   | Secretos fuera del repo/DB en claro, rotación documentada y tests de no exposición |
-| T-10.3  | Migración tenant de configuración/casillas/aliases/operaciones                   | RLS, checks, índices e invariantes pasan en CI                                    |
-| T-10.4  | Driver fake y contratos internos del driver                                      | Dominio testeable sin proveedor real                                              |
-| T-10.5  | Driver del proveedor elegido                                                     | Operaciones reales en entorno de prueba del proveedor                             |
-| T-10.6  | Configuración y verificación de dominio                                          | HU de dominio pasan; provisionamiento bloqueado sin verificación                  |
-| T-10.7  | Ciclo de vida de casilla de profesional                                          | Alta por habilitación, suspensión, retención y eliminación verificadas            |
-| T-10.8  | Casillas de rol y aliases                                                        | Unicidad, reasignación y reemplazo idempotente verificados                        |
-| T-10.9  | Reset de contraseña seguro                                                       | Ninguna contraseña persiste ni aparece en auditoría/logs                          |
-| T-10.10 | Modo reenvío transitorio, si se decide gestionarlo desde el panel                | Destino verificado, minimización y transición controlada verificadas              |
-| T-10.11 | Endpoints, permisos, matriz y OpenAPI                                            | Endpoint × rol verde y contrato sincronizado                                      |
-| T-10.12 | Integración con padrón/credencial                                                | Contacto institucional visible solo cuando está activo y aprobado                 |
-| T-10.13 | UI del frontend                                                                  | Panel operativo sin secretos y con estados claros                                 |
-| T-10.14 | Runbook operativo                                                                | DNS, proveedor, reintentos, incidentes y baja definitiva documentados             |
+| Tarea   | Trabajo previsto                                                  | Terminado cuando                                                                   |
+| ------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| T-10.1  | Cerrar PA-10.1 y aprobar la etapa                                 | Hay proveedor, capacidades verificadas y orden explícita de implementación         |
+| T-10.2  | Diseñar custodia de credenciales del proveedor                    | Secretos fuera del repo/DB en claro, rotación documentada y tests de no exposición |
+| T-10.3  | Migración tenant de configuración/casillas/aliases/operaciones    | RLS, checks, índices e invariantes pasan en CI                                     |
+| T-10.4  | Driver fake y contratos internos del driver                       | Dominio testeable sin proveedor real                                               |
+| T-10.5  | Driver del proveedor elegido                                      | Operaciones reales en entorno de prueba del proveedor                              |
+| T-10.6  | Configuración y verificación de dominio                           | HU de dominio pasan; provisionamiento bloqueado sin verificación                   |
+| T-10.7  | Ciclo de vida de casilla de profesional                           | Alta por habilitación, suspensión, retención y eliminación verificadas             |
+| T-10.8  | Casillas de rol y aliases                                         | Unicidad, reasignación y reemplazo idempotente verificados                         |
+| T-10.9  | Reset de contraseña seguro                                        | Ninguna contraseña persiste ni aparece en auditoría/logs                           |
+| T-10.10 | Modo reenvío transitorio, si se decide gestionarlo desde el panel | Destino verificado, minimización y transición controlada verificadas               |
+| T-10.11 | Endpoints, permisos, matriz y OpenAPI                             | Endpoint × rol verde y contrato sincronizado                                       |
+| T-10.12 | Integración con padrón/credencial                                 | Contacto institucional visible solo cuando está activo y aprobado                  |
+| T-10.13 | UI del frontend                                                   | Panel operativo sin secretos y con estados claros                                  |
+| T-10.14 | Runbook operativo                                                 | DNS, proveedor, reintentos, incidentes y baja definitiva documentados              |
 
 ## 21. Criterios de aceptación de la etapa futura
 
@@ -679,4 +679,3 @@ La etapa implementada solo podrá considerarse completa cuando:
 6. el modo transitorio —si se implementa— esté claramente separado y no se confunda con casillas reales;
 7. el contrato, la matriz, las migraciones y los tests de seguridad/RLS/auditoría estén en verde;
 8. la integración pública en padrón/credencial no exponga correos personales ni direcciones inactivas.
-

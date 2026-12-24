@@ -1,6 +1,6 @@
 # Backlog — Etapa 1, legajos y credencial
 
-Estado al 2026-12-24: implementada y desplegada en producción. `GET /v1/credenciales` ya está promovido y la migración `20261223171500_admin_lectura_credenciales.sql` ya está aplicada en Neon producción con la matriz y las políticas RLS verificadas. La etapa no está cerrada funcionalmente porque faltan datos institucionales finales y pendientes menores opcionales: catálogo documental 2026, alta de documentación recibida en papel y autosubida en *Mi formación*.
+Estado al 2026-12-24: implementada y desplegada en producción. `GET /v1/credenciales` ya está promovido y la migración `20261223171500_admin_lectura_credenciales.sql` ya está aplicada en Neon producción con la matriz y las políticas RLS verificadas. La etapa no está cerrada funcionalmente porque faltan datos institucionales finales y pendientes menores opcionales: catálogo documental 2026, alta de documentación recibida en papel y autosubida en _Mi formación_.
 
 ## Hecho
 

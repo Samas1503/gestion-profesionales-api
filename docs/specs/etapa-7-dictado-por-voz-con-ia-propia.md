@@ -71,7 +71,7 @@ Mientras tanto no se implementa nada. Toda referencia técnica de esta spec es c
 
 ## 5. Roles y permisos previstos
 
-Permisos fijados por la interfaz común de la tanda 2026-12-14:
+Permisos fijados por la interfaz común de la tanda 2026-12-14. No existen en la matriz implementada. Además, al 2026-12-24 `permisos.etapa` y el tipo `FilaMatriz["etapa"]` solo admiten etapas 0 a 6: antes de incorporar estos permisos habrá que ampliar deliberadamente esa cota junto con la migración de la etapa aprobada.
 
 | Permiso                   | Acción                                                      | P   | S   | T   | AI  | Prof   | Pac | AP  | Púb |
 | ------------------------- | ----------------------------------------------------------- | --- | --- | --- | --- | ------ | --- | --- | --- |
@@ -336,15 +336,15 @@ Notas:
 
 No se cambia `docs/openapi/v1.yaml` desde esta etapa planificada. Si la etapa se aprueba, primero hay que incorporar las operaciones elegidas con `x-implementado: false` y después sincronizarlas con la implementación real. Las rutas siguientes son **orientación conceptual no vinculante** porque PA-7.1 todavía no define proveedor, modo de credencial ni sincronía de transcripción.
 
-| Método | Ruta conceptual                                           | Acceso conceptual                | operationId conceptual        |
-| ------ | --------------------------------------------------------- | -------------------------------- | ----------------------------- |
-| GET    | `/v1/integraciones/ia/conexion`                           | `integracion_ia.conectar` propio | `getConexionIa`               |
-| POST   | `/v1/integraciones/ia/conexion`                           | `integracion_ia.conectar` propio | `upsertConexionIa`            |
-| DELETE | `/v1/integraciones/ia/conexion`                           | `integracion_ia.conectar` propio | `deleteConexionIa`            |
-| POST   | `/v1/historias-clinicas/{historiaId}/dictados`            | `dictado.usar` propio            | `createDictado`               |
-| GET    | `/v1/dictados/{dictadoId}`                                | `dictado.usar` propio            | `getDictado`                  |
-| POST   | `/v1/dictados/{dictadoId}/confirmar`                      | `dictado.usar` propio            | `confirmarDictado`            |
-| POST   | `/v1/dictados/{dictadoId}/descartar`                      | `dictado.usar` propio            | `descartarDictado`            |
+| Método | Ruta conceptual                                | Acceso conceptual                | operationId conceptual |
+| ------ | ---------------------------------------------- | -------------------------------- | ---------------------- |
+| GET    | `/v1/integraciones/ia/conexion`                | `integracion_ia.conectar` propio | `getConexionIa`        |
+| POST   | `/v1/integraciones/ia/conexion`                | `integracion_ia.conectar` propio | `upsertConexionIa`     |
+| DELETE | `/v1/integraciones/ia/conexion`                | `integracion_ia.conectar` propio | `deleteConexionIa`     |
+| POST   | `/v1/historias-clinicas/{historiaId}/dictados` | `dictado.usar` propio            | `createDictado`        |
+| GET    | `/v1/dictados/{dictadoId}`                     | `dictado.usar` propio            | `getDictado`           |
+| POST   | `/v1/dictados/{dictadoId}/confirmar`           | `dictado.usar` propio            | `confirmarDictado`     |
+| POST   | `/v1/dictados/{dictadoId}/descartar`           | `dictado.usar` propio            | `descartarDictado`     |
 
 Criterios de contrato que no dependen del proveedor:
 

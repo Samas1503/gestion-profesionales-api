@@ -122,6 +122,14 @@ Administrar la vida completa de la oferta de capacitaciones: quién la dicta, qu
 **Cuando** se registra una inscripción.  
 **Entonces** no se genera movimiento ni comprobante, y la inscripción no exige cobro para confirmarse.
 
+### HU-3A.10 — Lectura de tesorería para cobro
+
+**Dado** inscripciones de varios cursos del tenant y una inscripción de otro tenant.  
+**Cuando** tesorería envía `GET /v1/contenidos/{contenidoId}/inscripciones` o `GET /v1/inscripciones/{inscripcionId}` de una inscripción propia del tenant.  
+**Entonces** recibe `200` con los datos mínimos de gestión y cobro, sin inscripciones de otros tenants.  
+**Y cuando** consulta una inscripción ajena o inexistente, **entonces** recibe 404 uniforme.  
+**Y cuando** intenta crear, confirmar o cancelar con ese solo permiso de lectura, **entonces** recibe 403.
+
 ## 7. Reglas de negocio
 
 - RN-3A.1 Todo curso con inscripción tiene una sola convocatoria. La convocatoria es subrecurso del contenido de tipo `curso`; no existe para `autoridad` ni `legislacion`. Para `evento` ver PA-3.12.
@@ -129,7 +137,7 @@ Administrar la vida completa de la oferta de capacitaciones: quién la dicta, qu
 - RN-3A.3 `destinatarios` es un conjunto no vacío de `matriculados`, `no_matriculados`, `estudiantes`. El tipo del inscripto tiene que estar en el conjunto.
 - RN-3A.4 `cupo` es entero positivo opcional; sin cupo no hay límite. Las inscripciones `cancelada` no ocupan lugar.
 - RN-3A.5 `costo` es un decimal no negativo opcional; nulo significa inscripción gratuita. No hay valores de costo en el repositorio. Costos diferenciados por destinatario: PA-3.9.
-- RN-3A.6 Estados de inscripción: `registrada` (inicial), `confirmada` (ocupa el cupo de forma efectiva), `cancelada` (final, libera el cupo). El paso a confirmada lo hace secretaría/presidencia o queda vinculado al cobro registrado; el detalle fino del flujo se ajusta en la implementación.
+- RN-3A.6 Estados de inscripción: `registrada` (inicial), `confirmada` (cobrada o validada administrativamente), `cancelada` (final, libera el cupo). Para evitar sobreventa transitoria, tanto `registrada` como `confirmada` ocupan cupo hasta su cancelación, como exige HU-3A.6. El paso a confirmada lo hace secretaría/presidencia o queda vinculado al cobro registrado; el detalle fino del flujo se ajusta en la implementación.
 - RN-3A.7 Una misma persona no se inscribe dos veces vigentes a la misma convocatoria: unicidad por convocatoria e identidad del inscripto. Para matriculados la identidad es el legajo; para externos, ver PA-3.6.
 - RN-3A.8 El cobro de una inscripción con costo crea exactamente un movimiento de ingreso en finanzas (etapa 5) vinculado: `movimiento.concepto` referencia la inscripción y el movimiento guarda el vínculo. Es idempotente por inscripción.
 - RN-3A.9 El comprobante interno se emite con cada cobro: número, fecha, inscripto, curso y monto. No es fiscal. Numeración y formato: PA-3.11.
@@ -202,28 +210,31 @@ Impacto en etapa 5: el movimiento de ingreso por cobro de inscripción necesita 
 
 ## 9. Endpoints de la API
 
-| Método | Ruta                                                 | Rol                     | Cache    |
-| ------ | ---------------------------------------------------- | ----------------------- | -------- |
-| GET    | `/v1/disertantes`                                    | presidencia, secretaria | no-store |
-| POST   | `/v1/disertantes`                                    | presidencia, secretaria | no-store |
-| PATCH  | `/v1/disertantes/{disertanteId}`                     | presidencia, secretaria | no-store |
-| DELETE | `/v1/disertantes/{disertanteId}`                     | presidencia, secretaria | no-store |
-| PUT    | `/v1/contenidos/{contenidoId}/disertantes`           | presidencia, secretaria | no-store |
-| PUT    | `/v1/contenidos/{contenidoId}/convocatoria`          | presidencia, secretaria | no-store |
-| GET    | `/v1/contenidos/{contenidoId}/convocatoria`          | presidencia, secretaria | no-store |
-| GET    | `/v1/contenidos/{contenidoId}/inscripciones`         | presidencia, secretaria | no-store |
-| POST   | `/v1/contenidos/{contenidoId}/inscripciones`         | presidencia, secretaria | no-store |
-| GET    | `/v1/contenidos/{contenidoId}/inscripciones/resumen` | presidencia, secretaria | no-store |
-| PATCH  | `/v1/inscripciones/{inscripcionId}`                  | presidencia, secretaria | no-store |
-| POST   | `/v1/inscripciones/{inscripcionId}/cobro`            | tesoreria               | no-store |
-| GET    | `/v1/inscripciones/yo`                               | profesional (propio)    | no-store |
-| POST   | `/v1/contenidos/{contenidoId}/inscripciones/yo`      | profesional (propio)    | no-store |
+| Método | Ruta                                                 | Rol                                | Cache    |
+| ------ | ---------------------------------------------------- | ---------------------------------- | -------- |
+| GET    | `/v1/disertantes`                                    | presidencia, secretaria            | no-store |
+| POST   | `/v1/disertantes`                                    | presidencia, secretaria            | no-store |
+| PATCH  | `/v1/disertantes/{disertanteId}`                     | presidencia, secretaria            | no-store |
+| DELETE | `/v1/disertantes/{disertanteId}`                     | presidencia, secretaria            | no-store |
+| PUT    | `/v1/contenidos/{contenidoId}/disertantes`           | presidencia, secretaria            | no-store |
+| PUT    | `/v1/contenidos/{contenidoId}/convocatoria`          | presidencia, secretaria            | no-store |
+| GET    | `/v1/contenidos/{contenidoId}/convocatoria`          | presidencia, secretaria            | no-store |
+| GET    | `/v1/contenidos/{contenidoId}/inscripciones`         | presidencia, secretaria, tesoreria | no-store |
+| POST   | `/v1/contenidos/{contenidoId}/inscripciones`         | presidencia, secretaria            | no-store |
+| GET    | `/v1/contenidos/{contenidoId}/inscripciones/resumen` | presidencia, secretaria, tesoreria | no-store |
+| GET    | `/v1/inscripciones/{inscripcionId}`                  | presidencia, secretaria, tesoreria | no-store |
+| PATCH  | `/v1/inscripciones/{inscripcionId}`                  | presidencia, secretaria            | no-store |
+| POST   | `/v1/inscripciones/{inscripcionId}/cobro`            | tesoreria                          | no-store |
+| GET    | `/v1/inscripciones/yo`                               | profesional (propio)               | no-store |
+| POST   | `/v1/contenidos/{contenidoId}/inscripciones/yo`      | profesional (propio)               | no-store |
 
 En el detalle público `GET /v1/publico/{tenantSlug}/contenidos/{contenidoId}`, los contenidos de tipo `curso` agregan `disertantes` (nombre y, si se define, título/presentación) y `convocatoria` (apertura, cierre, destinatarios, cupo, costo). Sin datos de inscriptos.
 
 **Contrato.** Este anexo no agrega operaciones al `docs/openapi/v1.yaml` vigente. Cuando se apruebe su implementación, primero se documentan las operaciones objetivo con `x-implementado: false` y después se sincronizan con el runtime en el mismo cambio que las implementa.
 
-Permisos nuevos a incorporar en la matriz como datos cuando se implemente (etapa 3): `disertante.leer/crear/actualizar/eliminar`, `convocatoria.leer/actualizar`, `inscripcion.leer/crear/actualizar`, `inscripcion.cobrar`. Alcances iniciales propuestos: gestión en presidencia/secretaria como `contenido.*`; lectura de inscripciones también para tesorería por la integración de cobro; `inscripcion.crear` del profesional con alcance propio; `inscripcion.cobrar` solo tesorería.
+Convenciones de mutación del diseño objetivo: `POST /v1/contenidos/{contenidoId}/inscripciones`, `POST /v1/contenidos/{contenidoId}/inscripciones/yo` y `POST /v1/inscripciones/{inscripcionId}/cobro` exigen `Idempotency-Key` UUID; la repetición con la misma clave y cuerpo devuelve el mismo resultado sin duplicar inscripción, cobro ni movimiento. `PUT` de convocatoria/disertantes es reemplazo completo naturalmente idempotente. `DELETE /v1/disertantes/{disertanteId}` es borrado lógico con `motivo` opcional por query, siguiendo la convención implementada de borrado. `GET /v1/inscripciones/{inscripcionId}` devuelve el detalle mínimo necesario para gestión/cobro; nunca expone inscripciones de otro tenant y las inexistentes/ajenas responden 404 uniforme. En la implementación la ruta estática `/v1/inscripciones/yo` se registra antes que la parametrizada para que `yo` no se interprete como UUID.
+
+Permisos nuevos a incorporar en la matriz como datos cuando se implemente (etapa 3): `disertante.leer/crear/actualizar/eliminar`, `convocatoria.leer/actualizar`, `inscripcion.leer/crear/actualizar`, `inscripcion.cobrar`. Alcances iniciales propuestos: gestión en presidencia/secretaria como `contenido.*`; lectura de inscripciones también para tesorería por la integración de cobro —incluidos listado, resumen y detalle—; `inscripcion.crear` del profesional con alcance propio; `inscripcion.cobrar` solo tesorería.
 
 ## 10. Validaciones y errores
 
@@ -231,6 +242,8 @@ Además de los errores existentes:
 
 | Código                     | Status | Cuándo                                                      |
 | -------------------------- | ------ | ----------------------------------------------------------- |
+| IDEMPOTENCIA_REQUERIDA     | 428    | falta la clave en alta/autoinscripción/cobro                |
+| IDEMPOTENCIA_CONFLICTO     | 409    | misma clave con cuerpo distinto                             |
 | DESTINATARIO_NO_HABILITADO | 409    | el tipo de inscripto no está en los destinatarios           |
 | CONVOCATORIA_CERRADA       | 409    | inscripción fuera de la ventana apertura/cierre             |
 | CONVOCATORIA_SIN_CUPO      | 409    | cupo completo con inscripciones vigentes                    |
@@ -286,6 +299,6 @@ Marco legal: Ley 25.326. Los inscriptos no usuarios son titulares de datos con f
 | T-3A.3 | Upsert y lectura de convocatoria                      | HU-3A.2 pasa                       |
 | T-3A.4 | Inscripción manual con destinatarios, ventana y cupo  | HU-3A.3 a HU-3A.6 pasan            |
 | T-3A.5 | Autoinscripción y lectura propia del profesional      | HU-3A.7 pasa                       |
-| T-3A.6 | Cobro integrado a finanzas con comprobante interno    | HU-3A.8 y HU-3A.9 pasan            |
+| T-3A.6 | Cobro integrado a finanzas con comprobante interno    | HU-3A.8, HU-3A.9 y HU-3A.10 pasan  |
 | T-3A.7 | Permisos nuevos en la matriz y e2e endpoint × rol     | matriz sincronizada y e2e en verde |
 | T-3A.8 | Actualización del OpenAPI y del contrato              | test de contrato en verde          |

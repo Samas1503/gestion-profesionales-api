@@ -8,7 +8,7 @@ La reunión del 2026-12-13 dejó como función futura ampliar el simulador 3D de
 
 Cuando se apruebe, ofrecer al profesional una visualización educativa y de apoyo clínico con correlaciones curadas, versionadas y con fuentes. No es un diagnóstico automatizado, no calcula probabilidades y no escribe por sí solo en la historia clínica.
 
-La etapa no agrega permisos nuevos: usa `historia.leer` y `ficha.escribir` de la etapa 4. El código interno de afecciones nunca se muestra a pacientes ni público.
+La etapa no agrega permisos nuevos: usa `historia.leer` y `historia.escribir` de la etapa 4. El código interno de afecciones nunca se muestra a pacientes ni público.
 
 ## Alcance previsto
 

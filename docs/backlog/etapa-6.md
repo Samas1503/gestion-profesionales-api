@@ -27,7 +27,7 @@ Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la apro
 ## Implementación pendiente, solo tras aprobación
 
 - [ ] Migraciones de control plane para contratos, facturas, líneas, solicitudes de alta y eventos de pago, con RLS y constraints.
-- [ ] Permisos conceptuales de la spec en la matriz y endpoints de administración/lectura separados para plataforma y tenant.
+- [ ] Corrección/complemento de los permisos ya existentes (`solicitud_alta.leer` con alcance correcto y `solicitud_alta.anular` si se confirma) y endpoints de administración/lectura separados para plataforma y tenant.
 - [ ] Conteo mensual idempotente, deduplicado por usuario, con foto mínima y sin datos clínicos ni de contacto.
 - [ ] Emisión inmutable de facturas y auditoría de lecturas/escrituras.
 - [ ] Webhook de Mercado Pago validado por firma e idempotente, solo después de definir la integración real.

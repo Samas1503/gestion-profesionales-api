@@ -9,7 +9,7 @@ Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la apro
 - [x] Uso educativo y de apoyo clínico; no es diagnóstico automatizado ni calcula probabilidades/conductas.
 - [x] Las correlaciones deben ser contenido curado por profesionales expertos y acompañado de fuentes.
 - [x] No escribe automáticamente en la historia clínica.
-- [x] No agrega permisos nuevos: usa `historia.leer` y `ficha.escribir` de la etapa 4.
+- [x] No agrega permisos nuevos: usa `historia.leer` y `historia.escribir` de la etapa 4.
 - [x] Mantiene la visibilidad de la etapa 4: el código interno de afecciones nunca se muestra a pacientes ni público.
 - [x] Depende de la etapa 4 implementada y del simulador 3D del pie funcionando.
 

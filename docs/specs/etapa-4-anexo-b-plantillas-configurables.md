@@ -1,6 +1,6 @@
 # Etapa 4 (anexo B) — Plantillas de historia clínica configurables
 
-Estado: especificada, sin implementar.
+Estado al 2026-12-24: especificada, sin implementar.
 Fecha: 2026-12-09.
 
 Referencias: [etapa 4 — historia clínica genérica, núcleo relacional](etapa-4-historia-clinica.md) (H1, especificado en paralelo; este anexo **no duplica** ese núcleo), [anexo A — mapa corporal y afecciones](etapa-4-anexo-mapa-corporal-y-afecciones.md), [anexo de auditoría](etapa-0-anexo-auditoria.md), [análisis de la historia clínica genérica](../referencias/historia-clinica-generica-analisis.md), [transcripción de la plantilla podológica](../referencias/historia-clinica-podologica.md), [roles y permisos](../roles-y-permisos.md), [plan de la rama](plan-specs-etapas.md).
@@ -198,7 +198,7 @@ Traza a CA-4B.7 (2026-12-14).
 - **RN-4B.7 `tenant_id` nulo = plataforma.** `plantillas_hc`, `catalogos_hc` y `catalogo_hc_items` con `tenant_id` nulo son de plataforma: lectura permitida a cualquier tenant, escritura solo de `administrador_plataforma` (RLS de la sección 6).
 - **RN-4B.8 Copia, no referencia.** Al copiar una plantilla base, secciones y campos se copian como filas propias del tenant: la institución puede divergir y la plataforma puede actualizar la base sin romper copias existentes.
 - **RN-4B.9 Una sola vigente por plantilla.** A lo sumo una versión `publicada` y no retirada por plantilla (índice único parcial). Al publicar la versión n, la n−1 pasa automáticamente a `retirada` salvo que se indique `mantenerVigente: false` explícito… (simplificación: publicar retira la anterior en la misma transacción).
-- **RN-4B.10 Catálogos compartidos.** Los ítems de plataforma tienen `codigo` estable. Los ajustes del tenant pueden: `ocultar`, `renombrar` (etiqueta visible del tenant), `reordenar` y `agregar` ítems propios del tenant. Nunca modifican la fila base.
+- **RN-4B.10 Catálogos compartidos.** Los ítems de plataforma tienen `codigo` estable. Los ajustes del tenant pueden `ocultar`, `renombrar` (etiqueta visible del tenant), `reordenar` o `desactivar` ítems base para ese tenant. Nunca modifican la fila base. Los ítems propios del tenant no son una acción de `catalogo_ajustes_tenant`: se crean como filas de `catalogo_hc_items` con `tenant_id` propio y se suman a la resolución del catálogo.
 - **RN-4B.11 Ítem usado no se borra.** Un ítem referenciado en respuestas registradas no se oculta ni elimina en sentido estricto: solo puede marcarse `desactivado` (no seleccionable en encuentros nuevos, visible en las historias viejas). Ninguna tabla de configuración publicada admite borrado físico ni lógico de filas usadas.
 - **RN-4B.12 Etiqueta congelada.** La versión publicada congela en su propia definición las etiquetas y opciones usadas, de modo que renombrar un ítem de catálogo no reescribe la historia ya registrada.
 - **RN-4B.13 `bilateral`.** Tipo de campo con valor `{ "izquierdo": ..., "derecho": ..., "noAplica": true? }`. El subvalor puede ser texto corto, opción única, opción múltiple o escala, declarado en la definición del campo. La UI lo muestra lado a lado; la exportación lo imprime en dos columnas.
@@ -374,9 +374,14 @@ CREATE TABLE public.catalogo_hc_items (
   ambito text CHECK (ambito IN ('personal','familiar','ambos')),  -- antecedentes
   eliminado_en timestamptz,   -- nunca si está usado (RN-4B.11)
   eliminado_por uuid,
-  motivo_eliminacion text,
-  UNIQUE (catalogo_id, codigo)
+  motivo_eliminacion text
 );
+CREATE UNIQUE INDEX catalogo_hc_items_plataforma_uq
+  ON public.catalogo_hc_items (catalogo_id, codigo)
+  WHERE tenant_id IS NULL;
+CREATE UNIQUE INDEX catalogo_hc_items_tenant_uq
+  ON public.catalogo_hc_items (catalogo_id, tenant_id, codigo)
+  WHERE tenant_id IS NOT NULL;
 
 CREATE TABLE public.catalogo_ajustes_tenant (
   tenant_id uuid NOT NULL,
@@ -548,13 +553,14 @@ Convenciones de la interfaz común. Cambios al contrato pendientes en `docs/open
 | GET      | `/v1/plantillas-hc/vigente?especialidad=`                                             | profesional                           | Versión vigente del tenant por especialidad         |
 | PUT      | `/v1/plantillas-hc/{plantillaId}/obligatoriedad`                                      | `plantilla_hc.administrar`            | Política de obligatoriedad del tenant               |
 | GET      | `/v1/catalogos-hc/{catalogo}`                                                         | profesional o `plantilla_hc.leer`     | Catálogo resuelto del tenant                        |
-| PUT      | `/v1/catalogos-hc/{catalogo}/ajustes`                                                 | `catalogo_hc.ajustar`                 | Ocultar/renombrar/reordenar/desactivar/agregar      |
+| PUT      | `/v1/catalogos-hc/{catalogo}/ajustes`                                                 | `catalogo_hc.ajustar`                 | Ocultar/renombrar/reordenar/desactivar ítems base   |
+| POST     | `/v1/catalogos-hc/{catalogo}/items`                                                   | `catalogo_hc.ajustar`                 | Agrega un ítem propio del tenant                    |
 | PUT      | `/v1/encuentros/{encuentroId}/respuestas`                                             | `historia.escribir` (Propio)          | Guardado parcial en borrador                        |
 | GET      | `/v1/encuentros/{encuentroId}/exportacion?formato=pdf\|html`                          | `historia.exportar` (Propio)          | Exporta con el layout de la versión de registro     |
 | GET/POST | `/v1/consentimiento-plantillas`                                                       | `plantilla_hc.leer`/`administrar`     | Lista/crea plantillas de consentimiento             |
 | POST     | `/v1/consentimiento-plantillas/{id}/versiones` y `.../versiones/{versionId}/publicar` | `plantilla_hc.administrar`/`publicar` | Versionado de consentimientos                       |
 
-DTOs de ejemplo (ficticios):
+DTOs de ejemplo (ficticios). `CatalogoItemAlta` para el POST de ítems propios: `codigo` requerido (estable dentro del tenant/catálogo), `etiqueta` requerida, `orden` entero opcional, `activo` booleano opcional y `ambito` solo cuando aplique a antecedentes. La respuesta `201` devuelve el ítem con `tenantId` propio y `origen: "tenant"`. Editar o desactivar un ítem propio se define en la implementación como operación sobre esa fila propia; nunca convierte la fila base en editable.
 
 ```jsonc
 // POST /v1/plantillas-hc — request
@@ -1008,7 +1014,7 @@ Unitarios:
 1. Generador de JSON Schema: cada tipo de campo produce el subesquema correcto (incluidos `bilateral` con cada subtipo, `zona_corporal`, `tabla_repetible` con columnas, `cie10`).
 2. Validador de respuestas: acepta guardado parcial; rechaza tipo incorrecto con puntero JSON correcto; `additionalProperties` rechaza códigos desconocidos.
 3. Fusión de obligatoriedad: base OR tenant; intento de relajar rechazado.
-4. Resolución de catálogo: ocultar/renombrar/reordenar/agregar; ítem usado solo desactivable.
+4. Resolución de catálogo: ocultar/renombrar/reordenar/desactivar ítems base, agregar ítems propios del tenant sin colisionar con otros tenants; ítem usado solo desactivable.
 5. Clasificador de cambios compatibles/incompatibles.
 
 Integración (con base de prueba):
@@ -1096,7 +1102,7 @@ Heredadas de la sección (e) del análisis y de la orden; **no se inventaron dec
 5. **T-4B.5** Validador de `hc_respuestas` (parcial en borrador, completo en cierre) con errores por puntero JSON.
 6. **T-4B.6** `PUT /v1/encuentros/{id}/respuestas` y `GET .../definicion` con fusión de obligatoriedad y catálogos resueltos.
 7. **T-4B.7** Obligatoriedad por tenant (`PUT .../obligatoriedad`) con rechazo de relajamiento.
-8. **T-4B.8** Catálogos: `GET` resuelto, `PUT ajustes` con guarda `ITEM_EN_USO`.
+8. **T-4B.8** Catálogos: `GET` resuelto, `PUT ajustes` con guarda `ITEM_EN_USO` y `POST items` para ítems propios del tenant con unicidad separada plataforma/tenant.
 9. **T-4B.9** Consentimiento plantillas: CRUD, versionado y publicación.
 10. **T-4B.10** Layouts por versión y endpoint de exportación que usa la versión de registro (integración con el generador de PDF/html de H1/H3).
 11. **T-4B.11** Materialización de `nucleo_destino` en el cierre del encuentro (coordinado con H1).

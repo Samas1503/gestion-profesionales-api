@@ -72,7 +72,7 @@ Propuesta de compatibilidad: cuando se apruebe la etapa, la spec final puede rei
 
 ## 6. Roles y permisos previstos
 
-Permiso fijado por la interfaz común de la tanda 2026-12-14:
+Permiso fijado por la interfaz común de la tanda 2026-12-14. No existe en la matriz implementada. Al 2026-12-24 `permisos.etapa` y el tipo `FilaMatriz["etapa"]` solo admiten etapas 0 a 6; incorporarlo exigirá ampliar esa cota en la migración de la etapa aprobada.
 
 | Permiso                  | Acción                                                             | P   | S   | T   | AI        | Prof | Pac | AP  | Púb |
 | ------------------------ | ------------------------------------------------------------------ | --- | --- | --- | --------- | ---- | --- | --- | --- |
@@ -308,14 +308,14 @@ No se cambia `docs/openapi/v1.yaml` en esta etapa planificada. Si la etapa se ap
 
 ### Administración conceptual del catálogo y asignaciones
 
-| Método | Ruta conceptual                                                                 | Acceso conceptual              | operationId conceptual                    |
-| ------ | ------------------------------------------------------------------------------ | ------------------------------ | ----------------------------------------- |
-| GET    | `/v1/especialidades`                                                           | `especialidad.gestionar`       | `listEspecialidades`                      |
-| POST   | `/v1/especialidades`                                                           | `especialidad.gestionar`       | `createEspecialidad`                      |
-| PATCH  | `/v1/especialidades/{especialidadId}`                                          | `especialidad.gestionar`       | `updateEspecialidad`                      |
-| GET    | `/v1/profesionales/{profesionalId}/especialidades`                             | `especialidad.gestionar`       | `listEspecialidadesProfesional`           |
-| POST   | `/v1/profesionales/{profesionalId}/especialidades`                             | `especialidad.gestionar`       | `asignarEspecialidadProfesional`          |
-| POST   | `/v1/profesionales/{profesionalId}/especialidades/{asignacionId}/revocar`      | `especialidad.gestionar`       | `revocarEspecialidadProfesional`          |
+| Método | Ruta conceptual                                                           | Acceso conceptual        | operationId conceptual           |
+| ------ | ------------------------------------------------------------------------- | ------------------------ | -------------------------------- |
+| GET    | `/v1/especialidades`                                                      | `especialidad.gestionar` | `listEspecialidades`             |
+| POST   | `/v1/especialidades`                                                      | `especialidad.gestionar` | `createEspecialidad`             |
+| PATCH  | `/v1/especialidades/{especialidadId}`                                     | `especialidad.gestionar` | `updateEspecialidad`             |
+| GET    | `/v1/profesionales/{profesionalId}/especialidades`                        | `especialidad.gestionar` | `listEspecialidadesProfesional`  |
+| POST   | `/v1/profesionales/{profesionalId}/especialidades`                        | `especialidad.gestionar` | `asignarEspecialidadProfesional` |
+| POST   | `/v1/profesionales/{profesionalId}/especialidades/{asignacionId}/revocar` | `especialidad.gestionar` | `revocarEspecialidadProfesional` |
 
 Criterios:
 
@@ -328,13 +328,13 @@ Criterios:
 
 ### Visibilidad pública conceptual
 
-| Cambio conceptual                                                                           | Efecto                                                                                  |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `GET /v1/publico/{tenantSlug}/especialidades`                                               | Catálogo público reducido de especialidades visibles/activas para filtros y etiquetas   |
-| `GET /v1/publico/{tenantSlug}/profesionales?especialidad=<codigo>`                          | Filtro/búsqueda por código estable de especialidad validada                              |
-| `GET /v1/publico/{tenantSlug}/profesionales`                                                | Cada ítem puede sumar `especialidades` visibles si el contrato final confirma esa forma |
-| `GET /v1/publico/{tenantSlug}/profesionales/{profesionalId}`                                | Perfil con especialidades validadas, sin respaldo ni estado interno                      |
-| Padrón público                                                                              | Puede mostrar especialidades validadas con el nivel de detalle público que se apruebe   |
+| Cambio conceptual                                                  | Efecto                                                                                  |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `GET /v1/publico/{tenantSlug}/especialidades`                      | Catálogo público reducido de especialidades visibles/activas para filtros y etiquetas   |
+| `GET /v1/publico/{tenantSlug}/profesionales?especialidad=<codigo>` | Filtro/búsqueda por código estable de especialidad validada                             |
+| `GET /v1/publico/{tenantSlug}/profesionales`                       | Cada ítem puede sumar `especialidades` visibles si el contrato final confirma esa forma |
+| `GET /v1/publico/{tenantSlug}/profesionales/{profesionalId}`       | Perfil con especialidades validadas, sin respaldo ni estado interno                     |
+| Padrón público                                                     | Puede mostrar especialidades validadas con el nivel de detalle público que se apruebe   |
 
 Todo endpoint público se llama desde el servidor de Next, con caché acotada según la etapa 3. Antes de activar cualquiera hay que verificar que ADR 0022 siga cumpliéndose en la línea vigente: la clave `especialidades` no se reintroduce hasta el contrato aprobado de esta etapa.
 

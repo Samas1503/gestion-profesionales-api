@@ -151,18 +151,55 @@ Traza a CA-5.1 y CA-5.2.
 
 ## 6. Cambios al modelo de datos
 
-Migración nueva sugerida: `db/migrations/tenant/<timestamp>_etapa5_finanzas_roles.sql` como pack tenant del template (las tablas operativas de finanzas viven en el schema de cada institución desde ADR 0020). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica.
+**Corrección de cotejo 2026-12-24:** las tablas `movimientos` y `cuotas` **no existen** en las migraciones tenant vigentes. Por eso la primera migración de la etapa no puede limitarse a políticas/CHECK/índices: debe crear el pack completo. La referencia original a `supabase/migrations/` y a tablas compartidas de la línea legacy no se aplica; desde ADR 0020 el pack se crea como `db/migrations/tenant/<timestamp>_etapa5_finanzas.sql` dentro del schema de cada institución.
 
-Cambios:
+Diseño conceptual —no crear en esta rama—:
 
-1. Políticas RESTRICTIVE en `movimientos` y `cuotas`: todas las operaciones solo si `app.tiene_rol('tesoreria')`.
-2. CHECK `periodo ~ '^[0-9A-Za-z-]{1,20}$'`; verificar tabla vacía antes de aplicar.
-3. Índices `movimientos (tenant_id, fecha)` y `cuotas (tenant_id, periodo, estado)` si no existen equivalentes.
-4. Sin columnas nuevas.
+```sql
+CREATE TABLE {{schema}}.movimientos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants (id),
+  tipo text NOT NULL CHECK (tipo IN ('ingreso','gasto')),
+  concepto text NOT NULL CHECK (char_length(concepto) BETWEEN 2 AND 200),
+  monto numeric(14,2) NOT NULL CHECK (monto >= 0),
+  fecha date NOT NULL,
+  registrado_por uuid,                  -- usuario tesorería; nulo en importación sistema
+  registrado_en timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, id),
+  CONSTRAINT movimientos_tenant_fijo_chk CHECK (tenant_id = '{{tenant_id}}'::uuid)
+);
 
-Diseño tentativo no migrado: `revierte_movimiento_id` para correcciones y `cuotas.movimiento_id` para vínculo automático. Solo se implementan cuando se cierren PA-5.1 y PA-5.3.
+CREATE TABLE {{schema}}.cuotas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id uuid NOT NULL REFERENCES public.tenants (id),
+  profesional_id uuid NOT NULL,
+  periodo text NOT NULL CHECK (periodo ~ '^[0-9A-Za-z-]{1,20}$'),
+  estado text NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','pagada')),
+  monto numeric(14,2) CHECK (monto IS NULL OR monto >= 0),
+  registrada_por uuid,
+  actualizada_por uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, id),
+  UNIQUE (tenant_id, profesional_id, periodo),
+  FOREIGN KEY (tenant_id, profesional_id)
+    REFERENCES {{schema}}.profesionales (tenant_id, id),
+  CONSTRAINT cuotas_tenant_fijo_chk CHECK (tenant_id = '{{tenant_id}}'::uuid)
+);
+```
 
-No hay tablas nuevas. Si aparecieran, deben cumplir tenant NOT NULL, FK compuestas, índice de FK, ENABLE/FORCE RLS, política por tenant, grants explícitos a `app_user` y nada a `anon`/`authenticated`.
+Reglas físicas mínimas:
+
+- `movimientos` es append-only: `GRANT SELECT, INSERT` y `REVOKE UPDATE, DELETE` para `app_user`; no lleva borrado lógico ni corrección hasta cerrar PA-5.1. La base admite cero porque puede venir de una conciliación histórica, pero la API lo rechaza según RN-5.1.
+- `cuotas` admite `INSERT`/`UPDATE` acotado por aplicación y RLS; `REVOKE DELETE` para `app_user`. No hay borrado lógico mientras `cuota.eliminar` siga `a_definir` en la matriz.
+- Índices mínimos: `movimientos (tenant_id, fecha DESC, id)`, `cuotas (tenant_id, periodo, estado)` y la unicidad `(tenant_id, profesional_id, periodo)`; `cuotas` además índice de su FK de profesional.
+- `registrado_por`, `registrada_por` y `actualizada_por` son referencias lógicas a `public.usuarios.id`, no FK: siguen la convención de enlaces a control plane usada en legajos. La trazabilidad completa queda en auditoría.
+- Ambas tablas llevan `ENABLE` y `FORCE ROW LEVEL SECURITY`, política de aislamiento por tenant y políticas restrictivas por rol. Lectura/escritura solo si `app.tiene_rol('tesoreria')` o `app.tiene_rol('sistema')`; `sistema` existe para importación/operación controlada, no como rol de usuario.
+- Grants explícitos a `app_user` y ninguno a `anon`/`authenticated`. Si el pack necesita funciones definidor, recibe sus políticas `*_definidor` como el resto de los templates tenant.
+- Ningún seed crea montos ni cuotas: los valores solo entran por tesorería o por importación conciliada fuera del repo.
+
+Diseño tentativo no migrado: `revierte_movimiento_id` para correcciones y `cuotas.movimiento_id` para vínculo automático. Solo se implementan cuando se cierren PA-5.1 y PA-5.3. El vínculo de cobros de inscripciones de la etapa 3 se decide junto con ese diseño para no crear dos mecanismos de conciliación distintos.
 
 ## 7. Endpoints de la API
 
@@ -216,7 +253,9 @@ Fichas:
 
 ### Cambios al contrato `docs/openapi/v1.yaml`
 
-Agregar header `Idempotency-Key` en `createMovimiento`. Separar `MovimientoAlta` de `Movimiento` y agregar `id`, `registradoEn`. Agregar schemas `ResumenFondos`, `Cuota`, `CuotaAlta`, `CuotaCambios` y `Pagina`. Agregar `createCuota` y `updateCuota`. Errores a `Problema`.
+Estado verificado al 2026-12-24: el YAML ya contiene `GET/POST /v1/finanzas/movimientos`, `GET /v1/finanzas/resumen` y `GET /v1/finanzas/cuotas`, todos con `x-implementado: false`. No contiene todavía `POST /v1/finanzas/cuotas` ni `PATCH /v1/finanzas/cuotas/{cuotaId}`, y sus operaciones existentes son resúmenes mínimos sin schemas completos. Esas diferencias son deuda contractual de la etapa, no implementación vigente.
+
+Cuando se implemente, el mismo cambio debe completar el contrato: header `Idempotency-Key` en `createMovimiento`; separación de `MovimientoAlta`/`Movimiento`; schemas `ResumenFondos`, `Cuota`, `CuotaAlta`, `CuotaCambios` y `Pagina`; operaciones `createCuota` y `updateCuota`; filtros, cursores, errores `Problema` y respuestas exactas. Mientras no exista runtime, cualquier operación agregada antes debe conservar `x-implementado: false`.
 
 ## 8. Validaciones y errores
 
@@ -302,16 +341,16 @@ Cotejo frontend al 2026-12-24: la spec actual del frontend ya usa `/v1/finanzas/
 
 ## 15. Desglose de tareas
 
-| Tarea  | Trabajo                                   | Terminado cuando                             |
-| ------ | ----------------------------------------- | -------------------------------------------- |
-| T-5.1  | Migración de políticas, CHECK e índices   | RLS de tesorería pasa en CI                  |
-| T-5.2  | Movimientos repository/service/controller | HU-5.1 a HU-5.3 pasan                        |
-| T-5.3  | Resumen de fondos                         | HU-5.4 pasa con exactitud decimal            |
-| T-5.4  | Cuotas                                    | HU-5.5 a HU-5.8 pasan                        |
-| T-5.5  | Idempotencia de movimientos               | Doble POST con misma clave produce una fila  |
-| T-5.6  | Importador en simulación y aplicación     | HU-5.9 pasa sin escribir datos en repo       |
-| T-5.7  | Contrato YAML                             | `openapi:diff` sin diferencias implementadas |
-| T-5.8  | Corrección de movimientos                 | Bloqueada por PA-5.1                         |
-| T-5.9  | Catálogo de conceptos                     | Bloqueada por PA-5.2                         |
-| T-5.10 | Vínculo automático cuota-movimiento       | Bloqueada por PA-5.3                         |
-| T-5.11 | Restricción de fechas futuras             | Bloqueada por PA-5.4                         |
+| Tarea  | Trabajo                                         | Terminado cuando                                                  |
+| ------ | ----------------------------------------------- | ----------------------------------------------------------------- |
+| T-5.1  | Migración tenant completa de movimientos/cuotas | RLS, checks, índices y grants pasan en CI                         |
+| T-5.2  | Movimientos repository/service/controller       | HU-5.1 a HU-5.3 pasan                                             |
+| T-5.3  | Resumen de fondos                               | HU-5.4 pasa con exactitud decimal                                 |
+| T-5.4  | Cuotas                                          | HU-5.5 a HU-5.8 pasan                                             |
+| T-5.5  | Idempotencia de movimientos                     | Doble POST con misma clave produce una fila                       |
+| T-5.6  | Importador en simulación y aplicación           | HU-5.9 pasa sin escribir datos en repo                            |
+| T-5.7  | Contrato YAML                                   | Operaciones/schemas completos y verificación de contrato en verde |
+| T-5.8  | Corrección de movimientos                       | Bloqueada por PA-5.1                                              |
+| T-5.9  | Catálogo de conceptos                           | Bloqueada por PA-5.2                                              |
+| T-5.10 | Vínculo automático cuota-movimiento             | Bloqueada por PA-5.3                                              |
+| T-5.11 | Restricción de fechas futuras                   | Bloqueada por PA-5.4                                              |

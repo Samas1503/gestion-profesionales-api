@@ -79,6 +79,8 @@ La publicación/despublicación es una actualización auditada del contenido, no
 
 La matriz contiene permisos de diseño para historia clínica, economía y comisión por uso, pero esas etapas **no están implementadas**. Las rutas actuales de historia/finanzas son stubs denegados por defecto o no existen; los permisos no habilitan funcionalidad por sí solos. No implementar esas etapas sin orden explícita.
 
+Cotejo 2026-12-24: los permisos preparatorios de historia clínica no coinciden completamente con la spec vigente. La implementación de la etapa 4 deberá reconciliarlos antes de exponer endpoints (`historia.escribir/exportar`, `consentimiento.*`, `plantilla_hc.*`, `catalogo_hc.ajustar` y `afeccion_interna.*` frente a las filas actuales `historia.crear/actualizar` y `entrada_historia.*`). En etapa 6 la matriz ya contiene `contrato_plataforma.*`, `factura_plataforma.*`, `solicitud_alta.*` y `reporte_uso.leer`; la spec vigente los reutiliza y solo marca la corrección de `solicitud_alta.leer` más la posible alta de `solicitud_alta.anular`.
+
 ### Etapas 7 a 10 — permisos conceptuales no incorporados
 
 Las specs planificadas usan permisos conceptuales como `integracion_ia.conectar`, `dictado.usar`, `especialidad.gestionar` y `correo_institucional.leer/gestionar/configurar`. **No están incorporados a la matriz implementada ni habilitan ruta alguna.** Recién se agregan cuando la etapa correspondiente sea aprobada y se implemente, con endpoint × rol verificado. Mientras tanto, cualquier celda «A definir» en esas specs significa denegado por diseño.

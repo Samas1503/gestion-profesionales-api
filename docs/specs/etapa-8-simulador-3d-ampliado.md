@@ -19,7 +19,7 @@ La etapa 8 es una herramienta **educativa y de apoyo clínico**. No diagnostica,
 - Es apoyo educativo/clínico con correlaciones curadas, versionadas y con fuentes.
 - No es diagnóstico automatizado, no calcula probabilidades y no escribe por sí solo en la historia clínica.
 - La capa contextual se limita a historias propias del profesional y respeta la privacidad de la etapa 4.
-- No agrega permisos nuevos en la interfaz común: usa `historia.leer` y `ficha.escribir` de la etapa 4.
+- No agrega permisos nuevos en la interfaz común: usa `historia.leer` y `historia.escribir` de la etapa 4.
 - El código interno de afecciones nunca se expone a pacientes ni público.
 - Las correlaciones retiradas no se corrigen silenciosamente: conservan versión, estado y motivo editorial.
 
@@ -61,12 +61,12 @@ La visualización debe ayudar a explicar y documentar la lectura profesional, si
 
 ## 5. Roles y permisos previstos
 
-La interfaz común fija que la etapa 8 **no agrega permisos nuevos**. Usa los permisos existentes de la etapa 4:
+La interfaz común fija que la etapa 8 **no agrega permisos nuevos**. Usa los permisos objetivo de la etapa 4. Cotejo 2026-12-24: `ficha.escribir` no existe en la matriz ni en la interfaz vigente; la escritura clínica queda cubierta por `historia.escribir` tras la reconciliación de permisos de la etapa 4:
 
-| Permiso existente | Uso previsto en esta etapa                                                                            | Matriz etapa 4 |
-| ----------------- | ----------------------------------------------------------------------------------------------------- | -------------- |
-| `historia.leer`   | Leer la historia y las afecciones registradas para contextualizar el simulador                        | Prof Propio    |
-| `ficha.escribir`  | Permitir que el profesional marque la ficha/mapa por el flujo existente; el simulador no escribe solo | Prof Propio    |
+| Permiso existente   | Uso previsto en esta etapa                                                                                    | Matriz etapa 4 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- | -------------- |
+| `historia.leer`     | Leer la historia y las afecciones registradas para contextualizar el simulador                                | Prof Propio    |
+| `historia.escribir` | Permitir que el profesional marque la ficha/mapa por el flujo clínico existente; el simulador no escribe solo | Prof Propio    |
 
 | Rol                       | Acceso previsto                                                                    |
 | ------------------------- | ---------------------------------------------------------------------------------- |
@@ -181,7 +181,7 @@ Hasta entonces los únicos códigos estables reconocidos son los del anexo A. El
 - CA-8.2 Toda correlación visible tiene fuente y versión.
 - CA-8.3 El simulador no emite diagnósticos, probabilidades ni recomendaciones automáticas.
 - CA-8.4 El uso del simulador no escribe en la historia clínica.
-- CA-8.5 No se agregan permisos nuevos: el acceso contextual queda cubierto por `historia.leer` y la escritura en ficha, si corresponde, por `ficha.escribir`.
+- CA-8.5 No se agregan permisos nuevos: el acceso contextual queda cubierto por `historia.leer` y la escritura en ficha, si corresponde, por `historia.escribir`.
 - CA-8.6 Un profesional no puede contextualizar el simulador con historias de otro profesional.
 - CA-8.7 El código interno de afecciones nunca es visible para pacientes ni público.
 - CA-8.8 Las zonas de cuerpo completo se definen antes de implementar el catálogo; no se inventan durante el desarrollo.
@@ -274,11 +274,11 @@ Notas:
 
 No se cambia `docs/openapi/v1.yaml` desde esta etapa planificada. Si la etapa se aprueba, primero hay que incorporar las operaciones elegidas con `x-implementado: false` y después sincronizarlas con la implementación real. Las rutas siguientes son **orientación conceptual** y dependen del modelo final de la etapa 4 y del catálogo de zonas de cuerpo completo.
 
-| Método | Ruta conceptual                                                            | Acceso conceptual                    | operationId conceptual                 |
-| ------ | -------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------- |
-| GET    | `/v1/historias-clinicas/{historiaId}/simulador-3d/correlaciones`           | `historia.leer` propio               | `getCorrelacionesSimuladorHistoria`    |
-| GET    | `/v1/catalogos/correlaciones-corporales`                                   | `historia.leer` propio               | `listCorrelacionesCorporales`          |
-| GET    | `/v1/catalogos/zonas-cuerpo`                                               | `historia.leer` propio               | `listZonasCuerpo`                      |
+| Método | Ruta conceptual                                                  | Acceso conceptual      | operationId conceptual              |
+| ------ | ---------------------------------------------------------------- | ---------------------- | ----------------------------------- |
+| GET    | `/v1/historias-clinicas/{historiaId}/simulador-3d/correlaciones` | `historia.leer` propio | `getCorrelacionesSimuladorHistoria` |
+| GET    | `/v1/catalogos/correlaciones-corporales`                         | `historia.leer` propio | `listCorrelacionesCorporales`       |
+| GET    | `/v1/catalogos/zonas-cuerpo`                                     | `historia.leer` propio | `listZonasCuerpo`                   |
 
 Criterios de contrato:
 

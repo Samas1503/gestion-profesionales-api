@@ -1,6 +1,6 @@
 # Etapa 4 (anexo A) — Mapa corporal y afecciones codificadas (CIE-10)
 
-Estado: especificada, sin implementar.  
+Estado al 2026-12-24: especificada, sin implementar.  
 Fecha: 2026-12-08.
 
 Referencias: [etapa 4](etapa-4-historia-clinica.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [ADR 0010](../adr/0010-codificacion-cie10-para-afecciones.md), [ADR 0011](../adr/0011-tiempo-real-con-sse.md), [roles y permisos](../roles-y-permisos.md), [preguntas abiertas](../preguntas-abiertas.md#historia-clínica).
