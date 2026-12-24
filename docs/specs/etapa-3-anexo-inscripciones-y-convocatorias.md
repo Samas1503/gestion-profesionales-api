@@ -1,6 +1,6 @@
 # Etapa 3 — Anexo: convocatorias, inscripciones y disertantes de cursos
 
-**Estado:** especificado, sin implementar. No entra en la demo de la fase 1.
+**Estado al 2026-12-24:** especificado, sin implementar. No forma parte del alcance implementado actual.
 
 **Fecha de la especificación:** 2026-12-10, por decisión del responsable en esa misma fecha.
 
@@ -220,6 +220,8 @@ Impacto en etapa 5: el movimiento de ingreso por cobro de inscripción necesita 
 | POST   | `/v1/contenidos/{contenidoId}/inscripciones/yo`      | profesional (propio)    | no-store |
 
 En el detalle público `GET /v1/publico/{tenantSlug}/contenidos/{contenidoId}`, los contenidos de tipo `curso` agregan `disertantes` (nombre y, si se define, título/presentación) y `convocatoria` (apertura, cierre, destinatarios, cupo, costo). Sin datos de inscriptos.
+
+**Contrato.** Este anexo no agrega operaciones al `docs/openapi/v1.yaml` vigente. Cuando se apruebe su implementación, primero se documentan las operaciones objetivo con `x-implementado: false` y después se sincronizan con el runtime en el mismo cambio que las implementa.
 
 Permisos nuevos a incorporar en la matriz como datos cuando se implemente (etapa 3): `disertante.leer/crear/actualizar/eliminar`, `convocatoria.leer/actualizar`, `inscripcion.leer/crear/actualizar`, `inscripcion.cobrar`. Alcances iniciales propuestos: gestión en presidencia/secretaria como `contenido.*`; lectura de inscripciones también para tesorería por la integración de cobro; `inscripcion.crear` del profesional con alcance propio; `inscripcion.cobrar` solo tesorería.
 

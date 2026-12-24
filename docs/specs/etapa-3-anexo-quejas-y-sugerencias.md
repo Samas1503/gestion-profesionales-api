@@ -117,6 +117,17 @@ Canal interno para que un profesional matriculado envíe una queja o una sugeren
 **Cuando** envía un texto vacío, menor a 10 caracteres o un tipo fuera de `queja`/`sugerencia`.  
 **Entonces** recibe `400 SOLICITUD_INVALIDA` y no se crea la fila.
 
+### HU-3Q.9 — Borrado lógico y restauración auditados
+
+**Dado** una sugerencia vigente y presidencia autenticada.\
+**Cuando** envía `DELETE /v1/sugerencias/{sugerenciaId}?motivo=<motivo válido>`.\
+**Entonces** la fila queda eliminada lógicamente, desaparece del listado normal y la acción `sugerencia.eliminar` queda auditada con el motivo.\
+**Y cuando** repite el mismo borrado, **entonces** recibe 404 uniforme porque ya no hay una fila vigente.\
+**Y cuando** consulta el listado con `incluirEliminados=true` teniendo `eliminados.ver`, **entonces** puede verla como eliminada; sin ese permiso recibe `403`.\
+**Y cuando** envía `POST /v1/sugerencias/{sugerenciaId}/restaurar`, **entonces** vuelve a estar visible con su estado anterior y `sugerencia.restaurar` queda auditada.\
+**Y cuando** intenta restaurar una sugerencia vigente, **entonces** recibe `409 NO_ESTA_ELIMINADO`.\
+**Y en ningún caso** el texto ni el autor se editan durante borrado o restauración.
+
 ## 7. Reglas de negocio
 
 - RN-3Q.1 `tipo` es `queja` o `sugerencia`. No hay más categorías ni etiquetas.
@@ -168,13 +179,15 @@ Insumos y políticas:
 | Método | Ruta                             | Rol                           | Cache    |
 | ------ | -------------------------------- | ----------------------------- | -------- |
 | POST   | `/v1/sugerencias`                | profesional                   | no-store |
-| GET    | `/v1/sugerencias`                | presidencia (PA-3.15 abierta) | no-store |
-| GET    | `/v1/sugerencias/{sugerenciaId}` | presidencia (PA-3.15 abierta) | no-store |
-| PATCH  | `/v1/sugerencias/{sugerenciaId}` | presidencia (PA-3.15 abierta) | no-store |
+| GET    | `/v1/sugerencias`                          | presidencia (PA-3.15 abierta) | no-store |
+| GET    | `/v1/sugerencias/{sugerenciaId}`           | presidencia (PA-3.15 abierta) | no-store |
+| PATCH  | `/v1/sugerencias/{sugerenciaId}`           | presidencia (PA-3.15 abierta) | no-store |
+| DELETE | `/v1/sugerencias/{sugerenciaId}?motivo=…`  | presidencia                   | no-store |
+| POST   | `/v1/sugerencias/{sugerenciaId}/restaurar` | presidencia                   | no-store |
 
 Throttler `global` en todas: el envío es autenticado y ya está acotado por la cuenta. No existe ninguna ruta pública.
 
-Permisos (fijados el 2026-12-14, ya en la matriz como datos): `sugerencia.registrar` para el envío, `sugerencia.leer` para listado y detalle, `sugerencia.gestionar` para el PATCH de estado y respuesta.
+Permisos (fijados el 2026-12-14, ya en la matriz como datos): `sugerencia.registrar` para el envío, `sugerencia.leer` para listado y detalle, `sugerencia.gestionar` para el PATCH de estado/respuesta y para el borrado lógico, y `sugerencia.restaurar` para restaurar. El listado además admite `incluirEliminados=true` solo si el actor tiene `eliminados.ver`.
 
 DTOs:
 
@@ -185,7 +198,7 @@ DTOs:
 | tipo  | enum   | `queja/sugerencia`, requerido |
 | texto | string | requerido, 10 a 5.000         |
 
-`Sugerencia`: `id`, `tipo`, `estado`, `creadoEn`, `respuesta` (si existe), `respondidaEn`, `cerradaEn` y `autor: { profesionalId, nombreCompleto }` según la configuración de visualización (§4). El `texto` se incluye solo en el detalle; el listado muestra un extracto truncado a 200 caracteres para reducir exposición en pantallas compartidas.
+`Sugerencia`: `id`, `tipo`, `estado`, `extracto`, `creadoEn`, `respuesta` (si existe), `respondidaEn`, `cerradaEn` y `autor: { profesionalId, nombreCompleto }` según la configuración de visualización (§4). `extracto` está truncado a 200 caracteres para reducir exposición en pantallas compartidas. El `texto` completo se incluye en el detalle, en la respuesta de creación y en las respuestas de gestión/restauración; nunca en el listado.
 
 `SugerenciaGestion`:
 
@@ -199,9 +212,11 @@ Al menos uno de los dos campos; PATCH vacío produce `400`.
 Fichas:
 
 - `POST /v1/sugerencias`: 201 `Sugerencia`; errores 400, 401, 403 (`SIN_PERMISO` o `PROFESIONAL_NO_VINCULADO`).
-- `GET /v1/sugerencias`: query `estado`, `tipo`, `limite`, `cursor`; orden `creadoEn` descendente; 200 `Pagina<Sugerencia>`. Cada respuesta escribe `sugerencia.leer` en auditoría.
+- `GET /v1/sugerencias`: query `estado`, `tipo`, `incluirEliminados`, `limite`, `cursor`; orden `creadoEn` descendente; 200 `Pagina<Sugerencia>`. `incluirEliminados=true` exige además `eliminados.ver`; sin ese permiso responde `403`. Cada respuesta escribe `sugerencia.leer` en auditoría.
 - `GET /v1/sugerencias/{sugerenciaId}`: 200 o 404 uniforme para inexistente, ajena o eliminada. Lectura auditada.
 - `PATCH /v1/sugerencias/{sugerenciaId}`: 200 `Sugerencia`; errores 400, 403, 404 uniforme, 409 `ESTADO_INVALIDO`.
+- `DELETE /v1/sugerencias/{sugerenciaId}?motivo=<2 a 300>`: borrado lógico excepcional y auditado; 204 al eliminar una fila vigente. Repetirlo sobre una fila ya eliminada, inexistente o ajena responde 404 uniforme porque la operación trabaja sobre filas vigentes. La implementación usa el permiso `sugerencia.gestionar` y la acción auditada `sugerencia.eliminar`.
+- `POST /v1/sugerencias/{sugerenciaId}/restaurar`: restaura una eliminada con permiso `sugerencia.restaurar`; 200 `Sugerencia`. Si no existe o es ajena responde 404 uniforme; si existe pero está vigente responde `409 NO_ESTA_ELIMINADO`.
 
 ## 10. Validaciones y errores
 
@@ -269,3 +284,4 @@ Marco legal: Ley 25.326. El texto de una queja puede contener datos personales d
 | T-3Q.5 | Visualización del autor por configuración `sugerencias.mostrarAutor` | HU-3Q.7 pasa en ambos valores de la configuración        |
 | T-3Q.6 | Permisos `sugerencia.*` en la matriz y e2e endpoint × rol            | Matriz sincronizada y e2e en verde                       |
 | T-3Q.7 | Actualización del OpenAPI y del contrato                             | Test de contrato en verde y sin ruta pública del recurso |
+| T-3Q.8 | Borrado lógico, listado con `incluirEliminados` y restauración       | HU-3Q.9 pasa y las acciones quedan auditadas             |

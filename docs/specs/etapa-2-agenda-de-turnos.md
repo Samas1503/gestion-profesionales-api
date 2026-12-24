@@ -315,8 +315,8 @@ Cambios:
 | POST   | `/v1/publico/{tenantSlug}/turnos`                            | público                    | `reserva` |
 | POST   | `/v1/webhooks/whatsapp/{tenantSlug}`                         | público proveedor          | `webhook` |
 | GET    | `/v1/webhooks/whatsapp/{tenantSlug}`                         | público proveedor Meta     | `webhook` |
-| GET    | `/v1/turnos`                                                 | profesional propio         | `global`  |
-| GET    | `/v1/turnos/{turnoId}`                                       | profesional propio         | `global`  |
+| GET    | `/v1/turnos`                                                 | profesional propio; presidencia/secretaria solo lectura | `global`  |
+| GET    | `/v1/turnos/{turnoId}`                                       | profesional propio; presidencia/secretaria solo lectura | `global`  |
 | POST   | `/v1/turnos/{turnoId}/confirmar`                             | profesional propio         | `global`  |
 | POST   | `/v1/turnos/{turnoId}/cancelar`                              | profesional propio         | `global`  |
 | POST   | `/v1/turnos/{turnoId}/reprogramar`                           | profesional propio         | `global`  |
@@ -578,7 +578,7 @@ Pendientes que no bloquean el desarrollo, como insumos previos a producción:
 
 ## 16. Actualización 2026-12-14 — reunión del 13/12 con el Colegio
 
-Todo lo de esta sección es especificación para la **próxima iteración** de la etapa: la implementación vigente al 2026-12-13 es la de las secciones 1 a 15 y no se modifica desde esta rama. Donde una sección anterior difiere de esta, manda esta actualización. Fuente: [reunión 2026-12-13](../referencias/reunion-2026-12-13.md), sección «Turnos y notificaciones» y punto 8 de requerimientos.
+Todo lo de esta sección es especificación para la **próxima iteración** de la etapa: la implementación vigente al 2026-12-24 es la de las secciones 1 a 15 y no se modifica desde esta rama. Donde una sección anterior difiere de esta, manda esta actualización. Fuente: [reunión 2026-12-13](../referencias/reunion-2026-12-13.md), sección «Turnos y notificaciones» y punto 8 de requerimientos.
 
 ### 16.1 Tipos y duraciones de turno configurables por profesional
 

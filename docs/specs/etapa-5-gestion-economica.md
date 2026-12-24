@@ -1,7 +1,7 @@
 # Etapa 5 — Gestión económica del Colegio
 
-Estado: especificada, sin implementar.  
-Fecha: 2026-12-08.
+Estado al 2026-12-24: especificada, sin implementar. El runtime solo expone stubs denegados/501 y el contrato marca las operaciones objetivo con `x-implementado: false`.\
+Fecha de especificación inicial: 2026-12-08.
 
 Referencias: [roadmap de la etapa](../roadmap/etapa-5-gestion-economica.md), [backlog](../backlog/etapa-5.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md).
 
@@ -280,7 +280,7 @@ Marco legal: Ley 25.326. Estado de cuota y movimientos asociados a matriculados 
 - Etapa 0 y etapa 1 para tenant, roles y profesionales.
 - Frontend `/panel/finanzas`.
 
-Inconsistencia con el frontend: el frontend espera `/v1/movimientos` y `/v1/cuotas`; el backend define `/v1/finanzas/movimientos` y `/v1/finanzas/cuotas`. La guardia actual del panel no distingue tesorería, mientras la API responde 403 a otros roles.
+Cotejo frontend al 2026-12-24: la spec actual del frontend ya usa `/v1/finanzas/movimientos` y `/v1/finanzas/cuotas`, por lo que la inconsistencia histórica de rutas quedó superada. Sigue pendiente como punto espejo que esa documentación puede decir que las operaciones no existen en `v1.yaml`, mientras el backend ya las conserva como objetivos explícitos con `x-implementado: false`; al implementar la etapa hay que sincronizar ambos lados. La guardia/visibilidad del panel debe seguir saliendo de `/v1/auth/me` y no de una suposición local de rol.
 
 ## 13. Riesgos y mitigaciones
 

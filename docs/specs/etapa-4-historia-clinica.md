@@ -1,7 +1,7 @@
 # Etapa 4 — Historia clínica digital: núcleo relacional genérico
 
-Estado: especificada, sin implementar.  
-Fecha: 2026-12-09 (reescritura como núcleo genérico; conserva la especificación original de pacientes, historias y entradas append-only).
+Estado al 2026-12-24: especificada, sin implementar.\
+Fecha de especificación inicial: 2026-12-09 (reescritura como núcleo genérico; conserva la especificación original de pacientes, historias y entradas append-only).
 
 Anexos: [A — mapa corporal y afecciones codificadas con CIE-10](etapa-4-anexo-mapa-corporal-y-afecciones.md), [B — plantillas configurables](etapa-4-anexo-b-plantillas-configurables.md) y [C — código interno de afecciones del Colegio](etapa-4-anexo-c-codigo-interno-afecciones.md), complementario del CIE-10.  
 Referencias: [roadmap de la etapa](../roadmap/etapa-4-historia-clinica.md), [backlog](../backlog/etapa-4.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [anexo de auditoría](etapa-0-anexo-auditoria.md), [anexo de borrado lógico](etapa-0-anexo-borrado-logico.md), [anexo de usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md), [etapa 1](etapa-1-legajos-y-credencial.md), [etapa 2](etapa-2-agenda-de-turnos.md), [roles y permisos](../roles-y-permisos.md), [análisis de la historia clínica genérica](../referencias/historia-clinica-generica-analisis.md) y [transcripción de la plantilla podológica](../referencias/historia-clinica-podologica.md) (autora: María C. Pardo, solo crédito).
@@ -615,6 +615,8 @@ La política es RESTRICTIVE en el sentido del anexo de borrado lógico: no exist
 
 ## 7. Endpoints de la API
 
+**Conflicto contractual registrado — PA-4.13.** `GET /v1/pacientes` ya está implementado por la etapa 2 como listado de pacientes que comparten agenda con el profesional (`q`, paginación por cursor y minimización del teléfono). Las menciones de esta spec a una búsqueda exacta por `documentoTipo` + `documentoNumero` son el diseño clínico proyectado, no una descripción del endpoint actual. Antes de implementar la etapa hay que decidir si ambos usos conviven en esa ruta mediante filtros o si alguna operación cambia de ruta. Lo mismo aplica a los ejemplos de `POST /v1/pacientes`: el alta clínica directa todavía no existe y la reserva/alta manual de agenda crea o reutiliza pacientes por el circuito de la etapa 2.
+
 Todos requieren rol `profesional` (salvo indicación), throttler `global` y `Cache-Control: no-store`. Los de configuración de plantillas (`GET/POST /v1/plantillas-hc`, `…/versiones`, `…/publicar`, `…/retirar`, `PUT /v1/plantillas-hc/{plantillaId}/obligatoriedad`, catálogos y `PUT /v1/encuentros/{encuentroId}/respuestas`, `GET …/exportacion`) son del **anexo B** y no se repiten acá.
 
 | Método | Ruta                                                 | Novedad                                              |
@@ -837,6 +839,7 @@ Dentro de esta spec (no se inventan decisiones clínicas):
 - PA-4.9: si un encuentro cerrado admite evoluciones posteriores o cada evolución exige un encuentro nuevo de tipo `control`.
 - PA-4.10: destino de los adjuntos existentes cuando se revoca la autorización de fotografías.
 - PA-4.11 (2026-12-14): cómo se registra la clasificación de diabetes en la práctica clínica: si la pregunta de plantilla propuesta es obligatoria en la evaluación inicial, si se actualiza en controles, si debe existir además un control fijo fuera de la plantilla y quién puede corregirla. La mecánica técnica ya propuesta es RN-4.19/RN-4.20: almacenamiento canónico en `hc_antecedentes` y materialización por `nucleo_destino`.
+- PA-4.13 (2026-12-23): reconciliar el `GET /v1/pacientes` de agenda ya implementado con la búsqueda exacta proyectada para historia clínica, sin romper el contrato productivo ni resolverlo silenciosamente en código.
 - PA-4.12 (2026-12-14): reunión planificada con podólogos matriculados expertos para validar descripciones de afecciones, su correspondencia de zonas, la forma de mostrarlas en el simulador 3D y la convivencia o reemplazo visual de la marca interna 13 frente a la clasificación estructurada de diabetes. No se redactan descripciones clínicas hasta esa validación. **No confundir con PA-4A.12**: esa pregunta del anexo A trata únicamente si el tobillo necesita una zona propia (`PIE-TOBILLO`) o sigue dentro de `PIE-RETROPIE-DORSAL`.
 - Existentes: [catálogo de zonas, historia compartida y Geblix](../preguntas-abiertas.md#historia-clínica).
 

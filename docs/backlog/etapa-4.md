@@ -9,6 +9,7 @@ Estado al 2026-12-24: **no iniciada** y fuera del entregable de la fase 1. La sp
 - [ ] Resolver PA-4.11 (obligatoriedad y circuito de captura/actualización de la clasificación de diabetes) antes de endurecer la plantilla más allá de la mecánica ya especificada.
 - [ ] Realizar la validación con podólogos matriculados expertos de PA-4.12 antes de incorporar descripciones de afecciones o ajustes clínicos del mapa; incluye la cobertura de códigos para cierre obligatorio y la convivencia de la marca interna 13 con la clasificación estructurada de diabetes. PA-4.12 (validación clínica transversal) no se confunde con PA-4A.12 (solo la decisión sobre zona propia de tobillo): una no cierra la otra.
 - [ ] Validar con la profesional de referencia las plantillas, el mapa corporal, los símbolos internos y la anatomía del prototipo.
+- [ ] Resolver PA-4.13 antes de implementar búsqueda/alta clínica de pacientes: el `GET /v1/pacientes` productivo ya pertenece a la agenda y tiene otra semántica.
 - [ ] Confirmar contra la etapa 2 implementada los estados de turno y la lectura de `turnos.paciente_id` según la [sección 16 de la spec de etapa 2](../specs/etapa-2-agenda-de-turnos.md#16-actualización-2026-12-14--reunión-del-1312-con-el-colegio); la etapa 2 no modela hoy ausencia ni estado `atendido`, y el inicio de atención no los inventa.
 - [ ] Investigar la novedad de Geblix y conocer el export real antes de prometer migración de historias.
 - [ ] Definir el almacén de archivos y el tratamiento de adjuntos/fotos antes de implementarlos.
