@@ -1,6 +1,6 @@
 # Etapa 1 — Legajos digitales y credencial con QR
 
-**Estado al 2026-12-23:** implementada en gran parte y desplegada; etapa no cerrada por datos institucionales y operación pendiente. El listado interno de credenciales está en `dev` pendiente de promoción/aplicación productiva.
+**Estado al 2026-12-24:** implementada y desplegada en producción; etapa no cerrada por datos institucionales y pendientes menores opcionales. El listado interno de credenciales está desplegado y su migración RLS ya está aplicada en Neon producción.
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 

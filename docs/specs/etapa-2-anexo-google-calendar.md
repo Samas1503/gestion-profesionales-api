@@ -1,6 +1,6 @@
 # Etapa 2 — Anexo Google Calendar
 
-Estado al 2026-12-23: implementado en backend; pendiente de insumos externos reales (proyecto Google Cloud, verificación de app y KMS/secret manager) y de prueba operativa end-to-end.
+Estado al 2026-12-24: implementado en backend y desplegado; pendiente de activación operativa si el Colegio decide habilitarlo (proyecto Google Cloud, verificación de app, KMS/secret manager y prueba end-to-end con credenciales reales).
 
 Fecha: 2026-12-09.
 

@@ -1,6 +1,6 @@
 # Etapa 3 — Portal público, cursos y eventos
 
-Estado al 2026-12-23: implementada en gran parte. El backend ya sirve padrón/perfiles/contenidos públicos, administración de contenidos con portadas, solicitudes públicas de matriculación con revisión interna y quejas/sugerencias internas. Las convocatorias e inscripciones a cursos quedan especificadas sin implementar.
+Estado al 2026-12-24: implementada y desplegada en producción. El backend ya sirve padrón/perfiles/contenidos públicos, administración de contenidos con portadas, solicitudes públicas de matriculación con revisión interna y quejas/sugerencias internas. Las convocatorias, inscripciones y disertantes de cursos quedan especificadas sin implementar.
 
 ## Objetivo
 

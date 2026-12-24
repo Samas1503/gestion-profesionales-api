@@ -1,6 +1,6 @@
 # Backlog — Etapa 0, fundación técnica
 
-Estado al 2026-12-23: implementada en gran parte, desplegada y en uso productivo inicial. «Implementada» no significa endurecimiento operativo terminado: todavía faltan runbooks completos, exportaciones/respaldos gobernados, observabilidad y varios insumos externos.
+Estado al 2026-12-24: implementada y desplegada en producción. Incluye multi-tenant por schema en Neon, autenticación propia, roles/permisos, auditoría, borrado lógico, almacenamiento Cloudflare R2 productivo y dominio institucional del frontend activo. «Implementada» no significa endurecimiento operativo terminado: quedan runbooks completos, exportaciones/respaldos gobernados, observabilidad y varios insumos externos menores.
 
 ## Hecho
 
@@ -30,6 +30,7 @@ Estado al 2026-12-23: implementada en gran parte, desplegada y en uso productivo
 - [x] Neon cloud administrado por Vercel en `gru1` (`aws-sa-east-1`), Postgres 18, con Neon Auth y Realtime deshabilitados.
 - [x] Branch `dev` reprovisionado con la línea de schemas y datos ficticios; branch `main` promovida por PRs y usada en producción.
 - [x] Migración tenant de autoedición aplicada manualmente en Neon producción el 2026-12-23, con matriz de permisos sincronizada.
+- [x] Migración tenant `20261223171500_admin_lectura_credenciales.sql` aplicada en Neon producción el 2026-12-24; matriz verificada con `credencial.leer` para `administrador_institucion` y `turno.crear` propio para `profesional`, y políticas RLS de lectura verificadas.
 - [x] Healthcheck de producción `GET /health` responde 200.
 
 ## Pendiente de endurecimiento operativo
@@ -40,7 +41,7 @@ Estado al 2026-12-23: implementada en gran parte, desplegada y en uso productivo
 - [ ] Runbooks operativos completos: alta/baja de tenant, migración, rollback, rotación de secretos, incidente de RLS/auditoría, recuperación y retención.
 - [ ] Store compartido de rate limit si el despliegue escala a más de una instancia/serverless; revisar timeouts/pool y comportamiento serverless (PA-0.2).
 - [ ] Configurar cron externo y `WORKER_TICK_CLAVE` donde corresponda; observar fallos de `POST /v1/interno/worker-tick` y de los workers.
-- [ ] Verificar operativamente el bucket privado de Cloudflare R2 y las variables ya configuradas en Vercel Production con una prueba real de subida/descarga; si faltara provisión real, completarla antes de depender de archivos productivos.
+- [ ] Documentar la verificación operativa del bucket privado de Cloudflare R2 ya configurado en producción y ejecutar/consolidar una prueba controlada de subida/descarga antes de depender de archivos productivos críticos.
 - [ ] Inventariar archivos existentes en disco, migrarlos con verificación de hash, conciliar huérfanos y cortar a R2 de forma auditada si hubiera objetos previos.
 - [ ] Insumos externos de Meta/WhatsApp, Google Cloud OAuth/Calendar y KMS/secret manager antes de habilitar esas integraciones con datos reales.
 - [ ] Revisión de vulnerabilidades moderadas reportadas por `npm ci` y política de actualización de dependencias.

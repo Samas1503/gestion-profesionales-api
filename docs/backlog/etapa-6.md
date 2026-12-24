@@ -1,6 +1,6 @@
 # Backlog — Etapa 6, comisión por uso del sistema (planificada)
 
-Estado al 2026-12-23: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. Las tablas base `roles_plataforma` y `auditoria_plataforma` ya existen en control plane y hay usuarios ficticios de desarrollo, pero no hay endpoints, contratos, facturas, cobros, solicitudes de alta de socios ni conteo/facturación.
+Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. Las tablas base `roles_plataforma` y `auditoria_plataforma` ya existen en control plane y hay usuarios ficticios de desarrollo, pero no hay endpoints, contratos, facturas, cobros, solicitudes de alta de socios ni conteo/facturación.
 
 ## Decisiones de diseño ya cerradas
 

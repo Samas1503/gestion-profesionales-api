@@ -1,6 +1,6 @@
 # Backlog — Etapa 10, correos institucionales (propuesta)
 
-Estado al 2026-12-14: **propuesta registrada, no iniciada**. No implementar hasta la aprobación de la etapa y la decisión de proveedor. No hay migraciones, endpoints ni drivers; este archivo es solo el diseño conversado.
+Estado al 2026-12-24: **propuesta registrada, no iniciada**. No implementar hasta la aprobación de la etapa y la decisión de proveedor. No hay migraciones, endpoints ni drivers; este archivo es solo el diseño conversado.
 
 ## Decisiones de diseño ya cerradas
 

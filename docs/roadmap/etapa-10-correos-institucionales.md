@@ -33,4 +33,4 @@ Candidatos evaluados el 2026-12-14, sin decisión todavía (el responsable lo co
 
 La comparación de costos concretos no va en el repositorio (regla de precios); la tiene el responsable. La cuenta del proveedor la abre y paga la institución, nunca el desarrollador.
 
-Detalle operativo en el [backlog de la etapa 10](../backlog/etapa-10.md).
+Detalle operativo en el [backlog de la etapa 10](../backlog/etapa-10.md) y especificación completa en la [spec de la etapa 10](../specs/etapa-10-correos-institucionales.md).

@@ -1,6 +1,6 @@
 # Backlog — Etapa 1, legajos y credencial
 
-Estado al 2026-12-23: implementada en gran parte, integrada en `dev` y desplegada en producción inicial. La etapa no está cerrada funcionalmente porque faltan datos institucionales finales, la verificación productiva de la puerta de salida para credenciales impresas reales y algunos pendientes operativos. `GET /v1/credenciales` ya está implementado en `dev`, pero todavía no está promovido ni aplicado en producción junto con su migración RLS.
+Estado al 2026-12-24: implementada y desplegada en producción. `GET /v1/credenciales` ya está promovido y la migración `20261223171500_admin_lectura_credenciales.sql` ya está aplicada en Neon producción con la matriz y las políticas RLS verificadas. La etapa no está cerrada funcionalmente porque faltan datos institucionales finales y pendientes menores opcionales: catálogo documental 2026, alta de documentación recibida en papel y autosubida en *Mi formación*.
 
 ## Hecho
 
@@ -16,7 +16,7 @@ Estado al 2026-12-23: implementada en gran parte, integrada en `dev` y desplegad
 - [x] Importador CLI conciliado de legajos con simulación, conflictos, resoluciones explícitas y reporte sin datos personales.
 - [x] Importador CLI de usuarios iniciales, padrón y asociados con contraseñas iniciales en archivo protegido y sin datos sensibles en consola.
 - [x] Emisión idempotente, consulta y revocación de credenciales; `GET /v1/verificacion/{token}` público con respuesta mínima y 404 uniforme.
-- [x] `GET /v1/credenciales` interno implementado en `dev` con listado paginado, filtros y minimización por rol; pendiente de promoción/aplicación en producción.
+- [x] `GET /v1/credenciales` interno implementado y desplegado en producción con listado paginado, filtros y minimización por rol; migración RLS aplicada en Neon producción.
 - [x] Panel operativo `GET /v1/panel/resumen` y `GET /v1/panel/documentacion-faltante` con actividad reciente minimizada.
 - [x] Exportación CSV de legajos con UTF-8 BOM, `;`, escape anti inyección de fórmulas, límite de filas, filtrado por rol y auditoría.
 - [x] Estadísticas públicas agregadas sin datos personales.
@@ -31,9 +31,8 @@ Estado al 2026-12-23: implementada en gran parte, integrada en `dev` y desplegad
 - [ ] Definir periodicidad/vencimiento de documentos si corresponde (PA-1.1) y campos definitivos del legajo según el padrón oficial (PA-1.8).
 - [ ] Resolver revocación automática de credencial al inhabilitar (PA-1.6) y acceso de otros roles a datos personales (PA-1.11).
 - [ ] Definir si tesorería ve el panel y la exportación (PA-1.15).
-- [ ] Completar la operación real de Cloudflare R2 (validación de bucket/credenciales, smoke test de subida/descarga y migración de archivos si corresponde) antes de depender de respaldos digitales en producción.
+- [ ] Consolidar la operación de Cloudflare R2 ya configurada en producción (evidencia de smoke de subida/descarga y migración/inventario de archivos si corresponde) antes de depender de respaldos digitales críticos.
 - [ ] Decidir el flujo final de foto de credencial/perfil (PA-1.7): el campo `fotoUrl` existe y `/v1/archivos` admite contextos de foto, pero no hay circuito completo de carga/vinculación/reemplazo ni invalidación de credenciales por cambio de foto.
-- [ ] Aplicar en Neon `main` la migración `20261223171500_admin_lectura_credenciales.sql`, sincronizar la matriz y promover el backend cuando se habilite `GET /v1/credenciales` en producción.
 - [ ] Recorrer la prueba de aceptación y la capacitación operativa con el Colegio usando el circuito real de revisión, panel, exportación y credenciales.
 
 ## Decisiones históricas ya cerradas

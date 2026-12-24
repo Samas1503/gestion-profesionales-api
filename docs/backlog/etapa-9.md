@@ -1,6 +1,6 @@
 # Backlog — Etapa 9, especialidades en los perfiles (planificada)
 
-Estado al 2026-12-14: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. La reunión del 2026-12-13 confirmó que al inicio los perfiles no muestran especialidades y que esta activación queda diferida por [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md). No hay catálogo de especialidades, endpoints de gestión, asignaciones ni filtro público implementados.
+Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. La reunión del 2026-12-13 confirmó que al inicio los perfiles no muestran especialidades y que esta activación queda diferida por [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md). No hay catálogo de especialidades, endpoints de gestión, asignaciones ni filtro público implementados.
 
 ## Decisiones de diseño ya cerradas
 

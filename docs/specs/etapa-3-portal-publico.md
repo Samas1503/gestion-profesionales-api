@@ -1,6 +1,6 @@
 # Etapa 3 — Portal público, cursos y eventos
 
-**Estado al 2026-12-23:** implementada en gran parte; etapa no cerrada por datos/UX pendientes y porque convocatorias/inscripciones siguen sin implementar.
+**Estado al 2026-12-24:** implementada y desplegada en producción; etapa no cerrada por datos/UX pendientes y porque convocatorias/inscripciones/disertantes siguen especificados sin implementar.
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 

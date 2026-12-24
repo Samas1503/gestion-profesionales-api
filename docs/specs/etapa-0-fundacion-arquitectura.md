@@ -1,6 +1,6 @@
 # Etapa 0 — Fundación y arquitectura
 
-**Estado al 2026-12-23:** implementada en gran parte, desplegada y en uso productivo inicial; pendiente endurecimiento operativo. La autenticación activa es el driver `propio`; las referencias históricas a Supabase Auth/JWKS de esta spec quedan corregidas por esta actualización y por el ADR de autenticación propia.
+**Estado al 2026-12-24:** implementada y desplegada en producción; pendiente solo endurecimiento operativo menor. Incluye schema por institución en Neon, autenticación propia activa, roles/permisos, auditoría, borrado lógico, almacenamiento Cloudflare R2 productivo y dominio institucional del frontend activo. Las referencias históricas a Supabase Auth/JWKS de esta spec quedan corregidas por esta actualización y por el ADR de autenticación propia.
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 

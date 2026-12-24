@@ -1,6 +1,6 @@
 # Specs por etapa
 
-**Estado al 2026-12-23:** las etapas 0, 1, 2 y 3 tienen implementación real en `dev`; la etapa 2 ya no es un stub. Etapas 4 y 5 no iniciadas; etapas 6 a 10 planificadas/propuestas. El estado operativo vigente está en [../CEREBRO.md](../CEREBRO.md) y el backlog corto en [../backlog/](../backlog/).
+**Estado al 2026-12-24:** las etapas 0, 1, 2 (Oleada 1) y 3 están implementadas y desplegadas en producción dentro del alcance verificado. Etapas 4 y 5 no iniciadas (solo specs y stubs donde aplique); etapas 6 a 10 planificadas/propuestas y no implementadas. El estado operativo vigente está en [../CEREBRO.md](../CEREBRO.md) y el backlog corto en [../backlog/](../backlog/).
 
 ## Qué es esta carpeta
 
@@ -17,15 +17,15 @@ Las specs conservan decisiones y escenarios verificables incluso cuando una part
 
 ## Índice y estado
 
-1. [Etapa 0 — Fundación y arquitectura](etapa-0-fundacion-arquitectura.md): implementada en gran parte y desplegada; pendiente endurecimiento operativo.
+1. [Etapa 0 — Fundación y arquitectura](etapa-0-fundacion-arquitectura.md): implementada y desplegada en producción; pendiente endurecimiento operativo menor.
    - [Anexo — Auditoría global](etapa-0-anexo-auditoria.md): implementada en el alcance actual, con separación tenant/plataforma.
    - [Anexo — Borrado lógico](etapa-0-anexo-borrado-logico.md): implementado en los recursos del alcance actual.
    - [Anexo — Usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md): implementado; nombres ejecutables en `matriz.ts` y documento generado.
-   - [Anexo — Lanzamiento: dominio y almacenamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md): driver local/R2 implementado; configuración real de R2 y dominio pendientes.
-2. [Etapa 1 — Legajos y credencial](etapa-1-legajos-y-credencial.md): implementada en gran parte y desplegada; listado interno de credenciales pendiente de promoción/aplicación productiva.
-3. [Etapa 2 — Agenda de turnos](etapa-2-agenda-de-turnos.md): implementada; iteración de tipos de turno y validación/código de pacientes especificada sin implementar.
+   - [Anexo — Lanzamiento: dominio y almacenamiento](etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md): driver local/R2 implementado y R2/dominio configurados en producción; quedan endurecimientos operativos.
+2. [Etapa 1 — Legajos y credencial](etapa-1-legajos-y-credencial.md): implementada y desplegada en producción, incluido el listado interno de credenciales y su migración RLS ya aplicada.
+3. [Etapa 2 — Agenda de turnos](etapa-2-agenda-de-turnos.md): Oleada 1 implementada y desplegada; Oleada 2 de tipos de turno y validación/código de pacientes especificada sin implementar.
    - [Anexo — Google Calendar](etapa-2-anexo-google-calendar.md): implementado en backend; insumos externos/KMS pendientes.
-4. [Etapa 3 — Portal público](etapa-3-portal-publico.md): implementada en gran parte.
+4. [Etapa 3 — Portal público](etapa-3-portal-publico.md): implementada y desplegada en producción.
    - [Anexo — Convocatorias, inscripciones y disertantes](etapa-3-anexo-inscripciones-y-convocatorias.md): especificado, sin implementar.
    - [Anexo — Quejas y sugerencias](etapa-3-anexo-quejas-y-sugerencias.md): implementado en backend.
 5. [Etapa 4 — Historia clínica](etapa-4-historia-clinica.md): no iniciada; solo stubs denegados y diseño.
@@ -37,6 +37,7 @@ Las specs conservan decisiones y escenarios verificables incluso cuando una part
 8. [Etapa 7 — Dictado por voz de la historia clínica con IA propia](etapa-7-dictado-por-voz-con-ia-propia.md): **planificada, después de la etapa 6**.
 9. [Etapa 8 — Simulador 3D ampliado](etapa-8-simulador-3d-ampliado.md): **planificada, después de la etapa 6**.
 10. [Etapa 9 — Especialidades en los perfiles](etapa-9-especialidades-en-perfiles.md): **planificada, después de la etapa 6**.
+11. [Etapa 10 — Correos institucionales](etapa-10-correos-institucionales.md): **propuesta registrada; no implementar hasta aprobación y decisión de proveedor**.
 
 ## Cómo se lee una spec
 
@@ -55,7 +56,7 @@ Las specs usan estas convenciones:
 
 ## Verificación ejecutable actual
 
-La cobertura real se organiza por módulo dentro de `test/`; estos son los puntos de entrada principales al 2026-12-23:
+La cobertura real se organiza por módulo dentro de `test/`; estos son los puntos de entrada principales al 2026-12-24:
 
 | Área                                                   | Verificación principal                                                       |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------- |

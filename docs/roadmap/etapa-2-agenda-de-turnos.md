@@ -1,6 +1,6 @@
 # Etapa 2 — Agenda de turnos
 
-Estado al 2026-12-23: implementada; próxima iteración especificada el 2026-12-14 tras la reunión del 13/12 con el Colegio (tipos de turno por profesional, validación de pacientes), sin implementar. Las decisiones del responsable del 2026-12-11 ampliaron el alcance: autogestión del paciente (portal OTP + enlaces), SSE, chatbot de WhatsApp, lectura institucional de agendas y ventana de 15 días. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
+Estado al 2026-12-24: **Oleada 1 implementada y desplegada en producción** (`/v1/turnos`, `/v1/pacientes`, disponibilidad, reserva pública, acciones por token, horarios y bloqueos; la web productiva también normaliza teléfonos argentinos con `+549` opcional). La Oleada 2 —tipos de turno por profesional y validación/código de pacientes— está especificada sin implementar. WhatsApp/chatbot y Google Calendar existen en backend, pero su activación real depende de credenciales productivas y de la decisión del Colegio. Las decisiones del responsable del 2026-12-11 ampliaron el alcance: autogestión del paciente (portal OTP + enlaces), SSE, chatbot de WhatsApp, lectura institucional de agendas y ventana de 15 días. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
 
 ## Objetivo
 

@@ -1,6 +1,6 @@
 # Etapa 4 — Historia clínica digital
 
-Estado: no iniciada; especificación actualizada el 2026-12-14.
+Estado al 2026-12-24: no iniciada; especificación y anexos actualizados. Solo stubs/contrato objetivo donde aplique; no implementar hasta orden explícita.
 
 ## Actualización 2026-12-14 — reunión del 13/12 con el Colegio
 

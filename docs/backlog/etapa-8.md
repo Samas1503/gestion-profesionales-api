@@ -1,6 +1,6 @@
 # Backlog — Etapa 8, simulador 3D ampliado (planificada)
 
-Estado al 2026-12-14: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. La reunión del 2026-12-13 la ubicó después de la etapa 6. No hay endpoints, migraciones, catálogo de zonas de cuerpo completo, correlaciones ni modelo 3D ampliado.
+Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. La reunión del 2026-12-13 la ubicó después de la etapa 6. No hay endpoints, migraciones, catálogo de zonas de cuerpo completo, correlaciones ni modelo 3D ampliado.
 
 ## Decisiones de diseño ya cerradas
 

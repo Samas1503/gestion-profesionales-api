@@ -1,6 +1,6 @@
 # Etapa 0 — Anexo: lanzamiento, dominio y almacenamiento
 
-**Estado al 2026-12-23:** parcialmente implementado. El dominio institucional del frontend ya existe y el backend ya tiene driver de almacenamiento `local`/`r2` compatible con Cloudflare R2; faltan la verificación operativa real de bucket/credenciales, smoke de subida/descarga, migración/inventario de objetos existentes, custodia documentada del dominio y endurecimientos de salida.
+**Estado al 2026-12-24:** implementado en lo sustancial y configurado en producción. El dominio institucional del frontend está activo y el backend usa el driver de almacenamiento `r2` compatible con Cloudflare R2 en producción; quedan endurecimientos operativos menores: evidencia/consolidación del smoke de subida/descarga, migración/inventario de objetos si existieran, custodia documentada del dominio, backups/retención y controles de salida.
 
 **Fecha de la especificación:** 2026-12-14, a partir de la [reunión con el Colegio del 2026-12-13](../referencias/reunion-2026-12-13.md).
 

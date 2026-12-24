@@ -1,6 +1,6 @@
 # Backlog — Etapa 3, portal público
 
-Estado al 2026-12-23: implementada en gran parte e integrada en `dev`. Las convocatorias/inscripciones a cursos siguen especificadas sin implementar. Algunos contenidos son responsabilidad del frontend y no requieren endpoints nuevos.
+Estado al 2026-12-24: implementada y desplegada en producción. Las convocatorias/inscripciones/disertantes de cursos siguen especificadas sin implementar. Algunos contenidos son responsabilidad del frontend y no requieren endpoints nuevos.
 
 ## Hecho
 

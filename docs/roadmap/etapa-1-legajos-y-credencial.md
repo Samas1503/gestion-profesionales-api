@@ -1,6 +1,6 @@
 # Etapa 1 — Legajos digitales y credencial con QR
 
-Estado al 2026-12-23: implementada en gran parte y desplegada. La primera línea productiva usa datos reales del Colegio; `GET /v1/credenciales` y la migración RLS asociada están en `dev` pendientes de migrar/aplicar y promover. La etapa sigue abierta por los datos operativos pendientes y por la verificación productiva de la puerta de salida requerida para credenciales impresas reales; el dominio institucional del frontend ya existe. Spec: [etapa 1](../specs/etapa-1-legajos-y-credencial.md).
+Estado al 2026-12-24: implementada y desplegada en producción. La primera línea productiva usa datos reales del Colegio; `GET /v1/credenciales` fue promovido con la PR #20 (commit `ffad706`) y la migración `20261223171500_admin_lectura_credenciales.sql` ya está aplicada en Neon producción, con `credencial.leer` para `administrador_institucion` y `turno.crear` propio para `profesional`. La etapa sigue abierta solo por datos/definiciones institucionales y pendientes menores opcionales: catálogo documental 2026, alta de documentación recibida en papel y autosubida en *Mi formación*. Spec: [etapa 1](../specs/etapa-1-legajos-y-credencial.md).
 
 ## Objetivo
 
@@ -70,4 +70,4 @@ Criterios sumados por la reunión del 2026-12-13:
 
 ## Notas para esta API
 
-El guard, la RLS por rol, la auditoría y el borrado lógico ya están activos en los flujos implementados y cubiertos por tests. La verificación pública no devuelve más que nombre, matrícula, habilitación y nombre del Colegio. En el backend ya están la revisión de documentación, el bloqueo de emisión por documentación incompleta, la validación de formación, el panel operativo, la exportación CSV auditada, la autoedición de datos personales propios y el listado interno de credenciales; este último aún no está promovido/aplicado en producción. Lo que falta para cerrar está en el [backlog](../backlog/etapa-1.md).
+El guard, la RLS por rol, la auditoría y el borrado lógico ya están activos en los flujos implementados y cubiertos por tests. La verificación pública no devuelve más que nombre, matrícula, habilitación y nombre del Colegio. En el backend ya están la revisión de documentación, el bloqueo de emisión por documentación incompleta, la validación de formación, el panel operativo, la exportación CSV auditada, la autoedición de datos personales propios y el listado interno de credenciales, ya promovido y con su migración RLS aplicada en producción. Lo que falta para cerrar está en el [backlog](../backlog/etapa-1.md).

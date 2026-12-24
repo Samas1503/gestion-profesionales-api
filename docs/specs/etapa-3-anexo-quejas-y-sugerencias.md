@@ -1,6 +1,6 @@
 # Etapa 3 — Anexo: quejas y sugerencias para directivos
 
-**Estado al 2026-12-23:** implementado en backend; pendiente solo de cerrar PA-3.15/PA-3.16 si se amplían roles visibles o emisores.
+**Estado al 2026-12-24:** implementado en backend y desplegado en producción; pendiente solo de cerrar PA-3.15/PA-3.16 si se amplían roles visibles o emisores.
 
 **Fecha de la especificación:** 2026-12-14, por lo decidido en la [reunión del 2026-12-13](../referencias/reunion-2026-12-13.md) (requerimiento 1).
 

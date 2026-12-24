@@ -1,6 +1,6 @@
 # Backlog — Etapa 5, gestión económica
 
-Estado al 2026-12-23: **no iniciada**. No hay tablas activas de cuotas/movimientos ni endpoints implementados: las tablas económicas de la línea compartida quedaron solo en cuarentena legacy de ADR 0020. El módulo `finanzas` es un stub que deniega por defecto/501 según la ruta. No implementar hasta que se pida esta etapa.
+Estado al 2026-12-24: **no iniciada**. No hay tablas activas de cuotas/movimientos ni endpoints implementados: las tablas económicas de la línea compartida quedaron solo en cuarentena legacy de ADR 0020. El módulo `finanzas` es un stub que deniega por defecto/501 según la ruta. No implementar hasta que se pida esta etapa.
 
 ## Antes de implementar
 

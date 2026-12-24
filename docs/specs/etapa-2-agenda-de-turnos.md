@@ -1,6 +1,6 @@
 # Etapa 2 — Agenda de turnos
 
-Estado al 2026-12-23: implementada (ver [backlog](../backlog/etapa-2.md)); la actualización del 2026-12-14 especifica la próxima iteración, sin implementar.
+Estado al 2026-12-24: **Oleada 1 implementada y desplegada en producción** (ver [backlog](../backlog/etapa-2.md)); la actualización del 2026-12-14 especifica la Oleada 2, sin implementar. WhatsApp/chatbot y Google Calendar están implementados en backend pero pendientes de activación operativa con credenciales productivas si el Colegio decide habilitarlos.
 Fecha: 2026-12-08.
 
 Referencias: [roadmap de la etapa](../roadmap/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md), [backlog](../backlog/etapa-2.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md), [anexo Google Calendar](etapa-2-anexo-google-calendar.md).
@@ -716,12 +716,12 @@ Errores nuevos: `TIPO_DE_TURNO_INVALIDO` (422) cuando el tipo no existe, está i
 
 #### Transición de lo ya implementado (nota, sin implementar)
 
-La etapa 2 está implementada con duración por franja y **sin datos reales**: el despliegue es previo a producción y los datos existentes son ficticios de seed. Aun así, la migración de la iteración se diseña para funcionar con datos presentes:
+La Oleada 1 está implementada con duración por franja y ya desplegada en producción. La migración de la Oleada 2 debe diseñarse como una migración productiva normal: preservar turnos, agendas, pacientes, configuración e integraciones existentes, sin asumir que las tablas están vacías ni que solo contienen seed ficticio:
 
 1. Se crean `tipos_turno`, `turnos.tipo_turno_id` y `turnos.es_primera_visita` en una migración tenant nueva. Nunca se edita la migración aplicada.
 2. Backfill: por cada profesional con franjas se crea un tipo «Consulta» por cada duración distinta presente en sus franjas (nombre genérico editable, visible y activo), y cada turno existente cuyo `(fin - inicio)` coincida en minutos con una de esas duraciones queda referenciado al tipo correspondiente. Los turnos que no coinciden quedan con tipo nulo: se muestran igual en la agenda y no bloquean nada.
 3. `horarios.duracion_turno_minutos` no se migra ni se renombra: pasa a operar como unidad de grilla con el mismo valor, así la disponibilidad de un profesional migrado queda idéntica a la de antes (la duración del tipo backfill es la misma de la grilla).
-4. Los endpoints públicos pasan a exigir `tipoTurnoId` en el mismo despliegue del backend; el frontend se actualiza en la misma iteración (el contrato se versiona en `docs/openapi/v1.yaml` cuando se implemente). No hay ventana mixta en producción porque aún no hay usuarios reales.
+4. Los endpoints públicos pasan a exigir `tipoTurnoId` en el mismo despliegue del backend; el frontend se actualiza en la misma iteración (el contrato se versiona en `docs/openapi/v1.yaml` cuando se implemente). Como ya existe producción, la coordinación de despliegue y la ventana de compatibilidad —si la hubiera— se decide al implementar la Oleada 2, no se presume inexistente por diseño.
 5. Un profesional sin tipos activos y visibles figura con `tiposTurno` vacío y la reserva pública no le ofrece huecos hasta que configure al menos uno. Tras el backfill esto solo ocurre en profesionales nuevos sin franjas o sin tipos: el alta de agenda del frontend los guía a crear sus tipos.
 
 ### 16.2 Recordatorios de WhatsApp: confirmación y contexto de uso

@@ -1,6 +1,6 @@
 # Backlog — Etapa 4, historia clínica
 
-Estado al 2026-12-14: **no iniciada** y fuera del entregable de la fase 1. La spec y los anexos fueron actualizados hacia una historia clínica genérica por plantillas versionadas, con catálogo CIE-10, código interno de afecciones solo para profesionales, clasificación estructurada de diabetes, diagnóstico CIE-10 obligatorio al cerrar, integración con la agenda y capa de marcas para el simulador 3D. No hay endpoints ni flujos implementados.
+Estado al 2026-12-24: **no iniciada** y fuera del entregable de la fase 1. La spec y los anexos fueron actualizados hacia una historia clínica genérica por plantillas versionadas, con catálogo CIE-10, código interno de afecciones solo para profesionales, clasificación estructurada de diabetes, diagnóstico CIE-10 obligatorio al cerrar, integración con la agenda y capa de marcas para el simulador 3D. No hay endpoints ni flujos implementados.
 
 ## Antes de implementar
 
