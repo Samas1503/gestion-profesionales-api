@@ -18,6 +18,10 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Comprobante interno.** Constancia del Colegio por un cobro, sin validez fiscal (no es factura AFIP). La emitirían las inscripciones pagas de cursos cuando se implementen; numeración y formato están en PA-3.11.
 
+**Correo institucional.** Casilla real del dominio de una institución, administrada por la institución a través de un proveedor externo con API. En el diseño final de la etapa 10 no es un reenvío ni una cuenta del sistema; el profesional entra al webmail/cliente del proveedor. Propuesta sin implementar. Ver [spec etapa 10](specs/etapa-10-correos-institucionales.md).
+
+**Casilla de rol.** Casilla institucional funcional, por ejemplo `secretaria@` o `presidencia@`, que pertenece a la institución y se reasigna cuando cambian las autoridades. No depende del nombre ni del username de una persona. Propuesta de la etapa 10, sin implementar.
+
 **Confirmado.** Estado de un turno aceptado por el paciente. En la implementación, Confirmo pasa `nuevo`/`reservado` a `confirmado` por los circuitos autorizados.
 
 **Convocatoria.** Condiciones de inscripción de un curso: ventana de apertura/cierre, destinatarios, cupo opcional y costo. Diseño especificado de la etapa 3, sin implementar. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
@@ -121,6 +125,10 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 **PGlite.** Postgres embebido en WASM usado para desarrollo local y tests de la fase 1. Corre las migraciones y la RLS sin Docker ni servicios externos. Prohibido en producción.
 
 **DbDriver.** Interfaz de acceso a base elegida por `DB_DRIVER`. Implementados: `pglite` para desarrollo/tests y `neon` para Postgres administrado. Supabase ya no es driver de base.
+
+**Driver de correo institucional.** Adaptador conceptual de la etapa 10 entre el dominio y un proveedor de correo: verifica dominio y traduce altas, suspensiones, reactivaciones, reseteos, aliases, eliminaciones o reglas de reenvío. El dominio no conoce la API concreta del proveedor. No existe implementación.
+
+**Modo reenvío.** Esquema transitorio de la etapa 10 en el que una dirección institucional reenvía al correo personal mediante un proveedor como Cloudflare Email Routing. No es una casilla real ni cumple el diseño final; puede preservar la dirección publicada hasta migrar a modo `casillas`.
 
 **AuthDriver.** Interfaz de emisión/verificación de tokens elegida por `AUTH_DRIVER`. Implementados: `dev` para local/tests y `propio` para producción con contraseña argon2id. `supabase` es stub histórico/alternativa futura.
 

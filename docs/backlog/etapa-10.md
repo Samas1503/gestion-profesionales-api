@@ -1,6 +1,6 @@
 # Backlog — Etapa 10, correos institucionales (propuesta)
 
-Estado al 2026-12-24: **propuesta registrada, no iniciada**. No implementar hasta la aprobación de la etapa y la decisión de proveedor. No hay migraciones, endpoints ni drivers; este archivo es solo el diseño conversado.
+Estado al 2026-12-24: **propuesta especificada, no iniciada**. No implementar hasta la aprobación de la etapa y la decisión de proveedor. No hay migraciones, endpoints ni drivers; este archivo resume el diseño conversado y remite a la spec. El reenvío transitorio puede operarse manualmente fuera del sistema, pero no cumple el diseño final de casillas reales.
 
 ## Decisiones de diseño ya cerradas
 
@@ -26,6 +26,6 @@ Estado al 2026-12-24: **propuesta registrada, no iniciada**. No implementar hast
 
 ## Implementación
 
-No hay issues abiertos. Cuando se apruebe y haya proveedor: spec verificable en `docs/specs/`, migración de configuración de dominio por tenant, módulo `correos-institucionales` con driver, endpoints de administración auditados, UI del frontend y provisionamiento por evento de legajo. Revalidar el diseño contra ADR 0020 antes de escribir código.
+No hay issues abiertos. La spec conceptual completa está en [etapa-10-correos-institucionales.md](../specs/etapa-10-correos-institucionales.md). Cuando se apruebe y haya proveedor: migración de configuración de dominio por tenant, módulo `correos-institucionales` con driver, endpoints de administración auditados, UI del frontend y provisionamiento por evento de legajo. Revalidar el diseño contra ADR 0020 antes de escribir código.
 
 Criterios: [etapa 10](../roadmap/etapa-10-correos-institucionales.md).

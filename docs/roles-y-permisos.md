@@ -79,6 +79,10 @@ La publicación/despublicación es una actualización auditada del contenido, no
 
 La matriz contiene permisos de diseño para historia clínica, economía y comisión por uso, pero esas etapas **no están implementadas**. Las rutas actuales de historia/finanzas son stubs denegados por defecto o no existen; los permisos no habilitan funcionalidad por sí solos. No implementar esas etapas sin orden explícita.
 
+### Etapas 7 a 10 — permisos conceptuales no incorporados
+
+Las specs planificadas usan permisos conceptuales como `integracion_ia.conectar`, `dictado.usar`, `especialidad.gestionar` y `correo_institucional.leer/gestionar/configurar`. **No están incorporados a la matriz implementada ni habilitan ruta alguna.** Recién se agregan cuando la etapa correspondiente sea aprobada y se implemente, con endpoint × rol verificado. Mientras tanto, cualquier celda «A definir» en esas specs significa denegado por diseño.
+
 ## Identidad, membresía y tenant
 
 - La autenticación productiva es la de [ADR 0028](adr/0028-autenticacion-propia-con-identificador-y-contrasena.md): username, DNI o correo + contraseña argon2id, JWT HS256.

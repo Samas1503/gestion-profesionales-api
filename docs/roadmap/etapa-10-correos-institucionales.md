@@ -1,6 +1,6 @@
 # Etapa 10 — Correos institucionales
 
-Estado: **propuesta registrada, no implementar hasta su aprobación y la decisión de proveedor.**
+Estado al 2026-12-24: **propuesta especificada, no implementar hasta su aprobación y la decisión de proveedor.** El esquema transitorio de reenvío puede seguir operándose manualmente fuera del sistema; no equivale a casillas reales.
 
 Decisión del responsable del 2026-12-14: cada profesional colegiado tiene una casilla institucional real y separada de su correo personal (por ejemplo `nombre.apellido@<dominio-de-la-institucion>`), y la institución la gestiona desde el panel de administración del sistema. No es reenvío hacia casillas personales: son buzones propios con credenciales independientes.
 
