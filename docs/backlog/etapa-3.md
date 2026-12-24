@@ -25,7 +25,7 @@ Estado al 2026-12-24: implementada y desplegada en producción. Las convocatoria
 - [ ] Cerrar PA-3.2: enlace a la fuente de cada norma de legislación.
 - [ ] Cerrar PA-3.3: si el padrón necesita un campo “título” que hoy no existe en el legajo.
 - [ ] Confirmar si el portal de este sistema reemplaza el sitio actual.
-- [ ] Número de ley y fecha de creación del Colegio para el aviso de información pública (PA-3.13).
+- [x] Número de ley para el aviso de información pública: Ley 5784/18 confirmada por el listado oficial citado en la orden de implementación (PA-3.13 resuelta para el dato bloqueante; sigue la validación editorial del texto final).
 - [ ] Decidir si la localidad del matriculado se publica (PA-3.14); hasta entonces no se muestra.
 - [ ] Definir qué roles además de presidencia ven/gestionan quejas (PA-3.15) y si se muestra el autor/emisor (PA-3.16).
 - [ ] Definir documentos exactos y circuito de respaldo de la solicitud de matriculación (PA-3.17); los adjuntos anónimos siguen bloqueados.

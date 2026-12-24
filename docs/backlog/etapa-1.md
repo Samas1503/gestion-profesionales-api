@@ -25,8 +25,9 @@ Estado al 2026-12-24: implementada y desplegada en producción. `GET /v1/credenc
 
 ## Pendiente para cerrar la etapa
 
-- [ ] Verificar en producción la puerta de salida definitiva para las URL de verificación antes de imprimir credenciales reales: el dominio del frontend ya existe, pero falta confirmar `credencial.urlVerificacionBase`, una credencial controlada y la resolución pública end-to-end ([ADR 0027](../adr/0027-dominio-propio-requerido-para-credenciales-reales.md), PA-0.14).
-- [ ] Confirmar si las credenciales se imprimen antes de fin de año (PA-1.12) y el contenido exacto de la credencial física (PA-1.14).
+- [ ] Verificar en producción la puerta de salida definitiva para las URL de verificación antes de imprimir credenciales reales: el dominio del frontend ya existe y PA-0.14 está resuelta; falta confirmar `credencial.urlVerificacionBase`, una credencial controlada y la resolución pública end-to-end ([ADR 0027](../adr/0027-dominio-propio-requerido-para-credenciales-reales.md)).
+- [x] Capacidad técnica de impresión de credenciales verificada en el frontend (PA-1.12 cerrada como capacidad; la logística de impresión de una tanda real es operativa, no una pregunta de contrato).
+- [ ] Confirmar el contenido exacto de la credencial física (PA-1.14).
 - [ ] Cargar la lista exacta de los 15 tipos de documento requeridos y cuáles son obligatorios cuando el Colegio la confirme (PA-1.13).
 - [ ] Definir periodicidad/vencimiento de documentos si corresponde (PA-1.1) y campos definitivos del legajo según el padrón oficial (PA-1.8).
 - [ ] Resolver revocación automática de credencial al inhabilitar (PA-1.6) y acceso de otros roles a datos personales (PA-1.11).

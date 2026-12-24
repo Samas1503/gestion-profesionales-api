@@ -12,7 +12,7 @@ Estado al 2026-12-24: **no iniciada** y fuera del entregable de la fase 1. La sp
 - [ ] Resolver PA-4.13 antes de implementar búsqueda/alta clínica de pacientes: el `GET /v1/pacientes` productivo ya pertenece a la agenda y tiene otra semántica.
 - [ ] Confirmar contra la etapa 2 implementada los estados de turno y la lectura de `turnos.paciente_id` según la [sección 16 de la spec de etapa 2](../specs/etapa-2-agenda-de-turnos.md#16-actualización-2026-12-14--reunión-del-1312-con-el-colegio); la etapa 2 no modela hoy ausencia ni estado `atendido`, y el inicio de atención no los inventa.
 - [ ] Investigar la novedad de Geblix y conocer el export real antes de prometer migración de historias.
-- [ ] Definir el almacén de archivos y el tratamiento de adjuntos/fotos antes de implementarlos.
+- [ ] Cerrar PA-4.6: tratamiento clínico de adjuntos/fotos (cifrado fino, retención y revocación) antes de implementarlos; Cloudflare R2 ya es el almacén transversal productivo.
 - [ ] Decidir en la migración definitiva el mecanismo de anulación del núcleo (UPDATE de metadatos con `anulado_por` o fila correctora con referencia inversa), porque la spec lo deja explícito como decisión técnica pendiente.
 - [ ] Completar el DDL definitivo de `historias_clinicas`, `entradas_historia` y `fichas_graficas`: no existen en migraciones vigentes y su `CREATE TABLE` completo no quedó reproducido en la spec; los `ALTER` de referencia no alcanzan para implementar.
 - [ ] Definir bajo ADR 0020 la ubicación física y el modelo de referencias de las tablas «base de plataforma» del anexo B (`tenant_id` nulo) antes de escribir la migración; el SQL de la spec es de referencia y no debe copiarse tal cual.

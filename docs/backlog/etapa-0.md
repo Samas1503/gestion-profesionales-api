@@ -35,7 +35,7 @@ Estado al 2026-12-24: implementada y desplegada en producción. Incluye multi-te
 
 ## Pendiente de endurecimiento operativo
 
-- [ ] Documentar custodia del dominio ya activo y verificar en producción la puerta de salida estable para credenciales reales/QR impresos (`credencial.urlVerificacionBase`, emisión e impresión de prueba controlada; PA-0.14 y ADR 0027).
+- [ ] Documentar custodia del dominio ya activo y verificar en producción la puerta de salida estable para credenciales reales/QR impresos (`credencial.urlVerificacionBase`, emisión e impresión de prueba controlada; la compra/activación del dominio de PA-0.14 ya está resuelta y queda la verificación operativa de ADR 0027).
 - [ ] Cierre legal/operativo de región y transferencia internacional de datos (PA-0.3).
 - [ ] Política de retención, exportaciones lógicas por tenant, custodia cifrada y procedimiento de restauración (PA-0.4).
 - [ ] Runbooks operativos completos: alta/baja de tenant, migración, rollback, rotación de secretos, incidente de RLS/auditoría, recuperación y retención.

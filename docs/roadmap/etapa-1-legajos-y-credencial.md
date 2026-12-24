@@ -33,7 +33,7 @@ Alcance sumado:
 Condiciones de la entrega del 2026-12-19:
 
 - Las credenciales con datos reales se generan recién con el dominio propio del Colegio ([ADR 0027](../adr/0027-dominio-propio-requerido-para-credenciales-reales.md)); la operativa está en el [anexo de lanzamiento](../specs/etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
-- Abiertas y bloqueantes a su modo: si las credenciales se imprimen antes de fin de año (PA-1.12), la lista de los 15 documentos (PA-1.13), el contenido exacto de la credencial (PA-1.14) y si tesorería ve el panel y la exportación (PA-1.15).
+- Abiertas y bloqueantes a su modo: la lista de los 15 documentos (PA-1.13), el contenido exacto de la credencial (PA-1.14) y si tesorería ve el panel y la exportación (PA-1.15). La capacidad técnica de impresión ya existe; la logística de una tanda real es operación fuera del repo.
 
 Historias de usuario sumadas:
 
