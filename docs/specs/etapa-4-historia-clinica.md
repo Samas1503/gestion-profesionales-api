@@ -1,14 +1,14 @@
 # Etapa 4 — Historia clínica digital: núcleo relacional genérico
 
 Estado al 2026-12-24: especificada, sin implementar.\
-Fecha de especificación inicial: 2026-12-09 (reescritura como núcleo genérico; conserva la especificación original de pacientes, historias y entradas append-only).
+Fecha de especificación inicial: 2026-12-09 (reescritura como núcleo genérico; conserva conceptualmente la especificación original de pacientes, historias y entradas append-only).
 
 Anexos: [A — mapa corporal y afecciones codificadas con CIE-10](etapa-4-anexo-mapa-corporal-y-afecciones.md), [B — plantillas configurables](etapa-4-anexo-b-plantillas-configurables.md) y [C — código interno de afecciones del Colegio](etapa-4-anexo-c-codigo-interno-afecciones.md), complementario del CIE-10.  
 Referencias: [roadmap de la etapa](../roadmap/etapa-4-historia-clinica.md), [backlog](../backlog/etapa-4.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [anexo de auditoría](etapa-0-anexo-auditoria.md), [anexo de borrado lógico](etapa-0-anexo-borrado-logico.md), [anexo de usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md), [etapa 1](etapa-1-legajos-y-credencial.md), [etapa 2](etapa-2-agenda-de-turnos.md), [roles y permisos](../roles-y-permisos.md), [análisis de la historia clínica genérica](../referencias/historia-clinica-generica-analisis.md) y [transcripción de la plantilla podológica](../referencias/historia-clinica-podologica.md) (autora: María C. Pardo, solo crédito).
 
 > Esta spec describe el **núcleo relacional fijo y genérico** de la historia clínica, válido para **cualquier institución y especialidad** del sistema multi-tenant. El Colegio de Podólogos de Jujuy es la **primera instancia configurada**, pero su formulario concreto (secciones, campos, casillas, layout) se define como **datos de configuración** en el [anexo B](etapa-4-anexo-b-plantillas-configurables.md), no en el código ni en este núcleo. Los nombres de tablas, endpoints, tipos y permisos siguen la «interfaz común» fijada en [plan-specs-etapas.md](plan-specs-etapas.md).
 
-**2026-12-10 — Nota de arquitectura.** ADR 0020 ya está implementado: cuando esta etapa se implemente, sus tablas clínicas y de pacientes pertenecen al schema tenant de cada institución y los catálogos globales al control plane. El SQL de referencia de esta spec y sus anexos usa `public.<tabla>` por el diseño compartido original; se interpreta corregido por esa separación y no debe aplicarse tal cual en `public`.
+**2026-12-10 — Nota de arquitectura.** ADR 0020 ya está implementado: cuando esta etapa se implemente, sus tablas clínicas y de pacientes pertenecen al schema tenant de cada institución y los catálogos globales al control plane. El SQL operativo de esta spec usa `{{schema}}.<tabla>` como template tenant; cualquier resto de `public.<tabla>` en anexos o material histórico es referencia conceptual y no debe aplicarse tal cual en `public`.
 
 ## Actualización 2026-12-14 — reunión del 13/12 con el Colegio
 
@@ -331,10 +331,14 @@ Traza a CA-4.7 (2026-12-14).
 
 Migración nueva sugerida: `db/migrations/tenant/<timestamp>_etapa4_historia_nucleo.sql` como pack tenant del template (las tablas clínicas son operativas de cada institución desde ADR 0020; los catálogos globales irían en `db/migrations/global/`). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica. SQL de referencia, no definitivo. Todas las tablas cumplen: `tenant_id uuid NOT NULL` (salvo catálogos de plataforma), FK compuestas `(tenant_id, id)` entre tablas del tenant, índice de cada FK, `ENABLE` y `FORCE ROW LEVEL SECURITY`, políticas por tenant con `(SELECT app.current_tenant_id())` y alcance Propio del profesional tratante, `GRANT` explícito a `app_user` y nada a `anon` ni `authenticated`.
 
+**Traducción obligatoria del SQL de referencia.** El ejemplo operativo de esta sección está escrito como template tenant con `{{schema}}.<tabla>` para pacientes ampliados, historias, encuentros, entradas, fichas, consentimientos, firmas, adjuntos y tablas `hc_*`. `public.tenants` y los catálogos globales del anexo A sí permanecen en control plane. Las funciones de acceso a pacientes no pueden vivir en `app.*` si leen tablas tenant: la implementación debe resolverlas como funciones tenant-local `{{schema}}.*` con políticas `*_definidor` o como repositorio transaccional, siguiendo el patrón ya implementado por agenda. Esta traducción no es opcional ni editorial: es la corrección exigida por ADR 0020 antes de escribir cualquier migración.
+
+**Cobertura incompleta del DDL histórico (cotejo 2026-12-24).** `pacientes` y `turnos` sí existen hoy por la etapa 2, pero `historias_clinicas`, `entradas_historia` y `fichas_graficas` no existen en las migraciones vigentes y su `CREATE TABLE` completo no quedó reproducido en este documento: las sentencias `ALTER`/`REVOKE` de abajo presuponían la spec original. Por tanto, la primera migración de esta etapa debe crear esas tablas desde cero —con las columnas, FK compuestas, índices, RLS y grants exigidos por esta spec— y no puede limitarse a aplicar los `ALTER` de referencia. Completar ese DDL definitivo es una tarea técnica previa de implementación, no una pregunta clínica abierta.
+
 ### 6.1 Endurecimiento append-only (conservado)
 
 ```sql
-REVOKE UPDATE ON public.entradas_historia, public.fichas_graficas, public.historias_clinicas FROM app_user;
+REVOKE UPDATE ON {{schema}}.entradas_historia, {{schema}}.fichas_graficas, {{schema}}.historias_clinicas FROM app_user;
 ```
 
 Entradas de evolución (conservado de la spec original, se agrega `encuentro_id`):
@@ -346,7 +350,7 @@ Entradas de evolución (conservado de la spec original, se agrega `encuentro_id`
 ### 6.2 Ampliación de `pacientes`
 
 ```sql
-ALTER TABLE public.pacientes
+ALTER TABLE {{schema}}.pacientes
   ADD COLUMN fecha_nacimiento date,
   ADD COLUMN ocupacion text,
   ADD COLUMN user_id uuid; -- vínculo opcional con el rol paciente (RN-4.17), sin efecto de acceso mientras PA-4.7
@@ -355,7 +359,7 @@ ALTER TABLE public.pacientes
 Contactos de emergencia y responsables:
 
 ```sql
-CREATE TABLE public.pacientes_contactos_emergencia (
+CREATE TABLE {{schema}}.pacientes_contactos_emergencia (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id),
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   paciente_id uuid NOT NULL,
@@ -365,10 +369,10 @@ CREATE TABLE public.pacientes_contactos_emergencia (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, paciente_id) REFERENCES public.pacientes(tenant_id, id)
+  FOREIGN KEY (tenant_id, paciente_id) REFERENCES {{schema}}.pacientes(tenant_id, id)
 );
 
-CREATE TABLE public.pacientes_responsables (
+CREATE TABLE {{schema}}.pacientes_responsables (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id),
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   paciente_id uuid NOT NULL,
@@ -379,7 +383,7 @@ CREATE TABLE public.pacientes_responsables (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, paciente_id) REFERENCES public.pacientes(tenant_id, id)
+  FOREIGN KEY (tenant_id, paciente_id) REFERENCES {{schema}}.pacientes(tenant_id, id)
 );
 ```
 
@@ -388,11 +392,11 @@ Estas dos tablas administrativas del paciente sí usan borrado lógico (no son r
 ### 6.3 Historias y encuentros
 
 ```sql
-ALTER TABLE public.historias_clinicas
+ALTER TABLE {{schema}}.historias_clinicas
   ADD COLUMN numero_historia bigint; -- correlativo visible por tenant (RN-4.13)
-CREATE UNIQUE INDEX historias_numero ON public.historias_clinicas (tenant_id, numero_historia);
+CREATE UNIQUE INDEX historias_numero ON {{schema}}.historias_clinicas (tenant_id, numero_historia);
 
-CREATE TABLE public.encuentros (
+CREATE TABLE {{schema}}.encuentros (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id),
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL,
@@ -407,15 +411,15 @@ CREATE TABLE public.encuentros (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text, -- inertes por trigger anti-borrado
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id),
-  FOREIGN KEY (tenant_id, profesional_id) REFERENCES public.profesionales(tenant_id, id),
-  FOREIGN KEY (tenant_id, turno_id) REFERENCES public.turnos(tenant_id, id),
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id),
+  FOREIGN KEY (tenant_id, profesional_id) REFERENCES {{schema}}.profesionales(tenant_id, id),
+  FOREIGN KEY (tenant_id, turno_id) REFERENCES {{schema}}.turnos(tenant_id, id),
   CHECK ((estado = 'cerrado') = (cerrado_en IS NOT NULL))
 );
 
 -- Un turno origina a lo sumo un encuentro (RN-4.23).
 CREATE UNIQUE INDEX encuentros_turno_unico
-  ON public.encuentros (tenant_id, turno_id)
+  ON {{schema}}.encuentros (tenant_id, turno_id)
   WHERE turno_id IS NOT NULL;
 ```
 
@@ -424,7 +428,7 @@ La FK simple no alcanza para garantizar que el turno corresponde al mismo pacien
 ### 6.4 Tablas del núcleo clínico
 
 ```sql
-CREATE TABLE public.hc_antecedentes (
+CREATE TABLE {{schema}}.hc_antecedentes (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL,
   encuentro_id uuid,               -- encuentro que lo registró, si aplica
@@ -436,7 +440,7 @@ CREATE TABLE public.hc_antecedentes (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id)
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id)
 );
 
 -- Clasificación de diabetes (RN-4.19, 2026-12-14): no hay tabla ni columna nueva.
@@ -448,7 +452,7 @@ CREATE TABLE public.hc_antecedentes (
 -- anexo B publica etiquetas/opciones y la aplicación valida pertenencia y reuso
 -- prohibido al materializar nucleo_destino.
 
-CREATE TABLE public.hc_alergias (
+CREATE TABLE {{schema}}.hc_alergias (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid,
   sustancia text NOT NULL, reaccion text,
@@ -456,10 +460,10 @@ CREATE TABLE public.hc_alergias (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id)
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id)
 );
 
-CREATE TABLE public.hc_medicaciones (
+CREATE TABLE {{schema}}.hc_medicaciones (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid,
   medicamento text NOT NULL, dosis text, frecuencia text,
@@ -468,10 +472,10 @@ CREATE TABLE public.hc_medicaciones (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id)
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id)
 );
 
-CREATE TABLE public.hc_diagnosticos (
+CREATE TABLE {{schema}}.hc_diagnosticos (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid NOT NULL,
   codigo text NOT NULL,            -- CIE-10 de catalogo_codigos (anexo A)
@@ -482,12 +486,12 @@ CREATE TABLE public.hc_diagnosticos (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id),
-  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id),
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id),
+  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES {{schema}}.encuentros(tenant_id, id),
   CHECK ((zona_codigo IS NULL) = (lateralidad IS NULL)) -- ubicación opcional, pero completa (2026-12-14)
 );
 
-CREATE TABLE public.hc_procedimientos (
+CREATE TABLE {{schema}}.hc_procedimientos (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid NOT NULL,
   procedimiento_codigo text NOT NULL, -- catálogo de procedimientos (anexo B)
@@ -497,10 +501,10 @@ CREATE TABLE public.hc_procedimientos (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id)
+  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES {{schema}}.encuentros(tenant_id, id)
 );
 
-CREATE TABLE public.hc_derivaciones (
+CREATE TABLE {{schema}}.hc_derivaciones (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid NOT NULL,
   destino text NOT NULL,           -- ítem del catálogo de derivaciones (anexo B)
@@ -510,14 +514,14 @@ CREATE TABLE public.hc_derivaciones (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id)
+  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES {{schema}}.encuentros(tenant_id, id)
 );
 ```
 
 ### 6.5 Consentimientos, firmas y adjuntos
 
 ```sql
-CREATE TABLE public.consentimientos (
+CREATE TABLE {{schema}}.consentimientos (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   paciente_id uuid NOT NULL,
   historia_id uuid,
@@ -532,12 +536,12 @@ CREATE TABLE public.consentimientos (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, paciente_id) REFERENCES public.pacientes(tenant_id, id),
-  FOREIGN KEY (tenant_id, responsable_id) REFERENCES public.pacientes_responsables(tenant_id, id),
+  FOREIGN KEY (tenant_id, paciente_id) REFERENCES {{schema}}.pacientes(tenant_id, id),
+  FOREIGN KEY (tenant_id, responsable_id) REFERENCES {{schema}}.pacientes_responsables(tenant_id, id),
   CHECK ((estado = 'revocado') = (revocado_en IS NOT NULL))
 );
 
-CREATE TABLE public.firmas (
+CREATE TABLE {{schema}}.firmas (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   encuentro_id uuid,
   consentimiento_id uuid,
@@ -548,13 +552,13 @@ CREATE TABLE public.firmas (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id),
-  FOREIGN KEY (tenant_id, consentimiento_id) REFERENCES public.consentimientos(tenant_id, id),
+  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES {{schema}}.encuentros(tenant_id, id),
+  FOREIGN KEY (tenant_id, consentimiento_id) REFERENCES {{schema}}.consentimientos(tenant_id, id),
   CHECK ((encuentro_id IS NOT NULL) <> (consentimiento_id IS NOT NULL)), -- exactamente un destino
   CHECK ((trazo IS NOT NULL) OR (imagen_ref IS NOT NULL))
 );
 
-CREATE TABLE public.adjuntos_clinicos (
+CREATE TABLE {{schema}}.adjuntos_clinicos (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid,
   consentimiento_id uuid NOT NULL, -- consentimiento vigente que autoriza fotos (RN-4.14)
@@ -564,15 +568,15 @@ CREATE TABLE public.adjuntos_clinicos (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id),
-  FOREIGN KEY (tenant_id, consentimiento_id) REFERENCES public.consentimientos(tenant_id, id)
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id),
+  FOREIGN KEY (tenant_id, consentimiento_id) REFERENCES {{schema}}.consentimientos(tenant_id, id)
 );
 ```
 
 ### 6.6 Trigger anti-borrado y anulación
 
 ```sql
-CREATE OR REPLACE FUNCTION public.registro_clinico_inmutable()
+CREATE OR REPLACE FUNCTION {{schema}}.registro_clinico_inmutable()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION 'registro clinico inmutable: corrija por anulacion o nueva entrada';
@@ -590,34 +594,35 @@ Excepciones controladas al trigger (implementadas con una segunda función o col
 Para cada tabla clínica:
 
 ```sql
-ALTER TABLE public.encuentros ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.encuentros FORCE ROW LEVEL SECURITY;
+ALTER TABLE {{schema}}.encuentros ENABLE ROW LEVEL SECURITY;
+ALTER TABLE {{schema}}.encuentros FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY encuentros_profesional ON public.encuentros
+CREATE POLICY encuentros_profesional ON {{schema}}.encuentros
   USING (tenant_id = (SELECT app.current_tenant_id())
-     AND EXISTS (SELECT 1 FROM public.historias_clinicas h
+     AND EXISTS (SELECT 1 FROM {{schema}}.historias_clinicas h
                  WHERE h.tenant_id = encuentros.tenant_id
                    AND h.id = encuentros.historia_id
                    AND h.profesional_id = (SELECT app.current_profesional_id())))
   WITH CHECK (tenant_id = (SELECT app.current_tenant_id())
      AND profesional_id = (SELECT app.current_profesional_id())
-     AND EXISTS (SELECT 1 FROM public.historias_clinicas h
+     AND EXISTS (SELECT 1 FROM {{schema}}.historias_clinicas h
                  WHERE h.tenant_id = encuentros.tenant_id
                    AND h.id = encuentros.historia_id
                    AND h.profesional_id = encuentros.profesional_id));
 
-GRANT SELECT, INSERT ON public.encuentros TO app_user;
+GRANT SELECT, INSERT ON {{schema}}.encuentros TO app_user;
 -- Sin UPDATE ni DELETE para app_user en tablas clínicas (RN-4.3, RN-4.16).
 -- Nada a anon ni a authenticated.
 ```
 
-La política es RESTRICTIVE en el sentido del anexo de borrado lógico: no existe camino de lectura para otro profesional, roles institucionales ni el rol `paciente` mientras PA-4.7 esté abierta. `consentimientos` admite UPDATE acotado solo mediante la función de revocación SECURITY DEFINER en schema `app` (con `search_path` vacío y `REVOKE` de `PUBLIC`, como manda AGENT.md), que verifica actor, tenant, vínculo y motivo antes de la única transición permitida.
+La política es RESTRICTIVE en el sentido del anexo de borrado lógico: no existe camino de lectura para otro profesional, roles institucionales ni el rol `paciente` mientras PA-4.7 esté abierta. `consentimientos` admite UPDATE acotado solo mediante una función de revocación SECURITY DEFINER tenant-local `{{schema}}.*` (con `search_path` vacío, `REVOKE` de `PUBLIC` y políticas `*_definidor`, como manda AGENT.md para funciones que operan tablas tenant), que verifica actor, tenant, vínculo y motivo antes de la única transición permitida.
 
-### 6.8 Pacientes: funciones DEFINER (conservado)
+### 6.8 Pacientes: funciones DEFINER o repositorio (diseño corregido por ADR 0020)
 
 - Políticas RESTRICTIVE de `pacientes` para el profesional solo en SELECT y UPDATE, ambas con la condición `EXISTS` de turno o historia con ese profesional. Sin INSERT directo.
-- `app.buscar_paciente_por_documento(p_tipo, p_numero)` SECURITY DEFINER devuelve solo `(id, documento_tipo, documento_numero, nombre_completo, telefono)` y se audita.
-- `app.registrar_paciente(p_tipo, p_numero, p_nombre, p_telefono) RETURNS uuid` SECURITY DEFINER auditada; documento repetido produce unique violation y la API responde `409 PACIENTE_EXISTENTE` con `pacienteId`.
+- La búsqueda exacta proyectada devuelve solo `(id, documento_tipo, documento_numero, nombre_completo, telefono)` y se audita. Su implementación puede ser una función tenant-local `{{schema}}.buscar_paciente_por_documento` SECURITY DEFINER con política definidor o una consulta acotada del repositorio dentro de `runEnTenant`; no se crea en `app.*` ni en `public`.
+- El alta proyectada puede reutilizar la función tenant-local ya implementada por agenda que crea/reutiliza paciente en la reserva, o bien una función tenant-local específica. Si se materializa como `{{schema}}.registrar_paciente(...) RETURNS uuid`, debe ser SECURITY DEFINER, auditada, con `search_path` vacío y políticas definidor; documento repetido produce unique violation y la API responde `409 PACIENTE_EXISTENTE` con `pacienteId`.
+- La elección entre función y repositorio es técnica y se decide en la migración de implementación. Lo que no es admisible es una función global `app.*`/`public.*` leyendo tablas clínicas tenant, porque rompería la separación del control plane.
 
 ## 7. Endpoints de la API
 
@@ -678,7 +683,7 @@ DTOs:
 Fichas de endpoints:
 
 - `GET /v1/pacientes`: query `documentoTipo` y `documentoNumero` ambos requeridos; 200 con 0 o 1 resultado.
-- `POST /v1/pacientes`: 201 mediante `app.registrar_paciente`; `409 PACIENTE_EXISTENTE` con `pacienteId`; 400 por validación.
+- `POST /v1/pacientes`: 201 mediante la función tenant-local o el repositorio transaccional de alta definido en la sección 6.8; `409 PACIENTE_EXISTENTE` con `pacienteId`; 400 por validación.
 - `PATCH /v1/pacientes/{pacienteId}`: 200; 404 si no está vinculado al profesional.
 - `POST /v1/historias-clinicas`: body `{pacienteId}`; 201 con `numeroHistoria`; `409 HISTORIA_EXISTENTE` con `historiaId`; `422 REFERENCIA_INVALIDA`.
 - `POST /v1/historias-clinicas/{historiaId}/encuentros`: 201 `Encuentro` en `borrador`; 404 historia ajena; `422 PLANTILLA_NO_VIGENTE` si la versión no está publicada. Crea encuentros manuales con `turnoId: null`; el alta vinculada a agenda se hace por la ruta siguiente.

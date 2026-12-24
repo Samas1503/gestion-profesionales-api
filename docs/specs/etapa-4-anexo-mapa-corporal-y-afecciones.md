@@ -285,6 +285,8 @@ CREATE TABLE public.catalogo_codigo_zonas_usuales (   -- advertencia RN-4A.8
 );
 ```
 
+Estos catálogos son datos de referencia globales, sin información personal ni clínica. La migración global debe habilitar/forzar RLS y permitir solo `SELECT` a `app_user`; la escritura queda reservada al rol owner/migración y a migraciones posteriores de catálogo. No se otorga acceso a `anon` ni `authenticated`.
+
 Catálogo de zonas inicial (pie, mismo para izquierdo y derecho):
 
 | Tipo     | Códigos                                                                    | Vista           |
@@ -305,12 +307,13 @@ Mano (opcional hasta cerrar PA-4A.2): `MANO-UNA-1…5`, `MANO-DEDO-1…5`, `MANO
 ### Registro por paciente (por tenant, append-only)
 
 ```sql
-CREATE SEQUENCE public.afecciones_seq;
+-- Template tenant: se renderiza como tenant_<slug_seguro>_<uuid12>.
+CREATE SEQUENCE {{schema}}.afecciones_seq;
 
-CREATE TABLE public.afecciones_eventos (
+CREATE TABLE {{schema}}.afecciones_eventos (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  seq bigint NOT NULL DEFAULT nextval('public.afecciones_seq') UNIQUE,
-  tenant_id uuid NOT NULL,
+  seq bigint NOT NULL DEFAULT nextval('{{schema}}.afecciones_seq') UNIQUE,
+  tenant_id uuid NOT NULL REFERENCES public.tenants (id),
   historia_id uuid NOT NULL,
   afeccion_id uuid NOT NULL,             -- = id del primer evento del linaje
   tipo text NOT NULL CHECK (tipo IN ('registrada','actualizada','resuelta','anulada')),
@@ -324,12 +327,45 @@ CREATE TABLE public.afecciones_eventos (
   fecha_atencion date NOT NULL,
   profesional_id uuid NOT NULL,
   creado_en timestamptz NOT NULL DEFAULT now(),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas (tenant_id, id),
-  FOREIGN KEY (tenant_id, profesional_id) REFERENCES public.profesionales (tenant_id, id),
+  UNIQUE (tenant_id, id),
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas (tenant_id, id),
+  FOREIGN KEY (tenant_id, profesional_id) REFERENCES {{schema}}.profesionales (tenant_id, id),
+  CONSTRAINT afecciones_eventos_tenant_fijo_chk CHECK (tenant_id = '{{tenant_id}}'::uuid),
   CHECK (tipo NOT IN ('actualizada','anulada') OR motivo IS NOT NULL)
 );
-CREATE INDEX afecciones_eventos_historia ON public.afecciones_eventos (tenant_id, historia_id, seq);
-CREATE INDEX afecciones_eventos_linaje ON public.afecciones_eventos (tenant_id, afeccion_id, seq);
+CREATE INDEX afecciones_eventos_historia ON {{schema}}.afecciones_eventos (tenant_id, historia_id, seq);
+CREATE INDEX afecciones_eventos_linaje ON {{schema}}.afecciones_eventos (tenant_id, afeccion_id, seq);
+
+ALTER TABLE {{schema}}.afecciones_eventos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE {{schema}}.afecciones_eventos FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY afecciones_eventos_tenant ON {{schema}}.afecciones_eventos
+  FOR ALL TO app_user
+  USING (tenant_id = (SELECT app.current_tenant_id()))
+  WITH CHECK (tenant_id = (SELECT app.current_tenant_id()));
+
+CREATE POLICY afecciones_eventos_profesional ON {{schema}}.afecciones_eventos
+  AS RESTRICTIVE FOR ALL TO app_user
+  USING (
+    EXISTS (
+      SELECT 1 FROM {{schema}}.historias_clinicas h
+      WHERE h.tenant_id = afecciones_eventos.tenant_id
+        AND h.id = afecciones_eventos.historia_id
+        AND h.profesional_id = (SELECT app.current_profesional_id())
+    )
+  )
+  WITH CHECK (
+    profesional_id = (SELECT app.current_profesional_id())
+    AND EXISTS (
+      SELECT 1 FROM {{schema}}.historias_clinicas h
+      WHERE h.tenant_id = afecciones_eventos.tenant_id
+        AND h.id = afecciones_eventos.historia_id
+        AND h.profesional_id = (SELECT app.current_profesional_id())
+    )
+  );
+
+GRANT SELECT, INSERT ON {{schema}}.afecciones_eventos TO app_user;
+REVOKE UPDATE, DELETE ON {{schema}}.afecciones_eventos FROM app_user;
 ```
 
 Notas:
@@ -337,7 +373,7 @@ Notas:
 - Cada evento repite `zona_id`, `codigo_id`, `lateralidad` y `severidad` (valores completos después del cambio), así el estado vigente es una lectura del último evento sin recomponer. En un `resuelta` o `anulada` repite los del evento anterior.
 - La FK de `entrada_id` es compuesta `(tenant_id, historia_id, entrada_id)` hacia `entradas_historia` cuando existe; la columna admite nulo porque la afección se puede registrar durante la consulta antes de guardar la entrada.
 - Política RLS: tenant + `app.current_profesional_id()` mediante `EXISTS` sobre la historia propia (igual que fichas). `ENABLE` y `FORCE`. Grants: `SELECT, INSERT` a `app_user`; nada a `anon`/`authenticated`. Triggers: ninguno de `set_updated_at` (no hay columna).
-- Vista `public.afecciones_vigentes` (`security_invoker = true`): último evento por `afeccion_id`, con `estado` derivado (`vigente` si el tipo es `registrada` o `actualizada`; `resuelta` o `anulada` según el tipo).
+- Vista `{{schema}}.afecciones_vigentes` (`security_invoker = true`): último evento por `afeccion_id`, con `estado` derivado (`vigente` si el tipo es `registrada` o `actualizada`; `resuelta` o `anulada` según el tipo). La migración definitiva debe verificar que la política restrictiva de profesional tratante mediante `EXISTS` sobre la historia propia quede efectiva en Postgres/PGlite y que ningún rol institucional tenga camino de lectura.
 - `fichas_graficas.zona` se mantiene como texto, pero la API valida contra `catalogo_zonas.codigo`. El `COMMENT` de la columna se actualiza y el texto “El catálogo anatómico no está definido” se elimina del contrato.
 - Seed: `scripts/seed-catalogo-cie10.ts` lee el ClaML de la OMS (`icd102019en.xml`) y carga solo la lista blanca de la sección 7 (catálogo). No hay seed de afecciones ni de pacientes. Los títulos en español se cargan desde un archivo derivado de la fuente oficial de la DEIS cuando esté validado (RN-4A.14).
 - **Lectura consolidada 2026-12-14:** no requiere tabla nueva. Es una proyección de `afecciones_eventos`/vista vigente y de `hc_diagnosticos` del núcleo. Las columnas opcionales `hc_diagnosticos.zona_codigo` y `hc_diagnosticos.lateralidad` pertenecen a la migración del núcleo y se validan contra `catalogo_zonas`; este anexo solo consume la proyección.

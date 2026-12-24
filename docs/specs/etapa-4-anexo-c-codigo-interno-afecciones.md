@@ -205,6 +205,8 @@ Migración sugerida: catálogo global en `db/migrations/global/<timestamp>_etapa
 
 **Limitación reconocida del esbozo.** Un `SELECT USING (true)` hace el catálogo legible por cualquier conexión `app_user`, aunque la API deba restringirlo por rol/profesional/tenant. Como el catálogo es de uso interno del Colegio y el mecanismo general de catálogos base del anexo B hoy no expresa «habilitado para este tenant», la implementación debe resolver primero la visibilidad por tenant —tabla de habilitación, función definer o catálogo tenant-local— sin debilitar la RLS ni exponerlo a otros tenants. Esa decisión técnica queda registrada como PA-4C.10.
 
+**Nota de ubicación física (2026-12-24).** El DDL es conceptual. `marcas_afeccion_interna` es operativa y pertenece al schema tenant; el catálogo interno sigue dibujado en `public` solo como referencia porque su habilitación/ubicación multi-tenant está bloqueada por PA-4C.10. No debe migrarse tal cual hasta cerrar esa decisión.
+
 ```sql
 CREATE TABLE public.catalogo_afecciones_internas (
   codigo smallint PRIMARY KEY,
@@ -271,9 +273,9 @@ INSERT INTO public.catalogo_afecciones_internas (codigo, nombre, descripcion_sim
   (29, 'HALLUS DEL 5° VARO PRONUNCIADO',  '«JV» en negrita',                                        'afi-29', 29, 'zona'),
   (30, 'HALLUS DEL 5° VARO INCIPIENTE',   '«JV» más fino/pequeño',                                  'afi-30', 30, 'zona');
 
-CREATE TABLE public.marcas_afeccion_interna (
+CREATE TABLE {{schema}}.marcas_afeccion_interna (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id uuid NOT NULL,
+  tenant_id uuid NOT NULL REFERENCES public.tenants (id),
   historia_id uuid NOT NULL,
   encuentro_id uuid,                       -- opcional: encuentro de la misma consulta
   codigo smallint NOT NULL REFERENCES public.catalogo_afecciones_internas(codigo),
@@ -285,8 +287,10 @@ CREATE TABLE public.marcas_afeccion_interna (
   eliminado_en timestamptz,
   eliminado_por uuid,
   motivo_eliminacion text,
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas (tenant_id, id),
-  FOREIGN KEY (tenant_id, registrado_por) REFERENCES public.profesionales (tenant_id, id),
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas (tenant_id, id),
+  FOREIGN KEY (tenant_id, registrado_por) REFERENCES {{schema}}.profesionales (tenant_id, id),
+  UNIQUE (tenant_id, id),
+  CONSTRAINT marcas_afeccion_interna_tenant_fijo_chk CHECK (tenant_id = '{{tenant_id}}'::uuid),
   CHECK ((zona_codigo IS NULL) = (lateralidad IS NULL)),
   CHECK (eliminado_en IS NULL OR motivo_eliminacion IS NOT NULL)
 );
@@ -294,29 +298,49 @@ CREATE TABLE public.marcas_afeccion_interna (
 -- una sola marca activa por (historia, codigo, lateralidad, zona);
 -- COALESCE unifica las marcas de ambito 'paciente' (zona y lateralidad nulas)
 CREATE UNIQUE INDEX marcas_afeccion_interna_activa
-ON public.marcas_afeccion_interna
+ON {{schema}}.marcas_afeccion_interna
   (tenant_id, historia_id, codigo, COALESCE(lateralidad, ''), COALESCE(zona_codigo, ''))
 WHERE eliminado_en IS NULL;
 
 CREATE INDEX marcas_afeccion_interna_historia
-ON public.marcas_afeccion_interna (tenant_id, historia_id) WHERE eliminado_en IS NULL;
+ON {{schema}}.marcas_afeccion_interna (tenant_id, historia_id) WHERE eliminado_en IS NULL;
 
-ALTER TABLE public.marcas_afeccion_interna ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.marcas_afeccion_interna FORCE ROW LEVEL SECURITY;
+ALTER TABLE {{schema}}.marcas_afeccion_interna ENABLE ROW LEVEL SECURITY;
+ALTER TABLE {{schema}}.marcas_afeccion_interna FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY marcas_afeccion_interna_tenant ON public.marcas_afeccion_interna
+CREATE POLICY marcas_afeccion_interna_tenant ON {{schema}}.marcas_afeccion_interna
 USING (tenant_id = (SELECT app.current_tenant_id())
-       AND eliminado_en IS NULL)
+       AND (eliminado_en IS NULL OR (SELECT app.ver_eliminados())))
 WITH CHECK (tenant_id = (SELECT app.current_tenant_id()));
 
-REVOKE DELETE ON public.marcas_afeccion_interna FROM app_user;
-GRANT SELECT, INSERT, UPDATE ON public.marcas_afeccion_interna TO app_user;
+CREATE POLICY marcas_afeccion_interna_profesional ON {{schema}}.marcas_afeccion_interna
+  AS RESTRICTIVE FOR ALL TO app_user
+  USING (
+    EXISTS (
+      SELECT 1 FROM {{schema}}.historias_clinicas h
+      WHERE h.tenant_id = marcas_afeccion_interna.tenant_id
+        AND h.id = marcas_afeccion_interna.historia_id
+        AND h.profesional_id = (SELECT app.current_profesional_id())
+    )
+  )
+  WITH CHECK (
+    registrado_por = (SELECT app.current_profesional_id())
+    AND EXISTS (
+      SELECT 1 FROM {{schema}}.historias_clinicas h
+      WHERE h.tenant_id = marcas_afeccion_interna.tenant_id
+        AND h.id = marcas_afeccion_interna.historia_id
+        AND h.profesional_id = (SELECT app.current_profesional_id())
+    )
+  );
+
+REVOKE DELETE ON {{schema}}.marcas_afeccion_interna FROM app_user;
+GRANT SELECT, INSERT, UPDATE ON {{schema}}.marcas_afeccion_interna TO app_user;
 GRANT SELECT ON public.catalogo_afecciones_internas TO app_user;
 ```
 
 Notas:
 
-- La política de tenant se complementa con la misma restricción de historia propia que el anexo A (`EXISTS` sobre la historia con `app.current_profesional_id()`), para que un profesional no tratante no lea marcas ni por SQL directo. La política de ocultar eliminados admite la excepción `app.ver_eliminados()` del anexo de borrado lógico solo para soporte.
+- La política restrictiva de historia propia (`EXISTS` sobre la historia con `app.current_profesional_id()`) impide que un profesional no tratante lea marcas ni por SQL directo. La política de ocultar eliminados admite la excepción `app.ver_eliminados()` del anexo de borrado lógico solo para soporte; la migración definitiva debe verificar que esa excepción no habilite lectura clínica por roles sin permiso.
 - El `UPDATE` se otorga a `app_user` **solo** para la anulación (escribe `eliminado_en/por/motivo`); la aplicación no expone ninguna otra actualización. Se evalúa un trigger que rechace `UPDATE` de cualquier otra columna (pendiente de implementación, T-4C.3).
 - La FK de `encuentro_id` es compuesta `(tenant_id, historia_id, encuentro_id)` hacia `encuentros` cuando la tabla exista; la columna admite nulo porque la marca se puede hacer fuera de un encuentro.
 - Habilitación por tenant: **no implementable tal como estaba escrita**. El anexo B no define hoy una acción de `catalogo_ajustes_tenant` que habilite un catálogo completo para un tenant; esta necesidad queda bloqueada por PA-4C.10. Hasta resolverla, la API no debe inventar una fila ni interpretar ajustes por ítem como habilitación general.

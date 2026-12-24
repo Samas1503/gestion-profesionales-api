@@ -133,7 +133,7 @@ Traza a CA-4B.6.
 **Cuando** el administrador envía `PUT /v1/catalogos-hc/procedimientos/ajustes` ocultando un ítem sin uso y renombrando otro.
 **Entonces** recibe `200` y el catálogo resuelto del tenant refleja los ajustes sin tocar el catálogo base.
 **Y cuando** intenta ocultar un ítem ya usado en respuestas registradas sin modo «desactivar», **entonces** recibe `409 ITEM_EN_USO`.
-**Y cuando** intenta renombrar el ítem usado, **entonces** el ajuste se acepta pero las historias existentes conservan la etiqueta congelada en su versión de plantilla (RN-4B.17).
+**Y cuando** intenta renombrar el ítem usado, **entonces** el ajuste se acepta pero las historias existentes conservan la etiqueta congelada en su versión de plantilla (RN-4B.12).
 
 ### HU-4B.9 — Administrador sin datos clínicos
 
@@ -190,14 +190,14 @@ Traza a CA-4B.7 (2026-12-14).
 ## 5. Reglas de negocio
 
 - **RN-4B.1 Versionado inmutable.** Estados de versión: `borrador` → `publicada` → `retirada`. `publicada` es inmutable: no se edita ni se elimina nunca. `retirada` no admite encuentros nuevos pero sigue sirviendo lectura y exportación de los existentes.
-- **RN-4B.2 Compatibilidad.** Son cambios **compatibles** (podrían admitirse como corrección menor en borrador sin efectos): agregar un campo **opcional**, agregar una opción a un catálogo propio de la plantilla, cambiar etiquetas. Son **incompatibles** (exigen versión nueva): quitar un campo, cambiar `tipo` o `codigo`, endurecer relajar validaciones, quitar opciones, cambiar `nucleo_destino`. Como la publicada es inmutable, en la práctica **todo** cambio se hace en una versión nueva copiada de la anterior; la clasificación compatible/incompatible solo orienta al administrador y la advierte la API (`advertencias` al validar la definición).
+- **RN-4B.2 Compatibilidad.** Son cambios **compatibles** (podrían admitirse como corrección menor en borrador sin efectos): agregar un campo **opcional**, agregar una opción a un catálogo propio de la plantilla, cambiar etiquetas. Son **incompatibles** (exigen versión nueva): quitar un campo, cambiar `tipo` o `codigo`, endurecer o relajar validaciones, quitar opciones, cambiar `nucleo_destino`. Como la publicada es inmutable, en la práctica **todo** cambio se hace en una versión nueva copiada de la anterior; la clasificación compatible/incompatible solo orienta al administrador y la advierte la API (`advertencias` al validar la definición).
 - **RN-4B.3 Cada encuentro guarda `plantilla_version_id`** (regla del núcleo) y la exportación usa exactamente esa versión y su layout.
 - **RN-4B.4 Código estable de campo.** `plantilla_hc_campos.codigo` es único por versión, cumple `^[a-z][a-z0-9_]{2,40}$` y se mantiene estable entre versiones mientras el campo sea el mismo concepto; es la clave del JSON de respuestas.
 - **RN-4B.5 Obligatoriedad por tenant solo endurece.** La obligatoriedad efectiva es `base OR tenant`. Nunca se relaja un obligatorio de la plantilla; los obligatorios del núcleo legal (identidad mínima del paciente) no dependen de la plantilla (PA-4B.1).
 - **RN-4B.6 Guardado parcial.** En encuentro `borrador` se validan solo los campos presentes y sus tipos. Al cerrar, se validan todos los `obligatorio` efectivos y las condiciones de visibilidad (un campo invisible no exige su obligatoriedad, salvo que su condición se cumpla).
-- **RN-4B.7 `tenant_id` nulo = plataforma.** `plantillas_hc`, `catalogos_hc` y `catalogo_hc_items` con `tenant_id` nulo son de plataforma: lectura permitida a cualquier tenant, escritura solo de `administrador_plataforma` (RLS de la sección 6).
+- **RN-4B.7 `tenant_id` nulo = plataforma.** `plantillas_hc`, `catalogos_hc` y `catalogo_hc_items` con `tenant_id` nulo son de plataforma: lectura permitida a cualquier tenant. Su escritura nunca la hace un usuario de tenant ni `app_user` en el contexto de un tenant; la operación de `administrador_plataforma` es conceptual y queda diferida hasta definir la superficie de plataforma (ver nota contractual de la sección 10).
 - **RN-4B.8 Copia, no referencia.** Al copiar una plantilla base, secciones y campos se copian como filas propias del tenant: la institución puede divergir y la plataforma puede actualizar la base sin romper copias existentes.
-- **RN-4B.9 Una sola vigente por plantilla.** A lo sumo una versión `publicada` y no retirada por plantilla (índice único parcial). Al publicar la versión n, la n−1 pasa automáticamente a `retirada` salvo que se indique `mantenerVigente: false` explícito… (simplificación: publicar retira la anterior en la misma transacción).
+- **RN-4B.9 Una sola vigente por plantilla.** A lo sumo una versión `publicada` y no retirada por plantilla (índice único parcial). Al publicar la versión n, la n−1 pasa automáticamente a `retirada` en la misma transacción; no existe una opción que mantenga dos versiones publicadas de la misma plantilla.
 - **RN-4B.10 Catálogos compartidos.** Los ítems de plataforma tienen `codigo` estable. Los ajustes del tenant pueden `ocultar`, `renombrar` (etiqueta visible del tenant), `reordenar` o `desactivar` ítems base para ese tenant. Nunca modifican la fila base. Los ítems propios del tenant no son una acción de `catalogo_ajustes_tenant`: se crean como filas de `catalogo_hc_items` con `tenant_id` propio y se suman a la resolución del catálogo.
 - **RN-4B.11 Ítem usado no se borra.** Un ítem referenciado en respuestas registradas no se oculta ni elimina en sentido estricto: solo puede marcarse `desactivado` (no seleccionable en encuentros nuevos, visible en las historias viejas). Ninguna tabla de configuración publicada admite borrado físico ni lógico de filas usadas.
 - **RN-4B.12 Etiqueta congelada.** La versión publicada congela en su propia definición las etiquetas y opciones usadas, de modo que renombrar un ítem de catálogo no reescribe la historia ya registrada.
@@ -210,7 +210,7 @@ Traza a CA-4B.7 (2026-12-14).
 - **RN-4B.19 Sin datos clínicos en configuración.** Ni las plantillas ni los catálogos ni los ejemplos de vista previa contienen datos de pacientes: la vista previa usa solo los ejemplos ficticios oficiales.
 - **RN-4B.20 Separación de poderes.** `administrador_institucion` tiene permisos `plantilla_hc.*` y `catalogo_hc.ajustar` pero **no** `historia.leer` ni `historia.escribir`. El permiso de exportación (`historia.exportar`) es del profesional tratante (alcance Propio).
 - **RN-4B.21 JSON Schema congelado.** Al publicar, el servidor genera el JSON Schema (borrador 2020-12) de la versión a partir de los campos y lo guarda en `plantilla_hc_versiones.json_schema`. La validación usa siempre ese esquema congelado, no la definición editable.
-- **RN-4B.22 Firma.** El tipo `firma` guarda `{ "firmante": "paciente"|"responsable"|"profesional", "tipo": "trazo"|"imagen", "firmadoEn": "<timestamptz>" }`; el binario del trazo o imagen vive en `firmas` del núcleo (H1) y el JSONB solo referencia. La firma en pantalla vs. papel es PA-4B.7.
+- **RN-4B.22 Firma.** El tipo `firma` guarda en `hc_respuestas` solo `{ "firmaId": "<uuid>" }`. La fila `firmas` del núcleo (H1) contiene `firmante` (`paciente`/`responsable`/`profesional`), trazo o `imagen_ref` y `firmado_en` de servidor; el JSONB no duplica esos metadatos ni el binario. La firma en pantalla vs. papel es PA-4B.7.
 - **RN-4B.23 Adjuntos.** El tipo `adjunto` guarda referencias a `adjuntos_clinicos` del núcleo. Registrar un adjunto fotográfico exige consentimiento vigente con `autoriza_fotos` (regla del núcleo). Si el paciente no autoriza, el campo queda bloqueado en la interfaz.
 - **RN-4B.24 `tabla_repetible`.** Valor: lista de objetos, cada uno validado contra el subesquema de columnas declarado en el campo. Mínimo/máximo de filas configurables.
 - **RN-4B.25 Visibilidad condicional.** `condicion_visible` es una expresión declarativa simple: `{ "campo": "<codigo>", "operador": "igual|distinto|presente|ausente", "valor": ... }`. Sin lógica arbitraria ejecutable.
@@ -224,6 +224,8 @@ Traza a CA-4B.7 (2026-12-14).
 ## 6. Modelo de datos
 
 Migración sugerida: `db/migrations/tenant/<timestamp>_etapa4b_plantillas.sql` como pack tenant del template, más `db/migrations/global/` para lo que se decida como catálogo de plataforma (desde ADR 0020 las tablas operativas viven en el schema tenant; la ubicación final de las tablas «base de plataforma» de este anexo se define al implementar la etapa). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica. Convenciones heredadas: FK compuestas `(tenant_id, id)` entre tablas del tenant; `ENABLE ROW LEVEL SECURITY` y `FORCE ROW LEVEL SECURITY` en todas; `GRANT` explícito a `app_user` y ninguno a `anon`/`authenticated`; columnas de borrado lógico salvo donde se indique; índices únicos parciales `WHERE eliminado_en IS NULL`. La excepción deliberada a «tenant NOT NULL» es esta: `tenant_id` **nullable solo en las tablas de plataforma** (`plantillas_hc` base, `catalogos_hc`, `catalogo_hc_items`), cuya política permite **leer base y escribir solo lo propio** (RN-4B.7).
+
+**Cotejo ADR 0020 (2026-12-24): el SQL siguiente es un modelo lógico anterior a la separación física, no un DDL copiable.** Mezcla en `public` tablas base de plataforma, configuración propia del tenant y datos clínicos operativos. Antes de escribir la migración hay que cerrar una traducción física explícita, como mínimo separando: (a) catálogos/plantillas base administrados por plataforma y legibles como referencia; (b) copias y configuración propias de cada tenant dentro de `{{schema}}`; y (c) `hc_respuestas` y plantillas de consentimiento propias del tenant dentro del schema tenant. También hay que rehacer las FK/RLS: una clave única compuesta `(tenant_id, id)` con `tenant_id` nulo no garantiza unicidad de filas base en Postgres, y el ejemplo depende de hijas apuntando a una misma tabla mezclada, justo el acoplamiento que ADR 0020 obliga a rediseñar. Los tests de «base con `tenant_id` nulo» de este anexo expresan la semántica lógica de compartir una base, no una obligación de implementar una única tabla física mezclada. Hasta cerrar esa decisión técnica, ninguna tabla de esta sección debe copiarse tal cual a `public`, a `app` ni a un template tenant.
 
 ```sql
 -- ============ Plantillas ============
@@ -541,24 +543,33 @@ Resolución del catálogo para un tenant: ítems base de plataforma + ítems pro
 
 Convenciones de la interfaz común. Cambios al contrato pendientes en `docs/openapi/v1.yaml` (esta entrega no lo modifica). Todos requieren membresía salvo que se indique; errores en `application/problem+json` según RT-0.3.
 
-| Método   | Ruta                                                                                  | Permiso                               | Descripción                                         |
-| -------- | ------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------- |
-| GET      | `/v1/plantillas-hc`                                                                   | `plantilla_hc.leer`                   | Lista plantillas del tenant + bases de plataforma   |
-| POST     | `/v1/plantillas-hc`                                                                   | `plantilla_hc.administrar`            | Crea plantilla (vacía o copia de `origenVersionId`) |
-| POST     | `/v1/plantillas-hc/{plantillaId}/versiones`                                           | `plantilla_hc.administrar`            | Nueva versión borrador o copia (`copiarDe`)         |
-| GET      | `/v1/plantillas-hc/versiones/{versionId}/definicion`                                  | `plantilla_hc.leer` o profesional     | Definición fusionada para el renderizador           |
-| PUT      | `/v1/plantillas-hc/versiones/{versionId}`                                             | `plantilla_hc.administrar`            | Reemplaza secciones/campos/layout del borrador      |
-| POST     | `/v1/plantillas-hc/versiones/{versionId}/publicar`                                    | `plantilla_hc.publicar`               | Publica, congela esquema y retira la anterior       |
-| POST     | `/v1/plantillas-hc/versiones/{versionId}/retirar`                                     | `plantilla_hc.publicar`               | Retira sin reemplazo                                |
-| GET      | `/v1/plantillas-hc/vigente?especialidad=`                                             | profesional                           | Versión vigente del tenant por especialidad         |
-| PUT      | `/v1/plantillas-hc/{plantillaId}/obligatoriedad`                                      | `plantilla_hc.administrar`            | Política de obligatoriedad del tenant               |
-| GET      | `/v1/catalogos-hc/{catalogo}`                                                         | profesional o `plantilla_hc.leer`     | Catálogo resuelto del tenant                        |
-| PUT      | `/v1/catalogos-hc/{catalogo}/ajustes`                                                 | `catalogo_hc.ajustar`                 | Ocultar/renombrar/reordenar/desactivar ítems base   |
-| POST     | `/v1/catalogos-hc/{catalogo}/items`                                                   | `catalogo_hc.ajustar`                 | Agrega un ítem propio del tenant                    |
-| PUT      | `/v1/encuentros/{encuentroId}/respuestas`                                             | `historia.escribir` (Propio)          | Guardado parcial en borrador                        |
-| GET      | `/v1/encuentros/{encuentroId}/exportacion?formato=pdf\|html`                          | `historia.exportar` (Propio)          | Exporta con el layout de la versión de registro     |
-| GET/POST | `/v1/consentimiento-plantillas`                                                       | `plantilla_hc.leer`/`administrar`     | Lista/crea plantillas de consentimiento             |
-| POST     | `/v1/consentimiento-plantillas/{id}/versiones` y `.../versiones/{versionId}/publicar` | `plantilla_hc.administrar`/`publicar` | Versionado de consentimientos                       |
+| Método | Ruta                                                                | Permiso                      | Descripción                                         |
+| ------ | ------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------- |
+| GET    | `/v1/plantillas-hc`                                                 | `plantilla_hc.leer`          | Lista plantillas del tenant + bases de plataforma   |
+| POST   | `/v1/plantillas-hc`                                                 | `plantilla_hc.administrar`   | Crea plantilla (vacía o copia de `origenVersionId`) |
+| POST   | `/v1/plantillas-hc/{plantillaId}/versiones`                         | `plantilla_hc.administrar`   | Nueva versión borrador o copia (`copiarDe`)         |
+| GET    | `/v1/plantillas-hc/versiones/{versionId}/definicion`                | `plantilla_hc.leer`          | Definición fusionada para el renderizador           |
+| PUT    | `/v1/plantillas-hc/versiones/{versionId}`                           | `plantilla_hc.administrar`   | Reemplaza secciones/campos/layout del borrador      |
+| POST   | `/v1/plantillas-hc/versiones/{versionId}/publicar`                  | `plantilla_hc.publicar`      | Publica, congela esquema y retira la anterior       |
+| POST   | `/v1/plantillas-hc/versiones/{versionId}/retirar`                   | `plantilla_hc.publicar`      | Retira sin reemplazo                                |
+| GET    | `/v1/plantillas-hc/vigente?especialidad=`                           | `plantilla_hc.leer`          | Versión vigente del tenant por especialidad         |
+| PUT    | `/v1/plantillas-hc/{plantillaId}/obligatoriedad`                    | `plantilla_hc.administrar`   | Política de obligatoriedad del tenant               |
+| GET    | `/v1/catalogos-hc/{catalogo}`                                       | `plantilla_hc.leer`          | Catálogo resuelto del tenant                        |
+| PUT    | `/v1/catalogos-hc/{catalogo}/ajustes`                               | `catalogo_hc.ajustar`        | Ocultar/renombrar/reordenar/desactivar ítems base   |
+| POST   | `/v1/catalogos-hc/{catalogo}/items`                                 | `catalogo_hc.ajustar`        | Agrega un ítem propio del tenant                    |
+| PUT    | `/v1/encuentros/{encuentroId}/respuestas`                           | `historia.escribir` (Propio) | Guardado parcial en borrador                        |
+| GET    | `/v1/encuentros/{encuentroId}/exportacion?formato=pdf\|html`        | `historia.exportar` (Propio) | Exporta con el layout de la versión de registro     |
+| GET    | `/v1/consentimiento-plantillas`                                     | `plantilla_hc.leer`          | Lista plantillas de consentimiento                  |
+| POST   | `/v1/consentimiento-plantillas`                                     | `plantilla_hc.administrar`   | Crea plantilla de consentimiento                    |
+| POST   | `/v1/consentimiento-plantillas/{id}/versiones`                      | `plantilla_hc.administrar`   | Crea versión borrador de consentimiento             |
+| POST   | `/v1/consentimiento-plantillas/{id}/versiones/{versionId}/publicar` | `plantilla_hc.publicar`      | Publica versión de consentimiento                   |
+
+Notas contractuales de este bloque:
+
+- Todos son contrato objetivo sin implementar; al incorporarse al OpenAPI deben llevar `x-implementado: false` hasta que exista el endpoint.
+- `Idempotency-Key` es opcional en los `POST` de configuración (`plantillas`, versiones, publicar/retirar, ítems de catálogo y consentimiento-plantillas). Si se envía, rige RN-0.26 con replay de 24 h y `409 IDEMPOTENCIA_CONFLICTO` ante mismo key con cuerpo distinto. Los `PUT` son reemplazos de estado completos y naturalmente idempotentes.
+- La implementación debe declarar la ruta estática `/v1/plantillas-hc/vigente` antes que cualquier patrón dinámico equivalente, aunque hoy no exista `GET /v1/plantillas-hc/{plantillaId}`.
+- No se definen en esta iteración endpoints de administración de bases de plataforma para `plantilla_hc.base`: la primera base puede entrar por migración/seed controlado y la operación por `administrador_plataforma` queda pendiente de la superficie `/v1/plataforma/...` de la etapa 6. Por eso el permiso es conceptual y no habilita escritura de filas base por `app_user`.
 
 DTOs de ejemplo (ficticios). `CatalogoItemAlta` para el POST de ítems propios: `codigo` requerido (estable dentro del tenant/catálogo), `etiqueta` requerida, `orden` entero opcional, `activo` booleano opcional y `ambito` solo cuando aplique a antecedentes. La respuesta `201` devuelve el ítem con `tenantId` propio y `origen: "tenant"`. Editar o desactivar un ítem propio se define en la implementación como operación sobre esa fila propia; nunca convierte la fila base en editable.
 
@@ -610,7 +621,7 @@ Sin implementar exportación FHIR en la etapa 4: se deja el mapeo documentado y 
 
 ## 12. Permisos y auditoría
 
-Permisos nuevos (se suman a la matriz del anexo de usuarios y permisos; formato `recurso.accion`):
+Permisos objetivo (se sumarán a la matriz del anexo de usuarios y permisos solo al implementar la etapa; formato `recurso.accion`). Cotejo 2026-12-24: **no existen todavía** en `src/modules/permisos/matriz.ts`; además la matriz preparatoria actual de etapa 4 está desalineada con la interfaz común y debe reconciliarse según la advertencia del núcleo antes de habilitar cualquier endpoint.
 
 | Permiso                    | profesional             | administrador_institucion | administrador_plataforma | resto |
 | -------------------------- | ----------------------- | ------------------------- | ------------------------ | ----- |
@@ -1025,7 +1036,7 @@ Integración (con base de prueba):
 
 RLS:
 
-9. `app_user` del tenant A no ve plantillas del tenant B, pero sí las bases (`tenant_id` nulo); no puede escribir filas con `tenant_id` nulo.
+9. `app_user` del tenant A no ve plantillas del tenant B, pero sí la base compartida según el modelo físico final; si se conservan filas lógicas con `tenant_id` nulo, no puede escribirlas. Este test debe adaptarse a la traducción ADR 0020 de la sección 6, no asumir una tabla única mezclada.
 10. `administrador_institucion` accede a `/v1/plantillas-hc*` y recibe 403 en `/v1/encuentros` e `/v1/historias-clinicas` (test e2e de separación de poderes).
 11. `REVOKE DELETE` verificado: `DELETE` directo falla; trigger anti-edición de publicadas verificado.
 
@@ -1095,7 +1106,7 @@ Heredadas de la sección (e) del análisis y de la orden; **no se inventaron dec
 
 ## 20. Desglose de tareas (T-4B.n)
 
-1. **T-4B.1** Migración `etapa4b_plantillas.sql`: tablas de la sección 6, índices, FK compuestas, RLS, GRANT/REVOKE, triggers de inmutabilidad de lo publicado y de ítem en uso.
+1. **T-4B.1** Traducción física ADR 0020 y migración `etapa4b_plantillas.sql`: primero cerrar la separación control plane/schema tenant de la sección 6; después tablas, índices, FK, RLS, GRANT/REVOKE, triggers de inmutabilidad de lo publicado y de ítem en uso. No copiar el SQL conceptual tal cual.
 2. **T-4B.2** Seed de catálogos de plataforma de la sección 9 (sin datos reales) y plantilla base `podologia-base` = contenido de la sección 13 como datos.
 3. **T-4B.3** Módulo `plantillas-hc`: CRUD de plantillas y versiones, copia profunda, publicar/retirar con transición y retiro de la anterior.
 4. **T-4B.4** Generador de JSON Schema por versión + compilación cacheada; congelado al publicar.

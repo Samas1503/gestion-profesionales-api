@@ -14,6 +14,7 @@ Estado al 2026-12-24: **no iniciada** y fuera del entregable de la fase 1. La sp
 - [ ] Investigar la novedad de Geblix y conocer el export real antes de prometer migración de historias.
 - [ ] Definir el almacén de archivos y el tratamiento de adjuntos/fotos antes de implementarlos.
 - [ ] Decidir en la migración definitiva el mecanismo de anulación del núcleo (UPDATE de metadatos con `anulado_por` o fila correctora con referencia inversa), porque la spec lo deja explícito como decisión técnica pendiente.
+- [ ] Completar el DDL definitivo de `historias_clinicas`, `entradas_historia` y `fichas_graficas`: no existen en migraciones vigentes y su `CREATE TABLE` completo no quedó reproducido en la spec; los `ALTER` de referencia no alcanzan para implementar.
 - [ ] Definir bajo ADR 0020 la ubicación física y el modelo de referencias de las tablas «base de plataforma» del anexo B (`tenant_id` nulo) antes de escribir la migración; el SQL de la spec es de referencia y no debe copiarse tal cual.
 - [ ] Reconciliar la matriz preparatoria con la interfaz común de permisos antes de cualquier endpoint: hoy existen `historia.crear/actualizar` y `entrada_historia.*`, pero la spec usa `historia.escribir/exportar`, `consentimiento.*`, `plantilla_hc.*`, `catalogo_hc.ajustar` y `afeccion_interna.*`; la migración de implementación debe eliminar redundancias y prohibir edición/borrado clínico.
 
