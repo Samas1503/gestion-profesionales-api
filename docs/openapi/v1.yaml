@@ -2949,7 +2949,7 @@ paths:
         - in: header
           name: Idempotency-Key
           required: false
-          description: UUID opcional de idempotencia; misma clave y mismo cuerpo repiten la respuesta original por 24 h, y un cuerpo distinto responde 409 IDEMPOTENCIA_CONFLICTO
+          description: UUID opcional de idempotencia; si no es UUID se trata como ausente. Misma clave y mismo cuerpo repiten la respuesta original por 24 h, y un cuerpo distinto responde 409 IDEMPOTENCIA_CONFLICTO
           schema:
             type: string
             format: uuid

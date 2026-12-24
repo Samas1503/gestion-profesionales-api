@@ -10,6 +10,8 @@ Estado al 2026-12-23: implementada e integrada en `dev`, con migraciones y tests
 - [x] Vista del profesional con fecha y datos mínimos del paciente; lectura institucional para presidencia/secretaría sin escritura.
 - [x] Horarios y bloqueos con invariante de no alterar turnos agendados.
 - [x] Historial de turnos por paciente.
+- [x] Listado propio y paginado de pacientes que ya comparten agenda con el profesional (`GET /v1/pacientes`).
+- [x] Alta manual de turno propio (`POST /v1/turnos`) con idempotencia opcional, `origen: admin`, 409 por solape y marca `fueraDeHorario` fuera de hueco exacto.
 - [x] Recordatorios 24 h y 2 h con Confirmo/Reprogramar.
 - [x] Tres reintentos con esperas de 5 min, 30 min y 2 h; fallos visibles al profesional.
 - [x] Webhook Meta firmado e idempotente, fail-closed en producción sin app secret.
