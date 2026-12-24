@@ -4,7 +4,7 @@
 
 Estado al 2026-12-24: especificada como propuesta, sin implementar. Fecha de consolidación: 2026-12-24, a partir de las decisiones del responsable del 2026-12-14.
 
-Referencias: [roadmap de la etapa](../roadmap/etapa-10-correos-institucionales.md), [backlog de la etapa](../backlog/etapa-10.md), [etapa 0 — fundación](etapa-0-fundacion-arquitectura.md), [etapa 1 — legajos y credencial](etapa-1-legajos-y-credencial.md), [etapa 3 — portal público](etapa-3-portal-publico.md), [anexo de usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md), [roles y permisos](../roles-y-permisos.md), [preguntas abiertas](../preguntas-abiertas.md) y [ADR 0020](../adr/0020-schemas-por-institucion.md).
+Referencias: [roadmap de la etapa](../roadmap/etapa-10-correos-institucionales.md), [backlog de la etapa](../backlog/etapa-10.md), [etapa 0 — fundación](etapa-0-fundacion-arquitectura.md), [etapa 1 — legajos y credencial](etapa-1-legajos-y-credencial.md), [etapa 3 — portal público](etapa-3-portal-publico.md), [anexo de usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md), [roles y permisos](../roles-y-permisos.md), [preguntas abiertas](../preguntas-abiertas.md) y [ADR 0020](../adr/0020-schema-por-institucion-con-control-plane-en-public.md).
 
 **Alcance de este documento.** Es una especificación conceptual completa para evaluar y aprobar la etapa. No hay código, endpoints, migraciones, seeds ni cambios de contrato en la línea implementada. Todo endpoint, permiso, tabla, DTO y operationId de esta spec es propuesta futura y debe incorporarse marcado `x-implementado: false` solo cuando se apruebe la etapa. No se documentan precios ni condiciones comerciales. No se usan datos reales de personas.
 

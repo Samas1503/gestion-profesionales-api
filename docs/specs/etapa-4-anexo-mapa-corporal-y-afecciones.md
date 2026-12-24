@@ -615,7 +615,7 @@ Marco legal: Ley 25.326 arts. 2, 7, 8, 9 y 10 (datos sensibles de salud; confide
 - Insumo externo: archivo ClaML oficial de la OMS, con hash. Edición en español de la DEIS, pendiente.
 - Front: spec `etapa-4-anexo-mapa-corporal-y-afecciones.md` en el repo del frontend. La capa interna se superpone con el anexo C, sin fusión de contratos.
 - Etapa 8: consumirá estas marcas para el simulador ampliado del impacto corporal; esa visualización no forma parte de este contrato.
-- Decisiones del cliente: PA-4A.1 a PA-4A.12 y validación clínica de expertos PA-4.12 del núcleo para descripciones y correspondencias visuales.
+- Decisiones del cliente: PA-4A.1 a PA-4A.13 y validación clínica de expertos PA-4.12 del núcleo para descripciones y correspondencias visuales.
 
 ## 16. Riesgos y mitigaciones
 
@@ -650,6 +650,7 @@ Para la podóloga o el Colegio (se suman a [preguntas abiertas](../preguntas-abi
 - **PA-4A.10** Si prefiere ilustración realista o esquemática, y si necesita vista lateral del pie. _Parcialmente resuelta el 2026-12-08:_ el usuario aprobó el prototipo 3D con acabado tipo arcilla y vistas medial y lateral.
 - **PA-4A.11** Validación de la anatomía del modelo 3D (pie y mano) por la podóloga; desde 2026-12-14 se coordina con la reunión de expertos PA-4.12 del núcleo, sin redactar descripciones antes.
 - **PA-4A.12** Si hace falta una zona propia para el tobillo (`PIE-TOBILLO`) o si alcanza con `PIE-RETROPIE-DORSAL` («Retropié y tobillo»). Su contenido también se valida en la reunión de expertos PA-4.12 del núcleo, pero son preguntas distintas: **PA-4A.12 es solo esta decisión de zonas; PA-4.12 (sin letra) es la validación clínica transversal de descripciones, correspondencias visuales y convivencia de la marca interna 13 con la diabetes estructurada**. No usar una para cerrar la otra.
+- **PA-4A.13** Títulos en español de la CIE-10: confirmar la edición oficial DEIS/OPS usable, su licencia y el proceso de verificación antes de mostrar `tituloEs` como oficial. Hasta entonces la interfaz usa `tituloOms` como respaldo y marca cualquier español como provisional (RN-4A.14).
 
 Las tres preguntas generales del proyecto siguen abiertas (correo del Colegio, Ley 5784/13 o /18, teléfono de una autoridad).
 
@@ -666,7 +667,7 @@ Las tres preguntas generales del proyecto siguen abiertas (correo del Colegio, L
 | T-4A.7  | Auditoría y logs sin contenido clínico                                         | HU-4A.9 pasa                                                          |
 | T-4A.8  | Contrato YAML, Swagger y Scalar                                                | `openapi:diff` sin diferencias implementadas                          |
 | T-4A.9  | Versionado de catálogo y reemplazo                                             | HU-4A.10 pasa                                                         |
-| T-4A.10 | Títulos en español verificados de la DEIS                                      | Bloqueada por la validación de la edición en español                  |
+| T-4A.10 | Títulos en español verificados de la DEIS                                      | Bloqueada por PA-4A.13                                                |
 | T-4A.11 | Zonas de mano y otras                                                          | Bloqueada por PA-4A.2                                                 |
 | T-4A.12 | Proyección y endpoint `GET /v1/historias-clinicas/{historiaId}/mapa-3d/marcas` | HU-4A.12 a HU-4A.14 pasan; contrato y minimización verificados        |
 | T-4A.13 | Captura/materialización de zona y lateralidad opcionales en diagnósticos       | Coordinada con núcleo/anexo B; diagnóstico sin ubicación queda `null` |

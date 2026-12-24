@@ -528,6 +528,7 @@ sequenceDiagram
 - **PA-4C.8** ¿Un profesional con legajo `no_habilitado` conserva acceso de lectura al catálogo y a marcas históricas, o pierde todo acceso? Por defecto, denegado.
 - **PA-4C.9** ¿Hace falta `incluirInactivos=true` en el catálogo para profesionales (hoy reservado)?
 - **PA-4C.10** ¿Cómo se representa la habilitación del catálogo interno por tenant sin contradecir ADR 0020 ni abrirlo a instituciones ajenas? Debe cerrarse antes de migrar el catálogo.
+- **PA-4C.11** ¿La exportación/impresión de la historia incluye una leyenda de los códigos internos usados, una página de leyenda completa o ninguna? Nunca habilita ver el código al rol `paciente`; la pregunta es solo para copias internas/profesionales permitidas.
 
 ## 16. Tareas
 

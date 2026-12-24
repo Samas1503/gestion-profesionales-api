@@ -572,15 +572,16 @@ Inconsistencias con el frontend (actualizadas el 2026-12-11):
 
 ## 14. Preguntas abiertas
 
-Todas las PA-2.x están resueltas al 2026-12-11; las resoluciones están en [preguntas-abiertas](../preguntas-abiertas.md#turnos) y aplicadas en esta spec: duración por franja sin catálogo (PA-2.1), recordatorios 24 h/2 h (PA-2.2), tope 2 sin CAPTCHA (PA-2.3), SSE propio (PA-2.4), autogestión completa del paciente (PA-2.5), Meta Cloud API con plantillas redactadas acá y aprobadas antes de producción (PA-2.6), conexión Calendar opcional por profesional (PA-2.7), lectura institucional sin escritura (PA-2.8), ventana de 15 días sin antelación mínima e invariante de turnos agendados (PA-2.9) y KMS a elegir antes de producción (PA-2.10).
+PA-2.1 a PA-2.9 están resueltas al 2026-12-11 y aplicadas en la Oleada 1: duración por franja sin catálogo (PA-2.1, luego reemplazada en parte por [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md) para la Oleada 2), recordatorios 24 h/2 h (PA-2.2), tope 2 sin CAPTCHA (PA-2.3), SSE propio (PA-2.4), autogestión completa del paciente (PA-2.5), Meta Cloud API con plantillas redactadas acá y aprobadas antes de producción (PA-2.6), conexión Calendar opcional por profesional (PA-2.7), lectura institucional sin escritura (PA-2.8) y ventana de 15 días sin antelación mínima e invariante de turnos agendados (PA-2.9).
 
-2026-12-14: PA-2.1 quedó reemplazada en parte por [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md) y se abrieron PA-2.11 y PA-2.12, ambas en la sección 16.
+Siguen abiertas: PA-2.10 (KMS/secret manager antes de activar Google Calendar real), PA-2.11 (lista de tipos de turno) y PA-2.12 (validación manual de pacientes), además de la pregunta menor `nuevo`/`reservado`. Las resoluciones y el detalle vigente están centralizados en [preguntas abiertas](../preguntas-abiertas.md#turnos).
 
-Pendientes que no bloquean el desarrollo, como insumos previos a producción:
+Pendientes que no bloquean el desarrollo ya implementado, pero sí la activación externa o la Oleada 2:
 
 - Aprobación del responsable de los textos guía del chatbot y las plantillas, y aprobación de Meta de las plantillas.
 - Proveedor de KMS/secret manager y verificación del negocio ante Meta/Google Cloud.
-- Pregunta existente menor sin cerrar: estado `reservado` vs `nuevo` (hoy no se asigna `reservado`).
+- Insumos PA-2.11 y PA-2.12 para tipos de turno y validación manual/código de pacientes.
+- Decisión menor sobre estado `reservado` vs `nuevo` (hoy no se asigna `reservado`).
 
 ## 15. Desglose de tareas
 
@@ -878,4 +879,4 @@ Se suma al «Dentro»: tipos de turno propios del profesional y su CRUD, elecci�
 ### 16.6 Preguntas abiertas nuevas
 
 - **PA-2.11** Lista completa de tipos de turno y duraciones. La define el Colegio con los profesionales; es insumo de configuración de cada profesional, no del sistema. Incluye revisar el circuito de elección por el paciente (RN-2.37) si la lista trae tipos que el paciente no puede autoidentificar.
-- **PA-2.12** Quién valida a los usuarios pacientes: si alcanza con la validación automática del sistema al verificar el OTP o si interviene el profesional, secretaría u otro rol, y con qué efectos (el permiso `paciente.validar` está «A definir» para todos los roles; hasta resolverla, todo circuito manual de validación está denegado y rige solo la validación automática).
+- **PA-2.12** Quién valida a los usuarios pacientes: si alcanza con la validación automática del sistema al verificar el OTP o si interviene el profesional, secretaría u otro rol, y con qué efectos. `paciente.validar` es un permiso conceptual que todavía no existe en la matriz implementada; si se incorpora, nace «A definir»/denegado para todos los roles y, hasta resolverla, todo circuito manual de validación queda denegado y rige solo la validación automática.

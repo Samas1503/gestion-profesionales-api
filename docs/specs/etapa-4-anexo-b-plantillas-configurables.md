@@ -1088,10 +1088,10 @@ Heredadas de la sección (e) del análisis y de la orden; **no se inventaron dec
 
 - **PA-4B.1** ¿Qué campos son obligatorios en la evaluación inicial y en cada evolución? ¿Motivo, antecedentes, evaluación ungueal, impresión podológica? (la plantilla en papel no lo indica).
 - **PA-4B.2** ¿Plazo de conservación de la historia clínica y de los consentimientos firmados?
-- **PA-4B.3** ¿La autorización de fotografías es por historia, por visita o por foto? ¿Cuánto tiempo se conservan las fotos? ¿Debe ser un consentimiento separado del consentimiento del procedimiento?
-- **PA-4B.4** ¿El consentimiento se firma por procedimiento o por tratamiento completo? ¿Los textos legales transcritos requieren revisión profesional o legal antes de usarse?
+- **PA-4B.3** ¿La autorización de fotografías es por historia, por visita o por foto? ¿Cuánto tiempo se conservan las fotos, si se renueva y si debe ser un consentimiento separado del consentimiento del procedimiento?
+- **PA-4B.4** ¿El consentimiento se firma por procedimiento o por tratamiento completo? ¿Se firma antes de la primera atención o puede firmarse después? ¿Qué pasa si la persona lo rechaza pero acepta verbalmente? ¿Qué efecto tiene una revocación sobre la atención en curso? ¿Los textos legales transcritos requieren revisión profesional o legal antes de usarse?
 - **PA-4B.5** ¿Quién puede ver la historia clínica además del profesional tratante? ¿Es por profesional o compartida entre profesionales de la institución?
-- **PA-4B.6** ¿La página 6 en blanco tiene un uso previsto (p. ej. diagrama de pies, fotografías clínicas impresas, espacio para adjuntos)? Hasta tanto, el layout la conserva en blanco.
+- **PA-4B.6** ¿La página 6 en blanco tiene un uso previsto (p. ej. diagrama de pies, fotografías clínicas impresas, espacio para adjuntos)? ¿La copia impresa/PDF lleva marca de agua «Copia» y existe un «original» lógico que queda solo en el sistema? Hasta tanto, el layout conserva la página en blanco y no se inventa una marca de copia.
 - **PA-4B.7** ¿La firma se registra en pantalla (trazo digital), en papel escaneado, o ambos? ¿Qué validez se exige a la firma electrónica?
 - **PA-4B.8** ¿La correspondencia de zonas propuesta en 13.5 es correcta? ¿Falta alguna zona (tobillo por separado, ver PA-4A.12)?
 - **PA-4B.9** ¿Los catálogos de antecedentes, procedimientos y alteraciones ungueales transcritos son correctos y completos? ¿Qué ítems propios quiere agregar el Colegio?

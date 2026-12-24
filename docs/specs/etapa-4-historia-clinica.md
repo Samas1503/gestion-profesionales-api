@@ -50,7 +50,7 @@ El diseño es **híbrido** (análisis c.2): el núcleo relacional de esta spec g
 | Diagnóstico CIE-10 obligatorio al cerrar el encuentro         | Selección clínica del código correcto para cada caso             | Criterio profesional y PA-4.12; el sistema valida existencia/asignabilidad         |
 | Proyección de `nucleo_destino` al cerrar el encuentro         | `hc_respuestas`, JSON Schema, `PUT …/respuestas`                 | Anexo B (esta spec solo consume el resultado)                                      |
 | Consentimientos firmados, firmas y revocación                 | Textos legales y plantillas de consentimiento                    | Anexo B (`consentimiento_plantillas`)                                              |
-| Adjuntos clínicos con consentimiento de fotos                 | Almacén de archivos concreto                                     | PA-4.6                                                                             |
+| Adjuntos clínicos con consentimiento de fotos                 | Cifrado fino, retención y circuito clínico de adjuntos           | PA-4.6; Cloudflare R2 ya es el almacén transversal                                 |
 | Catálogo de zonas y afecciones codificadas CIE-10             | —                                                                | Anexo A: [mapa corporal y afecciones](etapa-4-anexo-mapa-corporal-y-afecciones.md) |
 | Corrección por nueva entrada referenciada                     | Edición o borrado de asientos clínicos                           | Prohibido por RN-4.3                                                               |
 | Auditoría de lecturas y escrituras                            | Acceso de auditoría de terceros                                  | Pregunta existente de roles                                                        |
@@ -547,7 +547,7 @@ CREATE TABLE {{schema}}.firmas (
   consentimiento_id uuid,
   firmante text NOT NULL CHECK (firmante IN ('paciente','responsable','profesional')),
   trazo jsonb,                     -- trazo vectorial capturado en pantalla
-  imagen_ref text,                 -- referencia al almacén de archivos (PA-4.6), alternativa al trazo
+  imagen_ref text,                 -- referencia al almacén de archivos (Cloudflare R2; reglas clínicas en PA-4.6), alternativa al trazo
   firmado_en timestamptz NOT NULL DEFAULT now(), -- servidor
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
@@ -563,7 +563,7 @@ CREATE TABLE {{schema}}.adjuntos_clinicos (
   historia_id uuid NOT NULL, encuentro_id uuid,
   consentimiento_id uuid NOT NULL, -- consentimiento vigente que autoriza fotos (RN-4.14)
   tipo text NOT NULL,              -- fotografia_clinica, documento (catálogo mínimo, ampliable)
-  archivo_ref text NOT NULL,       -- referencia al almacén de archivos (PA-4.6)
+  archivo_ref text NOT NULL,       -- referencia al almacén de archivos (Cloudflare R2; reglas clínicas en PA-4.6)
   descripcion text,
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
@@ -755,7 +755,7 @@ Errores `application/problem+json` (formato de etapa 0):
 
 **Ley 25.326** (protección de datos personales, arts. 2, 7, 8 y 9): los datos de salud son **datos sensibles**; se aplican minimización (búsqueda exacta, sin listado del directorio), finalidad (el dato clínico solo se usa para la atención), consentimiento informado registrado y revocable (`consentimientos`), y prohibición de cesión (ningún endpoint expone datos clínicos fuera del profesional tratante).
 
-**Cifrado en reposo (notas):** la base se apoya en el cifrado de disco del proveedor gestionado. El cifrado a nivel de columna para notas clínicas y el cifrado del almacén de adjuntos son decisiones pendientes (PA-4.2, PA-4.6): no se implementan sin diseño de custodia de claves. Ninguna clave ni secreto se versiona.
+**Cifrado en reposo (notas):** la base se apoya en el cifrado de disco del proveedor gestionado y los adjuntos en el almacén transversal Cloudflare R2. El cifrado a nivel de columna para notas clínicas y el cifrado/control fino del almacén de adjuntos son decisiones pendientes (PA-4.2, PA-4.6): no se implementan sin diseño de custodia de claves. Ninguna clave ni secreto se versiona.
 
 ### Amenazas y mitigaciones
 
@@ -825,7 +825,7 @@ Siguiendo el anexo de auditoría: toda lectura (`historia.consultar`, `encuentro
 | Acceso tras baja de habilitación ambiguo                                  | estado actual documentado y tarea bloqueada por PA-4.3                                                                                              |
 | Cierre parcial con proyección inconsistente                               | transacción única con rollback completo (RN-4.12)                                                                                                   |
 | Revocación de fotos con adjuntos ya cargados                              | no se admiten adjuntos nuevos; el destino de los existentes es PA-4.10                                                                              |
-| Almacén de adjuntos sin definir                                           | PA-4.6 bloquea fotos reales; las firmas usan trazo o referencia pendiente                                                                           |
+| Reglas clínicas de adjuntos sin cerrar                                    | PA-4.6 bloquea fotos reales hasta definir consentimiento, cifrado fino y retención; Cloudflare R2 ya es la infraestructura transversal              |
 | Atención iniciada sobre el turno equivocado                               | validación de paciente/profesional y unicidad por turno; la corrección clínica sigue append-only (2026-12-14)                                       |
 | Paciente no se presenta después de iniciar un borrador                    | la interfaz debe pedir confirmación antes de iniciar; la agenda no modela ausencia y esta spec no inventa baja automática del borrador (2026-12-14) |
 | Contenido clínico inventado por automatización                            | la historia/encuentro se crean vacíos de respuestas y el motivo lo informa el profesional; nunca se copia el nombre del tipo de turno (2026-12-14)  |
@@ -844,7 +844,7 @@ Dentro de esta spec (no se inventan decisiones clínicas):
 - PA-4.3: acceso si el profesional queda `no_habilitado`.
 - PA-4.4: foto del paciente y momento de carga.
 - PA-4.5: unicidad de historia y establecimiento.
-- PA-4.6: almacén de archivos para adjuntos y firmas en imagen (proveedor, cifrado, retención).
+- PA-4.6: reglas clínicas de adjuntos y firmas en imagen (cifrado fino, retención, ciclo de borrado/anonimización y relación con la revocación de fotografías). Cloudflare R2 ya está elegido como almacén transversal; no se reabre el proveedor.
 - PA-4.7: acceso del paciente a su propia historia (titularidad, Ley 26.529): alcance, canal y qué partes se muestran. **Nunca** incluye el código interno de afecciones del anexo C. Hoy: denegado.
 - PA-4.8: menores y pacientes con tutor: qué firma exige cada caso y catálogo de vínculos de `pacientes_responsables` (consultar a María C. Pardo y al Colegio).
 - PA-4.9: si un encuentro cerrado admite evoluciones posteriores o cada evolución exige un encuentro nuevo de tipo `control`.
@@ -874,7 +874,7 @@ Dentro de esta spec (no se inventan decisiones clínicas):
 | T-4.14 | Encuentros: abrir, consultar y cerrar con proyección `nucleo_destino`                                  | HU-4.10, HU-4.11 pasan (coordinado con anexo B)                               |
 | T-4.15 | Evoluciones vinculadas a encuentro                                                                     | HU-4.12 pasa                                                                  |
 | T-4.16 | Consentimientos: registro con firma y revocación                                                       | HU-4.13, HU-4.14 y HU-4.15 pasan                                              |
-| T-4.17 | Adjuntos clínicos con validación de autorización de fotos                                              | HU-4.16 pasa; bloqueada por PA-4.6 para almacén real                          |
+| T-4.17 | Adjuntos clínicos con validación de autorización de fotos                                              | HU-4.16 pasa; bloqueada por PA-4.6 para reglas clínicas de retención/cifrado  |
 | T-4.18 | Acceso del paciente a su historia                                                                      | Bloqueada por PA-4.7                                                          |
 | T-4.19 | Integración turno–encuentro: `turno_id`, unicidad, validaciones y `POST /v1/turnos/{turnoId}/atencion` | HU-4.18 y HU-4.19 pasan; agenda sin `encuentroId` verificado                  |
 | T-4.20 | Clasificación de diabetes: dominio reservado, conjunto controlado, materialización y lectura derivada  | HU-4.20 pasa; bloqueada la obligatoriedad por PA-4.11                         |
@@ -896,7 +896,7 @@ Notas orientativas, sin implementar: no hay exportación FHIR en esta etapa; el 
 | `hc_medicaciones`                    | `MedicationStatement`                       | medicación habitual                                                                                             |
 | `hc_procedimientos`                  | `Procedure`                                 | procedimientos del catálogo                                                                                     |
 | `consentimientos`                    | `Consent`                                   | incluye autorización de fotos y revocación                                                                      |
-| `adjuntos_clinicos`                  | `DocumentReference` / `Media`               | referencia al almacén (PA-4.6)                                                                                  |
+| `adjuntos_clinicos`                  | `DocumentReference` / `Media`               | referencia al almacén transversal; reglas clínicas en PA-4.6                                                    |
 | `firmas`, profesional                | `Practitioner`                              | datos del perfil del profesional, nunca impresos fijos                                                          |
 
 ## Diagramas
