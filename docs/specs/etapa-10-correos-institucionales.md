@@ -48,12 +48,12 @@ La etapa busca presentar un contacto institucional estable y profesional sin exp
 | —       | Gestión desde el panel del sistema, no desde la consola del proveedor, para alta, suspensión, reseteo y aliases.                                                                                                                                       | 2026-12-14 |
 | —       | Backend neutro de dominio: una instalación sirve a varias instituciones y no queda atada al dominio de ninguna.                                                                                                                                        | 2026-12-14 |
 | —       | Driver de proveedor intercambiable, con el mismo patrón conceptual que `AUTH_DRIVER`/`DB_DRIVER`: el dominio no conoce al proveedor.                                                                                                                   | 2026-12-14 |
-| —       | La cuenta del proveedor la abre y la paga la institución. El sistema solo consume credenciales de API configuradas por entorno/tenant; no hay acuerdos comerciales ni costos en el repositorio.                                                        | 2026-12-14 |
+| —       | La cuenta del proveedor es institucional. El sistema solo consume credenciales de API configuradas por entorno/tenant; no hay acuerdos comerciales ni costos en el repositorio.                                                                        | 2026-12-14 |
 | —       | Multi-institución por configuración de tenant: el dominio de correo de cada institución vive en `<schema>.configuracion(datos)`.                                                                                                                       | 2026-12-14 |
 
 ### 3.2 Pregunta abierta
 
-- **PA-10.1 — Proveedor definitivo.** Candidatos ya conversados: Migadu, Zoho Mail y Google Workspace. La comparación detallada de capacidades y costos queda fuera del repositorio. El análisis puede avanzar en diseño de driver y validaciones sin proveedor, pero no se implementa ni se provisiona nada hasta cerrar esta decisión y aprobar la etapa.
+- **PA-10.1 — Proveedor definitivo.** Candidatos ya conversados: Migadu, Zoho Mail y Google Workspace. La comparación detallada de capacidades, operación y condiciones externas queda fuera del repositorio. El análisis puede avanzar en diseño de driver y validaciones sin proveedor, pero no se implementa ni se provisiona nada hasta cerrar esta decisión y aprobar la etapa.
 
 La aprobación de la etapa en sí misma también es una puerta explícita: esta spec no autoriza implementación.
 
@@ -390,7 +390,7 @@ Sirve para reintentos e idempotencia de operaciones externas. No guarda contrase
 
 Esta tabla solo aplica si se implementa la administración del modo transitorio. Si el reenvío sigue operándose manualmente fuera del sistema, no se crea.
 
-## 11. Endpoints y contrato conceptuales
+## 11. Cambios al contrato: endpoints conceptuales
 
 Todas las rutas siguientes son **propuestas conceptuales**. No existen en `docs/openapi/v1.yaml` ni en runtime. Cuando se apruebe la etapa deben documentarse con `x-implementado: false` antes o durante la implementación, siguiendo el patrón ya usado para etapas futuras. Todas requieren tenant autenticado, salvo indicación contraria; todas usan `Cache-Control: no-store`; errores en `application/problem+json`.
 

@@ -50,7 +50,7 @@ El frontend ya mergeó la Oleada 1 (`#20` a `dev`, `#21` a `main`) y la normaliz
 ## 4. Etapa 4: anexos, numeración y contrato conceptual
 
 1. **Anexo B con nombre divergente.** El archivo frontend `docs/specs/etapa-4-historia-clinica-podologica.md` es funcionalmente el anexo B, pero el backend lo canonizó como `etapa-4-anexo-b-plantillas-configurables.md`. Hay que renombrar, aliar o enlazar explícitamente para evitar que parezca un documento distinto.
-2. **Numeración PA-4B incompatible.** El frontend conserva una numeración legacy PA-4B.1–PA-4B.24 con significados distintos de la numeración backend PA-4B.1–PA-4B.17. No se pueden citar mezcladas. Correspondencia mínima:
+2. **Numeración PA-4B incompatible.** El frontend conserva una numeración legacy PA-4B.1–PA-4B.24 con significados distintos de la numeración backend PA-4B.1–PA-4B.18. No se pueden citar mezcladas. Correspondencia mínima:
 
    | Frontend legacy                                      | Backend vigente o estado                                                                             |
    | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -79,7 +79,7 @@ El frontend ya mergeó la Oleada 1 (`#20` a `dev`, `#21` a `main`) y la normaliz
    | PA-4B.23 FHIR                                        | PA-4B.11                                                                                             |
    | PA-4B.24 CIE-10 obligatorio                          | PA-4B.12, con obligatoriedad cerrada y jerarquía pendiente de validación                             |
 
-   Las preguntas backend PA-4B.9 y PA-4B.10 no tienen equivalente exacto en la numeración legacy y también deben espejarse.
+   Las preguntas backend PA-4B.9, PA-4B.10 y PA-4B.18 no tienen equivalente exacto en la numeración legacy y también deben espejarse. PA-4B.18 bloquea la traducción física ADR 0020 de plantillas/catálogos/respuestas.
 
 3. **Contenido del anexo B desactualizado.** El frontend conserva una instancia embebida con identificadores/tipos/catálogos previos a la consolidación backend. Debe resincronizarse con la interfaz backend vigente antes de implementar: códigos snake_case, catálogos canónicos, `nucleo_destino`, `excluirCodigos`, catálogo cerrado `clasificacion_diabetes`, campo `cie10` obligatorio al publicar, inicio de atención desde turno, idempotencia opcional, advertencias del modelo físico ADR 0020 y separación entre contrato objetivo e implementación.
 4. **PA-4A.13.** Backend adopta esa numeración con el mismo sentido del frontend: validar edición/licencia de títulos CIE-10 en español antes de mostrarlos como oficiales.
@@ -96,14 +96,14 @@ El frontend ya mergeó la Oleada 1 (`#20` a `dev`, `#21` a `main`) y la normaliz
    Backend además mantiene PA-4C.5 (vinculación con plantillas), PA-4C.6 (restricciones por dedo), PA-4C.8 (acceso de no habilitados), PA-4C.9 (`incluirInactivos`) y PA-4C.10 (habilitación por tenant, bloqueante del modelo físico).
 
 6. **PA-4.13.** Debe incorporarse en frontend antes de diseñar el alta/búsqueda clínica: el `GET /v1/pacientes` implementado por agenda usa `q`, `limite` y cursor sobre pacientes que ya comparten agenda; la spec de historia clínica proyectaba búsqueda exacta por `documentoTipo`/`documentoNumero`. No asumir que ambos contratos coexisten sin reconciliación.
-7. **Datos personales reales.** Esta rama backend no agrega nombres de personas reales. Si el frontend sincroniza los anexos, conviene preservar la misma minimización en texto nuevo y tratar los nombres ya existentes como deuda editorial separada.
+7. **Datos personales reales.** Esta rama backend minimiza nombres personales en el texto editable de las referencias y anexos. Si el frontend sincroniza los anexos, debe preservar esa minimización en texto nuevo y tratar cualquier nombre ya existente como deuda editorial separada.
 
 ## 5. Etapas 5 a 10
 
 1. **Etapa 5.** No hay implementación en ninguno de los dos repos. El backend solo corrigió el modelo conceptual contra ADR 0020: `movimientos`/`cuotas` no existen como tablas vigentes y la primera migración sería un pack tenant completo. No copiar SQL legacy ni asumir tablas compartidas.
 2. **Etapa 6.** El frontend la presenta como si `administrador_institucion`, validación de usuarios, designación de personal, `roles_plataforma` y `auditoria_plataforma` fueran piezas por crear de la etapa. Backend ya las tiene como fundación implementada; la etapa conceptual las reutiliza. También debe espejar las preguntas operativas PA-6.9 a PA-6.16, que no existen en su spec.
 3. **Etapas 7 a 9.** Siguen planificadas en ambos. El punto contractual relevante es la reconciliación de permisos: `ficha.escribir` no existe y la escritura clínica prevista se cubre con `historia.escribir`. No agregar permisos nuevos en frontend antes de la matriz backend.
-4. **Etapa 10.** El frontend no tiene spec/backlog de etapa 10. Si la incorpora, debe marcarla como propuesta no aprobada y distinguir:
+4. **Etapa 10 y resúmenes de etapas.** El frontend no tiene spec/backlog de etapa 10 y `docs/etapas/` solo llega a `06-comision-por-uso.md`. Si la incorpora, debe agregar la Etapa 10 completa, crear/actualizar los resúmenes `docs/etapas/07..10` y marcar todo como propuesta no aprobada, distinguiendo:
    - el instructivo operativo actual de Cloudflare Email Routing + alias corresponde al modo transitorio `reenvio`;
    - el diseño final backend es `casillas` reales con proveedor de correo por API;
    - el reenvío no es una casilla ni satisface el objetivo final;

@@ -153,6 +153,7 @@ Nota de numeración del cotejo: PA-0.17 quedó usada históricamente en document
 - **PA-4B.15 — Instituciones/especialidades futuras.** Qué otras instituciones y especialidades usarían la historia genérica.
 - **PA-4B.16 — Administración de catálogos compartidos.** Si los administra la plataforma o cada institución propone ítems.
 - **PA-4B.17 — Numeración visible.** Si la numeración de historia es por profesional, por institución o correlativa del sistema.
+- **PA-4B.18 — Traducción física ADR 0020.** Separación final entre catálogos/base de plataforma, configuración/copias del tenant y respuestas clínicas tenant-local, con unicidad, FK y RLS coherentes. Bloquea la primera migración de plantillas.
 
 ### Anexo C — código interno de afecciones
 

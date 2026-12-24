@@ -1,12 +1,12 @@
 # Análisis de la plantilla «Historia clínica podológica» y propuesta de historia clínica genérica y configurable
 
 Estado: análisis, sin implementar. Fecha: 2026-12-09.
-Referencia: `docs/referencias/historia-clinica-podologica.pdf` y su transcripción `docs/referencias/historia-clinica-podologica.md` (plantilla en blanco de 7 páginas, autora: la podóloga del Colegio, María C. Pardo).
+Referencia: `docs/referencias/historia-clinica-podologica.pdf` y su transcripción `docs/referencias/historia-clinica-podologica.md` (plantilla en blanco de 7 páginas, autora: la profesional de referencia del Colegio; nombre minimizado por privacidad).
 Alcance: etapa 4 (historia clínica), con el anexo A del mapa 3D y afecciones CIE-10.
 
 ## Resumen
 
-La plantilla de María es una buena base clínica, pero está pensada como formulario en papel de un solo profesional y una sola institución. Se propone convertirla en una **historia clínica genérica**: un **núcleo fijo** común a todas las instituciones (identidad del paciente, visita, motivo, antecedentes, alergias y medicación, examen, diagnóstico codificado CIE-10, plan, evolución, consentimiento, adjuntos, firma y auditoría) más **módulos configurables por institución** mediante **plantillas versionadas** (secciones, campos, tipos, opciones y obligatoriedad definidos como metadatos). El Colegio de Podólogos de Jujuy pasa a ser la **primera instancia configurada** de ese diseño, no un formulario fijo en el código. El PDF de María se conserva como referencia.
+La plantilla de referencia es una buena base clínica, pero está pensada como formulario en papel de un solo profesional y una sola institución. Se propone convertirla en una **historia clínica genérica**: un **núcleo fijo** común a todas las instituciones (identidad del paciente, visita, motivo, antecedentes, alergias y medicación, examen, diagnóstico codificado CIE-10, plan, evolución, consentimiento, adjuntos, firma y auditoría) más **módulos configurables por institución** mediante **plantillas versionadas** (secciones, campos, tipos, opciones y obligatoriedad definidos como metadatos). El Colegio de Podólogos de Jujuy pasa a ser la **primera instancia configurada** de ese diseño, no un formulario fijo en el código. El PDF original se conserva como referencia.
 
 ---
 
@@ -52,7 +52,7 @@ La plantilla de María es una buena base clínica, pero está pensada como formu
 6. **Firmas y consentimiento en papel.** No hay forma de registrar firma electrónica, fecha y hora, versión del texto aceptado ni revocación del consentimiento.
 7. **Columnas duplicadas por pie.** Obligan a repetir definiciones de campo y complican agregar otra lateralidad o región (mano).
 8. **Zonas de exploración no vinculadas al mapa.** Las zonas de la página 2 (cara plantar, cara dorsal, talón y bordes, dedos y espacios interdigitales, uñas) no están relacionadas con los códigos de zona del mapa 3D (`PIE-…`).
-9. **Datos del profesional impresos** (nombre y matrícula MP 34 en el consentimiento y la constancia): son de una sola persona; deben salir del perfil del profesional que atiende.
+9. **Datos del profesional impresos** (nombre y matrícula en el consentimiento y la constancia): son de una sola persona; deben salir del perfil del profesional que atiende.
 10. **Obligatoriedad no indicada.** No se sabe qué campos son obligatorios.
 11. **Sin trazabilidad de cambios.** No hay registro de quién modificó qué ni de correcciones posteriores (la etapa 4 pide inalterabilidad/append-only).
 12. **Página 6 en blanco** sin uso declarado.
@@ -122,7 +122,7 @@ La plantilla de María es una buena base clínica, pero está pensada como formu
 
 ### c.9 Exportación e impresión por plantilla
 
-- **Diseño de impresión** (`plantilla_hc_layouts`) por versión de plantilla: orden de secciones, disposición lado a lado por pie, encabezado institucional, pies de página. El de Jujuy reproduce la plantilla de María (7 páginas; la página 6 queda como pregunta abierta).
+- **Diseño de impresión** (`plantilla_hc_layouts`) por versión de plantilla: orden de secciones, disposición lado a lado por pie, encabezado institucional, pies de página. El de Jujuy reproduce la plantilla de referencia (7 páginas; la página 6 queda como pregunta abierta).
 
 ### c.10 Interoperabilidad (notas, sin implementar)
 
@@ -153,7 +153,7 @@ Se guarda en cada campo un `fhir_path` opcional para exportar más adelante.
 
 ---
 
-## (d) Mapeo de la plantilla de María al diseño genérico
+## (d) Mapeo de la plantilla de referencia al diseño genérico
 
 | Pág. | Campo de la plantilla                                                                                                                 | Bloque del núcleo                 | Tipo de campo genérico                                                            | Bilateral | Configurable / catálogo                |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------- | --------- | -------------------------------------- |
@@ -209,7 +209,7 @@ Se guarda en cada campo un `fhir_path` opcional para exportar más adelante.
 
 ## (e) Preguntas abiertas
 
-1. ¿Qué campos son obligatorios en la evaluación inicial y en cada evolución? (PA para María)
+1. ¿Qué campos son obligatorios en la evaluación inicial y en cada evolución? (PA para la profesional de referencia)
 2. ¿Plazo de conservación de la historia clínica y de los consentimientos?
 3. ¿La autorización de fotografías clínicas es por historia, por visita o por foto? ¿Cuánto tiempo se guardan las fotos?
 4. ¿El consentimiento se firma por procedimiento o por tratamiento completo? ¿En pantalla, en papel o ambos? ¿Qué validez se requiere para la firma electrónica?

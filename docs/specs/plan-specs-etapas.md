@@ -94,7 +94,7 @@ Fuente: [resumen de la reunión](../referencias/reunion-2026-12-13.md). Sin mont
 
 **Etapas futuras:** 7 dictado por voz con IA propia; 8 simulador 3D ampliado (impacto en todo el cuerpo); 9 especialidades en los perfiles. Todas planificadas, no implementar hasta su aprobación.
 
-**Permisos nuevos** (P presidencia, S secretaria, T tesoreria, AI administrador_institucion, Prof, Pac, AP, Púb; lo no listado es No):
+**Permisos nuevos** (P presidencia, S secretaria, T tesoreria, AI administrador_institucion, Prof, Pac, AP, Púb; lo no listado es No). **Cotejo 2026-12-24:** esta tabla reproduce la interfaz decidida al escribir las specs, no el inventario de la matriz implementada. Varios permisos ya se incorporaron con sus etapas implementadas; `tipo_turno.configurar`, `paciente.validar` y los permisos de etapas 7 a 10 siguen siendo conceptuales hasta implementar esas etapas. El estado vigente está en [../roles-y-permisos.md](../roles-y-permisos.md) y [../preguntas-abiertas.md](../preguntas-abiertas.md).
 
 | Permiso                             | Acción                                                             | Matriz                                                      |
 | ----------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |

@@ -7,7 +7,7 @@ Referencias: [etapa 4 — historia clínica genérica, núcleo relacional](etapa
 
 Complemento: [anexo C — código interno de afecciones del Colegio](etapa-4-anexo-c-codigo-interno-afecciones.md).
 
-Convenciones de este anexo: `HU-4B.n`, `RN-4B.n`, `T-4B.n`, `PA-4B.n`. Ejemplos ficticios oficiales de [README](README.md): paciente `Ana Ejemplo`, DNI `00000000`, matrícula `MP-0000`, email `persona@ejemplo.invalid`. La plantilla impresa de referencia es obra de la podóloga **María C. Pardo** (crédito de autora; no hay datos personales reales en esta spec).
+Convenciones de este anexo: `HU-4B.n`, `RN-4B.n`, `T-4B.n`, `PA-4B.n`. Ejemplos ficticios oficiales de [README](README.md): paciente `Ana Ejemplo`, DNI `00000000`, matrícula `MP-0000`, email `persona@ejemplo.invalid`. La plantilla impresa de referencia es obra de la profesional de referencia del Colegio; su nombre se minimiza por privacidad.
 
 ## Actualización 2026-12-14 — reunión del 13/12 con el Colegio
 
@@ -651,7 +651,7 @@ Las lecturas de definición y catálogos no se auditan una por una (no son datos
 
 ## 13. Instancia Jujuy: plantilla `podologia-jujuy` v1 como datos
 
-Definición de la primera instancia configurada, derivada de la [transcripción fiel de la plantilla](../referencias/historia-clinica-podologica.md) (autora: María C. Pardo). **No inventa decisiones clínicas**: lo que la plantilla no indica (obligatoriedad, página 6, correspondencia exacta de zonas) queda en preguntas abiertas y los valores provisionales se marcan.
+Definición de la primera instancia configurada, derivada de la [transcripción estructuralmente fiel de la plantilla](../referencias/historia-clinica-podologica.md) (autora: profesional de referencia del Colegio, nombre minimizado). **No inventa decisiones clínicas**: lo que la plantilla no indica (obligatoriedad, página 6, correspondencia exacta de zonas) queda en preguntas abiertas y los valores provisionales se marcan.
 
 ### 13.1 Secciones en el orden de la plantilla
 
@@ -871,7 +871,7 @@ Los campos marcados «(paciente)» / «(encuentros)» no duplican el núcleo: en
     { "numero": 6, "secciones": [], "titulo": null, "nota": "PA-4B.6 — uso pendiente de definir" },
     { "numero": 7, "secciones": ["consentimiento"], "titulo": "Consentimiento informado" }
   ],
-  "pieDePagina": "Historia clínica podológica • María C. Pardo • Página {n}",
+  "pieDePagina": "Historia clínica podológica • [profesional] • Página {n}",
   "disposicionBilateral": "dos_columnas_pie",
   "encabezadoInstitucional": { "usarLogoTenant": true }
 }
@@ -1043,7 +1043,7 @@ RLS:
 E2E:
 
 12. Flujo HU-4B.1→HU-4B.11 completo con datos ficticios (paciente `Ana Ejemplo`).
-13. Exportación de Jujuy reproduce 7 páginas con pie «Historia clínica podológica • María C. Pardo • Página N» y versión de plantilla visible.
+13. Exportación de Jujuy reproduce 7 páginas con pie «Historia clínica podológica • [profesional] • Página N» y versión de plantilla visible.
 14. `PUT` de respuestas con `zona_corporal` inexistente en `catalogo_zonas` → 422.
 15. Auditoría: existe `plantilla_hc.publicar` sin datos clínicos; `encuentro.exportar` registrado.
 
@@ -1082,7 +1082,7 @@ Pruebas agregadas por la actualización 2026-12-14:
 | Clasificación de diabetes interpretada como diagnóstico                 | Catálogo y documentación explícitos: es estado relevado, no CIE-10 ni alerta automática (RN-4B.29)                                                                          |
 | Especialidades de texto libre no coinciden al autoresolver la plantilla | La autoresolución solo es un atajo cuando hay exactamente una candidata; ante falta de coincidencia o ambigüedad el cliente envía `plantillaVersionId` explícito (RN-4B.27) |
 
-## 19. Preguntas abiertas (PA-4B.n) — para María C. Pardo y el Colegio
+## 19. Preguntas abiertas (PA-4B.n) — para la profesional de referencia y el Colegio
 
 Heredadas de la sección (e) del análisis y de la orden; **no se inventaron decisiones clínicas**:
 
@@ -1103,6 +1103,7 @@ Heredadas de la sección (e) del análisis y de la orden; **no se inventaron dec
 - **PA-4B.15** ¿Qué instituciones además del Colegio usarían la historia clínica genérica y con qué especialidades?
 - **PA-4B.16** ¿Los catálogos compartidos los administra la plataforma o cada institución propone ítems nuevos?
 - **PA-4B.17** ¿La numeración visible de historia clínica es por profesional, por institución o correlativa del sistema?
+- **PA-4B.18** ¿Cuál es la traducción física final de plantillas, catálogos, ajustes y respuestas bajo ADR 0020? Debe separar catálogos/base de plataforma, copias y configuración propias del tenant y datos clínicos operativos en el schema tenant, rehaciendo unicidad, FK y RLS. Bloquea T-4B.1; el SQL de la sección 6 no se copia tal cual.
 
 ## 20. Desglose de tareas (T-4B.n)
 

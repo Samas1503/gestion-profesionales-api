@@ -100,7 +100,7 @@ Notas:
 
 - El código 13 «PACIENTE DIABÉTICO» es una **condición del paciente**, no de una zona: su `ambito` es `paciente` y la marca no lleva zona ni lateralidad (RN-4C.5).
 - Los códigos 10/11 refieren al dedo 1 y los 29/30 al dedo 5 en la práctica de la lámina, pero la restricción de zona queda como pregunta abierta (PA-4C.6): la API no la impone.
-- Los trazos SVG de `afi-01`…`afi-30` se implementan en el frontend y están **pendientes de validación por María C. Pardo (tesorera del Colegio)** (PA-4C.4).
+- Los trazos SVG de `afi-01`…`afi-30` se implementan en el frontend y están **pendientes de validación por la profesional de referencia del Colegio** (PA-4C.4).
 
 ## 5. Historias de usuario
 
@@ -194,7 +194,7 @@ Traza a CA-4C.5.
 - RN-4C.8 Borrado lógico según el anexo de borrado lógico: columnas `eliminado_en`, `eliminado_por`, `motivo_eliminacion`; `REVOKE DELETE` a `app_user` (el DELETE físico no existe; el endpoint hace el UPDATE de anulación); en esta tabla el `motivo_eliminacion` es **obligatorio** (más estricto que RN-0.B2).
 - RN-4C.9 `nota` hasta 300 caracteres, opcional, dato sensible: nunca en auditoría ni en eventos de tiempo real.
 - RN-4C.10 Alta con `Idempotency-Key` obligatoria (`428` si falta), conforme a RN-0.26.
-- RN-4C.11 El catálogo es global, pero **visible solo para tenants habilitados** mediante `catalogo_ajustes_tenant` del anexo B (hoy solo el Colegio de Podólogos de Jujuy). Un tenant no habilitado recibe `403` en catálogo y marcas.
+- RN-4C.11 El catálogo es global, pero **visible solo para tenants habilitados**. El mecanismo exacto de habilitación/ubicación multi-tenant no está resuelto y es PA-4C.10; `catalogo_ajustes_tenant` del anexo B no debe usarse como si ya modelara esa habilitación. Un tenant no habilitado recibe `403` en catálogo y marcas.
 - RN-4C.12 `cie10_sugerido` es nullable y se crea **sin valores**: hasta cerrar PA-4C.2 no se carga ni se expone ninguna equivalencia.
 - RN-4C.13 Las lecturas de marcas auditan `afeccion_interna.leer` por actor e historia como máximo una vez cada 5 minutos (mismo criterio que RN-4A.15).
 - RN-4C.14 Las marcas se integran al stream SSE de la historia si existe (anexo A): el evento lleva solo `marcaId` y tipo (`marcada`/`anulada`), nunca contenido clínico. Si el stream no está implementado aún, no bloquea este anexo.
@@ -518,10 +518,10 @@ sequenceDiagram
 
 ## 15. Preguntas abiertas
 
-- **PA-4C.1** ¿«HALLUS» o «hallux»? La lámina dice «HALLUS» y se respeta; no se corrige por cuenta propia. Para María.
+- **PA-4C.1** ¿«HALLUS» o «hallux»? La lámina dice «HALLUS» y se respeta; no se corrige por cuenta propia. Para la profesional de referencia.
 - **PA-4C.2** ¿Cada código interno tiene equivalencia CIE-10 (`cie10_sugerido`) o conviven sin mapeo? Columna creada nula; no se carga nada hasta decidir.
 - ~~**PA-4C.3** ¿El rol `paciente` ve las marcas de su propia historia?~~ **Cerrada el 2026-12-09:** paciente = No. **Decisión del 2026-12-09 del responsable: los códigos son solo para los profesionales.** El rol `paciente` nunca ve el código interno (catálogo, símbolos, leyenda, selector ni marcas): ni en la API, ni en vistas del paciente, ni en exportaciones o impresión de su historia. Público y sin autenticar, nunca. Los roles administradores conservan solo el acceso ya especificado.
-- **PA-4C.4** Validación de los trazos de los 30 símbolos SVG por **María C. Pardo (tesorera del Colegio)** contra la lámina original.
+- **PA-4C.4** Validación de los trazos de los 30 símbolos SVG por la profesional de referencia del Colegio contra la lámina original.
 - **PA-4C.5** ¿Vale la propuesta de vincular campos `zona_corporal` de plantillas con el catálogo `afecciones_internas` (sección 11)?
 - **PA-4C.6** ¿Los códigos 10/11 se aplican solo al dedo 1 y los 29/30 solo al dedo 5? Si es así, ¿la API lo valida o solo advierte?
 - **PA-4C.7** ¿Quién del Colegio define y valida códigos nuevos (> 30) y con qué proceso? Solo se cargan por migración.

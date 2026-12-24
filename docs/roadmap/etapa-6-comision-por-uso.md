@@ -15,4 +15,4 @@ El reporte entre instituciones lo consulta solo el administrador de la plataform
 - Diseño conceptual completo: contratos de plataforma, facturas mensuales con detalle por asociado, solicitudes de alta de socios, conteo cross-tenant, cobro por Mercado Pago (planificado) y reporte para el administrador de la plataforma.
 - Sin implementación: no hay tablas comerciales ni endpoints productivos. Los endpoints del contrato son propuestos en la spec y, cuando corresponda, entrarán primero con `x-implementado: false`. Sin porcentajes, importes, precios ni condiciones contractuales en el repositorio.
 
-Detalle, historias de usuario conceptuales, permisos, contrato propuesto, reglas, criterios y preguntas PA-6.9 a PA-6.15 en la [spec de la etapa 6](../specs/etapa-6-comision-por-uso.md).
+Detalle, historias de usuario conceptuales, permisos, contrato propuesto, reglas, criterios y preguntas PA-6.9 a PA-6.16 en la [spec de la etapa 6](../specs/etapa-6-comision-por-uso.md).

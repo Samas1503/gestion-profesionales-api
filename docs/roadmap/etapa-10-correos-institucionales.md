@@ -27,10 +27,10 @@ El sistema **no autentica** las casillas: el profesional entra al webmail o a su
 
 Candidatos evaluados el 2026-12-14, sin decisión todavía (el responsable lo consulta con la comisión):
 
-- **Migadu**: precio plano por cuenta con casillas y dominios ilimitados y API REST completa de aprovisionamiento. Encaja con la visión multi-institución porque agregar instituciones no multiplica el costo. Webmail austero; cuotas de envío compartidas por cuenta.
-- **Zoho Mail**: costo por casilla con webmail y apps pulidas; API de administración disponible pero más burocrática. El costo crece con cada institución y cada profesional.
-- **Google Workspace**: la mejor experiencia de usuario y la mejor API, con costo por casilla prohibitivo para un padrón completo.
+- **Migadu**: API REST de aprovisionamiento y administración de casillas/dominios; webmail austero. Los límites operativos de envío y administración deben verificarse antes de decidir.
+- **Zoho Mail**: webmail y apps pulidos; API de administración disponible, con un proceso operativo más burocrático.
+- **Google Workspace**: experiencia de usuario y API maduras; debe evaluarse su viabilidad operativa para todo el padrón.
 
-La comparación de costos concretos no va en el repositorio (regla de precios); la tiene el responsable. La cuenta del proveedor la abre y paga la institución, nunca el desarrollador.
+La evaluación económica y contractual queda fuera del repositorio. La cuenta del proveedor es institucional; el sistema solo consume credenciales de API configuradas por entorno/tenant.
 
 Detalle operativo en el [backlog de la etapa 10](../backlog/etapa-10.md) y especificación completa en la [spec de la etapa 10](../specs/etapa-10-correos-institucionales.md).
