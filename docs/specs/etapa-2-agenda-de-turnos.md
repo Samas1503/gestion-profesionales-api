@@ -1,6 +1,6 @@
 # Etapa 2 — Agenda de turnos
 
-Estado al 2026-12-23: implementada (ver [backlog](../backlog/etapa-2.md)); la actualización del 2026-12-14 especifica la próxima iteración, sin implementar.
+Estado al 2026-12-24: **Oleada 1 implementada y desplegada en producción** (ver [backlog](../backlog/etapa-2.md)); la actualización del 2026-12-14 especifica la Oleada 2, sin implementar. WhatsApp/chatbot y Google Calendar están implementados en backend pero pendientes de activación operativa con credenciales productivas si el Colegio decide habilitarlos.
 Fecha: 2026-12-08.
 
 Referencias: [roadmap de la etapa](../roadmap/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md), [backlog](../backlog/etapa-2.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md), [anexo Google Calendar](etapa-2-anexo-google-calendar.md).
@@ -136,6 +136,25 @@ Traza a CA-2.3.
 **Dado** un paciente con turnos con el profesional del contexto y con otro profesional.  
 **Cuando** el profesional envía `GET /v1/pacientes/{pacienteId}/turnos`.  
 **Entonces** recibe `200 Pagina<TurnoAgenda>` solo con los turnos compartidos con él.
+
+### HU-2E.1 — Listado de pacientes de la agenda propia (implementado el 2026-12-23)
+
+**Dado** un profesional autenticado y pacientes que ya comparten agenda con él, algunos también con otros profesionales.  
+**Cuando** envía `GET /v1/pacientes?q=ana&limite=20`.  
+**Entonces** recibe `200 Pagina<PacienteProfesionalResumen>` solo con pacientes del tenant que tienen al menos un turno no eliminado con él, ordenados alfabéticamente de forma normalizada y estable, con `totalTurnos`, `ultimoTurnoEn` y `proximoTurnoEn` calculados solo sobre esa relación.  
+**Y** la respuesta nunca incluye teléfono ni datos clínicos; `telefonoContactoCargado` es solo un booleano.  
+**Y cuando** usa un cursor válido, **entonces** la página siguiente continúa sin duplicados; con cursor inválido recibe `400 SOLICITUD_INVALIDA`.  
+**Y cuando** otro rol o un profesional sin legajo vinculado lo consulta, **entonces** recibe 403 según la matriz y el contexto propio.
+
+### HU-2E.2 — Alta manual de turno por el profesional (implementado el 2026-12-23)
+
+**Dado** un profesional autenticado con legajo vinculado.  
+**Cuando** envía `POST /v1/turnos` con documento, nombre para paciente nuevo, intervalo futuro y sin solape.  
+**Entonces** recibe `201 TurnoAgenda` con `origen: "admin"` y estado `nuevo` por defecto, o `confirmado` si envió `estadoInicial: "confirmado"`; nunca acepta `profesionalId` del body ni crea turnos de otro profesional.  
+**Y** si el intervalo no coincide con un hueco reservable de la configuración vigente, el turno se permite pero queda `fueraDeHorario: true`; no se aplican la ventana de 15 días ni el tope de autoservicio porque no es una reserva pública.  
+**Y cuando** el intervalo solapa con un turno vigente o bloqueo, **entonces** recibe `409 TURNO_SUPERPUESTO` sin crear nada.  
+**Y cuando** reintenta con la misma `Idempotency-Key` UUID y el mismo cuerpo dentro de 24 horas, **entonces** recibe la misma respuesta sin duplicar el turno; la clave documenta la convención transversal aunque el solape ya impida duplicar exactamente el mismo intervalo.  
+**Y cuando** el documento ya tiene agenda con ese profesional y falta `nombreCompleto`, **entonces** se reutiliza la ficha; si el documento no comparte agenda y falta el nombre, recibe `400 SOLICITUD_INVALIDA`.
 
 ### HU-2.10 — Recordatorios 24 h y 2 h
 
@@ -306,38 +325,42 @@ Cambios:
 
 ## 7. Endpoints de la API
 
+Esta sección describe la Oleada 1 implementada al 2026-12-24. Los cambios de tipos de turno y validación de pacientes de la sección 16 son objetivo de Oleada 2 y todavía no forman parte del runtime ni del contrato publicado.
+
 ### Resumen
 
-| Método | Ruta                                                         | Acceso                     | Throttler |
-| ------ | ------------------------------------------------------------ | -------------------------- | --------- |
-| GET    | `/v1/publico/{tenantSlug}/turnos/profesionales`              | público                    | `publico` |
-| GET    | `/v1/publico/{tenantSlug}/turnos/disponibilidad`             | público                    | `publico` |
-| POST   | `/v1/publico/{tenantSlug}/turnos`                            | público                    | `reserva` |
-| POST   | `/v1/webhooks/whatsapp/{tenantSlug}`                         | público proveedor          | `webhook` |
-| GET    | `/v1/webhooks/whatsapp/{tenantSlug}`                         | público proveedor Meta     | `webhook` |
-| GET    | `/v1/turnos`                                                 | profesional propio         | `global`  |
-| GET    | `/v1/turnos/{turnoId}`                                       | profesional propio         | `global`  |
-| POST   | `/v1/turnos/{turnoId}/confirmar`                             | profesional propio         | `global`  |
-| POST   | `/v1/turnos/{turnoId}/cancelar`                              | profesional propio         | `global`  |
-| POST   | `/v1/turnos/{turnoId}/reprogramar`                           | profesional propio         | `global`  |
-| GET    | `/v1/pacientes/{pacienteId}/turnos`                          | profesional propio         | `global`  |
-| GET    | `/v1/agenda/calendario/conexion`                             | profesional propio         | `global`  |
-| POST   | `/v1/agenda/calendario/conexion`                             | profesional propio         | `global`  |
-| DELETE | `/v1/agenda/calendario/conexion`                             | profesional propio         | `global`  |
-| GET    | `/v1/agenda/calendario/google/callback`                      | público desde Google       | `webhook` |
-| GET    | `/v1/agenda/horarios`                                        | profesional propio         | `global`  |
-| PUT    | `/v1/agenda/horarios`                                        | profesional propio         | `global`  |
-| GET    | `/v1/agenda/bloqueos`                                        | profesional propio         | `global`  |
-| POST   | `/v1/agenda/bloqueos`                                        | profesional propio         | `global`  |
-| DELETE | `/v1/agenda/bloqueos/{bloqueoId}`                            | profesional propio         | `global`  |
-| GET    | `/v1/notificaciones`                                         | profesional propio         | `global`  |
-| GET    | `/v1/publico/{tenantSlug}/turnos/disponibilidad/eventos`     | público SSE                | `publico` |
-| POST   | `/v1/publico/{tenantSlug}/turnos/paciente/otp`               | público                    | `reserva` |
-| POST   | `/v1/publico/{tenantSlug}/turnos/paciente/sesion`            | público                    | `reserva` |
-| GET    | `/v1/publico/{tenantSlug}/turnos/mios`                       | portal paciente            | `global`  |
-| POST   | `/v1/publico/{tenantSlug}/turnos/mios/{turnoId}/cancelar`    | portal paciente            | `global`  |
-| POST   | `/v1/publico/{tenantSlug}/turnos/mios/{turnoId}/reprogramar` | portal paciente            | `global`  |
-| POST   | `/v1/publico/{tenantSlug}/turnos/acciones/{token}`           | público con enlace firmado | `publico` |
+| Método | Ruta                                                         | Acceso                                                  | Throttler |
+| ------ | ------------------------------------------------------------ | ------------------------------------------------------- | --------- |
+| GET    | `/v1/publico/{tenantSlug}/turnos/profesionales`              | público                                                 | `publico` |
+| GET    | `/v1/publico/{tenantSlug}/turnos/disponibilidad`             | público                                                 | `publico` |
+| POST   | `/v1/publico/{tenantSlug}/turnos`                            | público                                                 | `reserva` |
+| POST   | `/v1/webhooks/whatsapp/{tenantSlug}`                         | público proveedor                                       | `webhook` |
+| GET    | `/v1/webhooks/whatsapp/{tenantSlug}`                         | público proveedor Meta                                  | `webhook` |
+| GET    | `/v1/pacientes`                                              | profesional propio                                      | `global`  |
+| GET    | `/v1/turnos`                                                 | profesional propio; presidencia/secretaria solo lectura | `global`  |
+| POST   | `/v1/turnos`                                                 | profesional propio, alta manual                         | `global`  |
+| GET    | `/v1/turnos/{turnoId}`                                       | profesional propio; presidencia/secretaria solo lectura | `global`  |
+| POST   | `/v1/turnos/{turnoId}/confirmar`                             | profesional propio                                      | `global`  |
+| POST   | `/v1/turnos/{turnoId}/cancelar`                              | profesional propio                                      | `global`  |
+| POST   | `/v1/turnos/{turnoId}/reprogramar`                           | profesional propio                                      | `global`  |
+| GET    | `/v1/pacientes/{pacienteId}/turnos`                          | profesional propio                                      | `global`  |
+| GET    | `/v1/agenda/calendario/conexion`                             | profesional propio                                      | `global`  |
+| POST   | `/v1/agenda/calendario/conexion`                             | profesional propio                                      | `global`  |
+| DELETE | `/v1/agenda/calendario/conexion`                             | profesional propio                                      | `global`  |
+| GET    | `/v1/agenda/calendario/google/callback`                      | público desde Google                                    | `webhook` |
+| GET    | `/v1/agenda/horarios`                                        | profesional propio                                      | `global`  |
+| PUT    | `/v1/agenda/horarios`                                        | profesional propio                                      | `global`  |
+| GET    | `/v1/agenda/bloqueos`                                        | profesional propio                                      | `global`  |
+| POST   | `/v1/agenda/bloqueos`                                        | profesional propio                                      | `global`  |
+| DELETE | `/v1/agenda/bloqueos/{bloqueoId}`                            | profesional propio                                      | `global`  |
+| GET    | `/v1/notificaciones`                                         | profesional propio                                      | `global`  |
+| GET    | `/v1/publico/{tenantSlug}/turnos/disponibilidad/eventos`     | público SSE                                             | `publico` |
+| POST   | `/v1/publico/{tenantSlug}/turnos/paciente/otp`               | público                                                 | `reserva` |
+| POST   | `/v1/publico/{tenantSlug}/turnos/paciente/sesion`            | público                                                 | `reserva` |
+| GET    | `/v1/publico/{tenantSlug}/turnos/mios`                       | portal paciente                                         | `global`  |
+| POST   | `/v1/publico/{tenantSlug}/turnos/mios/{turnoId}/cancelar`    | portal paciente                                         | `global`  |
+| POST   | `/v1/publico/{tenantSlug}/turnos/mios/{turnoId}/reprogramar` | portal paciente                                         | `global`  |
+| POST   | `/v1/publico/{tenantSlug}/turnos/acciones/{token}`           | público con enlace firmado                              | `publico` |
 
 ### DTOs
 
@@ -364,7 +387,11 @@ Cambios:
 
 `ReservaConfirmada`: `turnoId`, `inicio`, `fin`, `estado`, `profesional: {id,nombreCompleto}`.
 
-`TurnoAgenda`: `id`, `inicio`, `fin`, `estado`, `origen`, `paciente: {id,nombreCompleto|null,documentoTipo,documentoNumero}`, `telefonoContactoCargado` boolean.
+`TurnoAgenda`: `id`, `inicio`, `fin`, `estado`, `origen`, `profesionalId`, `paciente: {id,nombreCompleto|null,documentoTipo,documentoNumero}`, `telefonoContactoCargado` boolean y `fueraDeHorario` boolean. En turnos de agenda, `telefonoContactoCargado` indica únicamente que ese turno tiene teléfono de contacto; nunca expone el número.
+
+`PacienteProfesionalResumen`: `id`, `nombreCompleto|null`, `documentoTipo`, `documentoNumero`, `telefonoContactoCargado`, `totalTurnos`, `ultimoTurnoEn|null`, `proximoTurnoEn|null`. En este listado el booleano significa que la ficha del paciente o alguno de sus turnos con el profesional tiene teléfono cargado; nunca expone el número.
+
+`TurnoManualAlta`: `documentoTipo` opcional (default `DNI`, normalizado a mayúsculas), `documentoNumero` requerido, `nombreCompleto` obligatorio cuando el documento todavía no comparte agenda con ese profesional, `telefono` opcional normalizado, `inicio`/`fin` date-time requeridos y `estadoInicial` opcional `nuevo|confirmado` (default `nuevo`).
 
 `ReprogramacionTurno`: `inicio` y `fin` date-time requeridos.
 
@@ -387,7 +414,9 @@ Cambios:
 - `POST /v1/publico/{tenantSlug}/turnos`: `Idempotency-Key` requerida; body `Reserva`; 201 `ReservaConfirmada`; errores 400, 404, 409, 422, 428, 429; operationId `createReservaPublica`. Reemplaza `POST /v1/turnos` público. Se llama directo desde el navegador (RN-0.37); su preflight CORS incluye `Idempotency-Key`. Límite por IP con `req.ip` según `TRUST_PROXY`; `X-Forwarded-For` falsificado no evade el límite (HU-0.14).
 - `POST /v1/webhooks/whatsapp/{tenantSlug}`: firma válida, idempotente, 200/202; operationId `receiveWhatsappWebhook` con cambio de ruta.
 - `GET /v1/webhooks/whatsapp/{tenantSlug}`: handshake Meta con `hub.mode`, `hub.verify_token`, `hub.challenge`, solo si proveedor Meta; nuevo `verifyWhatsappWebhook`.
-- `GET /v1/turnos`: query `desde`, `hasta`, `estado`; profesional sale del contexto; no se acepta `profesionalId` del cliente mientras PA-2.8 esté abierta.
+- `GET /v1/pacientes`: operationId `listMisPacientes`; query `q` opcional (máximo 100), `limite` y `cursor`; `200 Pagina<PacienteProfesionalResumen>` de pacientes que ya tienen al menos un turno no eliminado con el profesional autenticado. Orden alfabético normalizado por nombre, insensible a acentos/mayúsculas; la búsqueda cubre nombre y documento ignorando puntos/espacios. No es una búsqueda clínica ni un padrón de pacientes del tenant: devuelve solo la relación de agenda propia.
+- `POST /v1/turnos`: operationId `createTurnoManual`; Bearer profesional propio; body `TurnoManualAlta`; `201 TurnoAgenda`. El intervalo debe ser futuro y `inicio < fin`; no exige hueco exacto, ventana de 15 días ni tope de autoservicio. Todo solape con ocupación vigente responde `409 TURNO_SUPERPUESTO`. `Idempotency-Key` es opcional y sigue la convención general de 24 h; una clave no UUID se trata como ausente.
+- `GET /v1/turnos`: query `desde`, `hasta`, `estado`; profesional sale del contexto. Desde la lectura institucional, presidencia y secretaría pueden enviar `profesionalId` para filtrar u omitirlo para leer todas las agendas del tenant en solo lectura; si un profesional envía ese parámetro, se ignora y sigue viendo solo la agenda propia.
 - `GET /v1/turnos/{turnoId}`: 200 o 404 uniforme si es de otro profesional.
 - Acciones `confirmar`, `cancelar`, `reprogramar`: Bearer obligatorio; 200 `TurnoAgenda`; 404 ajeno; 409 solape en reprogramar; 422 transición inválida o fuera de horario.
 - `GET /v1/pacientes/{pacienteId}/turnos`: solo turnos del paciente con el profesional del contexto.
@@ -402,7 +431,7 @@ Cambios:
 
 ### Fichas de autogestión, SSE y chatbot (2026-12-11)
 
-- `GET /v1/turnos`: además del profesional propio, admite `profesionalId` solo para presidencia y secretaría, en solo lectura (RN-2.27). Sin ese permiso, el parámetro se ignora o responde 403 si se intenta usar.
+- `GET /v1/turnos`: además del profesional propio, admite `profesionalId` solo para presidencia y secretaría, en solo lectura (RN-2.27). Si un profesional lo envía, se ignora porque su alcance queda forzado a `propio`.
 - `GET /v1/publico/{tenantSlug}/turnos/disponibilidad/eventos`: stream SSE; query `profesionalId` requerido; eventos `cambio` con `{ profesionalId, fecha }`; heartbeat cada 30 s; 404 uniforme si el profesional no existe o no tiene agenda; operationId `streamDisponibilidadPublica`.
 - `POST /v1/publico/{tenantSlug}/turnos/paciente/otp`: body `{ documentoTipo?, documentoNumero }`; respuesta `202` uniforme siempre, sin indicar existencia; limitado por documento y por IP; operationId `solicitarOtpPaciente`.
 - `POST /v1/publico/{tenantSlug}/turnos/paciente/sesion`: body `{ documentoTipo?, documentoNumero, codigo }`; `200 { tokenPortal, expiraEn }`; `401` uniforme para código incorrecto, vencido, usado o documento inexistente; operationId `crearSesionPaciente`.
@@ -419,26 +448,28 @@ Cambios:
 - `otp_paciente`: «Su código para gestionar sus turnos es {{codigo}}. Vence en 10 minutos. Si no lo pidió, ignore este mensaje.»
 - Chatbot: saludo y pedido de documento; lista numerada de profesionales; días próximos; huecos del día; resumen y confirmación; despedida con fecha/hora/profesional; aviso de hueco ocupado con oferta actualizada; aviso de tope sin detalle. Tono de usted, español claro, sin datos clínicos en ningún mensaje.
 
-### Cambios al contrato `docs/openapi/v1.yaml`
+### Estado del contrato `docs/openapi/v1.yaml` al 2026-12-24
 
-Quitar `getDisponibilidad` y `createTurno` de las rutas actuales `/v1/turnos*` públicas. Agregar `listProfesionalesAgenda`, `getDisponibilidadPublica`, `createReservaPublica`, `getTurno`, `listTurnosPaciente`, `listBloqueos`, `deleteBloqueo`, `verifyWhatsappWebhook`. Cambiar ruta de `receiveWhatsappWebhook`. Agregar bearerAuth a `confirmTurno`, `cancelTurno`, `rescheduleTurno`. Agregar schemas `Reserva`, `ReservaConfirmada`, `Disponibilidad`, `TurnoAgenda`, `HorarioSemanal`, `ReprogramacionTurno`, `BloqueoAlta`, `Bloqueo`, `Notificacion`, `ProfesionalAgenda`, `ConexionCalendario`, `InicioConexionCalendario`, parámetro `Idempotency-Key`, `Pagina` y `Problema`. Agregar `getCalendarConnection`, `startCalendarConnection`, `deleteCalendarConnection` y `finishGoogleCalendarCallback`. Desde el 2026-12-11 agregar además `streamDisponibilidadPublica`, `solicitarOtpPaciente`, `crearSesionPaciente`, `listTurnosPacientePortal`, `cancelTurnoPacientePortal`, `reprogramarTurnoPacientePortal`, `resolverAccionTurno` y los schemas `TurnoPaciente`; `HorarioSemanal` suma `vigenciaDesde`/`vigenciaHasta` opcionales.
+El contrato publicado ya refleja la Oleada 1 implementada: las rutas públicas `/v1/publico/{tenantSlug}/turnos/profesionales`, `/disponibilidad` y reserva reemplazaron a las rutas legacy `/v1/turnos*` públicas; existen la agenda autenticada, acciones de turno, horarios, bloqueos, notificaciones, portal del paciente, SSE, enlaces firmados, webhook de WhatsApp y Google Calendar, con sus schemas, errores e `operationId` documentados. Desde las extensiones del 2026-12-23 también están publicados `GET /v1/pacientes` (`listMisPacientes`) y `POST /v1/turnos` (`createTurnoManual`) como operaciones implementadas.
+
+Los cambios de Oleada 2 —tipos de turno, `tipoTurnoId`, validación automática y código de acceso de pacientes— todavía no están implementados ni publicados. Al implementarlos se agregarán al YAML con `x-implementado: false` en el primer PR contractual o junto con la implementación, según el flujo aprobado, y solo pasarán a implementados cuando el runtime los exponga.
 
 ## 8. Validaciones y errores
 
-| Campo                | Regla                                      |
-| -------------------- | ------------------------------------------ |
-| tenantSlug           | slug resuelto en servidor; desconocido 404 |
-| profesionalId        | uuid, habilitado y con agenda              |
-| documentoTipo        | mayúsculas; default DNI                    |
-| documentoNumero DNI  | exactamente 7 u 8 dígitos tras normalizar  |
-| nombreCompleto       | 2 a 200 si viene                           |
-| telefono             | E.164 si viene                             |
-| inicio/fin           | coinciden exactamente con hueco libre      |
-| desde/hasta          | dentro de ventana de consulta              |
-| diaSemana            | entero 1 a 7                               |
-| duracionTurnoMinutos | entero 5 a 240                             |
-| motivo bloqueo       | máximo 200 caracteres                      |
-| Idempotency-Key      | UUID requerido en reserva pública          |
+| Campo                | Regla                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| tenantSlug           | slug resuelto en servidor; desconocido 404                                                                                           |
+| profesionalId        | uuid, habilitado y con agenda                                                                                                        |
+| documentoTipo        | mayúsculas; default DNI                                                                                                              |
+| documentoNumero DNI  | exactamente 7 u 8 dígitos tras normalizar                                                                                            |
+| nombreCompleto       | 2 a 200 si viene                                                                                                                     |
+| telefono             | E.164 si viene                                                                                                                       |
+| inicio/fin           | en reserva pública/reprogramación coinciden exactamente con hueco libre; en alta manual solo deben ser futuros, válidos y sin solape |
+| desde/hasta          | dentro de ventana de consulta                                                                                                        |
+| diaSemana            | entero 1 a 7                                                                                                                         |
+| duracionTurnoMinutos | entero 5 a 240                                                                                                                       |
+| motivo bloqueo       | máximo 200 caracteres                                                                                                                |
+| Idempotency-Key      | UUID requerido en reserva pública; opcional en alta manual (no UUID = ausente)                                                       |
 
 | Código                   | Status | Cuándo                                                           |
 | ------------------------ | ------ | ---------------------------------------------------------------- |
@@ -541,15 +572,16 @@ Inconsistencias con el frontend (actualizadas el 2026-12-11):
 
 ## 14. Preguntas abiertas
 
-Todas las PA-2.x están resueltas al 2026-12-11; las resoluciones están en [preguntas-abiertas](../preguntas-abiertas.md#turnos) y aplicadas en esta spec: duración por franja sin catálogo (PA-2.1), recordatorios 24 h/2 h (PA-2.2), tope 2 sin CAPTCHA (PA-2.3), SSE propio (PA-2.4), autogestión completa del paciente (PA-2.5), Meta Cloud API con plantillas redactadas acá y aprobadas antes de producción (PA-2.6), conexión Calendar opcional por profesional (PA-2.7), lectura institucional sin escritura (PA-2.8), ventana de 15 días sin antelación mínima e invariante de turnos agendados (PA-2.9) y KMS a elegir antes de producción (PA-2.10).
+PA-2.1 a PA-2.9 están resueltas al 2026-12-11 y aplicadas en la Oleada 1: duración por franja sin catálogo (PA-2.1, luego reemplazada en parte por [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md) para la Oleada 2), recordatorios 24 h/2 h (PA-2.2), tope 2 sin CAPTCHA (PA-2.3), SSE propio (PA-2.4), autogestión completa del paciente (PA-2.5), Meta Cloud API con plantillas redactadas acá y aprobadas antes de producción (PA-2.6), conexión Calendar opcional por profesional (PA-2.7), lectura institucional sin escritura (PA-2.8) y ventana de 15 días sin antelación mínima e invariante de turnos agendados (PA-2.9).
 
-2026-12-14: PA-2.1 quedó reemplazada en parte por [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md) y se abrieron PA-2.11 y PA-2.12, ambas en la sección 16.
+Siguen abiertas: PA-2.10 (KMS/secret manager antes de activar Google Calendar real), PA-2.11 (lista de tipos de turno) y PA-2.12 (validación manual de pacientes), además de la pregunta menor `nuevo`/`reservado`. Las resoluciones y el detalle vigente están centralizados en [preguntas abiertas](../preguntas-abiertas.md#turnos).
 
-Pendientes que no bloquean el desarrollo, como insumos previos a producción:
+Pendientes que no bloquean el desarrollo ya implementado, pero sí la activación externa o la Oleada 2:
 
 - Aprobación del responsable de los textos guía del chatbot y las plantillas, y aprobación de Meta de las plantillas.
 - Proveedor de KMS/secret manager y verificación del negocio ante Meta/Google Cloud.
-- Pregunta existente menor sin cerrar: estado `reservado` vs `nuevo` (hoy no se asigna `reservado`).
+- Insumos PA-2.11 y PA-2.12 para tipos de turno y validación manual/código de pacientes.
+- Decisión menor sobre estado `reservado` vs `nuevo` (hoy no se asigna `reservado`).
 
 ## 15. Desglose de tareas
 
@@ -578,7 +610,7 @@ Pendientes que no bloquean el desarrollo, como insumos previos a producción:
 
 ## 16. Actualización 2026-12-14 — reunión del 13/12 con el Colegio
 
-Todo lo de esta sección es especificación para la **próxima iteración** de la etapa: la implementación vigente al 2026-12-13 es la de las secciones 1 a 15 y no se modifica desde esta rama. Donde una sección anterior difiere de esta, manda esta actualización. Fuente: [reunión 2026-12-13](../referencias/reunion-2026-12-13.md), sección «Turnos y notificaciones» y punto 8 de requerimientos.
+Todo lo de esta sección es especificación para la **próxima iteración** de la etapa: la implementación vigente al 2026-12-24 es la de las secciones 1 a 15 y no se modifica desde esta rama. Donde una sección anterior difiere de esta, manda esta actualización. Fuente: [reunión 2026-12-13](../referencias/reunion-2026-12-13.md), sección «Turnos y notificaciones» y punto 8 de requerimientos.
 
 ### 16.1 Tipos y duraciones de turno configurables por profesional
 
@@ -633,6 +665,9 @@ Decisión de diseño adoptada (justificación y alternativas descartadas en ADR 
 #### Reglas de negocio nuevas y actualizadas
 
 - RN-2.33 Los tipos de turno son propios de cada profesional. Los crea, edita, desactiva y borra (lógico) solo él con el permiso `tipo_turno.configurar` en alcance Propio. Validaciones: nombre de 2 a 80 caracteres, duración entre 5 y 240 minutos, un solo tipo de primera visita activo, nombre no repetido entre sus tipos vivos (insensible a mayúsculas). `orden` ordena la exhibición; `activo = false` o `visible_en_reserva = false` quita el tipo de la reserva pública sin borrarlo.
+
+**Cotejo de permisos 2026-12-24.** `tipo_turno.configurar` no existe todavía en `src/modules/permisos/matriz.ts` porque la Oleada 2 no está implementada. Al implementarla debe agregarse como etapa 2 con `profesional: propio` y denegado para el resto, junto con su migración de sincronización y la regeneración de la matriz de permisos.
+
 - RN-2.34 Queda derogada la parte de RN-2.1 que parte la franja en turnos de `duracion_turno_minutos` como tamaño del turno. El resto de RN-2.1 sigue: libre se calcula, no se persiste; franjas vigentes en la zona del tenant, menos ocupaciones solapadas, menos el pasado.
 - RN-2.35 La reserva exige `tipoTurnoId` de un tipo activo y visible del mismo profesional. El intervalo tiene que cumplir: `inicio` anclado a la grilla de una franja vigente del día, `fin = inicio + duración del tipo`, completo dentro de la franja y dentro de la ventana de 15 días. Si no cumple: `422 FUERA_DE_HORARIO`. Si el tipo no existe, está inactivo, no es visible en reserva o es de otro profesional: `422 TIPO_DE_TURNO_INVALIDO` (error nuevo). La garantía final sigue siendo la exclusión gist (RN-2.4 sin cambio). Esto reemplaza la regla de «intervalo exactamente igual a un hueco calculado» de RN-2.3; el resto de RN-2.3 sigue.
 - RN-2.36 La invariante de RN-2.11 se extiende a los tipos: desactivar, borrar o editar un tipo —incluida su duración— y cambiar la unidad de grilla de una franja nunca cancelan, mueven ni invalidan turnos ya agendados. El turno conserva su `inicio`/`fin` exactos, su referencia al tipo y su marca de primera visita copiada al reservar. Como el borrado es lógico, la referencia nunca queda colgada.
@@ -716,12 +751,12 @@ Errores nuevos: `TIPO_DE_TURNO_INVALIDO` (422) cuando el tipo no existe, está i
 
 #### Transición de lo ya implementado (nota, sin implementar)
 
-La etapa 2 está implementada con duración por franja y **sin datos reales**: el despliegue es previo a producción y los datos existentes son ficticios de seed. Aun así, la migración de la iteración se diseña para funcionar con datos presentes:
+La Oleada 1 está implementada con duración por franja y ya desplegada en producción. La migración de la Oleada 2 debe diseñarse como una migración productiva normal: preservar turnos, agendas, pacientes, configuración e integraciones existentes, sin asumir que las tablas están vacías ni que solo contienen seed ficticio:
 
 1. Se crean `tipos_turno`, `turnos.tipo_turno_id` y `turnos.es_primera_visita` en una migración tenant nueva. Nunca se edita la migración aplicada.
 2. Backfill: por cada profesional con franjas se crea un tipo «Consulta» por cada duración distinta presente en sus franjas (nombre genérico editable, visible y activo), y cada turno existente cuyo `(fin - inicio)` coincida en minutos con una de esas duraciones queda referenciado al tipo correspondiente. Los turnos que no coinciden quedan con tipo nulo: se muestran igual en la agenda y no bloquean nada.
 3. `horarios.duracion_turno_minutos` no se migra ni se renombra: pasa a operar como unidad de grilla con el mismo valor, así la disponibilidad de un profesional migrado queda idéntica a la de antes (la duración del tipo backfill es la misma de la grilla).
-4. Los endpoints públicos pasan a exigir `tipoTurnoId` en el mismo despliegue del backend; el frontend se actualiza en la misma iteración (el contrato se versiona en `docs/openapi/v1.yaml` cuando se implemente). No hay ventana mixta en producción porque aún no hay usuarios reales.
+4. Los endpoints públicos pasan a exigir `tipoTurnoId` en el mismo despliegue del backend; el frontend se actualiza en la misma iteración (el contrato se versiona en `docs/openapi/v1.yaml` cuando se implemente). Como ya existe producción, la coordinación de despliegue y la ventana de compatibilidad —si la hubiera— se decide al implementar la Oleada 2, no se presume inexistente por diseño.
 5. Un profesional sin tipos activos y visibles figura con `tiposTurno` vacío y la reserva pública no le ofrece huecos hasta que configure al menos uno. Tras el backfill esto solo ocurre en profesionales nuevos sin franjas o sin tipos: el alta de agenda del frontend los guía a crear sus tipos.
 
 ### 16.2 Recordatorios de WhatsApp: confirmación y contexto de uso
@@ -732,7 +767,7 @@ Dato de contexto de uso registrado en la reunión: la anticipación habitual de 
 
 ### 16.3 Validación de pacientes y código de acceso único
 
-Punto 8 de la reunión: los pacientes son «validados por el sistema» y reciben «un código de acceso único». Esta sección especifica la mecánica técnica. La decisión organizativa de quién valida —el sistema automáticamente al verificar el OTP, el profesional, secretaría u otro rol— queda abierta como **PA-2.12**: el permiso `paciente.validar` está fijado como «A definir» para todos los roles en la matriz, así que todo circuito manual de validación nace denegado hasta que se resuelva.
+Punto 8 de la reunión: los pacientes son «validados por el sistema» y reciben «un código de acceso único». Esta sección especifica la mecánica técnica. La decisión organizativa de quién valida —el sistema automáticamente al verificar el OTP, el profesional, secretaría u otro rol— queda abierta como **PA-2.12**. Cotejo 2026-12-24: `paciente.validar` **no existe todavía** en la matriz implementada. Si la Oleada 2 habilita validación manual, debe incorporarse primero como permiso de etapa 2 con todos los roles en `a_definir` y después otorgarse solo por decisión explícita; mientras tanto, cualquier circuito manual nace denegado porque no hay permiso ni endpoint.
 
 #### Mecánica técnica especificada
 
@@ -844,4 +879,4 @@ Se suma al «Dentro»: tipos de turno propios del profesional y su CRUD, elecci�
 ### 16.6 Preguntas abiertas nuevas
 
 - **PA-2.11** Lista completa de tipos de turno y duraciones. La define el Colegio con los profesionales; es insumo de configuración de cada profesional, no del sistema. Incluye revisar el circuito de elección por el paciente (RN-2.37) si la lista trae tipos que el paciente no puede autoidentificar.
-- **PA-2.12** Quién valida a los usuarios pacientes: si alcanza con la validación automática del sistema al verificar el OTP o si interviene el profesional, secretaría u otro rol, y con qué efectos (el permiso `paciente.validar` está «A definir» para todos los roles; hasta resolverla, todo circuito manual de validación está denegado y rige solo la validación automática).
+- **PA-2.12** Quién valida a los usuarios pacientes: si alcanza con la validación automática del sistema al verificar el OTP o si interviene el profesional, secretaría u otro rol, y con qué efectos. `paciente.validar` es un permiso conceptual que todavía no existe en la matriz implementada; si se incorpora, nace «A definir»/denegado para todos los roles y, hasta resolverla, todo circuito manual de validación queda denegado y rige solo la validación automática.

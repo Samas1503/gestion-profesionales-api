@@ -1,12 +1,12 @@
 # Etapa 3 — Portal público, cursos y eventos
 
-**Estado al 2026-12-23:** implementada en gran parte; etapa no cerrada por datos/UX pendientes y porque convocatorias/inscripciones siguen sin implementar.
+**Estado al 2026-12-24:** implementada y desplegada en producción; etapa no cerrada por datos/UX pendientes y porque convocatorias/inscripciones/disertantes siguen especificados sin implementar.
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 
 Referencias: [roadmap de la etapa](../roadmap/etapa-3-portal-publico.md), [backlog](../backlog/etapa-3.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md), [anexo de convocatorias e inscripciones](etapa-3-anexo-inscripciones-y-convocatorias.md), [anexo de quejas y sugerencias](etapa-3-anexo-quejas-y-sugerencias.md), [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md), [ADR 0024](../adr/0024-quejas-y-sugerencias-solo-directivos.md), [reunión del 2026-12-13](../referencias/reunion-2026-12-13.md).
 
-**2026-12-14 — Actualización por la reunión del 2026-12-13 con el Colegio.** Se agregan a esta spec: el llamado a la acción y la solicitud pública de matriculación para recién egresados con su circuito interno de resolución (RN-3.10 a RN-3.19, HU-3.8 a HU-3.13); el contenido editorial que aclara que el Colegio es el ente regulador provincial de la profesión y no una escuela (RN-3.20); el aviso de información pública con el número de ley del Colegio y los pasos para verificar una credencial antes de atenderse (RN-3.21, con el dato institucional pendiente en PA-3.13); la omisión de especialidades en perfiles y legajo por [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md) (RN-3.22); y la regla de que la localidad del matriculado no se muestra en el padrón ni en los perfiles hasta resolver PA-3.14 (RN-3.23). Las quejas y sugerencias se especifican en su [anexo](etapa-3-anexo-quejas-y-sugerencias.md) con la visibilidad de [ADR 0024](../adr/0024-quejas-y-sugerencias-solo-directivos.md). Donde una sección anterior difiera, manda esta actualización.
+**2026-12-14 — Actualización por la reunión del 2026-12-13 con el Colegio.** Se agregan a esta spec: el llamado a la acción y la solicitud pública de matriculación para recién egresados con su circuito interno de resolución (RN-3.10 a RN-3.19, HU-3.8 a HU-3.13); el contenido editorial que aclara que el Colegio es el ente regulador provincial de la profesión y no una escuela (RN-3.20); el aviso de información pública con el número de ley del Colegio —Ley 5784/18, confirmada por el listado oficial y configurable— y los pasos para verificar una credencial antes de atenderse (RN-3.21); la omisión de especialidades en perfiles y legajo por [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md) (RN-3.22); y la regla de que la localidad del matriculado no se muestra en el padrón ni en los perfiles hasta resolver PA-3.14 (RN-3.23). Las quejas y sugerencias se especifican en su [anexo](etapa-3-anexo-quejas-y-sugerencias.md) con la visibilidad de [ADR 0024](../adr/0024-quejas-y-sugerencias-solo-directivos.md). Donde una sección anterior difiera, manda esta actualización.
 
 ## 1. Objetivo y alcance
 
@@ -19,7 +19,7 @@ Criterios de la propuesta:
 - CA-3.3 Un matriculado de otra provincia puede conocer las capacitaciones disponibles.
 - CA-3.4 El listado público coincide con el estado de habilitación registrado en legajos.
 - CA-3.5 Una persona recién egresada puede solicitar su matriculación desde el portal sin tener cuenta, y presidencia o secretaría pueden verla y resolverla (agregado el 2026-12-14).
-- CA-3.6 El público encuentra en el portal que el Colegio es el ente regulador provincial de la profesión, el número de ley de su creación y los pasos para verificar la matrícula antes de atenderse (agregado el 2026-12-14; el número de ley depende de PA-3.13).
+- CA-3.6 El público encuentra en el portal que el Colegio es el ente regulador provincial de la profesión, el número de ley de su creación y los pasos para verificar la matrícula antes de atenderse (agregado el 2026-12-14; la Ley 5784/18 quedó confirmada por el listado oficial).
 
 ## 2. Dentro / fuera de alcance
 
@@ -31,7 +31,7 @@ Criterios de la propuesta:
 | Filtro `abiertoOtrasProvincias`                                      | Agregación de capacitaciones de otros colegios           | Fuera del proyecto                                                                               |
 | RLS por rol de `contenidos`                                          | Decisión Google Sites vs portal propio                   | Pregunta existente                                                                               |
 | Solicitud pública de matriculación de recién egresados y su circuito | Subida pública de archivos de respaldo sin cuenta        | PA-3.17; el almacén anónimo exige mitigaciones propias                                           |
-| Contenido editorial institucional (ente regulador, aviso de ley)     | Textos finales, diseño y ubicación exacta en las páginas | Frontend; el número de ley es PA-3.13                                                            |
+| Contenido editorial institucional (ente regulador, aviso de ley)     | Textos finales, diseño y ubicación exacta en las páginas | Frontend; la Ley 5784/18 ya está confirmada y debe ser configurable                              |
 |                                                                      | Imágenes y adjuntos                                      | PA-3.4 y almacén de archivos                                                                     |
 |                                                                      | Orden estructurado de autoridades                        | PA-3.1                                                                                           |
 |                                                                      | Fuente de cada norma                                     | PA-3.2                                                                                           |
@@ -203,7 +203,7 @@ Agregada el 2026-12-14 (reunión del 13/12, [ADR 0022](../adr/0022-especialidade
 ### Contenido editorial institucional (2026-12-14, reunión del 13/12)
 
 - RN-3.20 **Ente regulador, no escuela.** El portal aclara que el Colegio es el ente regulador provincial de la profesión y no una institución educativa: no dicta la carrera ni otorga el título de grado. Aparece como contenido editorial estático de la home y de la sección institucional del frontend. No requiere endpoint nuevo ni tipo de contenido nuevo; si el Colegio luego quiere administrarlo sin deploy, se evalúa como contenido y se especifica aparte.
-- RN-3.21 **Aviso de información pública y verificación.** El portal incluye un aviso visible con el número de ley de creación del Colegio y la invitación a verificar la matrícula antes de atenderse, con estos pasos: 1) pedir al profesional su credencial del Colegio; 2) escanear el código QR de la credencial con el teléfono o abrir la dirección de verificación; 3) comprobar que la verificación confirme la habilitación y que el nombre y la matrícula coincidan con quien atiende; 4) ante cualquier duda, buscar la matrícula en el padrón público. El aviso aparece en la home y acompaña a la página de verificación y al padrón. El número de ley y la fecha de creación son un dato institucional pendiente (PA-3.13): el frontend deja el lugar reservado y **no se publica ningún número inventado**. Mientras PA-3.13 esté abierta, el aviso se muestra sin el número de ley o no se muestra, decisión del frontend con el Colegio.
+- RN-3.21 **Aviso de información pública y verificación.** El portal incluye un aviso visible con el número de ley de creación del Colegio y la invitación a verificar la matrícula antes de atenderse, con estos pasos: 1) pedir al profesional su credencial del Colegio; 2) escanear el código QR de la credencial con el teléfono o abrir la dirección de verificación; 3) comprobar que la verificación confirme la habilitación y que el nombre y la matrícula coincidan con quien atiende; 4) ante cualquier duda, buscar la matrícula en el padrón público. El aviso aparece en la home y acompaña a la página de verificación y al padrón. El número de ley quedó confirmado como **Ley 5784/18** por el listado oficial citado en la orden de implementación; el contenido debe seguir siendo configurable por si cambia la fuente institucional o el texto editorial. La fecha de creación no es necesaria para este aviso salvo una decisión editorial posterior.
 
 ### Perfiles sin especialidades ni localidad (2026-12-14, reunión del 13/12)
 
@@ -498,14 +498,14 @@ Inconsistencias con el frontend:
 
 Riesgos agregados el 2026-12-14:
 
-| Riesgo                                                                | Mitigación                                                                                          |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Spam o solicitudes falsas por el formulario público                   | throttler `formulario`, idempotencia, validación estricta y resolución humana obligatoria (RN-3.12) |
-| Expectativa de respuesta automática al solicitante                    | respuesta uniforme sin promesas; el contacto lo hace el personal por los canales declarados         |
-| Aviso de ley publicado con un número inventado                        | prohibido: sin número hasta PA-3.13; el frontend deja el lugar reservado                            |
-| Confusión del público sobre el rol del Colegio (creer que es escuela) | contenido editorial de RN-3.20 en home y sección institucional                                      |
-| Aprobación sin respaldo suficiente                                    | la aprobación solo inicia el legajo `pendiente`; la habilitación exige la documentación de etapa 1  |
-| Filtrar especialidades antes de tiempo por el contrato heredado       | quitar la clave del contrato y test de ausencia (RN-3.22); deuda registrada en el backlog           |
+| Riesgo                                                                | Mitigación                                                                                                |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Spam o solicitudes falsas por el formulario público                   | throttler `formulario`, idempotencia, validación estricta y resolución humana obligatoria (RN-3.12)       |
+| Expectativa de respuesta automática al solicitante                    | respuesta uniforme sin promesas; el contacto lo hace el personal por los canales declarados               |
+| Aviso de ley publicado con un número inventado                        | prohibido: usar únicamente la Ley 5784/18 confirmada o el valor configurado y validado institucionalmente |
+| Confusión del público sobre el rol del Colegio (creer que es escuela) | contenido editorial de RN-3.20 en home y sección institucional                                            |
+| Aprobación sin respaldo suficiente                                    | la aprobación solo inicia el legajo `pendiente`; la habilitación exige la documentación de etapa 1        |
+| Filtrar especialidades antes de tiempo por el contrato heredado       | quitar la clave del contrato y test de ausencia (RN-3.22); deuda registrada en el backlog                 |
 
 ## 14. Preguntas abiertas
 
@@ -514,8 +514,9 @@ Riesgos agregados el 2026-12-14:
 - [PA-3.3](../preguntas-abiertas.md#sitio-y-portal): campo “título” en padrón.
 - [PA-3.4](../preguntas-abiertas.md#sitio-y-portal): imágenes/adjuntos y almacén.
 - PA-3.5 a PA-3.12 del [anexo de inscripciones](etapa-3-anexo-inscripciones-y-convocatorias.md).
-- [PA-3.13](../preguntas-abiertas.md#sitio-y-portal): número de ley de creación del Colegio y fecha de creación, para el aviso de información pública (RN-3.21). Dato institucional pendiente: no se publica ningún número inventado.
+- PA-3.13 quedó resuelta para el dato bloqueante el 2026-12-24: la ley de creación es la Ley 5784/18, confirmada por el listado oficial citado en la orden de implementación. La fecha de creación no bloquea RN-3.21; si se publica, exige validación editorial institucional.
 - [PA-3.14](../preguntas-abiertas.md#sitio-y-portal): si se muestra la localidad de cada matriculado en la provincia. Hasta resolverla, la localidad no aparece en padrón ni perfiles (RN-3.23).
+- PA-1.9 y PA-1.10, centralizadas en [legajos](../preguntas-abiertas.md#legajos) porque dependen del dato del legajo, también condicionan esta salida pública: si un perfil no habilitado/pendiente muestra algo o sigue indistinguible de inexistente, y si el lugar de atención se publica. Los defaults implementados son omitir no habilitados/pendientes y no publicar lugar de atención; no son decisiones institucionales finales.
 - [PA-3.15](../preguntas-abiertas.md#sitio-y-portal): qué roles, además de presidencia, ven las quejas y sugerencias (lo define la comisión directiva). Ver [anexo](etapa-3-anexo-quejas-y-sugerencias.md).
 - [PA-3.16](../preguntas-abiertas.md#sitio-y-portal): quién puede enviar quejas y sugerencias y si se admite el anonimato en la visualización. Ver [anexo](etapa-3-anexo-quejas-y-sugerencias.md).
 - [PA-3.17](../preguntas-abiertas.md#sitio-y-portal): documentos exactos y circuito completo de la solicitud de matriculación de recién egresados: lista de respaldos, si el respaldo se sube por el portal o se entrega por otro canal, numeración de la matrícula al aprobar y retención/descarte de solicitudes.
@@ -537,16 +538,16 @@ Riesgos agregados el 2026-12-14:
 
 Tareas agregadas el 2026-12-14 (reunión del 13/12):
 
-| Tarea  | Trabajo                                                                                                     | Terminado cuando                                                          |
-| ------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| T-3.10 | Quitar `especialidades` de contrato, mappers y funciones de perfiles; ajuste del legajo (RN-3.22)           | Test de contrato verifica la ausencia de la clave en todas las respuestas |
-| T-3.11 | Migración tenant del pack `solicitudes_matriculacion` con RLS y función `registrar_solicitud_matriculacion` | RLS, checks, índices y políticas `*_definidor` pasan en CI                |
-| T-3.12 | Endpoint público de envío con throttler `formulario` e idempotencia                                         | HU-3.8 y HU-3.9 pasan                                                     |
-| T-3.13 | Listado y detalle interno de solicitudes con lectura auditada                                               | HU-3.10 pasa                                                              |
-| T-3.14 | Resolución con aprobación transaccional del legajo                                                          | HU-3.11 y HU-3.12 pasan                                                   |
-| T-3.15 | Permisos `solicitud_matriculacion.*` en la matriz y e2e endpoint × rol                                      | Matriz sincronizada y e2e en verde                                        |
-| T-3.16 | Actualización del OpenAPI con los endpoints y la quita de `especialidades`                                  | Test de contrato en verde                                                 |
-| T-3.17 | Contenido editorial del ente regulador y aviso de verificación (frontend, con lugar reservado para la ley)  | Bloqueada por PA-3.13 para el número; el resto puede avanzar              |
-| T-3.18 | Botón destacado y formulario de recién egresados (frontend)                                                 | El envío crea la solicitud y la gestión interna la ve                     |
-| T-3.19 | Adjuntos digitales de respaldo en la solicitud                                                              | Bloqueada por PA-3.17 y por el análisis del almacén anónimo               |
-| T-3.20 | Localidad en padrón o perfil                                                                                | Bloqueada por PA-3.14                                                     |
+| Tarea  | Trabajo                                                                                                     | Terminado cuando                                                               |
+| ------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| T-3.10 | Quitar `especialidades` de contrato, mappers y funciones de perfiles; ajuste del legajo (RN-3.22)           | Test de contrato verifica la ausencia de la clave en todas las respuestas      |
+| T-3.11 | Migración tenant del pack `solicitudes_matriculacion` con RLS y función `registrar_solicitud_matriculacion` | RLS, checks, índices y políticas `*_definidor` pasan en CI                     |
+| T-3.12 | Endpoint público de envío con throttler `formulario` e idempotencia                                         | HU-3.8 y HU-3.9 pasan                                                          |
+| T-3.13 | Listado y detalle interno de solicitudes con lectura auditada                                               | HU-3.10 pasa                                                                   |
+| T-3.14 | Resolución con aprobación transaccional del legajo                                                          | HU-3.11 y HU-3.12 pasan                                                        |
+| T-3.15 | Permisos `solicitud_matriculacion.*` en la matriz y e2e endpoint × rol                                      | Matriz sincronizada y e2e en verde                                             |
+| T-3.16 | Actualización del OpenAPI con los endpoints y la quita de `especialidades`                                  | Test de contrato en verde                                                      |
+| T-3.17 | Contenido editorial del ente regulador y aviso de verificación (frontend, con la Ley 5784/18 configurable)  | Ya no está bloqueada por el número de ley; resta validación editorial/frontend |
+| T-3.18 | Botón destacado y formulario de recién egresados (frontend)                                                 | El envío crea la solicitud y la gestión interna la ve                          |
+| T-3.19 | Adjuntos digitales de respaldo en la solicitud                                                              | Bloqueada por PA-3.17 y por el análisis del almacén anónimo                    |
+| T-3.20 | Localidad en padrón o perfil                                                                                | Bloqueada por PA-3.14                                                          |

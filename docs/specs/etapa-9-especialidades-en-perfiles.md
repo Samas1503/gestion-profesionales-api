@@ -2,7 +2,7 @@
 
 > **Planificada — no implementar hasta su aprobación. Etapa futura posterior a la etapa 6.**
 
-Estado: planificada, sin implementar. Fecha: 2026-12-14.
+Estado al 2026-12-24: planificada, sin implementar. Fecha de especificación inicial: 2026-12-14; cotejo documental 2026-12-24.
 
 Referencias: [reunión del 2026-12-13](../referencias/reunion-2026-12-13.md), [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md), [etapa 1 — legajos y credencial](etapa-1-legajos-y-credencial.md), [etapa 3 — portal público](etapa-3-portal-publico.md), [plan de fase 1](../plan-fase-1.md), [anexo B de la etapa 4 — plantillas configurables](etapa-4-anexo-b-plantillas-configurables.md), [roles y permisos](../roles-y-permisos.md) y [plan de specs](plan-specs-etapas.md#tanda-2026-12-14-reunión-del-1312-con-el-colegio).
 
@@ -12,7 +12,26 @@ La reunión del 2026-12-13 decidió diferir las especialidades al inicio: todos 
 
 Ejemplos mencionados en la reunión: pie diabético, heridas, ortopodología, biomecánica y otras. Son ejemplos, no la lista definitiva. **PA-9.1:** la lista completa de especialidades la envía la presidencia.
 
-Este documento es solo un plan funcional. No hay código, endpoints, migraciones, catálogos, seeds ni cambios de contrato. Tampoco se inventan especialidades fuera de los ejemplos ya mencionados.
+### Decisiones ya cerradas
+
+- Etapa futura posterior a la etapa 6; no se implementa antes de aprobación explícita.
+- Al inicio no se exponen especialidades: ADR 0022 deja la función diferida y la preparación técnica inerte.
+- La activación usa un catálogo controlado; no se permiten especialidades libres escritas por cada perfil.
+- La asignación la valida presidencia o secretaría con `especialidad.gestionar`; el profesional no se autoasigna.
+- Solo se publican especialidades validadas; no se publican documentos, respaldos, motivos ni historial interno.
+- No hay ranking, recomendación comercial, reseñas ni comparación de profesionales.
+- Las especializaciones/respaldos pesan más que cursos sueltos para validar una especialidad; la regla exacta se define con PA-9.1.
+- La interfaz común fija `especialidad.gestionar` con presidencia Sí, secretaría Sí y `administrador_institucion` A definir.
+
+### Pendientes antes de cualquier implementación
+
+- **PA-9.1:** lista completa de especialidades, etiquetas públicas, orden y respaldo esperado.
+- Decisión final entre catálogo base de plataforma con ajustes por tenant o catálogo por tenant.
+- Reconciliación del campo técnico inerte `profesionales.especialidades text[]`.
+- Regla exacta de validación contra formación/respaldos.
+- Contrato, migración/conciliación y criterios verificables finales.
+
+Este documento es solo un plan funcional. No hay código, endpoints implementados, migraciones, catálogos, seeds ni cambios de contrato. Tampoco se inventan especialidades fuera de los ejemplos ya mencionados.
 
 ## 2. Objetivo previsto
 
@@ -53,7 +72,7 @@ Propuesta de compatibilidad: cuando se apruebe la etapa, la spec final puede rei
 
 ## 6. Roles y permisos previstos
 
-Permiso fijado por la interfaz común de la tanda 2026-12-14:
+Permiso fijado por la interfaz común de la tanda 2026-12-14. No existe en la matriz implementada. Al 2026-12-24 `permisos.etapa` y el tipo `FilaMatriz["etapa"]` solo admiten etapas 0 a 6; incorporarlo exigirá ampliar esa cota en la migración de la etapa aprobada.
 
 | Permiso                  | Acción                                                             | P   | S   | T   | AI        | Prof | Pac | AP  | Púb |
 | ------------------------ | ------------------------------------------------------------------ | --- | --- | --- | --------- | ---- | --- | --- | --- |
@@ -285,16 +304,47 @@ Notas:
 
 ## 14. Endpoints y contrato conceptuales
 
-No se cambia `docs/openapi/v1.yaml` en esta etapa planificada. Como orientación, la spec final deberá evaluar:
+No se cambia `docs/openapi/v1.yaml` en esta etapa planificada. Si la etapa se aprueba, primero hay que incorporar las operaciones elegidas con `x-implementado: false` y después sincronizarlas con la implementación real. Las rutas siguientes son **orientación conceptual** y dependen de la decisión final de catálogo, pero no alteran la regla de validación ni la minimización pública.
 
-- administración del catálogo del tenant;
-- administración de asignaciones del legajo;
-- ampliación de `GET /v1/publico/{tenantSlug}/profesionales` con filtro por especialidad;
-- ampliación de `GET /v1/publico/{tenantSlug}/profesionales/{profesionalId}` para mostrar especialidades validadas;
-- ampliación del padrón para mostrar especialidades validadas con el nivel de detalle público que corresponda;
-- diseño de reintroducción del campo `especialidades` en `PerfilPublicoResumen`/`PerfilPublico` si se confirma esa forma de contrato.
+### Administración conceptual del catálogo y asignaciones
 
-Todo endpoint público se llama desde el servidor de Next, con caché acotada según la etapa 3. Todo endpoint administrativo exige `especialidad.gestionar` y auditoría.
+| Método | Ruta conceptual                                                           | Acceso conceptual        | operationId conceptual           |
+| ------ | ------------------------------------------------------------------------- | ------------------------ | -------------------------------- |
+| GET    | `/v1/especialidades`                                                      | `especialidad.gestionar` | `listEspecialidades`             |
+| POST   | `/v1/especialidades`                                                      | `especialidad.gestionar` | `createEspecialidad`             |
+| PATCH  | `/v1/especialidades/{especialidadId}`                                     | `especialidad.gestionar` | `updateEspecialidad`             |
+| GET    | `/v1/profesionales/{profesionalId}/especialidades`                        | `especialidad.gestionar` | `listEspecialidadesProfesional`  |
+| POST   | `/v1/profesionales/{profesionalId}/especialidades`                        | `especialidad.gestionar` | `asignarEspecialidadProfesional` |
+| POST   | `/v1/profesionales/{profesionalId}/especialidades/{asignacionId}/revocar` | `especialidad.gestionar` | `revocarEspecialidadProfesional` |
+
+Criterios:
+
+- Las rutas `/v1/especialidades` representan la administración del catálogo visible/ajustable del tenant o de ítems propios del tenant. Si se adopta catálogo base de plataforma, el alta editorial global no la ejecuta `especialidad.gestionar` de un tenant: se carga por proceso de plataforma o por una autorización separada que la spec final debe definir.
+- `POST /v1/especialidades` y asignaciones manuales exigen `Idempotency-Key` cuando la implementación no sea naturalmente idempotente.
+- No hay borrado físico de especialidades con asignaciones históricas: se desactivan u ocultan según el modelo final.
+- La asignación validada registra respaldo suficiente según la regla final, pero las respuestas no exponen documentos ni texto de respaldo.
+- La revocación conserva historial y motivo acotado; no reescribe el pasado.
+- Las lecturas/escrituras administrativas usan `Cache-Control: no-store` y quedan auditadas.
+
+### Visibilidad pública conceptual
+
+| Cambio conceptual                                                  | Efecto                                                                                  |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `GET /v1/publico/{tenantSlug}/especialidades`                      | Catálogo público reducido de especialidades visibles/activas para filtros y etiquetas   |
+| `GET /v1/publico/{tenantSlug}/profesionales?especialidad=<codigo>` | Filtro/búsqueda por código estable de especialidad validada                             |
+| `GET /v1/publico/{tenantSlug}/profesionales`                       | Cada ítem puede sumar `especialidades` visibles si el contrato final confirma esa forma |
+| `GET /v1/publico/{tenantSlug}/profesionales/{profesionalId}`       | Perfil con especialidades validadas, sin respaldo ni estado interno                     |
+| Padrón público                                                     | Puede mostrar especialidades validadas con el nivel de detalle público que se apruebe   |
+
+Todo endpoint público se llama desde el servidor de Next, con caché acotada según la etapa 3. Antes de activar cualquiera hay que verificar que ADR 0022 siga cumpliéndose en la línea vigente: la clave `especialidades` no se reintroduce hasta el contrato aprobado de esta etapa.
+
+### DTOs conceptuales mínimos
+
+- `EspecialidadCatalogoItem`: `id`, `codigo`, `etiqueta`, `activo`, `orden`, `origen` (`plataforma`/`tenant` si se adopta el modelo mixto).
+- `AsignacionEspecialidad`: `id`, `profesionalId`, `especialidad`, `estado`, `validadaEn`, `revocadaEn`; sin documentos ni texto de respaldo.
+- `EspecialidadPublica`: `codigo`, `etiqueta`, `orden`; nada de validación interna.
+
+Errores conceptuales: `ESPECIALIDAD_NO_CATALOGADA`, `ESPECIALIDAD_DUPLICADA`, `RESPALDO_ESPECIALIDAD_INSUFICIENTE`, `ASIGNACION_ESPECIALIDAD_NO_VIGENTE`, además de 400/401/403/404/409 habituales. Los 404 de legajo ajeno o inexistente deben ser uniformes.
 
 ## 15. Requisitos no funcionales preliminares
 

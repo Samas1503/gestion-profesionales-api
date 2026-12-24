@@ -1,6 +1,6 @@
 # Backlog — Etapa 2, agenda de turnos
 
-Estado al 2026-12-23: implementada e integrada en `dev`, con migraciones y tests. Las integraciones externas reales dependen de insumos operativos; la iteración posterior de tipos de turno y validación/código de pacientes está especificada sin implementar.
+Estado al 2026-12-24: **Oleada 1 implementada y desplegada en producción**, con migraciones y tests. Incluye `/v1/turnos`, `/v1/pacientes`, disponibilidad, reserva pública, acciones por token, horarios y bloqueos. La Oleada 2 de tipos de turno y validación/código de pacientes está especificada sin implementar. WhatsApp/chatbot y Google Calendar están implementados en backend, pero su activación real depende de credenciales productivas y de la decisión del Colegio.
 
 ## Implementado
 
@@ -24,7 +24,7 @@ Estado al 2026-12-23: implementada e integrada en `dev`, con migraciones y tests
 - [x] Workers en proceso persistente y disparo serverless `POST /v1/interno/worker-tick` protegido por clave propia, excluido del contrato público por diseño.
 - [x] Contrato OpenAPI sincronizado con las rutas implementadas y seed ficticio de agenda.
 
-## Pendiente antes de operación real
+## Pendiente de activación externa opcional y endurecimiento
 
 - [ ] Aprobación final de textos/plantillas del chatbot y verificación del negocio ante Meta.
 - [ ] Proyecto Google Cloud con OAuth/Calendar API configurado.

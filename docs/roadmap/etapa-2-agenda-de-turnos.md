@@ -1,6 +1,6 @@
 # Etapa 2 — Agenda de turnos
 
-Estado al 2026-12-23: implementada; próxima iteración especificada el 2026-12-14 tras la reunión del 13/12 con el Colegio (tipos de turno por profesional, validación de pacientes), sin implementar. Las decisiones del responsable del 2026-12-11 ampliaron el alcance: autogestión del paciente (portal OTP + enlaces), SSE, chatbot de WhatsApp, lectura institucional de agendas y ventana de 15 días. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
+Estado al 2026-12-24: **Oleada 1 implementada y desplegada en producción** (`/v1/turnos`, `/v1/pacientes`, disponibilidad, reserva pública, acciones por token, horarios y bloqueos; la web productiva también normaliza teléfonos argentinos con `+549` opcional). La Oleada 2 —tipos de turno por profesional y validación/código de pacientes— está especificada sin implementar. WhatsApp/chatbot y Google Calendar existen en backend, pero su activación real depende de credenciales productivas y de la decisión del Colegio. Las decisiones del responsable del 2026-12-11 ampliaron el alcance: autogestión del paciente (portal OTP + enlaces), SSE, chatbot de WhatsApp, lectura institucional de agendas y ventana de 15 días. Spec: [etapa 2](../specs/etapa-2-agenda-de-turnos.md), [módulo de turnos](../modulos/turnos.md) y [anexo Google Calendar](../specs/etapa-2-anexo-google-calendar.md).
 
 ## Objetivo
 
@@ -15,7 +15,7 @@ Reunir en el sistema las funciones de agenda que hoy se resuelven con Geblix y G
 - Uso cómodo desde teléfonos celulares.
 - Pruebas y capacitación breve.
 
-La referencia de producto suma, como comportamiento a tener en cuenta, recordatorios a las 24 h y a las 2 h con Confirmo / Reprogramar, reintento si falla el envío, horarios y bloqueos, historial por paciente y agenda en vivo. Qué parte de eso entra en el criterio de aceptación está abierto: el criterio escrito pide el recordatorio del día anterior.
+La referencia de producto quedó incorporada en la Oleada 1: recordatorios a las 24 h y a las 2 h con Confirmo/Reprogramar, reintentos si falla el envío, horarios y bloqueos, historial por paciente y agenda en vivo. La activación real de WhatsApp y Google Calendar sigue condicionada a credenciales/verificación externas y a la decisión operativa del Colegio.
 
 ## Historias de usuario
 
@@ -32,8 +32,8 @@ La última historia se prueba en el frontend. La API tiene que responder con un 
 - Una persona puede solicitar un turno ingresando su DNI y eligiendo entre los días y horarios libres.
 - No se asignan dos turnos en el mismo horario.
 - El profesional ve rápidamente la fecha del turno y quién lo solicitó.
-- Se envía el recordatorio por WhatsApp el día anterior al turno.
-- Los turnos se reflejan en el calendario secundario de aplicación dentro de la cuenta de Google del profesional que la conectó.
+- Se envía el recordatorio por WhatsApp el día anterior al turno cuando la integración de Meta esté activada operativamente.
+- Los turnos se reflejan en el calendario secundario de aplicación dentro de la cuenta de Google del profesional que la conectó cuando OAuth/Calendar esté configurado y la conexión exista.
 - La agenda se usa sin dificultad desde un teléfono celular.
 
 ## Notas para esta API

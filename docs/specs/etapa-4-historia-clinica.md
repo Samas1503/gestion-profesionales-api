@@ -1,14 +1,14 @@
 # Etapa 4 — Historia clínica digital: núcleo relacional genérico
 
-Estado: especificada, sin implementar.  
-Fecha: 2026-12-09 (reescritura como núcleo genérico; conserva la especificación original de pacientes, historias y entradas append-only).
+Estado al 2026-12-24: especificada, sin implementar.\
+Fecha de especificación inicial: 2026-12-09 (reescritura como núcleo genérico; conserva conceptualmente la especificación original de pacientes, historias y entradas append-only).
 
 Anexos: [A — mapa corporal y afecciones codificadas con CIE-10](etapa-4-anexo-mapa-corporal-y-afecciones.md), [B — plantillas configurables](etapa-4-anexo-b-plantillas-configurables.md) y [C — código interno de afecciones del Colegio](etapa-4-anexo-c-codigo-interno-afecciones.md), complementario del CIE-10.  
-Referencias: [roadmap de la etapa](../roadmap/etapa-4-historia-clinica.md), [backlog](../backlog/etapa-4.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [anexo de auditoría](etapa-0-anexo-auditoria.md), [anexo de borrado lógico](etapa-0-anexo-borrado-logico.md), [anexo de usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md), [etapa 1](etapa-1-legajos-y-credencial.md), [etapa 2](etapa-2-agenda-de-turnos.md), [roles y permisos](../roles-y-permisos.md), [análisis de la historia clínica genérica](../referencias/historia-clinica-generica-analisis.md) y [transcripción de la plantilla podológica](../referencias/historia-clinica-podologica.md) (autora: María C. Pardo, solo crédito).
+Referencias: [roadmap de la etapa](../roadmap/etapa-4-historia-clinica.md), [backlog](../backlog/etapa-4.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [anexo de auditoría](etapa-0-anexo-auditoria.md), [anexo de borrado lógico](etapa-0-anexo-borrado-logico.md), [anexo de usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md), [etapa 1](etapa-1-legajos-y-credencial.md), [etapa 2](etapa-2-agenda-de-turnos.md), [roles y permisos](../roles-y-permisos.md), [análisis de la historia clínica genérica](../referencias/historia-clinica-generica-analisis.md) y [transcripción de la plantilla podológica](../referencias/historia-clinica-podologica.md) (autora: profesional de referencia del Colegio, nombre minimizado).
 
 > Esta spec describe el **núcleo relacional fijo y genérico** de la historia clínica, válido para **cualquier institución y especialidad** del sistema multi-tenant. El Colegio de Podólogos de Jujuy es la **primera instancia configurada**, pero su formulario concreto (secciones, campos, casillas, layout) se define como **datos de configuración** en el [anexo B](etapa-4-anexo-b-plantillas-configurables.md), no en el código ni en este núcleo. Los nombres de tablas, endpoints, tipos y permisos siguen la «interfaz común» fijada en [plan-specs-etapas.md](plan-specs-etapas.md).
 
-**2026-12-10 — Nota de arquitectura.** ADR 0020 ya está implementado: cuando esta etapa se implemente, sus tablas clínicas y de pacientes pertenecen al schema tenant de cada institución y los catálogos globales al control plane. El SQL de referencia de esta spec y sus anexos usa `public.<tabla>` por el diseño compartido original; se interpreta corregido por esa separación y no debe aplicarse tal cual en `public`.
+**2026-12-10 — Nota de arquitectura.** ADR 0020 ya está implementado: cuando esta etapa se implemente, sus tablas clínicas y de pacientes pertenecen al schema tenant de cada institución y los catálogos globales al control plane. El SQL operativo de esta spec usa `{{schema}}.<tabla>` como template tenant; cualquier resto de `public.<tabla>` en anexos o material histórico es referencia conceptual y no debe aplicarse tal cual en `public`.
 
 ## Actualización 2026-12-14 — reunión del 13/12 con el Colegio
 
@@ -50,7 +50,7 @@ El diseño es **híbrido** (análisis c.2): el núcleo relacional de esta spec g
 | Diagnóstico CIE-10 obligatorio al cerrar el encuentro         | Selección clínica del código correcto para cada caso             | Criterio profesional y PA-4.12; el sistema valida existencia/asignabilidad         |
 | Proyección de `nucleo_destino` al cerrar el encuentro         | `hc_respuestas`, JSON Schema, `PUT …/respuestas`                 | Anexo B (esta spec solo consume el resultado)                                      |
 | Consentimientos firmados, firmas y revocación                 | Textos legales y plantillas de consentimiento                    | Anexo B (`consentimiento_plantillas`)                                              |
-| Adjuntos clínicos con consentimiento de fotos                 | Almacén de archivos concreto                                     | PA-4.6                                                                             |
+| Adjuntos clínicos con consentimiento de fotos                 | Cifrado fino, retención y circuito clínico de adjuntos           | PA-4.6; Cloudflare R2 ya es el almacén transversal                                 |
 | Catálogo de zonas y afecciones codificadas CIE-10             | —                                                                | Anexo A: [mapa corporal y afecciones](etapa-4-anexo-mapa-corporal-y-afecciones.md) |
 | Corrección por nueva entrada referenciada                     | Edición o borrado de asientos clínicos                           | Prohibido por RN-4.3                                                               |
 | Auditoría de lecturas y escrituras                            | Acceso de auditoría de terceros                                  | Pregunta existente de roles                                                        |
@@ -65,18 +65,24 @@ El diseño es **híbrido** (análisis c.2): el núcleo relacional de esta spec g
 
 Roles finales según la decisión 2026-12-09: `presidencia`, `secretaria`, `tesoreria`, `administrador_institucion`, `profesional`, `paciente` (por tenant), `administrador_plataforma` (sin tenant) y **público**. **No existe el rol `comision`.**
 
-| Rol                       | Qué hace en esta etapa                                                                                                                                                       | Fuente                                                                                                  |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| profesional               | Propio: busca/crea pacientes, inicia atención desde sus turnos, abre historias, registra encuentros, evoluciones, consentimientos, firmas, adjuntos y lee marcas del mapa 3D | Matriz: `historia.leer`/`escribir`/`exportar` en Propio, `consentimiento.registrar`/`revocar` en Propio |
-| administrador_institucion | Configura plantillas, catálogos y obligatoriedad **sin ver datos clínicos**                                                                                                  | Matriz: `plantilla_hc.*`, `catalogo_hc.ajustar`                                                         |
-| administrador_plataforma  | Plantillas base de plataforma; sin acceso a historias                                                                                                                        | Matriz: `plantilla_hc.base`                                                                             |
-| presidencia               | Sin acceso a datos clínicos                                                                                                                                                  | Matriz: No                                                                                              |
-| secretaria                | Sin acceso a datos clínicos                                                                                                                                                  | Matriz: No                                                                                              |
-| tesoreria                 | Sin acceso a datos clínicos                                                                                                                                                  | Matriz: No                                                                                              |
-| paciente                  | Acceso a su **propia** historia **A definir** (titularidad, Ley 26.529): PA-4.7. **Nunca** al código interno de afecciones del anexo C                                       | Matriz: A definir                                                                                       |
-| público                   | Sin acceso                                                                                                                                                                   | Matriz: No                                                                                              |
+| Rol                       | Qué hace en esta etapa                                                                                                                                                       | Fuente                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| profesional               | Propio: busca/crea pacientes, inicia atención desde sus turnos, abre historias, registra encuentros, evoluciones, consentimientos, firmas, adjuntos y lee marcas del mapa 3D | Matriz objetivo: `historia.leer`/`escribir`/`exportar` en Propio, `consentimiento.registrar`/`revocar` en Propio |
+| administrador_institucion | Configura plantillas, catálogos y obligatoriedad **sin ver datos clínicos**                                                                                                  | Matriz objetivo: `plantilla_hc.*`, `catalogo_hc.ajustar`                                                         |
+| administrador_plataforma  | Plantillas base de plataforma; sin acceso a historias                                                                                                                        | Matriz objetivo: `plantilla_hc.base`                                                                             |
+| presidencia               | Sin acceso a datos clínicos                                                                                                                                                  | Matriz: No                                                                                                       |
+| secretaria                | Sin acceso a datos clínicos                                                                                                                                                  | Matriz: No                                                                                                       |
+| tesoreria                 | Sin acceso a datos clínicos                                                                                                                                                  | Matriz: No                                                                                                       |
+| paciente                  | Acceso a su **propia** historia **A definir** (titularidad, Ley 26.529): PA-4.7. **Nunca** al código interno de afecciones del anexo C                                       | Matriz: A definir                                                                                                |
+| público                   | Sin acceso                                                                                                                                                                   | Matriz: No                                                                                                       |
 
 Un usuario con rol `profesional` sin legajo vinculado por `profesionales.user_id` recibe `403 PROFESIONAL_NO_VINCULADO`.
+
+### Cotejo de permisos con la matriz preparatoria (2026-12-24)
+
+La interfaz común de esta etapa usa `historia.leer`, `historia.escribir` y `historia.exportar` para el agregado clínico, más `consentimiento.registrar`, `consentimiento.revocar`, permisos de plantillas/catálogos del anexo B, `paciente.leer/crear/actualizar` ya existentes por agenda, `afeccion.*`/`catalogo.leer` del anexo A y `afeccion_interna.*` del anexo C. `historia.escribir` cubre apertura de historia, inicio de atención, encuentros, cierres y evoluciones porque todas esas operaciones pertenecen al mismo agregado y hoy solo las ejecuta el profesional tratante; separarlas no agrega seguridad real mientras no exista otro actor clínico.
+
+La matriz TypeScript actual ya contiene filas preparatorias de etapa 4, pero no coinciden completamente con ese diseño: incluye `historia.crear/actualizar` y `entrada_historia.*`, y no incluye `historia.escribir`, `historia.exportar`, `consentimiento.*`, `plantilla_hc.*`, `catalogo_hc.ajustar` ni `afeccion_interna.*`. Como no hay endpoints clínicos, esas filas no habilitan funcionalidad. Antes de implementar la etapa debe hacerse una migración de permisos que reconcilie el modelo objetivo de esta spec con la matriz, sin dejar permisos redundantes ni acciones de edición/eliminación que contradigan el append-only clínico. No se corrige la matriz en esta rama documental.
 
 ## 4. Historias de usuario con criterios Dado/Cuando/Entonces
 
@@ -325,10 +331,14 @@ Traza a CA-4.7 (2026-12-14).
 
 Migración nueva sugerida: `db/migrations/tenant/<timestamp>_etapa4_historia_nucleo.sql` como pack tenant del template (las tablas clínicas son operativas de cada institución desde ADR 0020; los catálogos globales irían en `db/migrations/global/`). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica. SQL de referencia, no definitivo. Todas las tablas cumplen: `tenant_id uuid NOT NULL` (salvo catálogos de plataforma), FK compuestas `(tenant_id, id)` entre tablas del tenant, índice de cada FK, `ENABLE` y `FORCE ROW LEVEL SECURITY`, políticas por tenant con `(SELECT app.current_tenant_id())` y alcance Propio del profesional tratante, `GRANT` explícito a `app_user` y nada a `anon` ni `authenticated`.
 
+**Traducción obligatoria del SQL de referencia.** El ejemplo operativo de esta sección está escrito como template tenant con `{{schema}}.<tabla>` para pacientes ampliados, historias, encuentros, entradas, fichas, consentimientos, firmas, adjuntos y tablas `hc_*`. `public.tenants` y los catálogos globales del anexo A sí permanecen en control plane. Las funciones de acceso a pacientes no pueden vivir en `app.*` si leen tablas tenant: la implementación debe resolverlas como funciones tenant-local `{{schema}}.*` con políticas `*_definidor` o como repositorio transaccional, siguiendo el patrón ya implementado por agenda. Esta traducción no es opcional ni editorial: es la corrección exigida por ADR 0020 antes de escribir cualquier migración.
+
+**Cobertura incompleta del DDL histórico (cotejo 2026-12-24).** `pacientes` y `turnos` sí existen hoy por la etapa 2, pero `historias_clinicas`, `entradas_historia` y `fichas_graficas` no existen en las migraciones vigentes y su `CREATE TABLE` completo no quedó reproducido en este documento: las sentencias `ALTER`/`REVOKE` de abajo presuponían la spec original. Por tanto, la primera migración de esta etapa debe crear esas tablas desde cero —con las columnas, FK compuestas, índices, RLS y grants exigidos por esta spec— y no puede limitarse a aplicar los `ALTER` de referencia. Completar ese DDL definitivo es una tarea técnica previa de implementación, no una pregunta clínica abierta.
+
 ### 6.1 Endurecimiento append-only (conservado)
 
 ```sql
-REVOKE UPDATE ON public.entradas_historia, public.fichas_graficas, public.historias_clinicas FROM app_user;
+REVOKE UPDATE ON {{schema}}.entradas_historia, {{schema}}.fichas_graficas, {{schema}}.historias_clinicas FROM app_user;
 ```
 
 Entradas de evolución (conservado de la spec original, se agrega `encuentro_id`):
@@ -340,7 +350,7 @@ Entradas de evolución (conservado de la spec original, se agrega `encuentro_id`
 ### 6.2 Ampliación de `pacientes`
 
 ```sql
-ALTER TABLE public.pacientes
+ALTER TABLE {{schema}}.pacientes
   ADD COLUMN fecha_nacimiento date,
   ADD COLUMN ocupacion text,
   ADD COLUMN user_id uuid; -- vínculo opcional con el rol paciente (RN-4.17), sin efecto de acceso mientras PA-4.7
@@ -349,7 +359,7 @@ ALTER TABLE public.pacientes
 Contactos de emergencia y responsables:
 
 ```sql
-CREATE TABLE public.pacientes_contactos_emergencia (
+CREATE TABLE {{schema}}.pacientes_contactos_emergencia (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id),
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   paciente_id uuid NOT NULL,
@@ -359,10 +369,10 @@ CREATE TABLE public.pacientes_contactos_emergencia (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, paciente_id) REFERENCES public.pacientes(tenant_id, id)
+  FOREIGN KEY (tenant_id, paciente_id) REFERENCES {{schema}}.pacientes(tenant_id, id)
 );
 
-CREATE TABLE public.pacientes_responsables (
+CREATE TABLE {{schema}}.pacientes_responsables (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id),
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   paciente_id uuid NOT NULL,
@@ -373,7 +383,7 @@ CREATE TABLE public.pacientes_responsables (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, paciente_id) REFERENCES public.pacientes(tenant_id, id)
+  FOREIGN KEY (tenant_id, paciente_id) REFERENCES {{schema}}.pacientes(tenant_id, id)
 );
 ```
 
@@ -382,11 +392,11 @@ Estas dos tablas administrativas del paciente sí usan borrado lógico (no son r
 ### 6.3 Historias y encuentros
 
 ```sql
-ALTER TABLE public.historias_clinicas
+ALTER TABLE {{schema}}.historias_clinicas
   ADD COLUMN numero_historia bigint; -- correlativo visible por tenant (RN-4.13)
-CREATE UNIQUE INDEX historias_numero ON public.historias_clinicas (tenant_id, numero_historia);
+CREATE UNIQUE INDEX historias_numero ON {{schema}}.historias_clinicas (tenant_id, numero_historia);
 
-CREATE TABLE public.encuentros (
+CREATE TABLE {{schema}}.encuentros (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id),
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL,
@@ -401,15 +411,15 @@ CREATE TABLE public.encuentros (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text, -- inertes por trigger anti-borrado
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id),
-  FOREIGN KEY (tenant_id, profesional_id) REFERENCES public.profesionales(tenant_id, id),
-  FOREIGN KEY (tenant_id, turno_id) REFERENCES public.turnos(tenant_id, id),
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id),
+  FOREIGN KEY (tenant_id, profesional_id) REFERENCES {{schema}}.profesionales(tenant_id, id),
+  FOREIGN KEY (tenant_id, turno_id) REFERENCES {{schema}}.turnos(tenant_id, id),
   CHECK ((estado = 'cerrado') = (cerrado_en IS NOT NULL))
 );
 
 -- Un turno origina a lo sumo un encuentro (RN-4.23).
 CREATE UNIQUE INDEX encuentros_turno_unico
-  ON public.encuentros (tenant_id, turno_id)
+  ON {{schema}}.encuentros (tenant_id, turno_id)
   WHERE turno_id IS NOT NULL;
 ```
 
@@ -418,7 +428,7 @@ La FK simple no alcanza para garantizar que el turno corresponde al mismo pacien
 ### 6.4 Tablas del núcleo clínico
 
 ```sql
-CREATE TABLE public.hc_antecedentes (
+CREATE TABLE {{schema}}.hc_antecedentes (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL,
   encuentro_id uuid,               -- encuentro que lo registró, si aplica
@@ -430,7 +440,7 @@ CREATE TABLE public.hc_antecedentes (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id)
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id)
 );
 
 -- Clasificación de diabetes (RN-4.19, 2026-12-14): no hay tabla ni columna nueva.
@@ -442,7 +452,7 @@ CREATE TABLE public.hc_antecedentes (
 -- anexo B publica etiquetas/opciones y la aplicación valida pertenencia y reuso
 -- prohibido al materializar nucleo_destino.
 
-CREATE TABLE public.hc_alergias (
+CREATE TABLE {{schema}}.hc_alergias (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid,
   sustancia text NOT NULL, reaccion text,
@@ -450,10 +460,10 @@ CREATE TABLE public.hc_alergias (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id)
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id)
 );
 
-CREATE TABLE public.hc_medicaciones (
+CREATE TABLE {{schema}}.hc_medicaciones (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid,
   medicamento text NOT NULL, dosis text, frecuencia text,
@@ -462,10 +472,10 @@ CREATE TABLE public.hc_medicaciones (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id)
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id)
 );
 
-CREATE TABLE public.hc_diagnosticos (
+CREATE TABLE {{schema}}.hc_diagnosticos (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid NOT NULL,
   codigo text NOT NULL,            -- CIE-10 de catalogo_codigos (anexo A)
@@ -476,12 +486,12 @@ CREATE TABLE public.hc_diagnosticos (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id),
-  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id),
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id),
+  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES {{schema}}.encuentros(tenant_id, id),
   CHECK ((zona_codigo IS NULL) = (lateralidad IS NULL)) -- ubicación opcional, pero completa (2026-12-14)
 );
 
-CREATE TABLE public.hc_procedimientos (
+CREATE TABLE {{schema}}.hc_procedimientos (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid NOT NULL,
   procedimiento_codigo text NOT NULL, -- catálogo de procedimientos (anexo B)
@@ -491,10 +501,10 @@ CREATE TABLE public.hc_procedimientos (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id)
+  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES {{schema}}.encuentros(tenant_id, id)
 );
 
-CREATE TABLE public.hc_derivaciones (
+CREATE TABLE {{schema}}.hc_derivaciones (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid NOT NULL,
   destino text NOT NULL,           -- ítem del catálogo de derivaciones (anexo B)
@@ -504,14 +514,14 @@ CREATE TABLE public.hc_derivaciones (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id)
+  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES {{schema}}.encuentros(tenant_id, id)
 );
 ```
 
 ### 6.5 Consentimientos, firmas y adjuntos
 
 ```sql
-CREATE TABLE public.consentimientos (
+CREATE TABLE {{schema}}.consentimientos (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   paciente_id uuid NOT NULL,
   historia_id uuid,
@@ -526,47 +536,47 @@ CREATE TABLE public.consentimientos (
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, paciente_id) REFERENCES public.pacientes(tenant_id, id),
-  FOREIGN KEY (tenant_id, responsable_id) REFERENCES public.pacientes_responsables(tenant_id, id),
+  FOREIGN KEY (tenant_id, paciente_id) REFERENCES {{schema}}.pacientes(tenant_id, id),
+  FOREIGN KEY (tenant_id, responsable_id) REFERENCES {{schema}}.pacientes_responsables(tenant_id, id),
   CHECK ((estado = 'revocado') = (revocado_en IS NOT NULL))
 );
 
-CREATE TABLE public.firmas (
+CREATE TABLE {{schema}}.firmas (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   encuentro_id uuid,
   consentimiento_id uuid,
   firmante text NOT NULL CHECK (firmante IN ('paciente','responsable','profesional')),
   trazo jsonb,                     -- trazo vectorial capturado en pantalla
-  imagen_ref text,                 -- referencia al almacén de archivos (PA-4.6), alternativa al trazo
+  imagen_ref text,                 -- referencia al almacén de archivos (Cloudflare R2; reglas clínicas en PA-4.6), alternativa al trazo
   firmado_en timestamptz NOT NULL DEFAULT now(), -- servidor
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES public.encuentros(tenant_id, id),
-  FOREIGN KEY (tenant_id, consentimiento_id) REFERENCES public.consentimientos(tenant_id, id),
+  FOREIGN KEY (tenant_id, encuentro_id) REFERENCES {{schema}}.encuentros(tenant_id, id),
+  FOREIGN KEY (tenant_id, consentimiento_id) REFERENCES {{schema}}.consentimientos(tenant_id, id),
   CHECK ((encuentro_id IS NOT NULL) <> (consentimiento_id IS NOT NULL)), -- exactamente un destino
   CHECK ((trazo IS NOT NULL) OR (imagen_ref IS NOT NULL))
 );
 
-CREATE TABLE public.adjuntos_clinicos (
+CREATE TABLE {{schema}}.adjuntos_clinicos (
   tenant_id uuid NOT NULL, id uuid NOT NULL DEFAULT gen_random_uuid(),
   historia_id uuid NOT NULL, encuentro_id uuid,
   consentimiento_id uuid NOT NULL, -- consentimiento vigente que autoriza fotos (RN-4.14)
   tipo text NOT NULL,              -- fotografia_clinica, documento (catálogo mínimo, ampliable)
-  archivo_ref text NOT NULL,       -- referencia al almacén de archivos (PA-4.6)
+  archivo_ref text NOT NULL,       -- referencia al almacén de archivos (Cloudflare R2; reglas clínicas en PA-4.6)
   descripcion text,
   eliminado_en timestamptz, eliminado_por uuid, motivo_eliminacion text,
   creado_en timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, id),
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas(tenant_id, id),
-  FOREIGN KEY (tenant_id, consentimiento_id) REFERENCES public.consentimientos(tenant_id, id)
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas(tenant_id, id),
+  FOREIGN KEY (tenant_id, consentimiento_id) REFERENCES {{schema}}.consentimientos(tenant_id, id)
 );
 ```
 
 ### 6.6 Trigger anti-borrado y anulación
 
 ```sql
-CREATE OR REPLACE FUNCTION public.registro_clinico_inmutable()
+CREATE OR REPLACE FUNCTION {{schema}}.registro_clinico_inmutable()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION 'registro clinico inmutable: corrija por anulacion o nueva entrada';
@@ -584,36 +594,39 @@ Excepciones controladas al trigger (implementadas con una segunda función o col
 Para cada tabla clínica:
 
 ```sql
-ALTER TABLE public.encuentros ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.encuentros FORCE ROW LEVEL SECURITY;
+ALTER TABLE {{schema}}.encuentros ENABLE ROW LEVEL SECURITY;
+ALTER TABLE {{schema}}.encuentros FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY encuentros_profesional ON public.encuentros
+CREATE POLICY encuentros_profesional ON {{schema}}.encuentros
   USING (tenant_id = (SELECT app.current_tenant_id())
-     AND EXISTS (SELECT 1 FROM public.historias_clinicas h
+     AND EXISTS (SELECT 1 FROM {{schema}}.historias_clinicas h
                  WHERE h.tenant_id = encuentros.tenant_id
                    AND h.id = encuentros.historia_id
                    AND h.profesional_id = (SELECT app.current_profesional_id())))
   WITH CHECK (tenant_id = (SELECT app.current_tenant_id())
      AND profesional_id = (SELECT app.current_profesional_id())
-     AND EXISTS (SELECT 1 FROM public.historias_clinicas h
+     AND EXISTS (SELECT 1 FROM {{schema}}.historias_clinicas h
                  WHERE h.tenant_id = encuentros.tenant_id
                    AND h.id = encuentros.historia_id
                    AND h.profesional_id = encuentros.profesional_id));
 
-GRANT SELECT, INSERT ON public.encuentros TO app_user;
+GRANT SELECT, INSERT ON {{schema}}.encuentros TO app_user;
 -- Sin UPDATE ni DELETE para app_user en tablas clínicas (RN-4.3, RN-4.16).
 -- Nada a anon ni a authenticated.
 ```
 
-La política es RESTRICTIVE en el sentido del anexo de borrado lógico: no existe camino de lectura para otro profesional, roles institucionales ni el rol `paciente` mientras PA-4.7 esté abierta. `consentimientos` admite UPDATE acotado solo mediante la función de revocación SECURITY DEFINER en schema `app` (con `search_path` vacío y `REVOKE` de `PUBLIC`, como manda AGENT.md), que verifica actor, tenant, vínculo y motivo antes de la única transición permitida.
+La política es RESTRICTIVE en el sentido del anexo de borrado lógico: no existe camino de lectura para otro profesional, roles institucionales ni el rol `paciente` mientras PA-4.7 esté abierta. `consentimientos` admite UPDATE acotado solo mediante una función de revocación SECURITY DEFINER tenant-local `{{schema}}.*` (con `search_path` vacío, `REVOKE` de `PUBLIC` y políticas `*_definidor`, como manda AGENT.md para funciones que operan tablas tenant), que verifica actor, tenant, vínculo y motivo antes de la única transición permitida.
 
-### 6.8 Pacientes: funciones DEFINER (conservado)
+### 6.8 Pacientes: funciones DEFINER o repositorio (diseño corregido por ADR 0020)
 
 - Políticas RESTRICTIVE de `pacientes` para el profesional solo en SELECT y UPDATE, ambas con la condición `EXISTS` de turno o historia con ese profesional. Sin INSERT directo.
-- `app.buscar_paciente_por_documento(p_tipo, p_numero)` SECURITY DEFINER devuelve solo `(id, documento_tipo, documento_numero, nombre_completo, telefono)` y se audita.
-- `app.registrar_paciente(p_tipo, p_numero, p_nombre, p_telefono) RETURNS uuid` SECURITY DEFINER auditada; documento repetido produce unique violation y la API responde `409 PACIENTE_EXISTENTE` con `pacienteId`.
+- La búsqueda exacta proyectada devuelve solo `(id, documento_tipo, documento_numero, nombre_completo, telefono)` y se audita. Su implementación puede ser una función tenant-local `{{schema}}.buscar_paciente_por_documento` SECURITY DEFINER con política definidor o una consulta acotada del repositorio dentro de `runEnTenant`; no se crea en `app.*` ni en `public`.
+- El alta proyectada puede reutilizar la función tenant-local ya implementada por agenda que crea/reutiliza paciente en la reserva, o bien una función tenant-local específica. Si se materializa como `{{schema}}.registrar_paciente(...) RETURNS uuid`, debe ser SECURITY DEFINER, auditada, con `search_path` vacío y políticas definidor; documento repetido produce unique violation y la API responde `409 PACIENTE_EXISTENTE` con `pacienteId`.
+- La elección entre función y repositorio es técnica y se decide en la migración de implementación. Lo que no es admisible es una función global `app.*`/`public.*` leyendo tablas clínicas tenant, porque rompería la separación del control plane.
 
 ## 7. Endpoints de la API
+
+**Conflicto contractual registrado — PA-4.13.** `GET /v1/pacientes` ya está implementado por la etapa 2 como listado de pacientes que comparten agenda con el profesional (`q`, paginación por cursor y minimización del teléfono). Las menciones de esta spec a una búsqueda exacta por `documentoTipo` + `documentoNumero` son el diseño clínico proyectado, no una descripción del endpoint actual. Antes de implementar la etapa hay que decidir si ambos usos conviven en esa ruta mediante filtros o si alguna operación cambia de ruta. Lo mismo aplica a los ejemplos de `POST /v1/pacientes`: el alta clínica directa todavía no existe y la reserva/alta manual de agenda crea o reutiliza pacientes por el circuito de la etapa 2.
 
 Todos requieren rol `profesional` (salvo indicación), throttler `global` y `Cache-Control: no-store`. Los de configuración de plantillas (`GET/POST /v1/plantillas-hc`, `…/versiones`, `…/publicar`, `…/retirar`, `PUT /v1/plantillas-hc/{plantillaId}/obligatoriedad`, catálogos y `PUT /v1/encuentros/{encuentroId}/respuestas`, `GET …/exportacion`) son del **anexo B** y no se repiten acá.
 
@@ -670,7 +683,7 @@ DTOs:
 Fichas de endpoints:
 
 - `GET /v1/pacientes`: query `documentoTipo` y `documentoNumero` ambos requeridos; 200 con 0 o 1 resultado.
-- `POST /v1/pacientes`: 201 mediante `app.registrar_paciente`; `409 PACIENTE_EXISTENTE` con `pacienteId`; 400 por validación.
+- `POST /v1/pacientes`: 201 mediante la función tenant-local o el repositorio transaccional de alta definido en la sección 6.8; `409 PACIENTE_EXISTENTE` con `pacienteId`; 400 por validación.
 - `PATCH /v1/pacientes/{pacienteId}`: 200; 404 si no está vinculado al profesional.
 - `POST /v1/historias-clinicas`: body `{pacienteId}`; 201 con `numeroHistoria`; `409 HISTORIA_EXISTENTE` con `historiaId`; `422 REFERENCIA_INVALIDA`.
 - `POST /v1/historias-clinicas/{historiaId}/encuentros`: 201 `Encuentro` en `borrador`; 404 historia ajena; `422 PLANTILLA_NO_VIGENTE` si la versión no está publicada. Crea encuentros manuales con `turnoId: null`; el alta vinculada a agenda se hace por la ruta siguiente.
@@ -742,7 +755,7 @@ Errores `application/problem+json` (formato de etapa 0):
 
 **Ley 25.326** (protección de datos personales, arts. 2, 7, 8 y 9): los datos de salud son **datos sensibles**; se aplican minimización (búsqueda exacta, sin listado del directorio), finalidad (el dato clínico solo se usa para la atención), consentimiento informado registrado y revocable (`consentimientos`), y prohibición de cesión (ningún endpoint expone datos clínicos fuera del profesional tratante).
 
-**Cifrado en reposo (notas):** la base se apoya en el cifrado de disco del proveedor gestionado. El cifrado a nivel de columna para notas clínicas y el cifrado del almacén de adjuntos son decisiones pendientes (PA-4.2, PA-4.6): no se implementan sin diseño de custodia de claves. Ninguna clave ni secreto se versiona.
+**Cifrado en reposo (notas):** la base se apoya en el cifrado de disco del proveedor gestionado y los adjuntos en el almacén transversal Cloudflare R2. El cifrado a nivel de columna para notas clínicas y el cifrado/control fino del almacén de adjuntos son decisiones pendientes (PA-4.2, PA-4.6): no se implementan sin diseño de custodia de claves. Ninguna clave ni secreto se versiona.
 
 ### Amenazas y mitigaciones
 
@@ -812,7 +825,7 @@ Siguiendo el anexo de auditoría: toda lectura (`historia.consultar`, `encuentro
 | Acceso tras baja de habilitación ambiguo                                  | estado actual documentado y tarea bloqueada por PA-4.3                                                                                              |
 | Cierre parcial con proyección inconsistente                               | transacción única con rollback completo (RN-4.12)                                                                                                   |
 | Revocación de fotos con adjuntos ya cargados                              | no se admiten adjuntos nuevos; el destino de los existentes es PA-4.10                                                                              |
-| Almacén de adjuntos sin definir                                           | PA-4.6 bloquea fotos reales; las firmas usan trazo o referencia pendiente                                                                           |
+| Reglas clínicas de adjuntos sin cerrar                                    | PA-4.6 bloquea fotos reales hasta definir consentimiento, cifrado fino y retención; Cloudflare R2 ya es la infraestructura transversal              |
 | Atención iniciada sobre el turno equivocado                               | validación de paciente/profesional y unicidad por turno; la corrección clínica sigue append-only (2026-12-14)                                       |
 | Paciente no se presenta después de iniciar un borrador                    | la interfaz debe pedir confirmación antes de iniciar; la agenda no modela ausencia y esta spec no inventa baja automática del borrador (2026-12-14) |
 | Contenido clínico inventado por automatización                            | la historia/encuentro se crean vacíos de respuestas y el motivo lo informa el profesional; nunca se copia el nombre del tipo de turno (2026-12-14)  |
@@ -831,12 +844,13 @@ Dentro de esta spec (no se inventan decisiones clínicas):
 - PA-4.3: acceso si el profesional queda `no_habilitado`.
 - PA-4.4: foto del paciente y momento de carga.
 - PA-4.5: unicidad de historia y establecimiento.
-- PA-4.6: almacén de archivos para adjuntos y firmas en imagen (proveedor, cifrado, retención).
+- PA-4.6: reglas clínicas de adjuntos y firmas en imagen (cifrado fino, retención, ciclo de borrado/anonimización y relación con la revocación de fotografías). Cloudflare R2 ya está elegido como almacén transversal; no se reabre el proveedor.
 - PA-4.7: acceso del paciente a su propia historia (titularidad, Ley 26.529): alcance, canal y qué partes se muestran. **Nunca** incluye el código interno de afecciones del anexo C. Hoy: denegado.
-- PA-4.8: menores y pacientes con tutor: qué firma exige cada caso y catálogo de vínculos de `pacientes_responsables` (consultar a María C. Pardo y al Colegio).
+- PA-4.8: menores y pacientes con tutor: qué firma exige cada caso y catálogo de vínculos de `pacientes_responsables` (consultar a la profesional de referencia y al Colegio).
 - PA-4.9: si un encuentro cerrado admite evoluciones posteriores o cada evolución exige un encuentro nuevo de tipo `control`.
 - PA-4.10: destino de los adjuntos existentes cuando se revoca la autorización de fotografías.
 - PA-4.11 (2026-12-14): cómo se registra la clasificación de diabetes en la práctica clínica: si la pregunta de plantilla propuesta es obligatoria en la evaluación inicial, si se actualiza en controles, si debe existir además un control fijo fuera de la plantilla y quién puede corregirla. La mecánica técnica ya propuesta es RN-4.19/RN-4.20: almacenamiento canónico en `hc_antecedentes` y materialización por `nucleo_destino`.
+- PA-4.13 (2026-12-23): reconciliar el `GET /v1/pacientes` de agenda ya implementado con la búsqueda exacta proyectada para historia clínica, sin romper el contrato productivo ni resolverlo silenciosamente en código.
 - PA-4.12 (2026-12-14): reunión planificada con podólogos matriculados expertos para validar descripciones de afecciones, su correspondencia de zonas, la forma de mostrarlas en el simulador 3D y la convivencia o reemplazo visual de la marca interna 13 frente a la clasificación estructurada de diabetes. No se redactan descripciones clínicas hasta esa validación. **No confundir con PA-4A.12**: esa pregunta del anexo A trata únicamente si el tobillo necesita una zona propia (`PIE-TOBILLO`) o sigue dentro de `PIE-RETROPIE-DORSAL`.
 - Existentes: [catálogo de zonas, historia compartida y Geblix](../preguntas-abiertas.md#historia-clínica).
 
@@ -860,7 +874,7 @@ Dentro de esta spec (no se inventan decisiones clínicas):
 | T-4.14 | Encuentros: abrir, consultar y cerrar con proyección `nucleo_destino`                                  | HU-4.10, HU-4.11 pasan (coordinado con anexo B)                               |
 | T-4.15 | Evoluciones vinculadas a encuentro                                                                     | HU-4.12 pasa                                                                  |
 | T-4.16 | Consentimientos: registro con firma y revocación                                                       | HU-4.13, HU-4.14 y HU-4.15 pasan                                              |
-| T-4.17 | Adjuntos clínicos con validación de autorización de fotos                                              | HU-4.16 pasa; bloqueada por PA-4.6 para almacén real                          |
+| T-4.17 | Adjuntos clínicos con validación de autorización de fotos                                              | HU-4.16 pasa; bloqueada por PA-4.6 para reglas clínicas de retención/cifrado  |
 | T-4.18 | Acceso del paciente a su historia                                                                      | Bloqueada por PA-4.7                                                          |
 | T-4.19 | Integración turno–encuentro: `turno_id`, unicidad, validaciones y `POST /v1/turnos/{turnoId}/atencion` | HU-4.18 y HU-4.19 pasan; agenda sin `encuentroId` verificado                  |
 | T-4.20 | Clasificación de diabetes: dominio reservado, conjunto controlado, materialización y lectura derivada  | HU-4.20 pasa; bloqueada la obligatoriedad por PA-4.11                         |
@@ -882,7 +896,7 @@ Notas orientativas, sin implementar: no hay exportación FHIR en esta etapa; el 
 | `hc_medicaciones`                    | `MedicationStatement`                       | medicación habitual                                                                                             |
 | `hc_procedimientos`                  | `Procedure`                                 | procedimientos del catálogo                                                                                     |
 | `consentimientos`                    | `Consent`                                   | incluye autorización de fotos y revocación                                                                      |
-| `adjuntos_clinicos`                  | `DocumentReference` / `Media`               | referencia al almacén (PA-4.6)                                                                                  |
+| `adjuntos_clinicos`                  | `DocumentReference` / `Media`               | referencia al almacén transversal; reglas clínicas en PA-4.6                                                    |
 | `firmas`, profesional                | `Practitioner`                              | datos del perfil del profesional, nunca impresos fijos                                                          |
 
 ## Diagramas

@@ -97,7 +97,7 @@ Punto 8 de la misma reunión: los pacientes son «validados por el sistema» y r
 - La primera vez que el paciente verifica el código OTP de WhatsApp en el portal, el sistema lo marca como validado (actor sistema) y le emite un **código de acceso único**: 10 caracteres aleatorios sin ambiguos, opaco, que no es el DNI ni se deriva de él.
 - El código no es una contraseña ni crea una cuenta permanente: sirve para iniciar el mismo portal de siempre en lugar del DNI, y la prueba de identidad sigue siendo el OTP de un solo uso. Ingresar un código inexistente da exactamente la misma respuesta que uno existente.
 - El paciente ve su código en el portal y puede rotarlo; la rotación invalida el anterior al instante. Todo queda auditado sin guardar el valor del código en el diff.
-- Quién valida organizativamente (si alcanza con la validación automática o interviene el profesional o secretaría, y con qué efectos) es la pregunta abierta PA-2.12: el permiso `paciente.validar` está «A definir» para todos los roles y el circuito manual nace denegado.
+- Quién valida organizativamente (si alcanza con la validación automática o interviene el profesional o secretaría, y con qué efectos) es la pregunta abierta PA-2.12: `paciente.validar` es un permiso conceptual que todavía no existe en la matriz implementada; si se agrega, nace «A definir»/denegado para todos los roles hasta una decisión explícita.
 
 ## Fuera de este módulo
 

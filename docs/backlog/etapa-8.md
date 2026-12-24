@@ -1,6 +1,6 @@
 # Backlog — Etapa 8, simulador 3D ampliado (planificada)
 
-Estado al 2026-12-14: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. La reunión del 2026-12-13 la ubicó después de la etapa 6. No hay endpoints, migraciones, catálogo de zonas de cuerpo completo, correlaciones ni modelo 3D ampliado.
+Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. La reunión del 2026-12-13 la ubicó después de la etapa 6. No hay endpoints implementados, migraciones, catálogo de zonas de cuerpo completo, correlaciones ni modelo 3D ampliado.
 
 ## Decisiones de diseño ya cerradas
 
@@ -9,7 +9,7 @@ Estado al 2026-12-14: **planificada, no iniciada**. No implementar hasta la apro
 - [x] Uso educativo y de apoyo clínico; no es diagnóstico automatizado ni calcula probabilidades/conductas.
 - [x] Las correlaciones deben ser contenido curado por profesionales expertos y acompañado de fuentes.
 - [x] No escribe automáticamente en la historia clínica.
-- [x] No agrega permisos nuevos: usa `historia.leer` y `ficha.escribir` de la etapa 4.
+- [x] No agrega permisos nuevos: usa `historia.leer` y `historia.escribir` de la etapa 4.
 - [x] Mantiene la visibilidad de la etapa 4: el código interno de afecciones nunca se muestra a pacientes ni público.
 - [x] Depende de la etapa 4 implementada y del simulador 3D del pie funcionando.
 
@@ -20,6 +20,6 @@ Estado al 2026-12-14: **planificada, no iniciada**. No implementar hasta la apro
 - [ ] Definir el catálogo de zonas de cuerpo completo sin inventar anatomía durante el desarrollo.
 - [ ] Definir si las correlaciones son globales de plataforma, por tenant o mixtas, junto con el proceso editorial.
 - [ ] Diseñar la interfaz para que el contenido se presente como apoyo educativo y nunca como diagnóstico del paciente.
-- [ ] Esperar la implementación de la etapa 4 y del simulador 3D del pie antes de escribir contrato, modelo final, endpoints o migraciones.
+- [ ] Esperar la implementación de la etapa 4 y del simulador 3D del pie antes de escribir contrato final, modelo físico, endpoints implementados o migraciones.
 
 Criterios: [etapa 8](../roadmap/etapa-8-simulador-3d-ampliado.md) y [spec](../specs/etapa-8-simulador-3d-ampliado.md).

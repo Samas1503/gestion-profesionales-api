@@ -1,6 +1,6 @@
 # Backlog — Etapa 6, comisión por uso del sistema (planificada)
 
-Estado al 2026-12-23: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. Las tablas base `roles_plataforma` y `auditoria_plataforma` ya existen en control plane y hay usuarios ficticios de desarrollo, pero no hay endpoints, contratos, facturas, cobros, solicitudes de alta de socios ni conteo/facturación.
+Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. Las tablas base `roles_plataforma` y `auditoria_plataforma` ya existen en control plane y hay usuarios ficticios de desarrollo, pero no hay endpoints, contratos, facturas, cobros, solicitudes de alta de socios ni conteo/facturación.
 
 ## Decisiones de diseño ya cerradas
 
@@ -18,8 +18,19 @@ Estado al 2026-12-23: **planificada, no iniciada**. No implementar hasta la apro
 - [x] Altas fuera de fecha (2026-12-08): aprobación hasta el día 15 inclusive entra como `alta_extraordinaria` en la factura siguiente; después del día 15 entra desde el conteo mensual siguiente. La regla queda en `dia_corte_altas`, configurable, por defecto 15.
 - [x] Personal administrativo (2026-12-08): lo designa directamente `administrador_institucion`, sin solicitud ni aprobación de plataforma; no cuenta ni se factura salvo que también sea socio.
 
-## Implementación
+## Antes de implementar
 
-No hay issues abiertos ni tareas de implementación en el entregable actual. Cuando la etapa se apruebe, primero hay que revalidar este diseño contra ADR 0020 —en particular conteo cross-tenant e iteración de schemas— y recién después escribir migraciones/endpoints de contratos, facturas, conteo, cobros y auditoría de plataforma.
+- [ ] Cerrar PA-6.9 a PA-6.16: asignación operativa de `administrador_plataforma`, lectura de auditoría de plataforma por presidencia, corrida faltante, caso límite de altas en días 1 a 7, alta de personas sin cuenta, moneda/redondeo/vencimiento/facturación legal/día de corte en meses cortos, circuito exacto de Mercado Pago y continuidad de altas al renovar contratos.
+- [ ] Revalidar la spec contra ADR 0020 y la implementación vigente, en particular conteo cross-tenant e iteración de schemas, autenticación de plataforma sin membresía tenant y autorización por `roles_plataforma`.
+- [ ] Documentar primero las operaciones objetivo en OpenAPI con `x-implementado: false`; no agregarlas al runtime hasta la implementación aprobada.
+
+## Implementación pendiente, solo tras aprobación
+
+- [ ] Migraciones de control plane para contratos, facturas, líneas, solicitudes de alta y eventos de pago, con RLS y constraints.
+- [ ] Corrección/complemento de los permisos ya existentes (`solicitud_alta.leer` con alcance correcto y `solicitud_alta.anular` si se confirma) y endpoints de administración/lectura separados para plataforma y tenant.
+- [ ] Conteo mensual idempotente, deduplicado por usuario, con foto mínima y sin datos clínicos ni de contacto.
+- [ ] Emisión inmutable de facturas y auditoría de lecturas/escrituras.
+- [ ] Webhook de Mercado Pago validado por firma e idempotente, solo después de definir la integración real.
+- [ ] Reporte cross-tenant exclusivo de `administrador_plataforma`.
 
 Criterios: [etapa 6](../roadmap/etapa-6-comision-por-uso.md) y [spec](../specs/etapa-6-comision-por-uso.md).

@@ -1,172 +1,235 @@
 # Preguntas abiertas
 
-Salen de la reunión, de la propuesta y de la operación real. Si una sesión necesita una respuesta para avanzar, se anota acá en vez de elegirla en el código. Las entradas tachadas o marcadas como resueltas se conservan solo como trazabilidad; las demás siguen abiertas o parcialmente abiertas al 2026-12-23.
+Estado revisado el **2026-12-24**. Salen de la propuesta, de las reuniones y de la operación real. Una pregunta abierta es algo que puede cambiar una decisión de producto, contrato, seguridad, legalidad u operación; una tarea simplemente pendiente va al backlog de su etapa.
 
-## Entrega y proyecto
+Criterio de depuración de esta edición:
 
-- ~~Alcance de la primera entrega.~~ Superada por la implementación real: ya se implementaron en backend la fundación, legajos/credencial, portal y agenda. Las etapas 4 y 5 siguen fuera hasta orden explícita.
-- ~~Plazo inicial mencionado para enero.~~ Entrada histórica: ya existe una producción inicial con legajos reales. Cualquier fecha nueva de cierre operativo se acuerda fuera del repo.
-- Titularidad del sistema y de este repositorio. La licencia quedó `UNLICENSED` hasta que eso se defina.
-- El dominio institucional del frontend ya existe y responde; el backend sigue siendo multi-institución en su URL `vercel.app` por decisión operativa. Queda cerrar/verificar la custodia del dominio, CORS finales por entorno y la configuración productiva de las URLs de verificación (PA-0.14/PA-0.2).
-- Quién, del lado del Colegio, valida cada etapa.
-- Cantidad de matriculados. La propuesta habla de cerca de 30. El número final lo confirma el Colegio.
-- Quién crea tenants en la plataforma. Hoy es una operación con el rol de migración. No hay rol de administrador de plataforma.
+- las decisiones ya tomadas o capacidades ya implementadas quedan solo en la tabla final de trazabilidad;
+- las preguntas abiertas se agrupan por etapa, de 0 a 10;
+- cuando una infraestructura transversal ya está elegida pero falta una regla de negocio, la pregunta queda en la etapa que define esa regla;
+- ninguna entrada autoriza implementar una etapa planificada sin aprobación expresa.
 
-## Plataforma e infraestructura
+<a id="entrega-y-proyecto"></a>
+<a id="plataforma-e-infraestructura"></a>
+<a id="legal-y-datos-personales"></a>
 
-- **PA-0.1** Reencuadrada: la autenticación productiva actual es propia por [ADR 0028](adr/0028-autenticacion-propia-con-identificador-y-contrasena.md). La pregunta abierta ya no es Neon Auth vs Supabase, sino si se mantiene ese camino, se agrega Google como federación complementaria de ADR 0023 o se retoma un proveedor externo/JWKS. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.2** Alojamiento y operación serverless. Parcialmente resuelta: la API está en Vercel Functions con runtime Node, Neon por TCP/`pg`, workers por intervalos internos o `POST /v1/interno/worker-tick` disparado por cron externo. Siguen abiertos store compartido de rate limit si escala, observabilidad de workers, ajuste fino del pool/timeouts y topología final de dominio/proxy. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.3** Región de Neon y transferencia internacional de datos personales (Ley 25.326 art. 12): base de legitimación. El responsable eligió São Paulo (`gru1`) para el recurso inicial por latencia, pero eso no cierra la base legal ni la evaluación de transferencia. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.4** Retención de la ventana de restauración de Neon y del respaldo lógico de largo plazo; quién custodia el respaldo cifrado. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.5** Quién lee el log de auditoría, por qué vía y cuánto tiempo se conserva. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.6** Automatizar branch de Neon por PR. Requiere secreto de API de Neon en GitHub. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.7** Adoptar `fast-check` para tests de propiedades. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.9** Valores definitivos de rate limit y p95. Los valores de las specs son propuestas iniciales. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-0.10** ~~Si las rutas públicas se llaman directo desde el navegador.~~ Resuelta el 2026-12-08 y ajustada por el responsable el mismo día: verificación, disponibilidad y reserva se llaman directo desde el navegador, con CORS por lista de orígenes y límite por IP con `TRUST_PROXY=1` en Vercel. Padrón, contenidos públicos y `turnos/profesionales` se piden desde el servidor de Next, con caché de hasta 60 s (padrón) y 300 s (contenidos y profesionales). Equivale a P-42 del frontend. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md), RN-0.37.
-- **PA-0.11** Límite por IP de las rutas públicas que llama el servidor de Next (padrón, contenidos, profesionales con agenda): todas comparten la IP de salida del frontend y el throttler `publico` (60 req/min) las cuenta como un solo cliente. Hoy se mitiga con la caché del frontend y el `limite` máximo de 100. Si la búsqueda del padrón lo agota, hace falta otro throttler o un mecanismo de confianza entre servidores. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md), RN-0.37.
-- **PA-0.12** ~~Schema por institución.~~ Resuelta el 2026-12-10: se adopta separación **lógica** por schema tenant antes de producción/datos reales; catálogos y asignaciones de roles quedan en `public` como control plane; cada usuario de aplicación queda limitado efectivamente a las instituciones donde tenga membresía validada, sin logins de Postgres por usuario final; las instituciones esperadas son chicas; exportaciones, baja, retención y backups pueden tener políticas propias por institución mediante exportaciones lógicas por schema. Ver [ADR 0020](adr/0020-schema-por-institucion-con-control-plane-en-public.md) y [análisis de schema por institución](analisis-y-diseno/08-schema-por-institucion.md). La custodia/retención exacta de respaldos sigue en PA-0.4.
-- **PA-0.13** Project-per-institution en Neon antes de producción. El 2026-12-10 se decidió mantener schema-per-institution para la demo/fase 1 y revisar esta alternativa antes de cargar datos reales si las instituciones necesitan restauración/PITR independiente, residencia regional, cómputo aislado o custodia contractual de backups por institución. No es necesaria solo para evitar conflictos de nombres: los schemas vigentes usan `tenant_<slug_seguro>_<uuid12>` por [ADR 0021](adr/0021-nombres-legibles-de-schemas-tenant.md). Si se adopta, el proyecto actual pasaría a ser catálogo/control plane y cada institución tendría proyecto propio; hay que diseñar ruteo de conexiones, migraciones federadas y reconciliación/outbox para escrituras catálogo+tenant.
-- **PA-1.5** Alta de cuentas y membresías: hoy es operación manual con el rol dueño; si hace falta un circuito de administración de usuarios. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-0.14** Dominio propio del Colegio. **Operativamente resuelta:** el dominio del frontend existe y está verificado; el backend no se ata al dominio de una institución. Sigue abierta solo la documentación/custodia operativa (titularidad, renovación, acceso de recuperación y runbook sin secretos) y la verificación final de las URLs de verificación por entorno. Ver [anexo de lanzamiento](specs/etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
-- **PA-0.15** Almacenamiento en la nube. **Tecnología elegida e implementada:** Cloudflare R2 detrás del driver interno ([ADR 0029](adr/0029-almacenamiento-privado-en-cloudflare-r2.md)). Sigue abierta la parte operativa/legal: validez real de cuenta/bucket/credenciales, región/residencia y evaluación de transferencia, smoke real de subida/descarga, backups/retención y migración de objetos si existieran. La configuración productiva cargada es suficiente para que la API arranque, pero no reemplaza esa verificación operativa. Ver [anexo de lanzamiento](specs/etapa-0-anexo-lanzamiento-dominio-y-almacenamiento.md).
-- **PA-0.16** Reencuadrada por ADR 0028: los matriculados ya tienen una vía sin Google mediante username/DNI/correo + contraseña propia. La pregunta que queda es si Google se implementa como federación complementaria de ADR 0023 o se descarta/pospone. Ver [anexo de usuarios](specs/etapa-0-anexo-usuarios-roles-permisos.md).
+## Etapa 0 — Fundación, plataforma y operación transversal
 
-## Sitio y portal
+### Producto y gobernanza
 
-- Si el sitio sigue en Google Sites o si el portal público es el de este sistema.
-- ~~Si la etapa 3 incluye inscripción a cursos o solo difusión.~~ **Resuelta el 2026-12-10:** incluye inscripción. Cada curso tiene convocatoria con destinatarios (matriculados y, según el curso, no matriculados y estudiantes de podología), las inscripciones se registran y el cobro emite comprobante interno del Colegio integrado con finanzas. Los cursos pueden ser dictados por profesionales externos. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
-- **PA-3.1** Orden de autoridades y campos estructurados (cargo, período). Hoy hay `titulo` y `cuerpo`. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
-- **PA-3.2** Enlace a la fuente de cada norma de legislación. El frontend lo pide y no hay columna. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
-- **PA-3.3** Campo “título” en el padrón. El frontend lo pide y no hay dato en el legajo. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
-- **PA-3.4** Imágenes/adjuntos en contenidos. Las portadas de cursos/eventos ya están implementadas con archivos autorizados. Queda abierta la necesidad de adjuntos genéricos o varias imágenes por contenido. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
-- **PA-3.5** Autoinscripción pública sin cuenta (formulario web con datos de contacto) o solo carga manual por secretaría/presidencia más autoinscripción de matriculados con cuenta. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
-- **PA-3.6** Datos mínimos del inscripto no matriculado o estudiante, cómo se evita duplicar personas externas y cómo se acredita la condición de estudiante de la carrera de podología. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
-- **PA-3.7** Datos del disertante externo además del nombre de exhibición: título profesional, especialidad, presentación pública y contacto interno. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
-- **PA-3.8** Si hay lista de espera cuando el cupo se completa y si las vacantes restantes se publican. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
-- **PA-3.9** Si el costo de la inscripción se diferencia por tipo de destinatario (matriculado, no matriculado, estudiante). Hoy hay un solo costo por convocatoria. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
-- **PA-3.10** Si el inscripto puede cancelar su inscripción por sí mismo y cómo se reintegra un cobro ya registrado al cancelar. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
-- **PA-3.11** Numeración y formato del comprobante interno del Colegio por cobro de inscripciones. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
-- **PA-3.12** Si los eventos también tienen convocatoria e inscripción o solo los cursos/capacitaciones. Ver [anexo etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
-- **PA-3.13** Número de ley de creación del Colegio y fecha de creación, para el aviso de información pública en el portal. Dato institucional pendiente. Reunión del 2026-12-13. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
-- **PA-3.14** Si se muestra la localidad de cada matriculado en la provincia. Reunión del 2026-12-13. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
-- **PA-3.15** Qué roles, además de presidencia, ven las quejas y sugerencias (lo define la comisión directiva). Reunión del 2026-12-13. Ver [anexo de quejas y sugerencias](specs/etapa-3-anexo-quejas-y-sugerencias.md).
-- **PA-3.16** Quién puede enviar quejas y sugerencias y si se admite anonimato en la visualización. Implementación actual: solo profesional autenticado y el sistema siempre registra autoría; paciente/público quedan denegados. La ampliación de emisores y la visualización del autor siguen abiertas. Ver [anexo de quejas y sugerencias](specs/etapa-3-anexo-quejas-y-sugerencias.md).
-- **PA-3.17** Documentos exactos y circuito completo de la solicitud de matriculación de recién egresados. Ver [spec etapa 3](specs/etapa-3-portal-publico.md).
+- **Titularidad del sistema y del repositorio.** Cómo se documenta y, en su caso, se transfiere al Colegio. La licencia quedó `UNLICENSED` hasta resolverlo.
+- **Validación de cada etapa.** Quién, del lado del Colegio, valida formalmente cada entrega.
+- **Cantidad final y conciliación de matriculados.** La importación técnica existe, pero el número final y la conciliación de planillas contradictorias se confirman fuera del repo.
+- **Creación de tenants.** Hoy es una operación administrativa con el rol de migración. Falta definir el circuito gobernado para crear instituciones nuevas y quién lo aprueba/opera.
 
-## Roles
+### Plataforma e infraestructura
 
-- ~~Qué información ve la comisión directiva.~~ **Cerrada el 2026-12-09:** se elimina el rol `comision` por decisión del responsable. Roles finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.
-- Qué información adicional verá el matriculado. Ya implementado: su legajo, datos personales propios, documentación/faltantes, credencial, formación validada y agenda propia. La pregunta restante es si se amplía ese alcance.
-- Si presidencia y secretaría deben separarse más en la práctica. Hoy comparten gran parte de la operación, pero no todo: secretaría valida registros y presidencia asigna roles; las celdas exactas están en la matriz generada.
-- Si tesorería emitirá credenciales o publicará contenidos: sigue `a_definir` y por tanto denegado. En agenda no tiene acceso según PA-2.8.
-- ~~Si una misma persona puede tener más de un rol en el tenant.~~ La implementación lo permite mediante varias filas de `membresias`; cualquier restricción nueva sería decisión funcional.
-- ~~Si secretaría opera turnos en nombre de un paciente.~~ Resuelta con PA-2.8: secretaría solo lee agendas. El paciente gestiona por portal OTP/enlaces, sin cuenta persistente implementada.
-- Si alguien además del profesional tiene acceso de auditoría a la historia clínica. Hoy la RLS dice que no.
-- **PA-2.8** ~~Quién además del profesional ve y opera la agenda.~~ **Resuelta el 2026-12-11:** presidencia y secretaría pueden **ver** los turnos de cualquier profesional del tenant, sin poder hacer cambios; tesorería no accede. Solo el profesional opera su propia agenda. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
+- **PA-0.1 — Autenticación futura.** La autenticación productiva actual es propia por ADR 0028. Queda decidir si se mantiene ese camino, se agrega Google como federación complementaria de ADR 0023 o se retoma un proveedor externo/JWKS.
+- **PA-0.2 — Operación serverless.** Parcialmente resuelta: API en Vercel Functions, Neon por TCP/`pg` y workers por intervalos o `POST /v1/interno/worker-tick`. Siguen abiertos store compartido de rate limit si escala, observabilidad de workers, ajuste fino del pool/timeouts y topología final de dominio/proxy.
+- **PA-0.3 — Región y transferencia internacional de datos.** La región inicial de Neon se eligió por latencia, pero no cierra la base legal ni la evaluación de transferencia de la Ley 25.326 art. 12. La evaluación debe cubrir también la residencia/subprocesadores del almacenamiento de objetos.
+- **PA-0.4 — Respaldo y restauración.** Retención de la ventana de restauración de Neon, respaldo lógico de largo plazo, custodia del respaldo cifrado y prueba integral Postgres + objetos.
+- **PA-0.5 — Auditoría operativa.** Quién lee el log de auditoría, por qué vía, con qué permisos y cuánto tiempo se conserva.
+- **PA-0.6 — Branches de Neon por PR.** Si se automatizan y cómo se custodia el secreto de API necesario.
+- **PA-0.7 — Tests de propiedades.** Si se adopta `fast-check` y en qué superficies.
+- **PA-0.8 — AAIP y derechos de las personas.** Inscripción de la base ante la AAIP y circuito de acceso, rectificación y supresión: responsable, canal y plazos.
+- **PA-0.9 — Rate limit y p95 definitivos.** Los valores de las specs son propuestas iniciales hasta medir operación real.
+- **PA-0.11 — IP compartida del frontend server-side.** Las lecturas públicas hechas desde Next comparten la IP de salida y pueden consumir el throttler `publico` como si fueran un solo cliente. Falta decidir throttler separado, caché suficiente o mecanismo de confianza entre servidores.
+- **PA-0.13 — Project-per-institution en Neon.** Schema-per-institution ya está implementado y operativo. Revisar project-per-institution antes de escalar a más instituciones si hicieran falta restauración/PITR independiente, residencia regional, cómputo aislado o custodia contractual separada.
+- **PA-0.16 — Google como federación complementaria.** Los matriculados ya tienen ingreso propio sin Google. Queda decidir si ADR 0023 se implementa como federación complementaria, se pospone o se descarta.
+- **Recuperación/restablecimiento de contraseña.** El primer ingreso con contraseña inicial ya existe, pero no hay circuito definido ni implementado para cuando la persona la olvida: canal, verificación de identidad, expiración y operación de soporte.
+- **PA-0.18 — Estado de configuración de verificación.** Si la API debe exponer un estado operativo del dominio/`urlVerificacionBase` para que el frontend distinga configuración incompleta de una falla puntual. Hoy solo existe el error `CONFIGURACION_INCOMPLETA` al emitir o leer credenciales.
+- **PA-0.19 — Límites de archivos por contexto.** Si la API debe publicar tamaños y tipos admitidos por contexto o si el frontend solo orienta y el 400/413 del backend sigue siendo la verdad operativa.
 
-## Legajos
+Nota de numeración del cotejo: PA-0.17 quedó usada históricamente en documentación del frontend para una variante de ingreso con Google ya reemplazada; no se reasigna en backend. PA-0.18 y PA-0.19 se adoptan con el mismo significado compartido.
 
-- Campos definitivos del legajo más allá del modelo implementado. Se cargó una primera versión productiva, pero el padrón oficial completo y el esquema de `datos` siguen pendientes (ver PA-1.8).
-- Lista definitiva de documentos del prontuario y cuáles son obligatorios: pendiente institucional (PA-1.13). Existe una lista ficticia/semilla y no debe tratarse como definitiva.
-- Formato visual final de la credencial impresa. El backend expone los datos mínimos y la URL/token de verificación; la presentación visual es frontend/operación y el generador offline histórico no forma parte del contrato.
-- **PA-1.1** Qué tipos de documento son anuales (periodicidad por tipo) para calcular faltantes por año. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-1.2** Parcialmente cerrada en implementación: el profesional ve `LegajoPropio`, presenta documentación propia y edita exactamente `fechaNacimiento`, `email`, `telefono` y `domicilio`. Sigue abierta solo si se desea ampliar otros campos editables o visibles. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-1.3** Campos definitivos de la verificación pública. Implementación actual: nombre completo, matrícula, habilitación y nombre del Colegio; falta confirmación institucional final. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-1.6** Si un profesional `no_habilitado` conserva la credencial activa (verificación responde `habilitado=false`) o se revoca al cambiar el estado. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-1.7** Foto del profesional en la credencial impresa: si se usa y cómo se carga/vincula/reemplaza. El campo `fotoUrl` existe y el almacenamiento admite contextos de foto, pero no hay circuito completo de archivo/avatar asociado al legajo ni invalidación/regeneración de credencial por cambio de foto. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-1.8** Campos definitivos del legajo, pendientes del padrón oficial de asociados que entrega el Colegio. Mientras tanto hay un modelo provisorio, fácil de ajustar: datos personales en tabla aparte, formación en una tabla con `tipo`, y el mapeo de columnas del importador en un archivo editable. Ver [plan de la fase 1, §7 bis](plan-fase-1.md). El esquema de `datos` también lo define el Colegio.
-- **PA-1.9** Si el perfil público muestra también a los profesionales `no_habilitado` o `pendiente`. Hoy solo se publican los `habilitado`; los demás responden 404.
-- **PA-1.10** Si el lugar de atención se publica en el perfil público. Hoy no se publica, porque puede ser un domicilio particular.
-- **PA-1.11** Qué otros roles, además de presidencia, secretaría y el propio profesional, pueden ver los datos personales internos (DNI, fecha de nacimiento, contacto). Hoy ninguno: tesorería no los ve.
-- **PA-1.12** Si las credenciales se pueden imprimir antes de fin de año. Reunión del 2026-12-13. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-1.13** Lista exacta de los 15 documentos requeridos del legajo y cuáles son obligatorios (la confirma el Colegio). Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-1.14** Contenido exacto de la credencial. Dato institucional pendiente. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-1.15** Si tesorería ve el panel de inicio y la exportación CSV de legajos. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
+<a id="legajos"></a>
 
-## Turnos
+## Etapa 1 — Legajos digitales y credencial QR
 
-- ~~Recordatorios.~~ Resuelta con PA-2.2: 24 h y 2 h antes, ambos con Confirmo/Reprogramar.
-- ~~Google Calendar. El criterio dice que los turnos se reflejan en el calendario configurado. En la reunión se habló de una conexión opcional.~~ Resuelta con PA-2.7 el 2026-12-09: conexión opcional por profesional, con su propia cuenta y evento mínimo.
-- ~~Diferencia entre Nuevo y Reservado.~~ Superada por la máquina de estados implementada; cualquier renaming de UX es del frontend.
-- ~~Si hay prestaciones con duración distinta.~~ La implementación base usa duración por franja. La iteración de tipos de turno configurable queda abierta en PA-2.11 y especificada sin implementar.
-- Guion/textos finales del chatbot y plantillas de WhatsApp. La implementación existe con proveedor simulado/Meta, pero falta aprobación operativa de textos y verificación de Meta.
-- **PA-2.11** Lista completa de tipos de turno y sus duraciones (la define el Colegio con los profesionales). Reunión del 2026-12-13. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md) y [ADR 0026](adr/0026-tipos-de-turno-configurables-por-profesional.md).
-- **PA-2.12** Quién valida a los usuarios pacientes (el sistema automáticamente, el profesional, secretaría u otro). Reunión del 2026-12-13. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- ~~Cuántos reintentos y con qué demora.~~ Resuelta: 3 reintentos con esperas de 5 min, 30 min y 2 h.
-- ~~Si Reprogramar ofrece horarios en el chat o vuelve a la pantalla de reserva.~~ Implementado por el flujo guiado y enlaces/portal; validar UX final con el Colegio.
-- Si la agenda de la etapa 2 reemplaza el consultorio que hoy usa Geblix, la de todos los matriculados, o ambas. El sistema implementado soporta agendas por profesional del tenant; la adopción organizativa y migración desde Geblix siguen abiertas.
-- En qué momento se piden teléfono y foto del paciente. La reserva implementada usa teléfono para WhatsApp/OTP; no hay foto de paciente implementada.
-- **PA-2.1** ~~Duración del turno por profesional/franja y relación con un catálogo de prestaciones.~~ **Resuelta el 2026-12-11:** la duración la define cada franja horaria del profesional (`horarios.duracion_turno_minutos`). No hay catálogo de prestaciones. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.2** ~~Hora de envío del recordatorio del día anterior.~~ **Resuelta el 2026-12-11:** ya no hay un único recordatorio de víspera. Se envían dos recordatorios por turno, a las 24 h y a las 2 h antes del inicio, ambos con botones Confirmo/Reprogramar. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.3** ~~Tope de turnos futuros activos por documento y CAPTCHA.~~ **Resuelta el 2026-12-11:** tope de 2 turnos futuros activos por documento y tenant; sin CAPTCHA en la reserva pública. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.4** ~~Canal de tiempo real para la disponibilidad.~~ **Resuelta el 2026-12-11:** se implementa SSE propio del backend con eventos de invalidación de disponibilidad. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.5** ~~Si el paciente puede cancelar o reprogramar desde la web y cómo se identifica sin cuenta.~~ **Resuelta el 2026-12-11:** sí, con las dos vías: botones Confirmo/Reprogramar en los recordatorios (enlaces firmados de un solo uso que abren la gestión web) y portal del paciente con ingreso por DNI + código de un solo uso enviado por WhatsApp, que muestra todos sus turnos. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.6** ~~Plantillas de WhatsApp aprobadas por el proveedor.~~ **Resuelta el 2026-12-11:** el proveedor es Meta Cloud API directo. Los textos se redactan en la spec como parte de la implementación y el responsable los aprueba antes de enviarlos a Meta; la aprobación de Meta es trámite operativo previo a producción, no bloquea el desarrollo con proveedor simulado. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.7** ~~Google Calendar: cuenta por profesional o una del Colegio; qué datos lleva el evento.~~ **Resuelta el 2026-12-09:** conexión opcional por profesional con su propia cuenta de Google, mediante OAuth; no se usa una cuenta del Colegio. El evento lleva solo “Turno”, inicio, fin y zona horaria, sin DNI, nombre, teléfono, motivo ni asistentes. Los refresh tokens se cifran con envelope encryption y los access tokens no se persisten; DNI y matrícula no se usan como material criptográfico. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md), [anexo Google Calendar](specs/etapa-2-anexo-google-calendar.md) y [ADR 0019](adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md).
-- **PA-2.9** ~~Antelación mínima y máxima para reservar.~~ **Resuelta el 2026-12-11:** ventana máxima de 15 días hacia adelante, sin antelación mínima (se puede reservar para el mismo día si hay hueco). Además el profesional puede marcar su disponibilidad por períodos y ningún cambio de disponibilidad cancela ni mueve turnos ya agendados. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
-- **PA-2.10** Proveedor de KMS/secret manager para la KEK y custodia de secretos OAuth en producción. **Cerrada como decisión de momento el 2026-12-11:** se elige antes de salir a producción; queda como requisito de salida. Mientras tanto el cifrado con clave por variable de entorno solo vale para desarrollo/tests y Google Calendar no se habilita en producción. Ver [anexo Google Calendar](specs/etapa-2-anexo-google-calendar.md).
+- **PA-1.1 — Periodicidad documental.** Qué tipos de documento son anuales y cómo se calcula el faltante por año.
+- **PA-1.2 — Alcance del legajo propio.** Ya están implementadas la consulta del legajo propio, la presentación documental y la autoedición de `fechaNacimiento`, `email`, `telefono` y `domicilio`. Queda abierto solo si se amplían otros campos visibles/editables.
+- **PA-1.3 — Verificación pública final.** Hoy expone nombre completo, matrícula, habilitación y nombre del Colegio; falta confirmación institucional definitiva.
+- **PA-1.4 — Aviso y legitimación del padrón.** Texto de aviso y base de legitimación para publicar nombre y matrícula en padrón y verificación.
+- **PA-1.5 — Alta de cuentas y membresías.** Si basta la operación manual actual o hace falta un circuito de administración de usuarios/membresías.
+- **PA-1.6 — Credencial al pasar a `no_habilitado`.** Si se conserva activa con verificación `habilitado=false` o se revoca al cambiar el estado.
+- **PA-1.7 — Foto en credencial.** Si se usa, cómo se carga/vincula/reemplaza y si un cambio de foto regenera o invalida credenciales.
+- **PA-1.8 — Campos definitivos del legajo.** Pendientes del padrón oficial completo; también definen el esquema de `datos` y los encabezados/formato definitivo de las planillas de importación.
+- **PA-1.9 — Visibilidad de no habilitados/pendientes.** Si el perfil público muestra algo de esos estados o sigue respondiendo solo para habilitados.
+- **PA-1.10 — Lugar de atención.** Si se publica en el perfil; hoy no se publica porque puede ser un domicilio particular.
+- **PA-1.11 — Lectura de datos personales internos.** Qué roles, además de presidencia, secretaría y el propio profesional, pueden ver DNI, fecha de nacimiento y contacto. Hoy tesorería no los ve.
+- **PA-1.13 — Documentos requeridos.** Lista exacta de los 15 documentos del legajo y cuáles son obligatorios; bloquea la carga documental real y el alcance exacto del bloqueo de emisión.
+- **PA-1.14 — Contenido exacto de la credencial.** La pieza técnica existe; falta confirmación institucional del contenido final.
+- **PA-1.15 — Tesorería en panel/exportación.** Si tesorería ve el panel operativo y la exportación CSV. Hasta cerrarse, esas celdas siguen `a_definir` y por tanto denegadas.
+- **Credencial vertical.** Si además del formato horizontal implementado se imprime una credencial vertical, con qué medidas y para qué uso. No altera el contrato actual de datos.
+- **Asimetría de lectura institucional.** Confirmar si es intencional que `administrador_institucion` tenga `credencial.leer` general para la galería mientras `profesional.leer` general sigue `a_definir`; la implementación actual lo permite solo como lectura de credenciales y no habilita legajos ni escrituras.
 
-## Historia clínica
+<a id="turnos"></a>
 
-- Catálogo de zonas de la ficha gráfica.
-- Si la historia es de un profesional o se comparte entre profesionales del tenant. El schema y la RLS usan la primera lectura.
-- Novedad de Geblix sobre historias clínicas mencionada para enero. Hay que investigarla antes de migrar.
-- **PA-4.3** Si un profesional `no_habilitado` puede seguir leyendo y escribiendo historias. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
-- **PA-4.4** Foto del paciente: depende del almacén y del momento de carga. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
-- **PA-4.5** Unicidad de la historia (Ley 26.529 art. 17): si cada consultorio es un establecimiento distinto y sostiene la historia por profesional. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
-- **PA-4A.1** Qué codificación usa hoy la podóloga (CIE-10, nomenclador propio u otra) y si el Colegio quiere interoperar más adelante con SNOMED CT o CIE-11. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.2** Si necesita manos u otras zonas además del pie y las uñas, y con qué nivel de detalle. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.3** Validar la lista de códigos CIE-10 del catálogo inicial: cuáles sobran y cuáles faltan. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.4** Escala de severidad: propia o una escala clínica reconocida. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.5** Si una zona inusual para un código debe bloquear o solo advertir. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.6** Qué datos de las afecciones salen en un informe al paciente. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.7** Si las afecciones se registran en la consulta con tablet (tiempo real) o después. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.8** Política de auditoría de lecturas del mapa. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.9** Captura o descripción del ejemplo de referencia de la podóloga (el enlace de Pinterest no se pudo abrir). Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.10** Ilustración realista o esquemática, y si hace falta vista lateral del pie. _Parcialmente resuelta el 2026-12-08:_ el usuario aprobó el prototipo 3D. Ver [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4A.11** Validación de la anatomía del modelo 3D (pie y mano) por la podóloga.
-- **PA-4A.12** Si hace falta una zona propia para el tobillo (`PIE-TOBILLO`) o si alcanza con `PIE-RETROPIE-DORSAL` («Retropié y tobillo»).
-- **PA-4.11** Cómo se registra la clasificación de diabetes del paciente (campo fijo del núcleo, pregunta de plantilla o ambos). Reunión del 2026-12-13. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
-- **PA-4.12** Descripciones de afecciones aportadas por los podólogos matriculados expertos (reunión a planificar). Ver [spec etapa 4](specs/etapa-4-historia-clinica.md) y [anexo de etapa 4](specs/etapa-4-anexo-mapa-corporal-y-afecciones.md).
-- **PA-4.13** Reconciliar el `GET /v1/pacientes` proyectado para historia clínica (búsqueda exacta por `documentoTipo` + `documentoNumero`, 0 o 1 resultado) con el listado de agenda implementado el 2026-12-23 (`q`, `limite` y cursor). Antes de implementar etapa 4 hay que decidir si conviven en esa ruta mediante filtros o si alguna operación cambia de ruta; no resolverlo silenciosamente en código.
+## Etapa 2 — Agenda de turnos
 
-## Economía
+- **PA-2.10 — KMS/secret manager.** Proveedor y custodia de la KEK/secretos OAuth en producción. Es requisito de salida para habilitar Google Calendar real; la clave por variable de entorno solo vale para desarrollo/tests.
+- **PA-2.11 — Tipos de turno.** Lista completa de tipos y duraciones, definida por el Colegio con los profesionales. La Oleada 2 está especificada, no implementada.
+- **PA-2.12 — Validación manual de pacientes.** Quién valida manualmente, si existirá esa vía y con qué permiso. Por defecto solo hay validación automática por OTP y ninguna pantalla del panel.
+- **Adopción en consultorios y frente a Geblix.** Si los matriculados usan la agenda en su propio consultorio, cómo se incorporan operativamente al Colegio, si la agenda reemplaza el consultorio actual, la de todos los matriculados o ambas; cómo se migran turnos/pacientes existentes y en qué momento se hace el corte.
+- **Estado `nuevo`/`reservado`.** Si `reservado` existe como estado visible/operativo distinto de `nuevo`. Hoy la base lo admite solo por compatibilidad y ningún circuito lo asigna.
+- **Textos y activación de mensajería.** Guion final del chatbot, plantillas de WhatsApp y aprobación/verificación operativa del proveedor antes de activar envíos reales.
+- **Activación de integraciones opcionales.** Si el Colegio habilita WhatsApp/chatbot y Google Calendar productivos, con qué cuentas/credenciales operativas y bajo qué runbook.
 
-- Qué cuotas, fondos y gastos se controlan, y de qué manera.
-- Formato del período de la cuota.
-- Si un movimiento se corrige con otro asiento o se edita. `app_user` hoy no puede editar ni borrar movimientos.
-- Si el profesional ve el estado de su propia cuota.
-- **PA-5.1** Corrección de movimientos: contra-asiento con referencia o edición. La propuesta compatible con permisos actuales es contra-asiento. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
-- **PA-5.2** Catálogo de conceptos de ingreso/gasto o texto libre. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
-- **PA-5.3** Si el pago de una cuota genera automáticamente un movimiento de ingreso. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
-- **PA-5.4** Si se permiten movimientos con fecha futura. Ver [spec etapa 5](specs/etapa-5-gestion-economica.md).
+<a id="sitio-y-portal"></a>
 
-## Comisión por uso (etapa 6, planificada)
+## Etapa 3 — Portal público, cursos y eventos
 
-- **PA-6.1** ~~Qué se entiende por uso del sistema y con qué se mediría, sin definir importes ni porcentajes en este repositorio.~~ **Resuelta el 2026-12-08:** «uso» es el cobro de una cuota por asociado para poder usar el sistema (suscripción de plataforma por asociado activo), replicada a los asociados de otras instituciones que usen el sistema (cada tenant). Ver [spec etapa 6](specs/etapa-6-comision-por-uso.md).
-- **PA-6.2** ~~Si hará falta algún cálculo o reporte del uso y quién lo consultaría.~~ **Resuelta el 2026-12-08:** el reporte lo consulta solo el responsable, como administrador de la plataforma (`administrador_plataforma`, rol propuesto fuera de la RLS por tenant). Nunca los usuarios de un tenant (presidencia, tesorería, secretaría, profesionales).
-- **PA-6.3** ~~Qué cuenta como asociado «activo» para el conteo: ¿habilitado, con cuenta, con acceso en el período u otro criterio? Se relaciona con el estado de habilitación de la etapa 1.~~ **Resuelta el 2026-12-08:** un usuario activo es cada usuario que tiene acceso al sistema y está validado por la institución a la que pertenece. **Ampliada el 2026-12-08:** la validación del registro la hace un administrador de la institución (`administrador_institucion`, rol planificado) o un secretario/encargado (`secretaria`, rol existente). Solo los usuarios validados así cuentan como activos, sean o no profesionales matriculados. El registro de validación (`validaciones_registro_usuario`: quién, con qué rol, cuándo) queda separado de la habilitación de la etapa 1.
-- **PA-6.4** ~~Período de facturación de la comisión por uso (mensual, anual u otro) y qué pasa con altas y bajas dentro de un período.~~ **Resuelta el 2026-12-08:** mediante un contrato semestral o anual entre el responsable y cada institución, que deja muy claro y de manera detallada el monto mensual por cada asociado. La facturación es mensual bajo ese contrato, con una línea por asociado activo del mes. **Ampliada el 2026-12-08:** el conteo se hace siempre dentro de la primera semana de cada mes (corrida entre el día 1 y el día 7, zona horaria del tenant), con el estado en el momento de la corrida. Las altas posteriores a la corrida entran en el mes siguiente; las bajas posteriores siguen en la factura del mes en curso.
-- **PA-6.5** ~~Medio de cobro de la comisión por uso. No se documentan importes ni condiciones en este repositorio.~~ **Resuelta el 2026-12-08:** Mercado Pago, con destino a la cuenta del responsable. La integración (abstracción de proveedor, webhook idempotente, estados de pago, credenciales solo en variables de entorno) se configura más adelante y queda solo planificada.
-- **PA-6.6** ~~Cómo se identifica al administrador de la plataforma: tabla propia, claim de servidor o lista de usuarios. Hoy no hay rol de administrador de plataforma.~~ **Resuelta el 2026-12-08:** con roles en la base de datos. Tabla de roles de plataforma `roles_plataforma` (planificada), sin `tenant_id`, fuera de `membresias`; se consulta con `app.es_administrador_plataforma()` (SECURITY DEFINER). Las tablas de plataforma usan RLS forzada con políticas para ese rol, sin `BYPASSRLS`.
-- **PA-6.7** ~~Si el tenant ve algún aviso o factura de la comisión, o si solo la ve el administrador de la plataforma. Por defecto, solo el administrador de la plataforma.~~ **Resuelta el 2026-12-08:** la institución ve los contratos y las facturas mensuales que va a pagar, con el detalle de cada asociado por el que paga. Se propone que dentro del tenant las vea `tesoreria`, en solo lectura y bajo la RLS del tenant. Solo `administrador_plataforma` crea y edita contratos y facturas y ve el reporte entre instituciones. **Ampliada el 2026-12-08:** además de `tesoreria`, `presidencia` y `secretaria` también ven los contratos y las facturas de su institución, en solo lectura. Toda consulta queda auditada. **Ampliada otra vez el 2026-12-08:** `administrador_institucion` (planificado) también los ve, en solo lectura y auditado igual que los demás roles.
-- **PA-6.8** ~~Auditoría de accesos al reporte de plataforma: si `auditoria` (exige `tenant_id NOT NULL`) admite eventos de plataforma o si hace falta un registro aparte.~~ **Resuelta el 2026-12-08:** las acciones del administrador de la plataforma se auditan igual que las de todos los roles. Tabla aparte `auditoria_plataforma` (planificada), con la misma estructura que `auditoria`, `tenant_id` opcional y `alcance` (`plataforma` o `tenant`). `auditoria` no cambia. Las lecturas de contratos y facturas por roles del tenant se registran en la `auditoria` de su tenant.
+- **Google Sites histórico.** Decisión operativa sobre retiro, archivo o convivencia del sitio viejo; el contenido principal ya vive en este sistema.
+- **PA-3.1 — Autoridades.** Orden y campos estructurados (cargo, período) frente al contenido libre actual.
+- **PA-3.2 — Fuente de normas.** Enlace a la fuente de cada norma de legislación.
+- **PA-3.3 — Título en el padrón.** Si se expone un título profesional y desde qué dato.
+- **PA-3.4 — Adjuntos genéricos.** Las portadas de cursos/eventos ya existen; queda decidir si hacen falta adjuntos o varias imágenes por contenido.
+- **PA-3.5 — Autoinscripción.** Si habrá autoinscripción pública sin cuenta o solo carga manual más autoinscripción de matriculados con cuenta.
+- **PA-3.6 — Personas externas/estudiantes.** Datos mínimos, deduplicación y acreditación de la condición de estudiante.
+- **PA-3.7 — Disertantes externos.** Qué datos además del nombre de exhibición se registran y cuáles se publican.
+- **PA-3.8 — Lista de espera y vacantes.** Si existe lista de espera al completarse el cupo y si las vacantes restantes se publican.
+- **PA-3.9 — Costos diferenciados.** Si el costo de inscripción se diferencia por tipo de destinatario. No se documentan importes en este repo.
+- **PA-3.10 — Cancelación y reintegro.** Si el inscripto puede cancelar por sí mismo y cómo se reintegra un cobro ya registrado.
+- **PA-3.11 — Comprobante interno.** Numeración y formato del comprobante por cobro de inscripciones.
+- **PA-3.12 — Eventos con inscripción.** Si los eventos también tienen convocatoria/inscripción o solo cursos/capacitaciones.
+- **PA-3.14 — Localidad del matriculado.** Si se muestra en padrón o perfil. La omisión actual es el default seguro, no una decisión final negativa.
+- **PA-3.15 — Lectores de quejas y sugerencias.** Qué roles, además de presidencia, las ven y gestionan. Hasta cerrarse, los demás roles quedan denegados.
+- **PA-3.16 — Emisores y anonimato.** Quién puede enviarlas y si se oculta el autor en la visualización. La implementación actual solo admite profesionales autenticados y siempre registra autoría internamente.
+- **PA-3.17 — Circuito de matriculación de recién egresados.** Documentos exactos, canal de entrega del respaldo, numeración de matrícula y retención/descarte de solicitudes.
 
-## Etapas futuras (7, 8 y 9, planificadas)
+<a id="historia-clínica"></a>
 
-- **PA-7.1** Qué servicio de IA se usará para el dictado por voz de la historia clínica (cada profesional conecta y paga su propia suscripción). Ver [spec etapa 7](specs/etapa-7-dictado-por-voz-con-ia-propia.md).
-- **PA-7.2** Si hace falta un consentimiento específico del paciente para el dictado y la transcripción con IA. Ver [spec etapa 7](specs/etapa-7-dictado-por-voz-con-ia-propia.md).
-- **PA-8.1** Fuentes clínicas y validación de las correlaciones entre afecciones del pie y el resto del cuerpo. Ver [spec etapa 8](specs/etapa-8-simulador-3d-ampliado.md).
-- **PA-9.1** Lista completa de especialidades (la envía la presidencia): pie diabético, heridas, ortopodología, biomecánica y otras. Ver [spec etapa 9](specs/etapa-9-especialidades-en-perfiles.md).
+## Etapa 4 — Historia clínica
 
-## Migración
+### Núcleo y operación clínica
 
-- Cómo se exporta Geblix (turnos, pacientes, historias). No hay mapeo ni importador implementado; la agenda actual no se migró desde Geblix.
-- Encabezados/formato definitivo de las planillas completas del legajo. La primera carga productiva usó el padrón/comisión conocidos, pero los campos definitivos del legajo y sus fuentes siguen pendientes (PA-1.8).
+- **PA-4.1 — Copia al paciente.** Cómo se atiende el pedido de copia de la historia dentro de las 48 h de la Ley 26.529: exportación desde API o circuito manual.
+- **PA-4.2 — Cifrado de columnas.** Cifrado a nivel de columna de notas clínicas y custodia de claves.
+- **PA-4.3 — Profesional `no_habilitado`.** Si conserva lectura/escritura de historias propias o pierde acceso.
+- **PA-4.4 — Foto y teléfono del paciente.** Si van como identificadores, con qué consentimiento/minimización y en qué momento se cargan. El teléfono de contacto de reservas ya existe; la foto no.
+- **PA-4.5 — Unicidad de la historia.** Si cada consultorio/profesional sostiene una historia propia o existe una historia compartida por paciente dentro del tenant.
+- **PA-4.6 — Adjuntos y firmas en imagen.** Reglas clínicas de cifrado fino, retención, ciclo de borrado/anonimización y relación con la revocación de fotografías. Cloudflare R2 ya es el almacén transversal productivo; no se reabre el proveedor.
+- **PA-4.7 — Acceso del paciente a su historia.** Alcance, canal y partes visibles por titularidad de la Ley 26.529. Hoy está denegado y nunca incluye el código interno de afecciones.
+- **PA-4.8 — Menores y responsables.** Qué firma exige cada caso y catálogo de vínculos de responsables.
+- **PA-4.9 — Evoluciones posteriores.** Si un encuentro cerrado admite evoluciones o cada evolución exige un encuentro nuevo de control.
+- **PA-4.10 — Adjuntos tras revocación de fotos.** Destino de los adjuntos existentes cuando se revoca la autorización.
+- **PA-4.11 — Clasificación de diabetes.** Obligatoriedad, momento, circuito de actualización y quién puede corregirla. La mecánica técnica propuesta ya existe; falta la decisión clínica.
+- **PA-4.12 — Validación experta.** Validar descripciones de afecciones, correspondencia de zonas, simulador 3D y convivencia visual entre la marca interna de diabetes y la clasificación estructurada.
+- **PA-4.13 — Colisión de `GET /v1/pacientes`.** Reconciliar el listado de agenda implementado (`q`, `limite`, cursor) con la búsqueda exacta proyectada para historia clínica (`documentoTipo` + `documentoNumero`) sin romper el contrato productivo.
+- **Migración desde Geblix.** Qué implica la novedad de Geblix sobre historias clínicas, cómo se exportan historias/pacientes y si hay migración o convivencia.
 
-## Legal y datos personales
+### Anexo A — mapa corporal y afecciones CIE-10
 
-- **PA-0.8** Inscripción de la base ante la AAIP y circuito de derechos de acceso, rectificación y supresión: quién responde y en qué plazo. Ver [spec etapa 0](specs/etapa-0-fundacion-arquitectura.md).
-- **PA-1.4** Texto de aviso y base de legitimación para publicar nombre y matrícula en padrón y verificación. Ver [spec etapa 1](specs/etapa-1-legajos-y-credencial.md).
-- **PA-4.1** Cómo se atiende el pedido de copia de la historia por el paciente (Ley 26.529 art. 14, 48 h): exportación desde la API o circuito manual. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
-- **PA-4.2** Cifrado a nivel de columna de las notas clínicas y custodia de la clave. Ver [spec etapa 4](specs/etapa-4-historia-clinica.md).
+- **PA-4A.1 — Codificación actual e interoperabilidad.** Qué codificación usa hoy la práctica de referencia y si se busca interoperar más adelante con SNOMED CT o CIE-11.
+- **PA-4A.2 — Alcance anatómico.** Si se necesitan manos u otras zonas además de pie/uñas y con qué nivel de detalle.
+- **PA-4A.3 — Catálogo CIE-10 inicial.** Validar qué códigos sobran y cuáles faltan.
+- **PA-4A.4 — Escala de severidad.** Propia o una escala clínica reconocida.
+- **PA-4A.5 — Zona inusual.** Si una zona inusual para un código bloquea o solo advierte.
+- **PA-4A.6 — Informe al paciente.** Qué datos de afecciones salen en un informe entregable.
+- **PA-4A.7 — Momento de registro.** Si las afecciones se registran durante la consulta con tablet o después.
+- **PA-4A.8 — Auditoría de lecturas del mapa.** Política fina de auditoría de lecturas clínicas.
+- **PA-4A.9 — Ejemplo visual de referencia.** Captura o descripción validada del ejemplo que no pudo relevarse.
+- **PA-4A.10 — Estilo visual.** Ilustración realista/esquemática y necesidad de vista lateral; el prototipo 3D fue aprobado, pero la validación fina sigue abierta.
+- **PA-4A.11 — Validación anatómica.** Validación del modelo 3D de pie/mano por la profesional de referencia.
+- **PA-4A.12 — Tobillo.** Si hace falta `PIE-TOBILLO` o alcanza `PIE-RETROPIE-DORSAL`.
+- **PA-4A.13 — Títulos CIE-10 en español.** Confirmar edición oficial DEIS/OPS, licencia y verificación antes de mostrar `tituloEs` como oficial.
+
+### Anexo B — plantillas configurables
+
+- **PA-4B.1 — Obligatoriedad clínica.** Campos obligatorios en evaluación inicial y evoluciones.
+- **PA-4B.2 — Conservación.** Plazo de conservación de historias y consentimientos firmados.
+- **PA-4B.3 — Autorización de fotografías.** Si es por historia, visita o foto; tiempo de conservación, renovación y si es consentimiento separado.
+- **PA-4B.4 — Firma de consentimiento.** Si se firma por procedimiento o tratamiento completo, cuándo se firma respecto de la primera atención, qué pasa si la persona lo rechaza pero acepta verbalmente, qué efecto tiene una revocación sobre la atención en curso y qué revisión legal/profesional exigen los textos.
+- **PA-4B.5 — Lectores de la historia.** Quién puede verla además del profesional tratante; consolida la pregunta genérica de historia compartida.
+- **PA-4B.6 — Página 6 y copias.** Uso previsto de la página en blanco de la plantilla de referencia y presentación de copias impresas/PDF: marca de agua, existencia de un «original» lógico y qué se entrega fuera del sistema.
+- **PA-4B.7 — Firma.** Trazo digital, papel escaneado o ambos; validez exigida.
+- **PA-4B.8 — Correspondencia de zonas.** Validación de la correspondencia propuesta y zonas faltantes.
+- **PA-4B.9 — Catálogos transcritos.** Corrección/completitud de antecedentes, procedimientos y alteraciones ungueales, más ítems propios del Colegio.
+- **PA-4B.10 — Granularidad de procedimientos.** Si alcanza izquierdo/derecho o hace falta «ambos», dedo o zona.
+- **PA-4B.11 — interoperabilidad FHIR.** Si se necesita interoperabilidad real o alcanza el mapeo documentado.
+- **PA-4B.12 — Jerarquía de diagnósticos.** La obligatoriedad de al menos un CIE-10 ya está cerrada; queda validar si conviene destacar un diagnóstico principal entre varios.
+- **PA-4B.13 — Menores y tutores.** Edad mínima para firmar solo y datos obligatorios del responsable.
+- **PA-4B.14 — Contacto de emergencia.** Si es obligatorio para todo paciente o solo en ciertos casos.
+- **PA-4B.15 — Instituciones/especialidades futuras.** Qué otras instituciones y especialidades usarían la historia genérica.
+- **PA-4B.16 — Administración de catálogos compartidos.** Si los administra la plataforma o cada institución propone ítems.
+- **PA-4B.17 — Numeración visible.** Si la numeración de historia es por profesional, por institución o correlativa del sistema.
+- **PA-4B.18 — Traducción física ADR 0020.** Separación final entre catálogos/base de plataforma, configuración/copias del tenant y respuestas clínicas tenant-local, con unicidad, FK y RLS coherentes. Bloquea la primera migración de plantillas.
+
+### Anexo C — código interno de afecciones
+
+- **PA-4C.1 — Ortografía de la lámina.** Confirmar si se mantiene la grafía de referencia o se corrige.
+- **PA-4C.2 — Equivalencia CIE-10.** Si cada código interno tendrá equivalencia sugerida o convive sin mapeo.
+- **PA-4C.4 — Validación de símbolos.** Validación de los trazos de los 30 símbolos contra la lámina original por la profesional de referencia.
+- **PA-4C.5 — Vinculación con plantillas.** Si los campos `zona_corporal` podrán invocar el catálogo interno como propone el anexo.
+- **PA-4C.6 — Restricciones por dedo.** Si ciertos códigos aplican solo a dedos específicos y si la API valida o advierte.
+- **PA-4C.7 — Códigos nuevos.** Quién define/valida códigos mayores a 30 y con qué proceso.
+- **PA-4C.8 — Acceso de no habilitados.** Si un profesional no habilitado conserva lectura del catálogo/marcas históricas o pierde todo acceso.
+- **PA-4C.9 — Catálogo con inactivos.** Si hace falta exponer `incluirInactivos=true` a profesionales.
+- **PA-4C.10 — Habilitación por tenant.** Cómo representar que el catálogo interno está habilitado solo para ciertos tenants sin contradecir ADR 0020 ni exponerlo a instituciones ajenas. Bloquea el modelo físico.
+- **PA-4C.11 — Leyenda en exportación.** Si la exportación/impresión interna incluye leyenda de códigos usados, página completa o ninguna; nunca habilita visibilidad del código para el rol `paciente`.
+
+<a id="economía"></a>
+
+## Etapa 5 — Gestión económica
+
+- **Alcance económico.** Qué cuotas, fondos, ingresos y gastos se controlan, con qué conceptos, moneda y permisos. No se documentan importes.
+- **Formato del período de cuota.** Mensual, anual u otro formato exacto.
+- **Visibilidad del profesional.** Si el profesional puede ver el estado de su propia cuota.
+- **PA-5.1 — Corrección de movimientos.** Contra-asiento con referencia o edición. La propuesta compatible con permisos actuales es contra-asiento.
+- **PA-5.2 — Conceptos.** Catálogo controlado de conceptos de ingreso/gasto o texto libre.
+- **PA-5.3 — Cuota e ingreso.** Si registrar el pago de una cuota genera automáticamente un movimiento de ingreso.
+- **PA-5.4 — Fechas futuras.** Si se permiten movimientos con fecha futura.
+
+## Etapa 6 — Comisión por uso del sistema
+
+Las PA-6.1 a PA-6.8 están resueltas como diseño conceptual, pero la etapa sigue planificada y no autorizada. Las preguntas operativas abiertas son:
+
+- **PA-6.9 — Administración de `administrador_plataforma`.** Quién asigna/revoca ese rol y por qué vía operativa.
+- **PA-6.10 — Lectura de auditoría de plataforma.** Si presidencia puede leer eventos de su tenant registrados en `auditoria_plataforma` o solo auditoría tenant-local.
+- **PA-6.11 — Falta de corrida de conteo.** Qué hacer operativamente cuando no hubo corrida entre los días 1 y 7.
+- **PA-6.12 — Alta antes de la corrida.** Confirmar el caso límite de aprobación entre el día 1 y el día 7; la invariante técnica es no cobrar dos veces el mismo usuario/período.
+- **PA-6.13 — Personas sin cuenta.** Circuito para solicitar alta de alguien que todavía no tiene usuario vinculado a la institución.
+- **PA-6.14 — Reglas financieras finas.** Moneda, redondeo, vencimientos, días de corte 29 a 31 y relación con facturación fiscal/legal fuera del sistema. Sin documentar importes ni condiciones.
+- **PA-6.15 — Cobro con Mercado Pago.** Circuito exacto, quién inicia el pago y si existe acción de pago desde el frontend.
+- **PA-6.16 — Renovación de contrato.** Si una solicitud de alta aprobada se conserva al renovar o cada contrato exige incorporación explícita.
+
+## Etapa 7 — Dictado por voz con IA propia
+
+- **PA-7.1 — Servicio de IA.** Qué servicio(s) se soportan, modalidad de credenciales del profesional y sincronía de transcripción. La suscripción/costo no se documentan aquí.
+- **PA-7.2 — Consentimiento del paciente.** Si hace falta consentimiento específico para dictado/transcripción con IA, su texto, canal y momento.
+
+## Etapa 8 — Simulador 3D ampliado
+
+- **PA-8.1 — Fuentes y validación clínica.** Fuentes clínicas, proceso de curación y validación de correlaciones entre afecciones del pie y el resto del cuerpo.
+
+## Etapa 9 — Especialidades en los perfiles
+
+- **PA-9.1 — Catálogo de especialidades.** Lista completa enviada por presidencia y reglas de equivalencia/validación contra formación. Los ejemplos ya mencionados no constituyen catálogo cerrado.
+
+## Etapa 10 — Correos institucionales
+
+- **PA-10.1 — Proveedor definitivo.** Elegir el proveedor de casillas institucionales entre los candidatos evaluados y cerrar capacidades técnicas requeridas. La comparación comercial queda fuera del repositorio.
+- **Aprobación de la etapa.** Además del proveedor, la etapa completa requiere aprobación expresa antes de implementar o provisionar cualquier casilla real.
+
+## Resueltas, cerradas o verificadas
+
+Se conservan para trazabilidad. No reabrir salvo decisión nueva.
+
+| Entrada                                          | Estado al 2026-12-24                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alcance de la primera entrega y plazo inicial    | Superados por la implementación y la producción real.                                                                                                                                                                                                                                                                                                                                                                |
+| **PA-0.10** Llamadas públicas                    | Resuelta: verificación/disponibilidad/reserva desde navegador; padrón, contenidos y profesionales desde servidor con caché.                                                                                                                                                                                                                                                                                          |
+| **PA-0.12** Schema por institución               | Resuelta por ADR 0020 e implementada.                                                                                                                                                                                                                                                                                                                                                                                |
+| **PA-0.14** Dominio propio                       | Resuelta operativamente: el dominio institucional está activo en producción. Custodia/renovación quedan como runbook operativo, no como pregunta de producto.                                                                                                                                                                                                                                                        |
+| **PA-0.15** Almacenamiento en la nube            | Resuelta como tecnología y configuración productiva: Cloudflare R2 privado detrás del driver interno. Backup, evidencia de smoke, inventario y evaluación legal/regional quedan en endurecimiento de PA-0.3/PA-0.4.                                                                                                                                                                                                  |
+| Rol `comision`                                   | Eliminado el 2026-12-09. Roles conceptuales finales: presidencia, secretaria, tesoreria, administrador_institucion, profesional, paciente, administrador_plataforma y público.                                                                                                                                                                                                                                       |
+| Multiplicidad de roles                           | La implementación permite varias membresías/roles por persona; cualquier restricción nueva sería una decisión funcional nueva.                                                                                                                                                                                                                                                                                       |
+| **PA-1.12** Impresión de credenciales            | Cerrada como capacidad técnica: impresión individual y en lote implementada en frontend. La logística de tandas reales es operativa.                                                                                                                                                                                                                                                                                 |
+| **PA-2.1 a PA-2.9**                              | Resueltas en la especificación de Oleada 1: **PA-2.1** duración por franja, **PA-2.2** recordatorios 24 h/2 h, **PA-2.3** tope de 2 sin CAPTCHA, **PA-2.4** SSE propio, **PA-2.5** autogestión OTP/enlaces, **PA-2.6** Meta Cloud API como proveedor diseñado, **PA-2.7** Calendar opcional por profesional, **PA-2.8** lectura institucional sin escritura y **PA-2.9** ventana de 15 días.                         |
+| Inscripciones en etapa 3                         | Resuelta en diseño: la etapa incluye convocatorias e inscripciones; implementación pendiente.                                                                                                                                                                                                                                                                                                                        |
+| **PA-3.13** Número de ley                        | Resuelta para el dato bloqueante: Ley 5784/18 confirmada por listado oficial citado en la orden de implementación. El texto editorial final sigue siendo validación de contenido.                                                                                                                                                                                                                                    |
+| **PA-4C.3** Código interno visible para paciente | Cerrada el 2026-12-09: paciente y público nunca ven el código interno.                                                                                                                                                                                                                                                                                                                                               |
+| **PA-6.1 a PA-6.8**                              | Resueltas como diseño conceptual de la etapa 6: **PA-6.1** uso por asociado activo, **PA-6.2** reporte solo de plataforma, **PA-6.3** validación de usuarios, **PA-6.4** contrato/facturación mensual, **PA-6.5** Mercado Pago como medio previsto, **PA-6.6** roles de plataforma en base, **PA-6.7** visibilidad institucional de contratos/facturas y **PA-6.8** auditoría separada. No autorizan implementación. |
+| **PA-10.2 a PA-10.8**                            | Resueltas en la spec de etapa 10: **PA-10.2** dirección normalizada, **PA-10.3** alcance de casillas personales/de rol, **PA-10.4** ciclo de baja/retención, **PA-10.5** modo de contraseñas, **PA-10.6** DNS/verificación, **PA-10.7** separación transaccional y **PA-10.8** uso público de la casilla institucional. No autorizan implementación.                                                                 |
+
+Cuando una pregunta abierta se cierre, se anota la fecha y la referencia en el cerebro y se actualiza la spec correspondiente. No se borra la trazabilidad.

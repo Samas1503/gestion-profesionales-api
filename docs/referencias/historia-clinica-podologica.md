@@ -2,9 +2,9 @@
 
 <!-- prettier-ignore-start -->
 
-Fuente: plantilla en blanco de 7 páginas, **Historia clínica podológica**, elaborada por la podóloga del Colegio, **María C. Pardo** (tesorera del Colegio), tal como figura en el pie de cada página: «Historia clínica podológica • María C. Pardo • Página N». El PDF original está en [historia-clinica-podologica.pdf](historia-clinica-podologica.pdf).
+Fuente: plantilla en blanco de 7 páginas, **Historia clínica podológica**, elaborada por la profesional de referencia del Colegio. Por la regla de privacidad del repositorio, el nombre impreso de la autora se reemplaza en esta transcripción por «[profesional autora]» y su matrícula por «[matrícula]». El PDF original se conserva como artefacto de referencia en [historia-clinica-podologica.pdf](historia-clinica-podologica.pdf).
 
-Esta es una transcripción fiel de la plantilla: conserva todas las secciones, campos y opciones de casillas, en el mismo orden. Es una plantilla en blanco, sin datos de pacientes. Las casillas se representan con ☐ y los espacios para completar con `____`.
+Esta es una transcripción fiel en estructura y contenido clínico: conserva todas las secciones, campos y opciones de casillas, en el mismo orden, con las únicas sustituciones de privacidad indicadas arriba. Es una plantilla en blanco, sin datos de pacientes. Las casillas se representan con ☐ y los espacios para completar con `____`.
 
 - Páginas 1 a 3 y 7: contenido.
 - Páginas 4 y 5: seguimiento, siete bloques de consulta idénticos en cada página (14 en total).
@@ -102,7 +102,7 @@ ______________________________________________________________________
 | Retropié | ☐ Neutro ☐ Valgo ☐ Varo | ☐ Neutro ☐ Valgo ☐ Varo |
 | Alteraciones digitales | ________________________________ | ________________________________ |
 
-*Pie de página: Historia clínica podológica • María C. Pardo • Página 1*
+*Pie de página: Historia clínica podológica • [profesional autora] • Página 1*
 
 ---
 
@@ -155,7 +155,7 @@ Referencias sugeridas: engrosamiento, cambio de color, fragilidad, deformación,
 | | | | | |
 | | | | | |
 
-*Pie de página: Historia clínica podológica • María C. Pardo • Página 2*
+*Pie de página: Historia clínica podológica • [profesional autora] • Página 2*
 
 ---
 
@@ -223,9 +223,9 @@ Declaro que los datos proporcionados son verídicos y que recibí información s
 | --- | --- |
 | _______________________________ | _______________________________ |
 
-Fecha: ____ / ____ / ______ — María C. Pardo MP 34
+Fecha: ____ / ____ / ______ — [profesional autora] MP [matrícula]
 
-*Pie de página: Historia clínica podológica • María C. Pardo • Página 3*
+*Pie de página: Historia clínica podológica • [profesional autora] • Página 3*
 
 ---
 
@@ -243,13 +243,13 @@ Cada una de estas dos páginas repite **siete** bloques de consulta idénticos (
 | Derivación | Próximo control ____ / ____ / ______ |
 | Observaciones | |
 
-*Pies de página: Historia clínica podológica • María C. Pardo • Página 4* y *… • Página 5*
+*Pies de página: Historia clínica podológica • [profesional autora] • Página 4* y *… • Página 5*
 
 ---
 
 ## Página 6 — En blanco
 
-Página sin contenido, solo el pie de página: *Historia clínica podológica • María C. Pardo • Página 6*.
+Página sin contenido, solo el pie de página: *Historia clínica podológica • [profesional autora] • Página 6*.
 
 ---
 
@@ -257,8 +257,8 @@ Página sin contenido, solo el pie de página: *Historia clínica podológica �
 
 | Campo | Espacio |
 | --- | --- |
-| Profesional | María C. Pardo |
-| Matrícula | MP 34 |
+| Profesional | [profesional autora] |
+| Matrícula | MP [matrícula] |
 | Paciente | ________________________________ |
 | DNI | ________________________ |
 | Fecha | ____ / ____ / ______ |
@@ -298,7 +298,7 @@ Luego de comprender la información brindada, acepto voluntariamente la realizac
 | Firma del paciente o responsable | Firma y sello profesional |
 | --- | --- |
 | _______________________________ | _______________________________ |
-| Aclaración: __________________________ | Aclaración: María C. Pardo |
+| Aclaración: __________________________ | Aclaración: [profesional autora] |
 | DNI: _________________________________ | Fecha: ____ / ____ / ______ |
 
 ### Observaciones adicionales
@@ -317,6 +317,6 @@ ________________________________________________________________________________
 
 ________________________________________________________________________________________________________
 
-*Pie de página: Historia clínica podológica • María C. Pardo • Página 7*
+*Pie de página: Historia clínica podológica • [profesional autora] • Página 7*
 
 <!-- prettier-ignore-end -->

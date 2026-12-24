@@ -1,6 +1,6 @@
 # Etapa 5 — Gestión económica del Colegio
 
-Estado: no iniciada.
+Estado al 2026-12-24: no iniciada. Solo stubs/contrato objetivo donde aplique; no implementar hasta orden explícita.
 
 ## Objetivo
 

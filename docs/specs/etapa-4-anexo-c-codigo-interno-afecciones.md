@@ -1,6 +1,6 @@
 # Etapa 4 (anexo C) — Código interno de afecciones del Colegio
 
-Estado: especificado, sin implementar.  
+Estado al 2026-12-24: especificado, sin implementar.  
 Fecha: 2026-12-09.
 
 Referencias: [etapa 4](etapa-4-historia-clinica.md), [anexo A — mapa corporal y afecciones (CIE-10)](etapa-4-anexo-mapa-corporal-y-afecciones.md), [anexo B — plantillas configurables](etapa-4-anexo-b-plantillas-configurables.md), [ADR 0010](../adr/0010-codificacion-cie10-para-afecciones.md), [ADR 0013](../adr/0013-auditoria-global.md), [ADR 0014](../adr/0014-borrado-logico.md), [ADR 0016](../adr/0016-codigo-interno-de-afecciones.md), [anexo de auditoría](etapa-0-anexo-auditoria.md), [anexo de borrado lógico](etapa-0-anexo-borrado-logico.md), [anexo de usuarios, roles y permisos](etapa-0-anexo-usuarios-roles-permisos.md), [roles y permisos](../roles-y-permisos.md).  
@@ -57,7 +57,7 @@ Permisos nuevos (se suman a la matriz de `docs/roles-y-permisos.md`):
 | `afeccion_interna.leer`   | Propio                       | Solo catálogo             | No              |
 | `afeccion_interna.marcar` | Propio (tratante)            | No                        | No              |
 
-«Miembro activo» = membresía `validada` en el tenant (RN-0.R2) + legajo propio vinculado (`profesionales.user_id`, RN-0.R6) + `estadoHabilitacion` del legajo distinto de situación excluyente (ver PA-4C.8: qué pasa con `no_habilitado`).
+«Miembro activo» = usuario activo con relación usuario-institución `validada` y membresía vigente según la fundación (RN-0.8 y anexo de usuarios) + legajo propio vinculado (`profesionales.user_id`) + `estadoHabilitacion` del legajo distinto de situación excluyente (ver PA-4C.8: qué pasa con `no_habilitado`).
 
 ## 4. Tabla de los 30 códigos
 
@@ -100,7 +100,7 @@ Notas:
 
 - El código 13 «PACIENTE DIABÉTICO» es una **condición del paciente**, no de una zona: su `ambito` es `paciente` y la marca no lleva zona ni lateralidad (RN-4C.5).
 - Los códigos 10/11 refieren al dedo 1 y los 29/30 al dedo 5 en la práctica de la lámina, pero la restricción de zona queda como pregunta abierta (PA-4C.6): la API no la impone.
-- Los trazos SVG de `afi-01`…`afi-30` se implementan en el frontend y están **pendientes de validación por María C. Pardo (tesorera del Colegio)** (PA-4C.4).
+- Los trazos SVG de `afi-01`…`afi-30` se implementan en el frontend y están **pendientes de validación por la profesional de referencia del Colegio** (PA-4C.4).
 
 ## 5. Historias de usuario
 
@@ -158,7 +158,7 @@ Traza a CA-4C.3.
 Traza a CA-4C.5.
 
 **Dado** una marca activa propia.  
-**Cuando** envía `DELETE /v1/historias-clinicas/{historiaId}/afecciones-internas/{marcaId}` con `{"motivo":"Carga errónea de prueba"}`.  
+**Cuando** envía `DELETE /v1/historias-clinicas/{historiaId}/afecciones-internas/{marcaId}?motivo=Carga%20errónea%20de%20prueba`.  
 **Entonces** recibe `204`, la fila queda con `eliminado_en`, `eliminado_por` y `motivo_eliminacion`, deja de aparecer en los listados, y existe una fila de auditoría `afeccion_interna.anular`.  
 **Y cuando** envía el `DELETE` sin `motivo` o con motivo vacío, **entonces** recibe `400` con `errores[]`.  
 **Y cuando** la marca ya estaba anulada, **entonces** recibe `404 NO_ENCONTRADO`.  
@@ -194,7 +194,7 @@ Traza a CA-4C.5.
 - RN-4C.8 Borrado lógico según el anexo de borrado lógico: columnas `eliminado_en`, `eliminado_por`, `motivo_eliminacion`; `REVOKE DELETE` a `app_user` (el DELETE físico no existe; el endpoint hace el UPDATE de anulación); en esta tabla el `motivo_eliminacion` es **obligatorio** (más estricto que RN-0.B2).
 - RN-4C.9 `nota` hasta 300 caracteres, opcional, dato sensible: nunca en auditoría ni en eventos de tiempo real.
 - RN-4C.10 Alta con `Idempotency-Key` obligatoria (`428` si falta), conforme a RN-0.26.
-- RN-4C.11 El catálogo es global, pero **visible solo para tenants habilitados** mediante `catalogo_ajustes_tenant` del anexo B (hoy solo el Colegio de Podólogos de Jujuy). Un tenant no habilitado recibe `403` en catálogo y marcas.
+- RN-4C.11 El catálogo es global, pero **visible solo para tenants habilitados**. El mecanismo exacto de habilitación/ubicación multi-tenant no está resuelto y es PA-4C.10; `catalogo_ajustes_tenant` del anexo B no debe usarse como si ya modelara esa habilitación. Un tenant no habilitado recibe `403` en catálogo y marcas.
 - RN-4C.12 `cie10_sugerido` es nullable y se crea **sin valores**: hasta cerrar PA-4C.2 no se carga ni se expone ninguna equivalencia.
 - RN-4C.13 Las lecturas de marcas auditan `afeccion_interna.leer` por actor e historia como máximo una vez cada 5 minutos (mismo criterio que RN-4A.15).
 - RN-4C.14 Las marcas se integran al stream SSE de la historia si existe (anexo A): el evento lleva solo `marcaId` y tipo (`marcada`/`anulada`), nunca contenido clínico. Si el stream no está implementado aún, no bloquea este anexo.
@@ -202,6 +202,10 @@ Traza a CA-4C.5.
 ## 7. Modelo de datos
 
 Migración sugerida: catálogo global en `db/migrations/global/<timestamp>_etapa4c_catalogo_interno.sql` y marcas del tenant en `db/migrations/tenant/<timestamp>_etapa4c_afecciones_internas.sql` (desde ADR 0020 el catálogo es control plane y las marcas son datos operativos del schema tenant). La referencia original a `supabase/migrations/` es de la línea legacy, que ya no se aplica. El catálogo es global sin `tenant_id` (misma excepción que los catálogos del anexo A): sin datos personales, RLS con `SELECT USING (true)` solo para `app_user`, sin escritura para `app_user`.
+
+**Limitación reconocida del esbozo.** Un `SELECT USING (true)` hace el catálogo legible por cualquier conexión `app_user`, aunque la API deba restringirlo por rol/profesional/tenant. Como el catálogo es de uso interno del Colegio y el mecanismo general de catálogos base del anexo B hoy no expresa «habilitado para este tenant», la implementación debe resolver primero la visibilidad por tenant —tabla de habilitación, función definer o catálogo tenant-local— sin debilitar la RLS ni exponerlo a otros tenants. Esa decisión técnica queda registrada como PA-4C.10.
+
+**Nota de ubicación física (2026-12-24).** El DDL es conceptual. `marcas_afeccion_interna` es operativa y pertenece al schema tenant; el catálogo interno sigue dibujado en `public` solo como referencia porque su habilitación/ubicación multi-tenant está bloqueada por PA-4C.10. No debe migrarse tal cual hasta cerrar esa decisión.
 
 ```sql
 CREATE TABLE public.catalogo_afecciones_internas (
@@ -269,9 +273,9 @@ INSERT INTO public.catalogo_afecciones_internas (codigo, nombre, descripcion_sim
   (29, 'HALLUS DEL 5° VARO PRONUNCIADO',  '«JV» en negrita',                                        'afi-29', 29, 'zona'),
   (30, 'HALLUS DEL 5° VARO INCIPIENTE',   '«JV» más fino/pequeño',                                  'afi-30', 30, 'zona');
 
-CREATE TABLE public.marcas_afeccion_interna (
+CREATE TABLE {{schema}}.marcas_afeccion_interna (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id uuid NOT NULL,
+  tenant_id uuid NOT NULL REFERENCES public.tenants (id),
   historia_id uuid NOT NULL,
   encuentro_id uuid,                       -- opcional: encuentro de la misma consulta
   codigo smallint NOT NULL REFERENCES public.catalogo_afecciones_internas(codigo),
@@ -283,8 +287,10 @@ CREATE TABLE public.marcas_afeccion_interna (
   eliminado_en timestamptz,
   eliminado_por uuid,
   motivo_eliminacion text,
-  FOREIGN KEY (tenant_id, historia_id) REFERENCES public.historias_clinicas (tenant_id, id),
-  FOREIGN KEY (tenant_id, registrado_por) REFERENCES public.profesionales (tenant_id, id),
+  FOREIGN KEY (tenant_id, historia_id) REFERENCES {{schema}}.historias_clinicas (tenant_id, id),
+  FOREIGN KEY (tenant_id, registrado_por) REFERENCES {{schema}}.profesionales (tenant_id, id),
+  UNIQUE (tenant_id, id),
+  CONSTRAINT marcas_afeccion_interna_tenant_fijo_chk CHECK (tenant_id = '{{tenant_id}}'::uuid),
   CHECK ((zona_codigo IS NULL) = (lateralidad IS NULL)),
   CHECK (eliminado_en IS NULL OR motivo_eliminacion IS NOT NULL)
 );
@@ -292,43 +298,63 @@ CREATE TABLE public.marcas_afeccion_interna (
 -- una sola marca activa por (historia, codigo, lateralidad, zona);
 -- COALESCE unifica las marcas de ambito 'paciente' (zona y lateralidad nulas)
 CREATE UNIQUE INDEX marcas_afeccion_interna_activa
-ON public.marcas_afeccion_interna
+ON {{schema}}.marcas_afeccion_interna
   (tenant_id, historia_id, codigo, COALESCE(lateralidad, ''), COALESCE(zona_codigo, ''))
 WHERE eliminado_en IS NULL;
 
 CREATE INDEX marcas_afeccion_interna_historia
-ON public.marcas_afeccion_interna (tenant_id, historia_id) WHERE eliminado_en IS NULL;
+ON {{schema}}.marcas_afeccion_interna (tenant_id, historia_id) WHERE eliminado_en IS NULL;
 
-ALTER TABLE public.marcas_afeccion_interna ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.marcas_afeccion_interna FORCE ROW LEVEL SECURITY;
+ALTER TABLE {{schema}}.marcas_afeccion_interna ENABLE ROW LEVEL SECURITY;
+ALTER TABLE {{schema}}.marcas_afeccion_interna FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY marcas_afeccion_interna_tenant ON public.marcas_afeccion_interna
+CREATE POLICY marcas_afeccion_interna_tenant ON {{schema}}.marcas_afeccion_interna
 USING (tenant_id = (SELECT app.current_tenant_id())
-       AND eliminado_en IS NULL)
+       AND (eliminado_en IS NULL OR (SELECT app.ver_eliminados())))
 WITH CHECK (tenant_id = (SELECT app.current_tenant_id()));
 
-REVOKE DELETE ON public.marcas_afeccion_interna FROM app_user;
-GRANT SELECT, INSERT, UPDATE ON public.marcas_afeccion_interna TO app_user;
+CREATE POLICY marcas_afeccion_interna_profesional ON {{schema}}.marcas_afeccion_interna
+  AS RESTRICTIVE FOR ALL TO app_user
+  USING (
+    EXISTS (
+      SELECT 1 FROM {{schema}}.historias_clinicas h
+      WHERE h.tenant_id = marcas_afeccion_interna.tenant_id
+        AND h.id = marcas_afeccion_interna.historia_id
+        AND h.profesional_id = (SELECT app.current_profesional_id())
+    )
+  )
+  WITH CHECK (
+    registrado_por = (SELECT app.current_profesional_id())
+    AND EXISTS (
+      SELECT 1 FROM {{schema}}.historias_clinicas h
+      WHERE h.tenant_id = marcas_afeccion_interna.tenant_id
+        AND h.id = marcas_afeccion_interna.historia_id
+        AND h.profesional_id = (SELECT app.current_profesional_id())
+    )
+  );
+
+REVOKE DELETE ON {{schema}}.marcas_afeccion_interna FROM app_user;
+GRANT SELECT, INSERT, UPDATE ON {{schema}}.marcas_afeccion_interna TO app_user;
 GRANT SELECT ON public.catalogo_afecciones_internas TO app_user;
 ```
 
 Notas:
 
-- La política de tenant se complementa con la misma restricción de historia propia que el anexo A (`EXISTS` sobre la historia con `app.current_profesional_id()`), para que un profesional no tratante no lea marcas ni por SQL directo. La política de ocultar eliminados admite la excepción `app.ver_eliminados()` del anexo de borrado lógico solo para soporte.
+- La política restrictiva de historia propia (`EXISTS` sobre la historia con `app.current_profesional_id()`) impide que un profesional no tratante lea marcas ni por SQL directo. La política de ocultar eliminados admite la excepción `app.ver_eliminados()` del anexo de borrado lógico solo para soporte; la migración definitiva debe verificar que esa excepción no habilite lectura clínica por roles sin permiso.
 - El `UPDATE` se otorga a `app_user` **solo** para la anulación (escribe `eliminado_en/por/motivo`); la aplicación no expone ninguna otra actualización. Se evalúa un trigger que rechace `UPDATE` de cualquier otra columna (pendiente de implementación, T-4C.3).
 - La FK de `encuentro_id` es compuesta `(tenant_id, historia_id, encuentro_id)` hacia `encuentros` cuando la tabla exista; la columna admite nulo porque la marca se puede hacer fuera de un encuentro.
-- Habilitación por tenant: fila en `catalogo_ajustes_tenant` con `catalogo_codigo = 'afecciones_internas'` y la acción de habilitación que defina el anexo B (ver pedido al integrador en la sección 15). Sin esa fila, la API devuelve `403` aunque el rol y la membresía sean válidos.
+- Habilitación por tenant: **no implementable tal como estaba escrita**. El anexo B no define hoy una acción de `catalogo_ajustes_tenant` que habilite un catálogo completo para un tenant; esta necesidad queda bloqueada por PA-4C.10. Hasta resolverla, la API no debe inventar una fila ni interpretar ajustes por ítem como habilitación general.
 
 ## 8. Endpoints
 
-Rutas bajo versión `1`. Errores en `application/problem+json` según el contrato (`type`, `title`, `status`, `code`, `detail` sin datos sensibles, `errores[]` por campo en validaciones).
+Rutas bajo versión `1`. Errores en `application/problem+json` según el contrato (`type`, `title`, `status`, `codigo`, `detail` sin datos sensibles, `errores[]` por campo en validaciones).
 
-| Método | Ruta                                                                | Permiso                            | Descripción                                                          |
-| ------ | ------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------- |
-| GET    | `/v1/catalogos/afecciones-internas`                                 | `afeccion_interna.leer`            | Lista el catálogo (í­tems activos). Header `Cache-Control: private`. |
-| GET    | `/v1/historias-clinicas/{historiaId}/afecciones-internas`           | `afeccion_interna.leer` (Propio)   | Marcas activas de la historia.                                       |
-| POST   | `/v1/historias-clinicas/{historiaId}/afecciones-internas`           | `afeccion_interna.marcar` (Propio) | Crea una marca. `Idempotency-Key` obligatoria.                       |
-| DELETE | `/v1/historias-clinicas/{historiaId}/afecciones-internas/{marcaId}` | `afeccion_interna.marcar` (Propio) | Anulación lógica con motivo obligatorio.                             |
+| Método | Ruta                                                                | Permiso                            | Descripción                                                         |
+| ------ | ------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------- |
+| GET    | `/v1/catalogos/afecciones-internas`                                 | `afeccion_interna.leer`            | Lista el catálogo (ítems activos). Header `Cache-Control: private`. |
+| GET    | `/v1/historias-clinicas/{historiaId}/afecciones-internas`           | `afeccion_interna.leer` (Propio)   | Marcas activas de la historia.                                      |
+| POST   | `/v1/historias-clinicas/{historiaId}/afecciones-internas`           | `afeccion_interna.marcar` (Propio) | Crea una marca. `Idempotency-Key` obligatoria.                      |
+| DELETE | `/v1/historias-clinicas/{historiaId}/afecciones-internas/{marcaId}` | `afeccion_interna.marcar` (Propio) | Anulación lógica con motivo obligatorio.                            |
 
 ### DTOs
 
@@ -363,22 +389,22 @@ Rutas bajo versión `1`. Errores en `application/problem+json` según el contrat
 
 `CrearMarcaAfeccionInterna` (request del POST): `codigo` (obligatorio), `lateralidad` y `zona` (obligatorios salvo ámbito `paciente`, prohibidos en ámbito `paciente`), `nota` (opcional, ≤ 300), `encuentroId` (opcional).
 
-`AnularMarcaAfeccionInterna` (body del DELETE): `motivo` (obligatorio, 1–300).
+`motivo` del DELETE: query string obligatoria, 1–300 caracteres, siguiendo la convención de borrado lógico ya implementada en formación y sugerencias. No se usa body en `DELETE`.
 
 ### Errores
 
-| Situación                                                               | Status | Código                         |
-| ----------------------------------------------------------------------- | ------ | ------------------------------ |
-| Sin token                                                               | 401    | `NO_AUTENTICADO`               |
-| Sin permiso, membresía no validada, tenant sin habilitación             | 403    | `SIN_PERMISO`                  |
-| Profesional sin legajo propio vinculado                                 | 403    | `PROFESIONAL_NO_VINCULADO`     |
-| Historia ajena o inexistente; marca anulada o inexistente               | 404    | `NO_ENCONTRADO`                |
-| Falta `Idempotency-Key`                                                 | 428    | `IDEMPOTENCY_KEY_REQUERIDA`    |
-| Cuerpo inválido (zona/lateralidad faltantes o prohibidas, motivo vacío) | 400    | `VALIDACION` con `errores[]`   |
-| `codigo` inexistente o inactivo                                         | 422    | `CODIGO_INTERNO_NO_CATALOGADO` |
-| `zona` inexistente en `catalogo_zonas`                                  | 422    | `ZONA_NO_CATALOGADA`           |
-| Marca activa duplicada                                                  | 409    | `MARCA_DUPLICADA`              |
-| `PATCH`/`PUT` sobre una marca                                           | 405    | —                              |
+| Situación                                                               | Status | Código                               |
+| ----------------------------------------------------------------------- | ------ | ------------------------------------ |
+| Sin token                                                               | 401    | `NO_AUTENTICADO`                     |
+| Sin permiso, membresía no validada, tenant sin habilitación             | 403    | `SIN_PERMISO`                        |
+| Profesional sin legajo propio vinculado                                 | 403    | `PROFESIONAL_NO_VINCULADO`           |
+| Historia ajena o inexistente; marca anulada o inexistente               | 404    | `NO_ENCONTRADO`                      |
+| Falta `Idempotency-Key`                                                 | 428    | `IDEMPOTENCIA_REQUERIDA`             |
+| Cuerpo inválido (zona/lateralidad faltantes o prohibidas, motivo vacío) | 400    | `SOLICITUD_INVALIDA` con `errores[]` |
+| `codigo` inexistente o inactivo                                         | 422    | `CODIGO_INTERNO_NO_CATALOGADO`       |
+| `zona` inexistente en `catalogo_zonas`                                  | 422    | `ZONA_NO_CATALOGADA`                 |
+| Marca activa duplicada                                                  | 409    | `MARCA_DUPLICADA`                    |
+| `PATCH`/`PUT` sobre una marca                                           | 405    | —                                    |
 
 ## 9. Seguridad
 
@@ -492,15 +518,17 @@ sequenceDiagram
 
 ## 15. Preguntas abiertas
 
-- **PA-4C.1** ¿«HALLUS» o «hallux»? La lámina dice «HALLUS» y se respeta; no se corrige por cuenta propia. Para María.
+- **PA-4C.1** ¿«HALLUS» o «hallux»? La lámina dice «HALLUS» y se respeta; no se corrige por cuenta propia. Para la profesional de referencia.
 - **PA-4C.2** ¿Cada código interno tiene equivalencia CIE-10 (`cie10_sugerido`) o conviven sin mapeo? Columna creada nula; no se carga nada hasta decidir.
 - ~~**PA-4C.3** ¿El rol `paciente` ve las marcas de su propia historia?~~ **Cerrada el 2026-12-09:** paciente = No. **Decisión del 2026-12-09 del responsable: los códigos son solo para los profesionales.** El rol `paciente` nunca ve el código interno (catálogo, símbolos, leyenda, selector ni marcas): ni en la API, ni en vistas del paciente, ni en exportaciones o impresión de su historia. Público y sin autenticar, nunca. Los roles administradores conservan solo el acceso ya especificado.
-- **PA-4C.4** Validación de los trazos de los 30 símbolos SVG por **María C. Pardo (tesorera del Colegio)** contra la lámina original.
+- **PA-4C.4** Validación de los trazos de los 30 símbolos SVG por la profesional de referencia del Colegio contra la lámina original.
 - **PA-4C.5** ¿Vale la propuesta de vincular campos `zona_corporal` de plantillas con el catálogo `afecciones_internas` (sección 11)?
 - **PA-4C.6** ¿Los códigos 10/11 se aplican solo al dedo 1 y los 29/30 solo al dedo 5? Si es así, ¿la API lo valida o solo advierte?
 - **PA-4C.7** ¿Quién del Colegio define y valida códigos nuevos (> 30) y con qué proceso? Solo se cargan por migración.
 - **PA-4C.8** ¿Un profesional con legajo `no_habilitado` conserva acceso de lectura al catálogo y a marcas históricas, o pierde todo acceso? Por defecto, denegado.
 - **PA-4C.9** ¿Hace falta `incluirInactivos=true` en el catálogo para profesionales (hoy reservado)?
+- **PA-4C.10** ¿Cómo se representa la habilitación del catálogo interno por tenant sin contradecir ADR 0020 ni abrirlo a instituciones ajenas? Debe cerrarse antes de migrar el catálogo.
+- **PA-4C.11** ¿La exportación/impresión de la historia incluye una leyenda de los códigos internos usados, una página de leyenda completa o ninguna? Nunca habilita ver el código al rol `paciente`; la pregunta es solo para copias internas/profesionales permitidas.
 
 ## 16. Tareas
 
@@ -515,8 +543,8 @@ sequenceDiagram
 - T-4C.9 Eventos SSE `marcada`/`anulada` si el stream del anexo A existe cuando se implemente.
 - T-4C.10 Actualizar `docs/openapi/v1.yaml` con los endpoints en el mismo cambio que la implementación.
 
-## Pedidos al integrador (no implementados en este anexo)
+## Pendientes de integración documental/contractual
 
-1. Agregar a `docs/roles-y-permisos.md` las filas de `afeccion_interna.leer` (profesional: Propio con condiciones de membresía; administrador_institucion: solo catálogo) y `afeccion_interna.marcar` (profesional: Propio; resto: No), incluido el rol `paciente` como «A definir».
-2. Confirmar en el anexo B el valor de `accion` de `catalogo_ajustes_tenant` que representa la **habilitación** de un catálogo entero por tenant (el enum actual contempla `ocultar`, `renombrar`, `reordenar`, `desactivar`, `agregar`; ninguno expresa «habilitar catálogo»).
-3. Enlazar este anexo desde `etapa-4-historia-clinica.md`, el anexo A, el anexo B, `docs/specs/README.md`, `docs/adr/README.md` y el glosario.
+1. Cuando se implemente, agregar a `docs/roles-y-permisos.md` y a la matriz las filas de `afeccion_interna.leer` y `afeccion_interna.marcar` con los alcances de esta spec. No se agregan en esta rama porque el recurso sigue sin implementarse.
+2. Resolver PA-4C.10 antes del modelo físico: el enum actual de `catalogo_ajustes_tenant` contempla solo `ocultar`, `renombrar`, `reordenar` y `desactivar` por ítem; ninguna acción expresa «habilitar catálogo completo para este tenant».
+3. Los enlaces documentales principales ya existen desde la spec núcleo, anexos A/B y `docs/specs/README.md`; al implementar habrá que revisar además ADR y glosario si aparecen términos nuevos.
