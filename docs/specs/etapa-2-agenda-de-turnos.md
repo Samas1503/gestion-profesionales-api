@@ -664,6 +664,9 @@ Decisión de diseño adoptada (justificación y alternativas descartadas en ADR 
 #### Reglas de negocio nuevas y actualizadas
 
 - RN-2.33 Los tipos de turno son propios de cada profesional. Los crea, edita, desactiva y borra (lógico) solo él con el permiso `tipo_turno.configurar` en alcance Propio. Validaciones: nombre de 2 a 80 caracteres, duración entre 5 y 240 minutos, un solo tipo de primera visita activo, nombre no repetido entre sus tipos vivos (insensible a mayúsculas). `orden` ordena la exhibición; `activo = false` o `visible_en_reserva = false` quita el tipo de la reserva pública sin borrarlo.
+
+**Cotejo de permisos 2026-12-24.** `tipo_turno.configurar` no existe todavía en `src/modules/permisos/matriz.ts` porque la Oleada 2 no está implementada. Al implementarla debe agregarse como etapa 2 con `profesional: propio` y denegado para el resto, junto con su migración de sincronización y la regeneración de la matriz de permisos.
+
 - RN-2.34 Queda derogada la parte de RN-2.1 que parte la franja en turnos de `duracion_turno_minutos` como tamaño del turno. El resto de RN-2.1 sigue: libre se calcula, no se persiste; franjas vigentes en la zona del tenant, menos ocupaciones solapadas, menos el pasado.
 - RN-2.35 La reserva exige `tipoTurnoId` de un tipo activo y visible del mismo profesional. El intervalo tiene que cumplir: `inicio` anclado a la grilla de una franja vigente del día, `fin = inicio + duración del tipo`, completo dentro de la franja y dentro de la ventana de 15 días. Si no cumple: `422 FUERA_DE_HORARIO`. Si el tipo no existe, está inactivo, no es visible en reserva o es de otro profesional: `422 TIPO_DE_TURNO_INVALIDO` (error nuevo). La garantía final sigue siendo la exclusión gist (RN-2.4 sin cambio). Esto reemplaza la regla de «intervalo exactamente igual a un hueco calculado» de RN-2.3; el resto de RN-2.3 sigue.
 - RN-2.36 La invariante de RN-2.11 se extiende a los tipos: desactivar, borrar o editar un tipo —incluida su duración— y cambiar la unidad de grilla de una franja nunca cancelan, mueven ni invalidan turnos ya agendados. El turno conserva su `inicio`/`fin` exactos, su referencia al tipo y su marca de primera visita copiada al reservar. Como el borrado es lógico, la referencia nunca queda colgada.
@@ -763,7 +766,7 @@ Dato de contexto de uso registrado en la reunión: la anticipación habitual de 
 
 ### 16.3 Validación de pacientes y código de acceso único
 
-Punto 8 de la reunión: los pacientes son «validados por el sistema» y reciben «un código de acceso único». Esta sección especifica la mecánica técnica. La decisión organizativa de quién valida —el sistema automáticamente al verificar el OTP, el profesional, secretaría u otro rol— queda abierta como **PA-2.12**: el permiso `paciente.validar` está fijado como «A definir» para todos los roles en la matriz, así que todo circuito manual de validación nace denegado hasta que se resuelva.
+Punto 8 de la reunión: los pacientes son «validados por el sistema» y reciben «un código de acceso único». Esta sección especifica la mecánica técnica. La decisión organizativa de quién valida —el sistema automáticamente al verificar el OTP, el profesional, secretaría u otro rol— queda abierta como **PA-2.12**. Cotejo 2026-12-24: `paciente.validar` **no existe todavía** en la matriz implementada. Si la Oleada 2 habilita validación manual, debe incorporarse primero como permiso de etapa 2 con todos los roles en `a_definir` y después otorgarse solo por decisión explícita; mientras tanto, cualquier circuito manual nace denegado porque no hay permiso ni endpoint.
 
 #### Mecánica técnica especificada
 
