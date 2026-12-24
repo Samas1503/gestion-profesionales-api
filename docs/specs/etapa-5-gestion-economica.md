@@ -294,11 +294,11 @@ Inconsistencia con el frontend: el frontend espera `/v1/movimientos` y `/v1/cuot
 
 ## 14. Preguntas abiertas
 
-- [PA-5.1](../preguntas-abiertas.md#economia): corrección por contra-asiento o edición.
-- [PA-5.2](../preguntas-abiertas.md#economia): catálogo de conceptos o texto libre.
-- [PA-5.3](../preguntas-abiertas.md#economia): pago de cuota generando movimiento automático.
-- [PA-5.4](../preguntas-abiertas.md#economia): movimientos con fecha futura.
-- Existentes: [qué se controla, formato de período y si el profesional ve su cuota](../preguntas-abiertas.md#economia).
+- [PA-5.1](../preguntas-abiertas.md#economía): corrección por contra-asiento o edición.
+- [PA-5.2](../preguntas-abiertas.md#economía): catálogo de conceptos o texto libre.
+- [PA-5.3](../preguntas-abiertas.md#economía): pago de cuota generando movimiento automático.
+- [PA-5.4](../preguntas-abiertas.md#economía): movimientos con fecha futura.
+- Existentes: [qué se controla, formato de período y si el profesional ve su cuota](../preguntas-abiertas.md#economía).
 
 ## 15. Desglose de tareas
 

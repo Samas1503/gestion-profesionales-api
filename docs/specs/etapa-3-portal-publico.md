@@ -1,6 +1,6 @@
 # Etapa 3 — Portal público, cursos y eventos
 
-**Estado:** implementación inicial en local; etapa no cerrada.
+**Estado al 2026-12-23:** implementada en gran parte; etapa no cerrada por datos/UX pendientes y porque convocatorias/inscripciones siguen sin implementar.
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 
@@ -279,7 +279,7 @@ Insumos y políticas:
 - Índices: `solicitudes_matriculacion (tenant_id, estado, created_at)` para el listado interno e índice de la FK `(tenant_id, solicitud_id)` en documentos. Índice único parcial `(tenant_id, profesional_id) WHERE profesional_id IS NOT NULL` para que una aprobación no vincule dos solicitudes al mismo legajo.
 - `ENABLE` y `FORCE ROW LEVEL SECURITY` en ambas, política de aislamiento por tenant con `(SELECT app.current_tenant_id())` y `GRANT` explícito solo a `app_user` de las operaciones que el servidor usa; nada a `anon` ni `authenticated`.
 - La escritura pública no es un `INSERT` directo de `app_user`: la registra la función `registrar_solicitud_matriculacion` `SECURITY DEFINER` del schema tenant (mismo patrón que la reserva pública de turnos), con `search_path` vacío, `REVOKE` de `PUBLIC`, `EXECUTE` solo para `app_user` y sus políticas `*_definidor`. Inserta la solicitud y sus documentos declarados en la misma transacción y no devuelve datos de la fila. Excepción explícita a la regla de lógica en services porque el contexto público no debe tener escritura directa sobre la tabla.
-- Las políticas `RESTRICTIVE` de lectura y actualización admiten presidencia y secretaría dentro del tenant; el ajuste fino se hace con la matriz cuando se implemente, y los roles «A definir» quedan denegados hasta que la comisión los defina.
+- Las políticas `RESTRICTIVE` de lectura y actualización admiten presidencia y secretaría dentro del tenant; el ajuste fino se hace con la matriz implementada, y los roles «A definir» quedan denegados hasta que la comisión los defina.
 - Borrado lógico con las columnas de convención en `solicitudes_matriculacion` (ADR 0014); los documentos declarados se eliminan en cascada lógica con su solicitud. La restauración sigue la convención general.
 - Al aprobar, el service crea el legajo con el mismo repository del alta de la etapa 1 dentro de la transacción del tenant: no hay SQL nuevo para `profesionales` en este pack.
 
@@ -375,7 +375,7 @@ Fichas agregadas el 2026-12-14:
 
 Cambiar `PadronItem`: quitar `id` y envolver en `Pagina`. Agregar `getContenidoPublico`, `listContenidos`, `getContenido`, `updateContenido`, `deleteContenido`. Completar schemas de `createContenido`. Agregar `ContenidoPublico`, `Contenido`, `ContenidoAlta`, `ContenidoCambios`, `Pagina` y errores `Problema`.
 
-Cambios del 2026-12-14 a aplicar cuando se implemente esta actualización: quitar la clave `especialidades` de `PerfilPublicoResumen`, `PerfilPublico`, `ProfesionalDetalle` y `LegajoPropio` (RN-3.22, breaking change asumido antes del lanzamiento con datos reales); agregar `createSolicitudMatriculacion`, `listSolicitudesMatriculacion`, `getSolicitudMatriculacion` y `resolverSolicitudMatriculacion` con los schemas `SolicitudMatriculacionAlta`, `SolicitudMatriculacion` y `SolicitudMatriculacionResolucion`.
+Cambios del 2026-12-14 ya implementados y que deben permanecer sincronizados: quitar la clave `especialidades` de `PerfilPublicoResumen`, `PerfilPublico`, `ProfesionalDetalle` y `LegajoPropio` (RN-3.22, breaking change asumido antes del lanzamiento con datos reales); agregar `createSolicitudMatriculacion`, `listSolicitudesMatriculacion`, `getSolicitudMatriculacion` y `resolverSolicitudMatriculacion` con los schemas `SolicitudMatriculacionAlta`, `SolicitudMatriculacion` y `SolicitudMatriculacionResolucion`.
 
 ## 8. Validaciones y errores
 
@@ -488,13 +488,13 @@ Inconsistencias con el frontend:
 
 ## 13. Riesgos y mitigaciones
 
-| Riesgo                                            | Mitigación                                   |
-| ------------------------------------------------- | -------------------------------------------- |
-| Contenido institucional sin estructura suficiente | texto Markdown inicial y PA-3.1/PA-3.2       |
-| Publicación accidental                            | default `publicado=false` y auditoría        |
-| Cache desactualizada                              | TTL corto y objetivo de coherencia explícito |
-| XSS por contenido enriquecido                     | Markdown restringido y tests de payload      |
-| Adjuntos sin almacén                              | no se implementan; PA-3.4                    |
+| Riesgo                                            | Mitigación                                                                         |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Contenido institucional sin estructura suficiente | texto Markdown inicial y PA-3.1/PA-3.2                                             |
+| Publicación accidental                            | default `publicado=false` y auditoría                                              |
+| Cache desactualizada                              | TTL corto y objetivo de coherencia explícito                                       |
+| XSS por contenido enriquecido                     | Markdown restringido y tests de payload                                            |
+| Adjuntos genéricos o múltiples imágenes           | fuera de la implementación actual; PA-3.4. Las portadas ya usan almacén autorizado |
 
 Riesgos agregados el 2026-12-14:
 

@@ -1,5 +1,7 @@
 # Plan de la rama `docs/specs-etapas` (sesión de specs)
 
+> **Documento histórico de coordinación.** Describe cómo se organizó la escritura de specs del 2026-12-09; no es una guía vigente de implementación. Varias «decisiones compartidas» fueron superadas por la implementación real y por ADR 0020/0021/0028: el modelo físico final no usa `usuario_rol` ni un proveedor externo como vía productiva, y la auditoría tenant no vive en `public`. Para estado vigente usar [../CEREBRO.md](../CEREBRO.md), [../roles-y-permisos.md](../roles-y-permisos.md), las migraciones y la matriz TypeScript.
+
 Fecha: 2026-12-09. Solo documentación: nada se implementa desde esta rama. Un solo committer (el integrador); los work items no commitean y editan **solo** sus archivos.
 
 ## Numeración reservada
@@ -12,9 +14,9 @@ Fecha: 2026-12-09. Solo documentación: nada se implementa desde esta rama. Un s
 1. Roles finales: `presidencia`, `secretaria`, `tesoreria`, `administrador_institucion`, `profesional`, `paciente` (por tenant), `administrador_plataforma` (sin tenant, `roles_plataforma`) y **público**. `comision` se elimina (nota de decisión 2026-12-09). «Etapa 6 — comisión por uso» no es el rol y no se toca.
 2. Permisos con el mismo formato que `auditoria.accion`: `recurso.accion` (`^[a-z_]+\.[a-z_]+$`). Alcance por celda: **Sí / Propio / No / A definir** (= denegar).
 3. Membresía: se reutiliza `membresias` como `usuario_institucion` (una fila por usuario y tenant, con estado de validación); los roles pasan a `usuario_rol` (membresía × rol). `membresias.rol` queda deprecada y se retira en una migración posterior.
-4. Identidad: `usuarios` guarda el id del proveedor externo (Supabase Auth / driver `dev`), nunca contraseñas.
-5. Auditoría: se **extiende** `public.auditoria` con una migración nueva (ip, user_agent, método, ruta plantilla, resultado, status, diff enmascarado, hash encadenado opcional). Append-only. Denegaciones 401/403 también se registran. Hora en `timestamptz` (UTC), presentación en `America/Argentina/Jujuy`.
-6. Borrado lógico: `eliminado_en`, `eliminado_por`, `motivo_eliminacion` en toda tabla salvo `auditoria`; `REVOKE DELETE` a `app_user`; índices únicos parciales `WHERE eliminado_en IS NULL`; política RLS restrictiva que oculta eliminados salvo `app.incluir_eliminados()` activado por el servidor tras verificar el permiso. Registros clínicos append-only: columnas por consistencia, sin borrado (corrección por anulación).
+4. Identidad: `usuarios` guarda identidad de control plane. En la implementación vigente usa UUID interno y credenciales propias hasheadas con ADR 0028; la vinculación con un `sub` externo es una posibilidad futura, no el único modelo.
+5. Auditoría: separada en `<schema tenant>.auditoria` y `public.auditoria_plataforma` (ip, user_agent, método, ruta plantilla, resultado, status, diff enmascarado/lista blanca, hash encadenado activo por defecto). Append-only. Denegaciones 401/403 también se registran. Hora en `timestamptz` (UTC), serialización ISO 8601.
+6. Borrado lógico: `eliminado_en`, `eliminado_por`, `motivo_eliminacion` donde la migración aplica `app.habilitar_borrado_logico`; en esas tablas `REVOKE DELETE` a `app_user` y política restrictiva que oculta eliminados salvo `app.ver_eliminados()` activado transaccionalmente por el servidor tras verificar el permiso. La cobertura real no es uniforme y se inventaria en `docs/modelo-de-datos.md`; horarios/bloqueos/archivos y tablas técnicas son excepciones o deuda registrada. Registros clínicos append-only: sin borrado (corrección por anulación) cuando se implementen.
 7. Historia clínica: núcleo relacional + plantillas versionadas + `hc_respuestas` JSONB validado por JSON Schema de la versión. Nombres de tablas según `docs/referencias/historia-clinica-generica-analisis.md`.
 
 ## Work items

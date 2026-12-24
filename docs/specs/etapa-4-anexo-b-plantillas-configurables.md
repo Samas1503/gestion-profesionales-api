@@ -438,7 +438,7 @@ REVOKE DELETE ON public.plantillas_hc FROM app_user;
 -- de plataforma, nunca app_user: la política de escritura exige tenant propio.
 ```
 
-El resto de tablas sigue el mismo patrón (política restrictiva de lectura por tenant o base, política de escritura solo tenant propio, `REVOKE DELETE`, ocultamiento de eliminados salvo `app.incluir_eliminados()` según el anexo de borrado lógico). La inmutabilidad de lo publicado se refuerza con un trigger: si la versión de la fila está `publicada` o `retirada`, se rechaza `UPDATE`/`DELETE` de secciones, campos, layout y de la propia versión.
+El resto de tablas sigue el mismo patrón (política restrictiva de lectura por tenant o base, política de escritura solo tenant propio, `REVOKE DELETE`, ocultamiento de eliminados salvo `app.ver_eliminados()` según el anexo de borrado lógico). La inmutabilidad de lo publicado se refuerza con un trigger: si la versión de la fila está `publicada` o `retirada`, se rechaza `UPDATE`/`DELETE` de secciones, campos, layout y de la propia versión.
 
 Notas:
 
@@ -1044,7 +1044,7 @@ Pruebas agregadas por la actualización 2026-12-14:
 - [etapa-4-historia-clinica.md](etapa-4-historia-clinica.md) (H1): `encuentros`, `plantilla_version_id` en el encuentro, `firmas`, `adjuntos_clinicos`, `consentimientos` firmados, endpoints de cerrar. **Interfaz consumida, no duplicada.**
 - [Anexo A](etapa-4-anexo-mapa-corporal-y-afecciones.md): `catalogo_zonas` y `catalogo_codigos` (CIE-10 versionado).
 - [Anexo de auditoría](etapa-0-anexo-auditoria.md): interceptor y `AuditoriaService`.
-- Anexo de borrado lógico y de usuarios/permisos (etapa 0): convención de columnas, `app.incluir_eliminados()`, matriz de permisos.
+- Anexo de borrado lógico y de usuarios/permisos (etapa 0): convención de columnas, `app.ver_eliminados()`, matriz de permisos.
 - Frontend H3: renderizador, administración de plantillas, captura de firma y exportación.
 - Motor de validación JSON Schema (librería a elegir en la implementación: Ajv o equivalente; decisión técnica no especificada aquí).
 

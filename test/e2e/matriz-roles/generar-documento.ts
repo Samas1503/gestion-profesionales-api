@@ -76,6 +76,9 @@ const ROTULOS: Record<Alcance, string> = {
 function celda(op: OperacionDescubierta, actor: Actor): string {
   if (op.esStub) return 'No (stub)';
   if (op.roles?.includes('publico')) return 'Público';
+  // El permiso puede habilitar un circuito público aparte (por ejemplo la
+  // reserva), pero una operación autenticada nunca la cubre sin token.
+  if (actor === 'publico') return 'No';
   if (op.esSoloAutenticado) return 'Sí (autenticado)';
   if (!op.permiso) return '¿?';
   const alcance = alcanceDe(op.permiso, actor);

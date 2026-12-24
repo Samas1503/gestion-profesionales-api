@@ -1,12 +1,12 @@
 # Etapa 0 — Anexo: lanzamiento, dominio y almacenamiento
 
-**Estado:** especificado, sin implementar.
+**Estado al 2026-12-23:** parcialmente implementado. El dominio institucional del frontend ya existe y el backend ya tiene driver de almacenamiento `local`/`r2` compatible con Cloudflare R2; faltan la verificación operativa real de bucket/credenciales, smoke de subida/descarga, migración/inventario de objetos existentes, custodia documentada del dominio y endurecimientos de salida.
 
 **Fecha de la especificación:** 2026-12-14, a partir de la [reunión con el Colegio del 2026-12-13](../referencias/reunion-2026-12-13.md).
 
 Referencias: [spec de etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [etapa 4](etapa-4-historia-clinica.md), [ADR 0020](../adr/0020-schema-por-institucion-con-control-plane-en-public.md), [ADR 0027](../adr/0027-dominio-propio-requerido-para-credenciales-reales.md), [preguntas abiertas](../preguntas-abiertas.md).
 
-**Nota de implementación actual.** El módulo `archivos` existe en desarrollo y guarda los binarios en el filesystem configurado por `UPLOADS_DIR`. En un despliegue serverless ese almacenamiento es efímero y, en cualquier caso, depende de una computadora o instancia local. Este anexo define el destino obligatorio antes de producción y de datos reales; no implementa el cambio ni edita migraciones.
+**Nota de implementación actual.** El módulo `archivos` usa la abstracción `AlmacenamientoArchivosService`: `STORAGE_DRIVER=local` conserva disco fuera de producción y `STORAGE_DRIVER=r2` escribe en un bucket privado de Cloudflare R2 mediante API compatible con S3, sin URLs públicas ni firmadas y con descarga proxificada/autorizada por la API. En producción el arranque falla si falta `STORAGE_DRIVER` o si se intenta usar `local`. La elección tecnológica ya fue Cloudflare R2 por orden del responsable; PA-0.15 queda limitada a contratación/provisión real, evaluación legal/operativa y configuración, no a elegir de nuevo el motor.
 
 ## 1. Objetivo y alcance
 
@@ -25,21 +25,21 @@ Criterios de aceptación transversales:
 
 ### Registro de decisiones
 
-| Fecha      | Decisión                                                                  | Motivo                                                                                                         |
-| ---------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 2026-12-14 | Las credenciales con datos reales se generan recién con el dominio propio | El QR impreso queda ligado a la URL pública; cambiarla después invalidaría o degradaría credenciales ya usadas |
-| 2026-12-14 | El dominio se compra con el mail del Colegio                              | La titularidad y recuperación del dominio tienen que ser institucionales                                       |
-| 2026-12-14 | El almacenamiento de imágenes y fotos será en la nube                     | Evitar dependencia de una computadora local y de filesystems efímeros                                          |
-| 2026-12-14 | La contratación del servicio queda abierta en PA-0.15                     | Requiere un servicio pago, a definir por separado                                                              |
+| Fecha      | Decisión                                                                  | Motivo                                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-14 | Las credenciales con datos reales se generan recién con el dominio propio | El QR impreso queda ligado a la URL pública; cambiarla después invalidaría o degradaría credenciales ya usadas                                                                     |
+| 2026-12-14 | El dominio se compra con el mail del Colegio                              | La titularidad y recuperación del dominio tienen que ser institucionales                                                                                                           |
+| 2026-12-14 | El almacenamiento de imágenes y fotos será en la nube                     | Evitar dependencia de una computadora local y de filesystems efímeros                                                                                                              |
+| 2026-12-14 | La contratación del servicio queda abierta en PA-0.15                     | Requiere un servicio pago, a definir por separado. **Actualización 2026-12-22:** la tecnología elegida es Cloudflare R2; queda la operación/legalidad, no elegir de nuevo el motor |
 
 ## 2. Dentro / fuera de alcance
 
 | Dentro                                                                               | Fuera                                                                        | Lo cubre                                                  |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Reglas de dominio propio, HTTPS, CORS, sesión y redirecciones                        | Compra y registración efectiva del dominio                                   | PA-0.14                                                   |
+| Reglas de dominio propio, HTTPS, CORS, sesión y redirecciones                        | Custodia documentada y verificación final del dominio ya activo              | PA-0.14                                                   |
 | Puerta de salida para credenciales reales                                            | Contenido visual y campos finales de la credencial                           | PA-1.14 y frontend                                        |
 | Configuración de enlaces de WhatsApp, QR y OAuth                                     | Implementación de cambios de código                                          | Tareas de este anexo                                      |
-| Criterios de selección del almacenamiento en la nube                                 | Elección y contratación del servicio                                         | PA-0.15                                                   |
+| Criterios de selección del almacenamiento en la nube                                 | Cloudflare R2 elegido; queda evaluación operativa/legal y verificación real  | PA-0.15                                                   |
 | Invariantes de seguridad, residencia, validación, URLs firmadas, backups y auditoría | Precios, montos, planes comerciales o condiciones económicas                 | Fuera del repositorio                                     |
 | Relación con fotos del legajo, documentación e imágenes clínicas                     | Definir qué puede editar el profesional o si la foto aparece en credencial   | PA-1.2 y PA-1.7                                           |
 | Referencia para adjuntos clínicos de la etapa 4                                      | Reglas clínicas de consentimiento, retención legal fina y endpoints clínicos | Etapa 4 y PA-4.6                                          |
@@ -155,7 +155,7 @@ Traza a CA-0L.5.
 ### Dominio y lanzamiento
 
 - **RN-0L.1** El dominio propio del Colegio es requisito de salida para credenciales con datos reales. La decisión está en ADR 0027 y no reemplaza la verificación por token opaco ni la minimización de la respuesta pública.
-- **RN-0L.2** El dominio se compra con el mail del Colegio. Quién ejecuta la compra y la registración está en PA-0.14. La cuenta registrante y el acceso de recuperación tienen que quedar bajo control institucional; los datos operativos se documentan en un runbook fuera del repositorio cuando existan.
+- **RN-0L.2** El dominio se compra con el mail del Colegio. El dominio del primer tenant ya existe y está activo; PA-0.14 queda reducida a documentar titularidad, custodia, renovación y acceso de recuperación. Esos datos operativos se documentan en un runbook fuera del repositorio cuando existan.
 - **RN-0L.3** Producción usa HTTPS extremo a extremo. No se configuran URLs con HTTP, mixed content ni redirecciones a localhost. La terminación TLS y HSTS dependen del hosting, pero la verificación de salida tiene que comprobarlas.
 - **RN-0L.4** `CORS_ORIGINS` sigue siendo una lista de orígenes exactos, sin `*` y con `credentials: false` mientras la API use Bearer. En producción contiene el o los orígenes finales del frontend y excluye las direcciones de prueba. Las llamadas servidor a servidor no dependen de CORS, pero usan la URL final configurada.
 - **RN-0L.5** La autenticación actual de la API es Bearer y no requiere cookies compartidas con el dominio de la API. Si el frontend usa cookies para su propia sesión, deben ser `Secure`, `HttpOnly` cuando no tengan que leerse desde JavaScript, con `SameSite` coherente y con alcance de host lo más acotado posible. Adoptar autenticación de API por cookies sería un cambio nuevo: exige revisar CORS, CSRF, `SameSite`, dominio y contrato antes de implementarlo.
@@ -169,7 +169,7 @@ Traza a CA-0L.5.
 
 ### Almacenamiento en la nube
 
-- **RN-0L.13** El destino de producción para imágenes y fotos, incluidas las de historias clínicas, es almacenamiento en la nube. El servicio concreto **requiere un servicio pago, a definir por separado** y se decide en PA-0.15.
+- **RN-0L.13** El destino de producción para imágenes y fotos, incluidas las de historias clínicas, es almacenamiento en la nube. La tecnología implementada es Cloudflare R2 en bucket privado; la configuración productiva cargada permite arrancar la API, pero la validez operativa real de cuenta/bucket/credenciales, la evaluación legal/regional y el smoke de subida/descarga quedan pendientes.
 - **RN-0L.14** La categoría de referencia para evaluar proveedores es almacenamiento de objetos compatible con S3 o una capacidad equivalente: objetos identificados por clave, control de acceso, URLs firmadas, cifrado en reposo, versionado o protección ante borrado, registros de acceso y mecanismos de backup/exportación.
 - **RN-0L.15** En producción los binarios no viven en el filesystem de la API, en una computadora local ni en un volumen efímero. El filesystem local queda permitido solo para desarrollo y tests descartables.
 - **RN-0L.16** La metadata sigue en la base del schema tenant: identificador, contexto, vínculo lógico, tipo declarado/verificado, tamaño, hash de integridad, clave o referencia opaca del objeto, actor y fechas. Los bytes van fuera de Postgres. Nada de esto cambia por sí solo los permisos `archivo.leer` y `archivo.crear`.
@@ -182,7 +182,7 @@ Traza a CA-0L.5.
 - **RN-0L.23** El servicio elegido tiene que permitir cifrado en reposo y tránsito, credenciales separadas por entorno, rotación de claves o credenciales, ausencia de acceso público y borrado/protección compatible con la retención legal y clínica.
 - **RN-0L.24** Las imágenes clínicas son datos sensibles de salud. No se publican, no se indexan, no se sirven con caché compartida y no se exponen a roles administrativos. Su acceso queda subordinado al profesional autorizado y al consentimiento/reglas de la etapa 4.
 - **RN-0L.25** Las fotos de legajo y credencial dependen de PA-1.2 y PA-1.7: este anexo habilita la infraestructura, pero no decide qué campos edita el profesional ni si la foto aparece impresa.
-- **RN-0L.26** La migración real desde `UPLOADS_DIR` se diseña cuando se elija PA-0.15. Mientras no existan datos reales, la alternativa preferida es reprovisionar el entorno con datos ficticios; si hubiera archivos reales, la migración exigiría inventario, copia verificada por hash, conciliación de huérfanos y corte auditado.
+- **RN-0L.26** La migración real desde `UPLOADS_DIR` se diseña antes del corte a R2. Si hubiera archivos reales o valiosos, exige inventario, copia verificada por hash, conciliación de huérfanos y corte auditado. Reprovisionar solo es aceptable cuando se confirme que no hay objetos reales que conservar.
 - **RN-0L.27** Backup y restauración cubren dos partes: metadata en Postgres y objetos en el almacén. La prueba de restauración tiene que verificar ambos y detectar objetos faltantes u huérfanos. La retención de adjuntos clínicos se alinea con la etapa 4 y PA-0.4.
 - **RN-0L.28** Las credenciales del almacén viven en el gestor de secretos del entorno. Nunca entran al repositorio, al frontend, a logs ni a auditoría.
 
@@ -330,22 +330,22 @@ El detalle queda limitado a identificadores técnicos y campos permitidos: acci�
 
 ## 12. Dependencias
 
-- PA-0.14: compra/registración del dominio con el mail del Colegio.
-- PA-0.15: selección del servicio de almacenamiento en la nube.
+- PA-0.14: custodia documentada y verificación final del dominio ya activo.
+- PA-0.15: operación/legalidad real del servicio elegido de almacenamiento en la nube (Cloudflare R2).
 - PA-0.2: alojamiento de API/worker y consecuencias serverless, especialmente filesystem efímero y cron/worker.
 - PA-0.3: región y transferencia internacional de datos; la evaluación del almacenamiento tiene que ser coherente con la de la base.
 - PA-0.4: retención/custodia de respaldos, incluida la reconciliación base-objetos.
 - Etapa 1: credencial QR, PA-1.2 (edición/presentación documental propia), PA-1.7 (foto de credencial) y PA-1.14 (contenido de la credencial).
 - Etapa 2: enlaces firmados/portal y Google Calendar.
 - Etapa 4: adjuntos clínicos, consentimiento de fotos y PA-4.6. PA-0.15 define el servicio transversal; la etapa 4 sigue definiendo sus reglas clínicas y de retención.
-- Supabase Auth y Google Cloud para las URLs de ingreso/OAuth, según corresponda.
+- Autenticación propia y, si se habilita en el futuro, Google Cloud/OAuth para las URLs de ingreso o Calendar.
 - Módulo `archivos` actual como punto de partida funcional, sin que su filesystem local sea apto para producción.
 
 ## 13. Riesgos y mitigaciones
 
 | Riesgo                                                            | Mitigación                                                                                                  |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Demora o pérdida de control del dominio                           | compra con mail institucional, custodia documentada y PA-0.14 antes del lanzamiento                         |
+| Pérdida de control o renovación del dominio                       | custodia documentada, acceso de recuperación institucional y checklist de renovación sin secretos           |
 | Credenciales reales impresas antes de tiempo                      | bloqueo operativo/técnico hasta verificar dominio; datos ficticios en todos los entornos previos            |
 | Cambio de dominio posterior al lanzamiento                        | redirección permanente si existe, comunicación y reemisión; evitarlo como requisito de salida               |
 | Error de CORS o de redirect que deja el ingreso fuera de servicio | checklist de configuración y smoke de login/preflight antes de abrir                                        |
@@ -359,8 +359,8 @@ El detalle queda limitado a identificadores técnicos y campos permitidos: acci�
 
 ## 14. Preguntas abiertas
 
-- [PA-0.14](../preguntas-abiertas.md#plataforma-e-infraestructura): quién compra y registra el dominio propio del Colegio. Está decidido que se compra con el mail del Colegio.
-- [PA-0.15](../preguntas-abiertas.md#plataforma-e-infraestructura): qué servicio de almacenamiento en la nube se contrata. La fórmula de la reunión es: **requiere un servicio pago, a definir por separado**.
+- [PA-0.14](../preguntas-abiertas.md#plataforma-e-infraestructura): custodia documentada del dominio propio ya activo. La compra/registración inicial ya ocurrió; falta el runbook institucional sin secretos.
+- [PA-0.15](../preguntas-abiertas.md#plataforma-e-infraestructura): operación real del servicio de almacenamiento elegido. Cloudflare R2 es la tecnología implementada; quedan evaluación legal/operativa y pruebas reales.
 - [PA-0.3](../preguntas-abiertas.md#plataforma-e-infraestructura): región/transferencia internacional de datos, ahora también aplicable al almacenamiento de objetos.
 - [PA-0.4](../preguntas-abiertas.md#plataforma-e-infraestructura): retención y custodia de respaldos, incluida la parte de objetos.
 - [PA-1.2](../preguntas-abiertas.md#legajos): qué puede editar/presentar el profesional. Este anexo no la cierra; solo remueve el bloqueo de infraestructura cuando PA-0.15 se resuelva.
@@ -369,20 +369,20 @@ El detalle queda limitado a identificadores técnicos y campos permitidos: acci�
 
 ## 15. Desglose de tareas
 
-| Tarea   | Trabajo                                                           | Terminado cuando                                                                                                  |
-| ------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| T-0L.1  | Checklist operativo de dominio                                    | existe runbook sin secretos con titularidad, DNS, HTTPS, renovación y responsables; PA-0.14 resuelta              |
-| T-0L.2  | Configurar dominio, TLS, frontend y API de producción             | las URLs públicas responden por el dominio propio y la dirección de prueba queda fuera de la configuración real   |
-| T-0L.3  | Actualizar `CORS_ORIGINS` y verificar preflight                   | el origen institucional exacto pasa y los orígenes de prueba/localhost no pasan en producción                     |
-| T-0L.4  | Revisar cookies/sesión del frontend                               | se documenta que la API sigue Bearer/`credentials: false` o se escribe una decisión nueva antes de cambiarlo      |
-| T-0L.5  | Actualizar redirecciones de Google/Supabase                       | ingreso con Google vuelve al dominio propio y no quedan destinos localhost/prueba en producción                   |
-| T-0L.6  | Actualizar Google Calendar cuando se habilite                     | callback y resultado usan las URLs finales exactas                                                                |
-| T-0L.7  | Configurar `ENLACES_BASE_URL` y verificar enlaces de WhatsApp     | una notificación de prueba en producción contiene solo enlaces HTTPS del dominio propio                           |
-| T-0L.8  | Configurar `credencial.urlVerificacionBase` y puerta ADR 0027     | sin dominio propio no sale credencial real; con dominio, el QR usa la base correcta y token opaco                 |
-| T-0L.9  | Ejecutar matriz de evaluación de almacenamiento                   | PA-0.15 queda respondida con proveedor, región, residencia, cifrado, URLs firmadas, validación, límites y backups |
-| T-0L.10 | Diseñar adaptador de almacenamiento de objetos                    | el módulo `archivos` puede usar nube en producción y filesystem solo en desarrollo/test, sin cambiar permisos     |
-| T-0L.11 | Definir validación de archivos y antivirus/cuarentena             | un archivo no validado nunca queda descargable y el flujo tiene tests                                             |
-| T-0L.12 | Implementar o especificar URLs firmadas/proxy                     | toda descarga privada queda autorizada, expira o es proxificada, y no aparece en logs/auditoría                   |
-| T-0L.13 | Auditar accesos a archivos                                        | subida, metadata, descarga/emisión y denegación quedan registradas sin contenido ni URLs firmadas                 |
-| T-0L.14 | Plan de backup/restauración y conciliación base-objetos           | la prueba restaura metadata y bytes, detecta huérfanos/faltantes y queda documentada sin secretos                 |
-| T-0L.15 | Actualizar documentación operativa y OpenAPI si cambian endpoints | cualquier endpoint nuevo o cambio de contrato queda sincronizado en OpenAPI y matriz endpoint × rol               |
+| Tarea   | Trabajo                                                           | Terminado cuando                                                                                                |
+| ------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| T-0L.1  | Checklist operativo de dominio                                    | existe runbook sin secretos con titularidad, DNS, HTTPS, renovación y responsables; PA-0.14 resuelta            |
+| T-0L.2  | Configurar dominio, TLS, frontend y API de producción             | las URLs públicas responden por el dominio propio y la dirección de prueba queda fuera de la configuración real |
+| T-0L.3  | Actualizar `CORS_ORIGINS` y verificar preflight                   | el origen institucional exacto pasa y los orígenes de prueba/localhost no pasan en producción                   |
+| T-0L.4  | Revisar cookies/sesión del frontend                               | se documenta que la API sigue Bearer/`credentials: false` o se escribe una decisión nueva antes de cambiarlo    |
+| T-0L.5  | Actualizar redirecciones de ingreso/OAuth configuradas            | los flujos activos vuelven al dominio propio y no quedan destinos localhost/prueba en producción                |
+| T-0L.6  | Actualizar Google Calendar cuando se habilite                     | callback y resultado usan las URLs finales exactas                                                              |
+| T-0L.7  | Configurar `ENLACES_BASE_URL` y verificar enlaces de WhatsApp     | una notificación de prueba en producción contiene solo enlaces HTTPS del dominio propio                         |
+| T-0L.8  | Configurar `credencial.urlVerificacionBase` y puerta ADR 0027     | sin dominio propio no sale credencial real; con dominio, el QR usa la base correcta y token opaco               |
+| T-0L.9  | Completar evaluación operativa/legal de Cloudflare R2             | PA-0.15 queda cerrada con cuenta, bucket, región/residencia, cifrado, política de acceso, límites y backups     |
+| T-0L.10 | Diseñar adaptador de almacenamiento de objetos                    | el módulo `archivos` puede usar nube en producción y filesystem solo en desarrollo/test, sin cambiar permisos   |
+| T-0L.11 | Definir validación de archivos y antivirus/cuarentena             | un archivo no validado nunca queda descargable y el flujo tiene tests                                           |
+| T-0L.12 | Implementar o especificar URLs firmadas/proxy                     | toda descarga privada queda autorizada, expira o es proxificada, y no aparece en logs/auditoría                 |
+| T-0L.13 | Auditar accesos a archivos                                        | subida, metadata, descarga/emisión y denegación quedan registradas sin contenido ni URLs firmadas               |
+| T-0L.14 | Plan de backup/restauración y conciliación base-objetos           | la prueba restaura metadata y bytes, detecta huérfanos/faltantes y queda documentada sin secretos               |
+| T-0L.15 | Actualizar documentación operativa y OpenAPI si cambian endpoints | cualquier endpoint nuevo o cambio de contrato queda sincronizado en OpenAPI y matriz endpoint × rol             |

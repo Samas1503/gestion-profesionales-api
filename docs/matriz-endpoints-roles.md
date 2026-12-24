@@ -44,13 +44,14 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/auth/ingreso` | `ingresar` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `POST /v1/auth/mantener-contrasena-inicial` | `mantenerContrasenaInicial` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `GET /v1/auth/me` | `getMe` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
-| `POST /v1/auth/vincular-google` | `vincularCuentaGoogle` | — | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | 401 |
+| `POST /v1/auth/vincular-google` | `vincularCuentaGoogle` | — | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | No | 401 |
 | `GET /v1/contenidos` | `listContenidos` | `contenido.leer` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/contenidos` | `createContenido` | `contenido.crear` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `GET /v1/contenidos/{contenidoId}` | `getContenido` | `contenido.leer` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `PATCH /v1/contenidos/{contenidoId}` | `updateContenido` | `contenido.actualizar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `DELETE /v1/contenidos/{contenidoId}` | `deleteContenido` | `contenido.eliminar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/contenidos/{contenidoId}/restaurar` | `restoreContenido` | `contenido.restaurar` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `GET /v1/credenciales` | `listCredenciales` | `credencial.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
 | `GET /v1/documentos` | `listDocumentos` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `POST /v1/documentos` | `createDocumento` | `documento.crear` | Sí | Sí | Sí | No | No | No | No | No | 401 |
 | `PATCH /v1/documentos/{documentoId}` | `updateDocumento` | `documento.actualizar` | Sí | Sí | Sí | No | No | No | No | No | 401 |
@@ -62,6 +63,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/finanzas/movimientos` | `FinanzasController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
 | `GET /v1/historias-clinicas` | `HistoriaClinicaController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
 | `GET /v1/notificaciones` | `listNotificaciones` | `notificacion.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/pacientes` | `listMisPacientes` | `paciente.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/pacientes/{pacienteId}/turnos` | `listTurnosPaciente` | `paciente.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/panel/documentacion-faltante` | `getPanelDocumentacionFaltante` | `panel.leer` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
 | `GET /v1/panel/resumen` | `getPanelResumen` | `panel.leer` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
@@ -70,7 +72,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/profesionales` | `createProfesional` | `profesional.crear` | Sí | Sí | No | No | No | No | No | No | 401 |
 | `GET /v1/profesionales/{profesionalId}` | `getProfesional` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `PATCH /v1/profesionales/{profesionalId}` | `updateProfesional` | `profesional.actualizar` | Sí | Sí | No | No | No | No | No | No | 401 |
-| `GET /v1/profesionales/{profesionalId}/credencial` | `getCredencial` | `credencial.leer` | Sí | Sí | No | No | Propio | No | No | No | 401 |
+| `GET /v1/profesionales/{profesionalId}/credencial` | `getCredencial` | `credencial.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
 | `POST /v1/profesionales/{profesionalId}/credencial` | `issueCredencial` | `credencial.emitir` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/profesionales/{profesionalId}/credencial/revocar` | `revokeCredencial` | `credencial.revocar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/profesionales/{profesionalId}/formacion` | `createFormacion` | `formacion.crear` | Sí | Sí | No | No | No | No | No | No | 401 |
@@ -82,7 +84,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/profesionales/exportacion` | `exportProfesionalesCsv` | `profesional.exportar` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
 | `GET /v1/profesionales/yo` | `getMiLegajo` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `PATCH /v1/profesionales/yo` | `updateMiLegajo` | `datos_personales.actualizar_propio` | No | No | No | No | Propio | No | No | No | 401 |
-| `GET /v1/profesionales/yo/credencial` | `getMiCredencial` | `credencial.leer` | Sí | Sí | No | No | Propio | No | No | No | 401 |
+| `GET /v1/profesionales/yo/credencial` | `getMiCredencial` | `credencial.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
 | `GET /v1/profesionales/yo/documentos` | `listMisDocumentos` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `POST /v1/profesionales/yo/documentos` | `createMiDocumento` | `documento.presentar` | No | No | No | No | Propio | No | No | No | 401 |
 | `PATCH /v1/profesionales/yo/documentos/{documentoId}` | `updateMiDocumento` | `documento.presentar` | No | No | No | No | Propio | No | No | No | 401 |
@@ -107,7 +109,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/solicitudes-matriculacion/{solicitudId}` | `getSolicitudMatriculacion` | `solicitud_matriculacion.leer` | Sí | Sí | No | A definir | No | No | No | No | 401 |
 | `POST /v1/solicitudes-matriculacion/{solicitudId}/resolver` | `resolverSolicitudMatriculacion` | `solicitud_matriculacion.resolver` | Sí | Sí | No | A definir | No | No | No | No | 401 |
 | `GET /v1/sugerencias` | `listSugerencias` | `sugerencia.leer` | Sí | A definir | A definir | A definir | No | No | No | No | 401 |
-| `POST /v1/sugerencias` | `createSugerencia` | `sugerencia.registrar` | No | No | No | No | Propio | A definir | No | A definir | 401 |
+| `POST /v1/sugerencias` | `createSugerencia` | `sugerencia.registrar` | No | No | No | No | Propio | A definir | No | No | 401 |
 | `GET /v1/sugerencias/{sugerenciaId}` | `getSugerencia` | `sugerencia.leer` | Sí | A definir | A definir | A definir | No | No | No | No | 401 |
 | `PATCH /v1/sugerencias/{sugerenciaId}` | `updateSugerencia` | `sugerencia.gestionar` | Sí | A definir | A definir | A definir | No | No | No | No | 401 |
 | `DELETE /v1/sugerencias/{sugerenciaId}` | `deleteSugerencia` | `sugerencia.gestionar` | Sí | A definir | A definir | A definir | No | No | No | No | 401 |
@@ -117,6 +119,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/tipos-documento` | `createTipoDocumento` | `tipo_documento.crear` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `PATCH /v1/tipos-documento/{tipoDocumentoId}` | `updateTipoDocumento` | `tipo_documento.actualizar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `GET /v1/turnos` | `listTurnos` | `turno.leer` | Sí | Sí | No | No | Propio | Propio | No | No | 401 |
+| `POST /v1/turnos` | `createTurnoManual` | `turno.crear` | No | No | No | No | Propio | Sí | No | No | 401 |
 | `GET /v1/turnos/{turnoId}` | `getTurno` | `turno.leer` | Sí | Sí | No | No | Propio | Propio | No | No | 401 |
 | `POST /v1/turnos/{turnoId}/cancelar` | `cancelTurno` | `turno.actualizar` | No | No | No | No | Propio | Propio | No | No | 401 |
 | `POST /v1/turnos/{turnoId}/confirmar` | `confirmTurno` | `turno.actualizar` | No | No | No | No | Propio | Propio | No | No | 401 |
@@ -125,7 +128,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/usuarios/{userId}/roles` | `asignarRolUsuario` | `usuario.asignar_rol` | Sí | No | No | Sí | No | No | No | No | 401 |
 | `DELETE /v1/usuarios/{userId}/roles/{rol}` | `quitarRolUsuario` | `usuario.asignar_rol` | Sí | No | No | Sí | No | No | No | No | 401 |
 | `POST /v1/usuarios/{userId}/validar` | `validarUsuario` | `usuario.validar` | No | Sí | No | Sí | No | No | No | No | 401 |
-| `POST /v1/usuarios/registro` | `registrarUsuario` | — | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | 401 |
+| `POST /v1/usuarios/registro` | `registrarUsuario` | — | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | No | 401 |
 | `GET /v1/verificacion/{token}` | `verifyCredencial` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `GET /v1/webhooks/whatsapp/{tenantSlug}` | `verificarWebhookWhatsapp` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |
 | `POST /v1/webhooks/whatsapp/{tenantSlug}` | `recibirWebhookWhatsapp` | — | Público | Público | Público | Público | Público | Público | Público | Público | Público |

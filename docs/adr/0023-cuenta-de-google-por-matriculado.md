@@ -1,6 +1,9 @@
 # ADR 0023 — Cuenta de Google por matriculado
 
-- Estado: aceptada, especificada y pendiente de implementación
+- Estado: aceptada y parcialmente implementada como circuito de precarga/vinculación; no operativa como ingreso productivo mientras el driver activo sea `propio`
+
+> **Lectura vigente 2026-12-23:** la base ya contiene `precargas_cuenta_profesional`, la función transaccional `completar_vinculacion_google` y `POST /v1/auth/vincular-google`; la aprobación de matriculación/habilitación puede dejar precargas. Sin embargo, el driver `propio` no transporta `sub`/email verificado de Google, así que la ruta no es una vía real de ingreso en producción actual. ADR 0028 cambió además el supuesto de «sin contraseñas propias»: las cuentas productivas usan identificador + contraseña argon2id y Google queda como federación complementaria futura si se decide retomarla.
+
 - Fecha: 2026-12-14
 
 ## Contexto
@@ -26,7 +29,7 @@ La frase de [ADR 0019](0019-google-calendar-por-profesional-y-cifrado-de-tokens.
 - Después de la vinculación, la identidad estable es el `sub` externo más `profesionales.user_id`. Cambiar el email del legajo no relanza la vinculación ni habilita otra cuenta. Suspender la membresía, retirar el rol o deshabilitar el legajo no borra la precarga histórica ni la auditoría; una rehabilitación no crea una segunda cuenta si el vínculo anterior sigue vigente.
 - No se agregan roles ni permisos. La cuenta recibe el rol `profesional` y usa la matriz existente con alcance Propio. Las acciones de auditoría previstas, `usuario.generar_automatico` y `usuario.vincular_google`, no son permisos nuevos.
 - Un aviso o invitación por email puede ser una notificación operativa, pero no aporta prueba adicional ni reemplaza la coincidencia con email verificado de Google.
-- **PA-0.16** queda abierta: matriculados sin cuenta de Google. Hasta resolverla no se implementa una vía alternativa ni se crean excepciones manuales.
+- **PA-0.16** quedó reencuadrada por ADR 0028: los matriculados ya tienen una vía sin Google mediante identificador + contraseña propia. Lo que sigue abierto es si Google se implementa como federación complementaria o se descarta/pospone.
 
 El detalle operativo queda en la [actualización 2026-12-14 del anexo de usuarios](../specs/etapa-0-anexo-usuarios-roles-permisos.md).
 

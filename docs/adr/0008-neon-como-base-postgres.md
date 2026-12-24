@@ -1,6 +1,9 @@
 # ADR 0008 — Neon como base Postgres de negocio
 
-- Estado: aceptada; versión actualizada por [ADR 0018](0018-postgres-18-en-neon-administrado-por-vercel.md)
+- Estado: aceptada como decisión de proveedor; actualizada por [ADR 0018](0018-postgres-18-en-neon-administrado-por-vercel.md) y parcialmente superada por [ADR 0017](0017-driver-neon-con-pg-y-sin-driver-supabase.md), [ADR 0020](0020-schema-por-institucion-con-control-plane-en-public.md), [ADR 0028](0028-autenticacion-propia-con-identificador-y-contrasena.md) y [ADR 0029](0029-almacenamiento-privado-en-cloudflare-r2.md)
+
+> **Lectura vigente 2026-12-23:** Neon sigue siendo la base y los branches `main`/`dev` existen, pero la versión actual es Postgres 18, el acceso usa `pg` sin Kysely, las migraciones activas no están en `supabase/migrations/`, la autenticación productiva no es Supabase Auth, el almacenamiento ya fue elegido/implementado como Cloudflare R2 y los workers serverless se disparan también por `worker-tick`/cron externo. Las frases originales sobre Postgres 16, Supabase Auth, Kysely, SQL en `supabase/migrations/` y ausencia de almacén son contexto histórico.
+
 - Fecha: 2026-12-08
 
 ## Contexto

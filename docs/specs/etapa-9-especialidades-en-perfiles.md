@@ -115,7 +115,7 @@ La regla de evidencia sigue la orientación de la reunión sobre formación: las
 
 `formacion.validar` y `especialidad.gestionar` son permisos distintos. Validar un ítem de formación no asigna automáticamente una especialidad, y asignar una especialidad no valida retroactivamente formación faltante.
 
-Nota técnica a revisar al aprobar: la actualización 2026-12-14 de la etapa 1 ya define como objetivo los tipos `especializacion`, `diploma`, `curso` y `otro`, pero la migración tenant vigente al escribir esta spec todavía refleja la clasificación anterior (`curso`, `titulo`, `certificacion`). Antes de implementar la etapa 9 hay que verificar el estado real aplicado; no se inventa una equivalencia automática entre clasificaciones viejas y nuevas.
+Nota técnica al 2026-12-23: la migración tenant vigente ya aplica los tipos `especializacion`, `diploma`, `curso` y `otro`; la clasificación anterior (`curso`, `titulo`, `certificacion`) quedó solo como historia de diseño. Antes de implementar la etapa 9 hay que verificar igualmente el estado aplicado en el entorno destino; no se inventa una equivalencia automática entre clasificaciones viejas y nuevas.
 
 ## 8. Visibilidad pública prevista
 

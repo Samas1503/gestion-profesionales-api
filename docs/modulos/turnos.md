@@ -4,6 +4,8 @@ Especificación para la etapa 2. Junta el criterio de la propuesta con la refere
 
 La UI es del frontend. Acá está el comportamiento que la API tiene que sostener.
 
+**Estado de implementación al 2026-12-23:** la agenda base de la etapa 2 está implementada en backend: horarios/bloqueos, disponibilidad, reserva pública idempotente anti-solape, cancelación/reprogramación, recordatorios 24 h/2 h, chatbot de WhatsApp, portal del paciente con OTP, enlaces firmados, SSE de disponibilidad, integración opcional con Google Calendar y workers con disparo serverless. También están implementadas las extensiones de agenda propia `GET /v1/pacientes` (listado paginado de pacientes que ya comparten agenda) y `POST /v1/turnos` (alta manual propia fuera de hueco exacto, con 409 por solape); el contrato exacto está en la [spec](../specs/etapa-2-agenda-de-turnos.md). Las secciones de tipos de turno configurables y validación/código único de pacientes describen la iteración especificada del 2026-12-14 y **todavía no están implementadas**.
+
 ## Flujo de quien reserva
 
 Pensado para celular, con pocos pasos. Muchos pacientes son adultos mayores y a menudo reserva un familiar.
@@ -26,11 +28,9 @@ La referencia muestra una confirmación al instante por el canal elegido. La pro
 | Confirmado   | `confirmado`            | Sí                        |
 | Cancelado    | `cancelado`             | No: se borra la ocupación |
 
-`nuevo` es el default al reservar, porque la referencia muestra "Nuevo" en la agenda en vivo apenas entra la reserva. Qué hecho pasa un turno de Nuevo a Reservado no está dicho. Hasta que se defina, los dos se tratan como ocupados y distintos.
+Implementación vigente: la reserva nace en `nuevo`; `reservado` existe en el CHECK solo por compatibilidad y ninguna transición actual lo asigna. Ambos valores ocuparían el hueco si existieran. Confirmar —por endpoint interno, enlace firmado o chatbot— pasa `nuevo`/`reservado` a `confirmado`. Cancelar libera el hueco borrando la ocupación y marca `cancelado`. Reprogramar valida el hueco destino y actualiza el mismo turno a `nuevo` con el nuevo intervalo.
 
-Confirmo, en el recordatorio, pasa el turno a `confirmado`. Es la lectura de la referencia, a confirmar.
-
-Cancelar libera el hueco y el negocio se entera en el momento: la agenda en vivo lee la misma tabla. Reprogramar es cancelar la ocupación de ese intervalo y crear otra. Si el mensaje "Reprogramar" alcanza para elegir horario dentro de WhatsApp o solo devuelve a la reserva, está abierto.
+La agenda en vivo lee la misma base. El paciente puede gestionar por portal OTP/enlaces y por el flujo guiado de WhatsApp («mis turnos», «cancelar N», «reprogramar N»); la reprogramación por chatbot sí continúa dentro de WhatsApp con elección numerada de día y hueco.
 
 ## Concurrencia
 
@@ -50,27 +50,31 @@ El acceso de quien reserva y el de quien administra son distintos. La reserva po
 
 ## Recordatorios
 
-La propuesta, en el criterio de aceptación, pide el recordatorio por WhatsApp el día anterior. La referencia muestra dos mensajes, 24 h y 2 h antes, con botones Confirmo y Reprogramar, y un reintento si el envío falla.
+Implementación vigente: se programan dos recordatorios (`recordatorio_24h` y `recordatorio_2h`) en la tabla `notificaciones`, una fila por envío con `programada_para`. El worker propio barre los tenants activos en contexto sistema; en serverless un cron externo puede llamar `POST /v1/interno/worker-tick` con `x-worker-clave` para ejecutar un ciclo. Ese endpoint operativo no forma parte del contrato público del frontend y, sin `WORKER_TICK_CLAVE`, responde como no encontrado.
 
-La tabla `notificaciones` puede guardar los dos (o solo uno): una fila por envío, con `programada_para`. No se sembró ningún offset. El procesamiento depende del worker propio/cron de plataforma previsto para la etapa 2, no de `pg_cron` ni Supabase como base. Si el envío falla, la fila pasa a `fallida`, guarda `ultimo_error_codigo` sin datos personales e incrementa `intentos`. Cuántos reintentos y cada cuánto se define con el proveedor.
+El proveedor actual es Meta Cloud API; si faltan credenciales queda un proveedor simulado para desarrollo/tests. Un fallo reintentable reprograma hasta 3 reintentos con esperas crecientes (5 minutos, 30 minutos y 2 horas); el definitivo o el agotamiento deja `fallida` con `ultimo_error_codigo` y sin datos personales. El envío externo se hace fuera de la transacción y la resolución es condicionada para no pisar cancelaciones ni envíos concurrentes.
 
-También se pidió un chatbot de WhatsApp para solicitar turnos. Entra por el mismo webhook. No hay diálogo escrito: no se inventa el guion en el código.
+El chatbot implementado entra por el mismo webhook, con conversación persistida por tenant/teléfono y vencimiento de 15 minutos. Flujo de reserva: documento → profesional → día → hueco → confirmación. También implementa «mis turnos», cancelación y reprogramación guiadas. Las respuestas se encolan como notificaciones `chatbot` para heredar la cola y los reintentos.
 
 El webhook `POST /v1/webhooks/whatsapp/{tenantSlug}`:
 
-- valida la firma del proveedor (Twilio o Meta, el que se configure);
-- es idempotente si el proveedor reintenta;
-- Confirmo actualiza el estado;
-- Reprogramar sigue el flujo que se acuerde;
-- no confía en el número de teléfono como prueba de ser el paciente sin una regla explícita. Cómo se ata el botón al turno (token en el mensaje) se define al implementar, sin usar datos adivinables.
+- implementa handshake `GET` de Meta y validación `X-Hub-Signature-256` con el cuerpo crudo;
+- es idempotente ante reintentos por `webhook_eventos`;
+- ata Confirmo/Reprogramar al turno con tokens opacos de `acciones_turno` guardados por hash, con vencimiento y un solo uso;
+- no confía en el teléfono como prueba absoluta fuera de ese canal verificado por Meta y de los tokens firmados/opacos;
+- responde rápido y deja el envío de respuestas al worker.
+
+Deuda técnica conocida: el código conserva un TODO de infraestructura porque el `useBodyParser` de `app.setup` puede impedir que llegue `rawBody` primario; existe un fallback de verificación sobre el JSON re-serializado, pero el arreglo de infraestructura sigue pendiente. No es un cambio de contrato.
 
 ## Google Calendar
 
 Decidido el 2026-12-09: la conexión es opcional y por profesional. Cada profesional puede autorizar su propia cuenta de Google con OAuth; no se usa una cuenta del Colegio ni una compartida. La aplicación crea un calendario secundario propio con el scope `calendar.app.created`, sincroniza solo desde la base hacia Google y escribe eventos mínimos (`Turno`, inicio, fin y zona horaria, sin datos del paciente).
 
-Los refresh tokens no se guardan en texto plano ni se hashean: se cifran con envelope encryption; los access tokens no se persisten. DNI y matrícula quedan prohibidos como material criptográfico. El diseño completo de OAuth, cifrado, revocación, modelo de datos, endpoints y reintentos está en [el anexo de Google Calendar de la etapa 2](../specs/etapa-2-anexo-google-calendar.md) y en [ADR 0019](../adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md).
+Los refresh tokens no se guardan en texto plano ni se hashean: se cifran con envelope encryption; los access tokens no se persisten. DNI y matrícula quedan prohibidos como material criptográfico. El diseño completo está en [el anexo de Google Calendar de la etapa 2](../specs/etapa-2-anexo-google-calendar.md) y en [ADR 0019](../adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md).
 
-La columna `google_event_id` sigue reservada para guardar el id externo cuando se implemente. No hay cliente de Google ni endpoints de conexión en el código actual.
+Implementación vigente: existen `GET/POST/DELETE /v1/agenda/calendario/conexion` para el profesional y el callback público `GET /v1/agenda/calendario/google/callback`, que siempre redirige al frontend configurado con un resultado opaco. El inicio OAuth usa PKCE y `state` de un solo uso con índice de ruteo por hash; la conexión crea un calendario secundario propio y el outbox `sincronizaciones_calendario` copia altas/cambios/cancelaciones hacia Google. El evento espejo contiene solo `Turno`, inicio, fin, zona horaria y visibilidad privada. La desconexión es idempotente, cancela pendientes y revoca en best effort; si el calendario desaparece se recrea y se reconstruyen los eventos futuros/vigentes.
+
+La integración requiere las cuatro variables OAuth junto con la clave de cifrado. La configuración real de Google Cloud, la verificación de la app OAuth y la decisión de KMS/secret manager para producción siguen pendientes; la clave local documentada es solo desarrollo/tests. `google_event_id` ya se usa como referencia externa del evento espejo.
 
 ## Tipos de turno por profesional (2026-12-14)
 

@@ -24,6 +24,17 @@ describe('sincronizarPermisos', () => {
       expect(await contar('public.permisos')).toBe(permisosEsperados);
       expect(await contar('public.rol_permiso')).toBe(filasEsperadas);
 
+      const celdaCredencial = await driver.consultarComoAdministrador<{ alcance: string }>(
+        `select alcance from public.rol_permiso
+         where rol = 'administrador_institucion' and permiso = 'credencial.leer'`,
+      );
+      expect(celdaCredencial).toEqual([{ alcance: 'si' }]);
+      const celdaTurnoManual = await driver.consultarComoAdministrador<{ alcance: string }>(
+        `select alcance from public.rol_permiso
+         where rol = 'profesional' and permiso = 'turno.crear'`,
+      );
+      expect(celdaTurnoManual).toEqual([{ alcance: 'propio' }]);
+
       await sincronizarPermisos(driver);
       expect(await contar('public.permisos')).toBe(permisosEsperados);
       expect(await contar('public.rol_permiso')).toBe(filasEsperadas);

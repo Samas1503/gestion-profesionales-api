@@ -269,6 +269,7 @@ export const MATRIZ: FilaMatriz[] = [
   fila('credencial.leer', 1, 'Ver credenciales de los legajos', {
     presidencia: 'si',
     secretaria: 'si',
+    administrador_institucion: 'si',
     profesional: 'propio',
   }),
   fila('credencial.emitir', 1, 'Emitir la credencial digital', {
@@ -331,7 +332,8 @@ export const MATRIZ: FilaMatriz[] = [
     presidencia: 'si',
     secretaria: 'si',
   }),
-  fila('turno.crear', 2, 'Reservar un turno con DNI', {
+  fila('turno.crear', 2, 'Reservar un turno o darlo de alta manualmente en la propia agenda', {
+    profesional: 'propio',
     paciente: 'si',
     publico: 'si',
   }),

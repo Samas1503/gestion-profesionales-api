@@ -53,7 +53,7 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `formacion.validar` | Validar o revocar la validación de formación del legajo | Sí | Sí | No | A definir | No | No | No | No |
 | `panel.leer` | Ver el panel operativo de inicio | Sí | Sí | A definir | A definir | No | No | No | No |
 | `profesional.exportar` | Exportar el listado de legajos en CSV | Sí | Sí | A definir | A definir | No | No | No | No |
-| `credencial.leer` | Ver credenciales de los legajos | Sí | Sí | No | No | Propio | No | No | No |
+| `credencial.leer` | Ver credenciales de los legajos | Sí | Sí | No | Sí | Propio | No | No | No |
 | `credencial.emitir` | Emitir la credencial digital | Sí | Sí | A definir | No | No | No | No | No |
 | `credencial.revocar` | Revocar la credencial digital | Sí | Sí | A definir | No | No | No | No | No |
 | `verificacion.consultar` | Verificar el token del QR de una credencial | Sí | Sí | Sí | Sí | Sí | Sí | No | Sí |
@@ -72,7 +72,7 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `bloqueo.actualizar` | Editar bloqueos de la agenda | No | No | No | No | Propio | No | No | No |
 | `bloqueo.eliminar` | Eliminar bloqueos de la agenda | No | No | No | No | Propio | No | No | No |
 | `turno.leer` | Ver la agenda y quién reservó | Sí | Sí | No | No | Propio | Propio | No | No |
-| `turno.crear` | Reservar un turno con DNI | No | No | No | No | No | Sí | No | Sí |
+| `turno.crear` | Reservar un turno o darlo de alta manualmente en la propia agenda | No | No | No | No | Propio | Sí | No | Sí |
 | `turno.actualizar` | Confirmar, reprogramar o cancelar un turno | No | No | No | No | Propio | Propio | No | No |
 | `turno.eliminar` | Eliminar un turno | No | No | No | No | No | No | No | No |
 | `paciente.leer` | Ver pacientes de la agenda | No | No | No | No | Propio | No | No | No |

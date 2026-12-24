@@ -3,12 +3,29 @@ info:
   title: Gestión de profesionales
   version: 0.1.0
   description: >
-    Borrador del contrato /v1. Los endpoints de las etapas sin implementar
-    responden 501 hasta su implementación. La agenda de turnos (etapa 2: fichas
-    públicas de reserva, agenda del profesional, autogestión del paciente y
-    notificaciones WhatsApp) ya responde según lo documentado acá. No es una
-    API estable para integrar en producción.
-  x-estado: borrador
+    Contrato /v1 compartido con el frontend institucional. Las operaciones con
+    x-implementado: true describen comportamiento vigente; las de etapas 4 y 5
+    se conservan como objetivo con x-implementado: false y hoy responden 404 o
+    501 según la ruta. Es una API interna versionada, no un contrato público
+    estable para terceros.
+  x-estado: vigente-con-objetivos
+  x-notas-implementacion:
+    - >-
+      En las colecciones internas de legajos, documentos y credenciales,
+      x-roles describe el acceso efectivo. El documento OpenAPI generado en
+      runtime puede sobreinformar a profesional porque publica la matriz cruda
+      de actoresConAcceso, incluido el alcance propio, pero el service exige
+      alcance general y responde 403 a ese acceso.
+    - >-
+      Los stubs GET de historias clínicas y finanzas existen en runtime con
+      operationIds transitorios autogenerados; este contrato conserva los
+      operationIds objetivo listHistorias y listMovimientos y los marca
+      x-implementado: false.
+    - >-
+      Algunas claves nullables de respuestas (por ejemplo campos de auditoría
+      y email de usuarios) se declaran requeridas porque los mappers siempre
+      las serializan, aunque la metadata generada por Swagger las marque
+      opcionales por ser nullable.
 servers:
   - url: http://localhost:3001
     description: Desarrollo local
@@ -16,6 +33,9 @@ tags:
   - name: health
   - name: tenants
   - name: auth
+  - name: usuarios
+  - name: personal
+  - name: auditoria
   - name: profesionales
   - name: documentos
   - name: archivos
@@ -38,6 +58,7 @@ paths:
     get:
       tags: [health]
       operationId: getHealth
+      x-implementado: true
       summary: Sonda del proceso
       responses:
         '200':
@@ -46,12 +67,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
-  /v1/tenants:
+  /health/ready:
     get:
-      tags: [tenants]
-      operationId: listTenants
-      summary: Lista el tenant de la sesión
-      description: El alta de un tenant nuevo es una operación de migración, no esta ruta.
+      tags: [health]
+      operationId: getReadiness
+      summary: Readiness con SELECT 1 y timeout de 2 segundos
+      x-roles: [publico]
+      x-implementado: true
+      responses:
+        '200':
+          description: Base disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ready]
+        '503':
+          description: SERVICIO_NO_DISPONIBLE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/tenants/actual:
+    get:
+      operationId: getCurrentTenant
+      summary: Tenant de la sesión actual
+      tags:
+        - tenants
+      x-permiso: tenant.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - administrador_institucion
+        - profesional
+        - paciente
+      x-implementado: true
+      description: Devuelve el tenant resuelto por la membresía seleccionada. El schema físico nunca se expone.
       security:
         - bearerAuth: []
       responses:
@@ -60,15 +116,44 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Tenant'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+                $ref: '#/components/schemas/Tenant'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/auth/me:
     get:
       tags: [auth]
       operationId: getMe
+      x-implementado: true
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - administrador_institucion
+        - profesional
+        - paciente
+      x-permiso: sesion.leer
       summary: Membresía de la sesión
       security:
         - bearerAuth: []
@@ -79,12 +164,132 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Sesion'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/auth/cerrar-sesion:
+    post:
+      operationId: cerrarSesion
+      summary: Cerrar sesión
+      tags:
+        - auth
+      x-permiso: sesion.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - administrador_institucion
+        - profesional
+        - paciente
+      x-implementado: true
+      description: 'Registra el logout en auditoría. Los JWT locales/propios son stateless: el cliente debe descartar el token.'
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Sesión cerrada
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/auth/dev/sesion:
+    post:
+      operationId: iniciarSesionDev
+      summary: Iniciar sesión con un usuario ficticio de desarrollo
+      tags:
+        - auth
+      x-roles:
+        - publico
+      x-solo-desarrollo: true
+      x-implementado: true
+      description:
+        Solo disponible con AUTH_DRIVER=dev. En producción o con otro driver responde 404 como si la ruta no existiera. Si el entorno
+        tiene DEV_LOGIN_CLAVE configurada, el campo clave es obligatorio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IniciarSesionDev'
+      responses:
+        '200':
+          description: Sesión de desarrollo iniciada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionDev'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/auth/ingreso:
     post:
       tags: [auth]
       operationId: ingresar
+      x-implementado: true
+      x-roles:
+        - publico
       summary: Ingresar con username, DNI o correo y contraseña
       description: >
         Ingreso con contraseña propia, convive con el ingreso de desarrollo y
@@ -121,10 +326,25 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/auth/cambiar-contrasena:
     post:
       tags: [auth]
       operationId: cambiarContrasena
+      x-implementado: true
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - administrador_institucion
+        - profesional
+        - paciente
+      x-permiso: sesion.leer
       summary: Cambiar la contraseña verificando la actual
       description: >
         La contraseña nueva exige mínimo 8 caracteres con letra, número y un
@@ -154,10 +374,37 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/auth/mantener-contrasena-inicial:
     post:
       tags: [auth]
       operationId: mantenerContrasenaInicial
+      x-implementado: true
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - administrador_institucion
+        - profesional
+        - paciente
+      x-permiso: sesion.leer
       summary: Mantener la contraseña inicial
       description: >
         Resuelve la pantalla de primer ingreso conservando la contraseña
@@ -174,9 +421,511 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/usuarios/registro:
+    post:
+      operationId: registrarUsuario
+      summary: Registrar una persona autenticada en un tenant
+      tags:
+        - usuarios
+      x-solo-autenticado: true
+      x-implementado: true
+      description:
+        'Registra al usuario autenticado en el tenant indicado y lo deja pendiente de validación. No crea identidad ni contraseña: usa
+        el userId del token. Repetir el registro en el mismo tenant responde 409.'
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroUsuario'
+      responses:
+        '201':
+          description: Registro creado en estado pendiente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistroUsuarioRespuesta'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/usuarios:
+    get:
+      operationId: listarUsuarios
+      summary: Listar usuarios del tenant
+      tags:
+        - usuarios
+      x-permiso: usuario.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - administrador_institucion
+      x-implementado: true
+      description: Listado paginado por cursor. El email solo se expone a roles autorizados por el mapper; el resto lo recibe en null.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: estadoValidacion
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - pendiente
+              - validado
+              - rechazado
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+          description: Cursor opaco devuelto como siguienteCursor
+      responses:
+        '200':
+          description: Página de usuarios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaUsuarios'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/usuarios/{userId}/validar:
+    post:
+      operationId: validarUsuario
+      summary: Validar o rechazar el registro de un usuario
+      tags:
+        - usuarios
+      x-permiso: usuario.validar
+      x-roles:
+        - secretaria
+        - administrador_institucion
+      x-implementado: true
+      description: Registra la validación con el rol actor y activa la cuenta cuando el resultado es validado.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidarUsuario'
+      responses:
+        '204':
+          description: Validación registrada
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/usuarios/{userId}/roles:
+    post:
+      operationId: asignarRolUsuario
+      summary: Asignar un rol de tenant
+      tags:
+        - usuarios
+      x-permiso: usuario.asignar_rol
+      x-roles:
+        - presidencia
+        - administrador_institucion
+      x-implementado: true
+      description: 'Alta de membresía con control anti-escalamiento: nadie se asigna a sí mismo ni otorga un rol de su nivel o superior.'
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AsignarRolUsuario'
+      responses:
+        '204':
+          description: Rol asignado
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: REGLA_DE_NEGOCIO o REFERENCIA_INVALIDA según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/usuarios/{userId}/roles/{rol}:
+    delete:
+      operationId: quitarRolUsuario
+      summary: Quitar un rol de tenant
+      tags:
+        - usuarios
+      x-permiso: usuario.asignar_rol
+      x-roles:
+        - presidencia
+        - administrador_institucion
+      x-implementado: true
+      description: Baja lógica de la membresía, auditada con el motivo opcional. Misma protección anti-escalamiento que el alta.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: rol
+          required: true
+          in: path
+          schema:
+            type: string
+            pattern: ^[a-z_]+$
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuitarRolUsuario'
+      responses:
+        '204':
+          description: Rol quitado
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/personal:
+    post:
+      operationId: designarPersonal
+      summary: Designar personal administrativo
+      tags:
+        - personal
+      x-permiso: personal.designar
+      x-roles:
+        - administrador_institucion
+      x-implementado: true
+      description:
+        Designación directa de secretaria o tesorería por administración institucional. Crea/valida la relación usuario-institución,
+        activa la cuenta y otorga la membresía en una transacción auditada.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesignarPersonal'
+      responses:
+        '204':
+          description: Personal designado
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/auditoria:
+    get:
+      operationId: listAuditoria
+      summary: Leer la auditoría del tenant
+      tags:
+        - auditoria
+      x-permiso: auditoria.leer
+      x-roles:
+        - presidencia
+        - administrador_institucion
+      x-implementado: true
+      description:
+        Lectura paginada por cursor de eventos de solicitud y dominio del tenant. No expone el detalle libre; el diff ya viene enmascarado
+        o limitado a campos auditables.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: desde
+          required: false
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Desde ISO 8601 con zona
+        - name: hasta
+          required: false
+          in: query
+          schema:
+            type: string
+            format: date-time
+          description: Hasta ISO 8601 con zona
+        - name: userId
+          required: false
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filtra por actor
+        - name: accion
+          required: false
+          in: query
+          schema:
+            type: string
+            pattern: ^[a-z_]+\.[a-z_]+$
+          description: Acción exacta, por ejemplo profesional.actualizar
+        - name: recursoTipo
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: recursoId
+          required: false
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: resultado
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - exito
+              - denegado
+              - fallido
+              - error
+        - name: ip
+          required: false
+          in: query
+          schema:
+            type: string
+          description: Dirección IP registrada en la fila de solicitud
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+          description: Cursor opaco devuelto como siguienteCursor
+      responses:
+        '200':
+          description: Página de auditoría
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaAuditoria'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '500':
+          description: ERROR_INTERNO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/profesionales:
     get:
       operationId: listProfesionales
+      x-implementado: true
       parameters:
         - name: q
           required: false
@@ -247,7 +996,6 @@ paths:
         - presidencia
         - secretaria
         - tesoreria
-        - profesional
       description:
         'Listado interno paginado por cursor. El alcance propio del profesional no habilita esta colección: su lectura
         es por /v1/profesionales/yo.'
@@ -255,6 +1003,7 @@ paths:
         - bearerAuth: []
     post:
       operationId: createProfesional
+      x-implementado: true
       requestBody:
         required: true
         content:
@@ -313,6 +1062,7 @@ paths:
   /v1/profesionales/yo:
     get:
       operationId: getMiLegajo
+      x-implementado: true
       responses:
         '200':
           description: Operación exitosa
@@ -354,6 +1104,7 @@ paths:
         - bearerAuth: []
     patch:
       operationId: updateMiLegajo
+      x-implementado: true
       requestBody:
         required: true
         content:
@@ -407,6 +1158,7 @@ paths:
   /v1/profesionales/{profesionalId}:
     get:
       operationId: getProfesional
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -459,7 +1211,6 @@ paths:
         - presidencia
         - secretaria
         - tesoreria
-        - profesional
       description:
         Detalle interno del legajo. datosPersonales solo aparece para los roles con datos_personales.leer. No
         expone especialidades.
@@ -467,6 +1218,7 @@ paths:
         - bearerAuth: []
     patch:
       operationId: updateProfesional
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -538,6 +1290,7 @@ paths:
   /v1/profesionales/{profesionalId}/formacion:
     post:
       operationId: createFormacion
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -607,6 +1360,7 @@ paths:
   /v1/profesionales/{profesionalId}/formacion/{formacionId}:
     patch:
       operationId: updateFormacion
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -683,6 +1437,7 @@ paths:
         - bearerAuth: []
     delete:
       operationId: deleteFormacion
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -746,6 +1501,7 @@ paths:
   /v1/publico/{tenantSlug}/profesionales:
     get:
       operationId: listPerfilesPublicos
+      x-implementado: true
       parameters:
         - name: tenantSlug
           required: true
@@ -807,6 +1563,7 @@ paths:
   /v1/publico/{tenantSlug}/profesionales/{profesionalId}:
     get:
       operationId: getPerfilPublico
+      x-implementado: true
       parameters:
         - name: tenantSlug
           required: true
@@ -856,6 +1613,13 @@ paths:
     get:
       tags: [archivos]
       operationId: listArchivos
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - administrador_institucion
+        - profesional
+      x-permiso: archivo.leer
       summary: Lista metadata de archivos subidos
       description: Requiere archivo.leer. El alcance propio limita el listado a archivos propios y contenidos.
       security:
@@ -914,12 +1678,21 @@ paths:
     post:
       tags: [archivos]
       operationId: uploadArchivo
+      x-roles:
+        - presidencia
+        - secretaria
+        - administrador_institucion
+        - profesional
+      x-permiso: archivo.crear
       summary: Sube una imagen o documento
       description: >
         Multipart con campo binario `archivo` y campo `contexto`. El binario se guarda
-        en UPLOADS_DIR por tenant/contexto/año/mes; la base conserva metadata, hash y
-        ruta relativa. Requiere archivo.crear. Tipos permitidos: imágenes comunes,
-        PDF, texto plano y documentos Word. Tamaño por defecto: 10 MiB.
+        con la abstracción interna de almacenamiento: driver local en disco para
+        desarrollo/tests o Cloudflare R2 en producción, con clave por
+        tenant/contexto/año/mes. La base conserva metadata, hash y clave/ruta
+        relativa; no se exponen URLs públicas ni firmadas. Requiere archivo.crear.
+        Tipos permitidos: imágenes comunes, PDF, texto plano y documentos Word.
+        Tamaño por defecto: 10 MiB.
         Con `entidadTipo=contenido`, `entidadId` tiene que existir y ser del mismo
         tipo que el contexto (`contenidos/curso` → curso, `contenidos/evento` →
         evento; cualquier tipo para `contenidos/general`); si no, 422
@@ -973,10 +1746,23 @@ paths:
           description: Archivo demasiado grande
         '415':
           description: TIPO_DE_CONTENIDO_NO_SOPORTADO fuera de multipart/form-data
+        '422':
+          description: REFERENCIA_INVALIDA — entidadTipo/entidadId no corresponde al contexto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/archivos/{archivoId}:
     get:
       tags: [archivos]
       operationId: getArchivo
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - administrador_institucion
+        - profesional
+      x-permiso: archivo.leer
       summary: Metadata de un archivo
       security:
         - bearerAuth: []
@@ -1005,6 +1791,13 @@ paths:
     get:
       tags: [archivos]
       operationId: downloadArchivo
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - administrador_institucion
+        - profesional
+      x-permiso: archivo.leer
       summary: Descarga autenticada del binario
       description: No usa URL pública. Responde inline con el MIME original y Cache-Control private, no-store.
       security:
@@ -1038,6 +1831,7 @@ paths:
   /v1/documentos:
     get:
       operationId: listDocumentos
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: false
@@ -1112,12 +1906,12 @@ paths:
         - presidencia
         - secretaria
         - tesoreria
-        - profesional
       description: 'Listado interno paginado. El alcance propio del profesional no habilita esta colección: usa /v1/profesionales/yo/documentos.'
       security:
         - bearerAuth: []
     post:
       operationId: createDocumento
+      x-implementado: true
       requestBody:
         required: true
         content:
@@ -1174,9 +1968,98 @@ paths:
         acepta estado inicial.
       security:
         - bearerAuth: []
+  /v1/credenciales:
+    get:
+      operationId: listCredenciales
+      x-implementado: true
+      parameters:
+        - name: q
+          required: false
+          in: query
+          description: Prefijo de nombre completo o matrícula, sin distinguir mayúsculas
+          schema:
+            minLength: 2
+            maxLength: 50
+            type: string
+        - name: conCredencial
+          required: false
+          in: query
+          description: true solo con credencial vigente; false solo sin credencial vigente
+          schema:
+            type: boolean
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operación exitosa
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaCredenciales'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: CONFIGURACION_INCOMPLETA si la página tiene una credencial vigente y la base de verificación no sirve
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+      summary: Galería interna de credenciales
+      tags:
+        - credenciales
+      x-permiso: credencial.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - administrador_institucion
+      description:
+        'Listado interno paginado por cursor, con una fila por legajo vigente tenga o no credencial.
+        El alcance propio del profesional no habilita esta colección: su lectura es por
+        /v1/profesionales/yo/credencial. Nunca incluye DNI ni el token como campo suelto.'
+      security:
+        - bearerAuth: []
   /v1/profesionales/{profesionalId}/credencial:
     get:
       operationId: getCredencial
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -1234,12 +2117,14 @@ paths:
       x-roles:
         - presidencia
         - secretaria
+        - administrador_institucion
         - profesional
       description: Datos mínimos para impresión. No incluye DNI, vencimiento ni estado de habilitación.
       security:
         - bearerAuth: []
     post:
       operationId: issueCredencial
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -1311,6 +2196,7 @@ paths:
   /v1/verificacion/{token}:
     get:
       operationId: verifyCredencial
+      x-implementado: true
       parameters:
         - name: token
           required: true
@@ -1348,6 +2234,8 @@ paths:
     get:
       tags: [turnos]
       operationId: listProfesionalesAgenda
+      x-roles:
+        - publico
       summary: Profesionales habilitados con agenda
       description: >
         Público: sin token ni X-Tenant-Slug, el tenant viaja en la ruta. Se pide
@@ -1387,6 +2275,8 @@ paths:
     get:
       tags: [turnos]
       operationId: getDisponibilidadPublica
+      x-roles:
+        - publico
       summary: Huecos libres de un profesional
       description: >
         Público: sin token ni X-Tenant-Slug. Se llama directo desde el
@@ -1455,6 +2345,8 @@ paths:
     get:
       tags: [portal-paciente]
       operationId: portalPacienteEventosDisponibilidad
+      x-roles:
+        - publico
       summary: Stream SSE de cambios de ocupación
       description: >
         Público. Stream Server-Sent Events (text/event-stream). Emite un evento
@@ -1508,6 +2400,8 @@ paths:
     post:
       tags: [turnos]
       operationId: createReservaPublica
+      x-roles:
+        - publico
       summary: Reserva un hueco con documento del paciente
       description: >
         Público: sin token ni X-Tenant-Slug. Se llama directo desde el
@@ -1586,6 +2480,8 @@ paths:
     post:
       tags: [portal-paciente]
       operationId: portalPacienteOtp
+      x-roles:
+        - publico
       summary: Pide el código OTP de ingreso al portal del paciente
       description: >
         Público. Genera un código de 6 dígitos (vigencia 10 minutos, máximo 5
@@ -1634,6 +2530,8 @@ paths:
     post:
       tags: [portal-paciente]
       operationId: portalPacienteSesion
+      x-roles:
+        - publico
       summary: Valida el OTP y emite el token de portal
       description: >
         Público. Valida el código OTP (hash, intentos, vencimiento y un solo
@@ -1688,6 +2586,8 @@ paths:
     get:
       tags: [portal-paciente]
       operationId: portalPacienteMios
+      x-roles:
+        - publico
       summary: Turnos futuros del paciente autenticado con token de portal
       description: >
         Requiere `Authorization: Bearer <tokenPortal>` emitido por
@@ -1732,6 +2632,8 @@ paths:
     post:
       tags: [portal-paciente]
       operationId: portalPacienteCancelar
+      x-roles:
+        - publico
       summary: El paciente cancela un turno propio
       description: >
         Token de portal Bearer. Cancela el turno si pertenece al documento del
@@ -1789,6 +2691,8 @@ paths:
     post:
       tags: [portal-paciente]
       operationId: portalPacienteReprogramar
+      x-roles:
+        - publico
       summary: El paciente mueve un turno propio a otro hueco libre
       description: >
         Token de portal Bearer. El destino tiene que ser exactamente un hueco
@@ -1858,6 +2762,8 @@ paths:
     post:
       tags: [portal-paciente]
       operationId: portalPacienteAccion
+      x-roles:
+        - publico
       summary: Resuelve el enlace firmado de una acción del turno
       description: >
         Público y sin sesión: la autorización es el token de 256 bits de la URL
@@ -1927,6 +2833,12 @@ paths:
     get:
       tags: [turnos]
       operationId: listTurnos
+      x-roles:
+        - presidencia
+        - secretaria
+        - profesional
+        - paciente
+      x-permiso: turno.leer
       summary: Agenda de turnos del tenant
       description: >
         Permiso turno.leer. El profesional ve solo sus turnos (el parámetro
@@ -2007,10 +2919,98 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+    post:
+      tags: [turnos]
+      operationId: createTurnoManual
+      x-roles:
+        - profesional
+        - paciente
+      x-permiso: turno.crear
+      summary: Alta manual de un turno propio
+      description: >
+        Permiso turno.crear con alcance propio. El profesional se toma siempre
+        de la sesión autenticada: el body no acepta `profesionalId` y un rol
+        sin legajo vinculado recibe 403 PROFESIONAL_NO_VINCULADO. Crea o reutiliza
+        el paciente del tenant por `(documentoTipo, documentoNumero)` igual que
+        la reserva; los datos de un paciente existente nunca se pisan. El alta
+        manual exige un intervalo futuro pero no exige que coincida con un hueco
+        público ni aplica la ventana de autoservicio de 15 días: si no coincide
+        exactamente con un hueco de la franja vigente, la respuesta lo marca con
+        `fueraDeHorario: true` sin bloquear la operación. Turnos activos y
+        bloqueos solapados del mismo profesional responden 409 TURNO_SUPERPUESTO.
+        El trigger de sincronización encola el turno para Google Calendar cuando
+        el profesional tiene la integración conectada, igual que el resto de las
+        mutaciones de agenda, y la escritura queda auditada sin datos del paciente.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: UUID opcional de idempotencia; si no es UUID se trata como ausente. Misma clave y mismo cuerpo repiten la respuesta original por 24 h, y un cuerpo distinto responde 409 IDEMPOTENCIA_CONFLICTO
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearTurnoManual'
+      responses:
+        '201':
+          description: Turno creado; `origen` es `admin` y el estado inicial es `nuevo` o `confirmado` según el body
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnoAgenda'
+        '400':
+          description: SOLICITUD_INVALIDA — body inválido, DNI/teléfono/fechas inválidos, `profesionalId` u otro campo no admitido, `estadoInicial` fuera del enum o falta `nombreCompleto` para el alta de un paciente que aún no comparte agenda
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO (rol sin legajo profesional vinculado)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: TURNO_SUPERPUESTO — el intervalo solapa un turno activo o bloqueo propio — o IDEMPOTENCIA_CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: FUERA_DE_HORARIO — el inicio ya pasó
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/turnos/{turnoId}:
     get:
       tags: [turnos]
       operationId: getTurno
+      x-roles:
+        - presidencia
+        - secretaria
+        - profesional
+        - paciente
+      x-permiso: turno.leer
       summary: Detalle de un turno
       description: >
         Permiso turno.leer. Mismo alcance que el listado: un turno de otro
@@ -2061,6 +3061,10 @@ paths:
     post:
       tags: [turnos]
       operationId: confirmTurno
+      x-roles:
+        - profesional
+        - paciente
+      x-permiso: turno.actualizar
       summary: Pasa el turno a confirmado
       description: >
         Permiso turno.actualizar del profesional propietario. Transición válida
@@ -2117,6 +3121,10 @@ paths:
     post:
       tags: [turnos]
       operationId: cancelTurno
+      x-roles:
+        - profesional
+        - paciente
+      x-permiso: turno.actualizar
       summary: Cancela y libera el hueco
       description: >
         Permiso turno.actualizar del profesional propietario. Libera la
@@ -2174,6 +3182,10 @@ paths:
     post:
       tags: [turnos]
       operationId: rescheduleTurno
+      x-roles:
+        - profesional
+        - paciente
+      x-permiso: turno.actualizar
       summary: Mueve el turno a otro intervalo libre
       description: >
         Permiso turno.actualizar del profesional propietario. El destino tiene
@@ -2240,10 +3252,86 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+  /v1/pacientes:
+    get:
+      tags: [pacientes]
+      operationId: listMisPacientes
+      x-roles:
+        - profesional
+      x-permiso: paciente.leer
+      summary: Pacientes que comparten agenda con el profesional
+      description: >
+        Permiso paciente.leer con alcance propio. Solo un usuario con rol
+        profesional y legajo vinculado puede usarlo. Devuelve únicamente
+        pacientes del tenant activo que tengan al menos un turno no eliminado
+        con el profesional de la sesión; pacientes de otros profesionales o de
+        otro tenant no aparecen ni revelan existencia. El orden es alfabético
+        determinístico, insensible a mayúsculas y acentos, por `nombreCompleto`
+        o por documento cuando el nombre es nulo, con desempate estable por id;
+        `cursor` continúa ese orden sin duplicados ni saltos.
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - in: query
+          name: q
+          required: false
+          description: Búsqueda parcial insensible a mayúsculas y acentos por nombre o documento; los puntos y espacios del documento se ignoran
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: limite
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          required: false
+          description: Cursor opaco devuelto como `siguienteCursor` por la página anterior
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de pacientes propios; no incluye teléfonos ni datos clínicos
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: 'no-store'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPacientesProfesional'
+        '400':
+          description: SOLICITUD_INVALIDA — q o paginación inválidos, incluido cursor mal formado o adulterado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO para roles sin paciente.leer propio o PROFESIONAL_NO_VINCULADO para profesional sin legajo vinculado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/pacientes/{pacienteId}/turnos:
     get:
       tags: [pacientes]
       operationId: listTurnosPaciente
+      x-roles:
+        - profesional
+      x-permiso: paciente.leer
       summary: Historial de turnos de un paciente con el profesional del contexto
       description: >
         Permiso paciente.leer del profesional vinculado a la sesión. Lista solo
@@ -2303,6 +3391,9 @@ paths:
     get:
       tags: [agenda]
       operationId: listHorarios
+      x-roles:
+        - profesional
+      x-permiso: horario.leer
       summary: Franjas del horario semanal propio
       description: >
         Permiso horario.leer del legajo vinculado a la sesión. Devuelve el
@@ -2339,6 +3430,9 @@ paths:
     put:
       tags: [agenda]
       operationId: replaceHorarios
+      x-roles:
+        - profesional
+      x-permiso: horario.actualizar
       summary: Reemplaza el horario semanal propio
       description: >
         Permiso horario.actualizar. Reemplazo total transaccional del conjunto:
@@ -2390,6 +3484,9 @@ paths:
     get:
       tags: [agenda]
       operationId: listBloqueos
+      x-roles:
+        - profesional
+      x-permiso: bloqueo.leer
       summary: Intervalos bloqueados propios
       description: Permiso bloqueo.leer del legajo vinculado a la sesión.
       x-implementado: true
@@ -2443,6 +3540,9 @@ paths:
     post:
       tags: [agenda]
       operationId: createBloqueo
+      x-roles:
+        - profesional
+      x-permiso: bloqueo.crear
       summary: Bloquea un intervalo de la agenda propia
       description: >
         Permiso bloqueo.crear. El intervalo no puede solapar una ocupación
@@ -2500,6 +3600,9 @@ paths:
     delete:
       tags: [agenda]
       operationId: deleteBloqueo
+      x-roles:
+        - profesional
+      x-permiso: bloqueo.eliminar
       summary: Quita un bloqueo y libera el hueco
       description: >
         Permiso bloqueo.eliminar del legajo vinculado a la sesión. Borrado
@@ -2542,6 +3645,8 @@ paths:
     get:
       tags: [notificaciones]
       operationId: verificarWebhookWhatsapp
+      x-roles:
+        - publico
       summary: Handshake de verificación de Meta
       description: >
         Integración entrante de Meta Cloud API, sin sesión. Responde el
@@ -2598,6 +3703,8 @@ paths:
     post:
       tags: [notificaciones]
       operationId: recibirWebhookWhatsapp
+      x-roles:
+        - publico
       summary: Eventos de Meta (mensajes, botones, estados)
       description: >
         Integración entrante de Meta Cloud API, sin sesión. La firma
@@ -2669,6 +3776,9 @@ paths:
     get:
       tags: [agenda]
       operationId: estadoConexionCalendario
+      x-roles:
+        - profesional
+      x-permiso: integracion.conectar
       summary: Estado de la conexión Google Calendar del profesional autenticado
       description: >
         Permiso integracion.conectar del legajo vinculado a la sesión. Nunca
@@ -2704,9 +3814,18 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+        '500':
+          description: ERROR_INTERNO — configuración o proveedor de calendario no disponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
     post:
       tags: [agenda]
       operationId: iniciarConexionCalendario
+      x-roles:
+        - profesional
+      x-permiso: integracion.conectar
       summary: Inicia el flujo OAuth de Google Calendar para el profesional
       description: >
         Devuelve la URL de autorización de Google con PKCE S256; el state es
@@ -2760,9 +3879,18 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+        '500':
+          description: ERROR_INTERNO — configuración o proveedor de calendario no disponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
     delete:
       tags: [agenda]
       operationId: desconectarCalendario
+      x-roles:
+        - profesional
+      x-permiso: integracion.conectar
       summary: Desconecta Google Calendar (idempotente); revoca el token en best effort
       description: >
         Revoca el refresh token en Google en best effort, elimina el material
@@ -2794,10 +3922,18 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+        '500':
+          description: ERROR_INTERNO — configuración o proveedor de calendario no disponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/agenda/calendario/google/callback:
     get:
       tags: [agenda]
       operationId: callbackGoogleCalendario
+      x-roles:
+        - publico
       summary: Callback OAuth de Google (público; siempre redirige al frontend configurado)
       description: >
         Llega como redirección del navegador desde Google. No devuelve Problem
@@ -2837,6 +3973,9 @@ paths:
     get:
       tags: [notificaciones]
       operationId: listNotificaciones
+      x-roles:
+        - profesional
+      x-permiso: notificacion.leer
       summary: Notificaciones de los turnos del profesional autenticado
       description: >
         Permiso notificacion.leer. La política de base ya filtra por el
@@ -2920,26 +4059,73 @@ paths:
     get:
       tags: [contenidos]
       operationId: getPadronPublico
+      x-implementado: true
+      x-roles:
+        - publico
       x-llamada-desde-servidor: true
       description: Se pide desde el servidor de Next, con caché de hasta 60 s. No se llama desde el navegador.
       summary: Padrón público de habilitados
       parameters:
         - $ref: '#/components/parameters/TenantSlug'
+        - in: query
+          name: q
+          description: Prefijo de nombre o matrícula, de 2 a 50 caracteres
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 50
+        - in: query
+          name: matricula
+          description: Matrícula exacta (se normaliza sin espacios y en mayúsculas)
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 30
+            pattern: ^[A-Za-z0-9./-]+$
+        - in: query
+          name: limite
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          description: Cursor opaco devuelto como siguienteCursor
+          schema:
+            type: string
       responses:
         '200':
-          description: Solo habilitados, sin datos de contacto
+          description: Página de habilitados, sin datos de contacto
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PadronItem'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+                $ref: '#/components/schemas/PaginaPadron'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/publico/{tenantSlug}/contenidos:
     get:
       tags: [contenidos]
       operationId: listContenidosPublicos
+      x-implementado: true
+      x-roles:
+        - publico
       x-llamada-desde-servidor: true
       description: Se pide desde el servidor de Next, con caché de hasta 300 s. No se llama desde el navegador.
       summary: Autoridades, legislación, cursos y eventos publicados
@@ -2950,19 +4136,59 @@ paths:
           schema:
             type: string
             enum: [autoridad, legislacion, curso, evento]
+        - in: query
+          name: abiertoOtrasProvincias
+          schema:
+            type: boolean
+        - in: query
+          name: vigentes
+          schema:
+            type: boolean
+            default: true
+        - in: query
+          name: limite
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          description: Cursor opaco devuelto como siguienteCursor
+          schema:
+            type: string
       responses:
         '200':
-          description: Publicados
+          description: Página de contenidos publicados
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginaContenidosPublicos'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — tenant inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/publico/{tenantSlug}/contenidos/{contenidoId}:
     get:
       tags: [contenidos]
       operationId: getContenidoPublico
+      x-implementado: true
+      x-roles:
+        - publico
       x-llamada-desde-servidor: true
       description: Detalle público. Borrador, eliminado, ajeno o inexistente responden el mismo 404.
       summary: Contenido publicado por id
@@ -2979,13 +4205,28 @@ paths:
         '404':
           description: No encontrado
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Problema'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/publico/{tenantSlug}/contenidos/{contenidoId}/portada:
     get:
       tags: [contenidos]
       operationId: getPortadaContenidoPublico
+      x-implementado: true
+      x-roles:
+        - publico
       x-llamada-desde-servidor: true
       description: >
         Imagen de portada de un curso o evento publicado. Cualquier faltante
@@ -3009,26 +4250,70 @@ paths:
         '404':
           description: No encontrado
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Problema'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/contenidos:
     get:
-      tags: [contenidos]
       operationId: listContenidos
       summary: Lista de administración con portada resuelta
+      tags:
+        - contenidos
+      x-permiso: contenido.leer
+      x-roles:
+        - presidencia
+        - secretaria
+      x-implementado: true
       security:
         - bearerAuth: []
       parameters:
-        - in: query
-          name: tipo
+        - name: tipo
+          required: false
+          in: query
           schema:
             type: string
-            enum: [autoridad, legislacion, curso, evento]
-        - in: query
-          name: publicado
+            enum:
+              - autoridad
+              - legislacion
+              - curso
+              - evento
+        - name: publicado
+          required: false
+          in: query
           schema:
             type: boolean
+        - name: incluirEliminados
+          required: false
+          in: query
+          schema:
+            type: boolean
+          description: Solo presidencia, secretaria o administrador_institucion
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+          description: Cursor opaco devuelto como siguienteCursor
       responses:
         '200':
           description: Página de contenidos
@@ -3036,24 +4321,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginaContenidos'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
     post:
-      tags: [contenidos]
       operationId: createContenido
       summary: Publica o guarda un contenido
+      tags:
+        - contenidos
+      x-permiso: contenido.crear
+      x-roles:
+        - presidencia
+        - secretaria
+      x-implementado: true
       security:
         - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContenidoAlta'
       responses:
         '201':
-          description: Creado
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: Contenido creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contenido'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/contenidos/{contenidoId}:
     get:
-      tags: [contenidos]
       operationId: getContenido
       summary: Detalle de administración con portada resuelta
+      tags:
+        - contenidos
+      x-permiso: contenido.leer
+      x-roles:
+        - presidencia
+        - secretaria
+      x-implementado: true
       security:
         - bearerAuth: []
       parameters:
@@ -3065,11 +4404,185 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Contenido'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    patch:
+      operationId: updateContenido
+      summary: Editar o cambiar publicación de un contenido
+      tags:
+        - contenidos
+      x-permiso: contenido.actualizar
+      x-roles:
+        - presidencia
+        - secretaria
+      x-implementado: true
+      description: Edición parcial. Publicar o despublicar se hace con el campo publicado; no existe un endpoint separado.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContenidoCambios'
+      responses:
+        '200':
+          description: Contenido actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contenido'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    delete:
+      operationId: deleteContenido
+      summary: Eliminar lógicamente un contenido
+      tags:
+        - contenidos
+      x-permiso: contenido.eliminar
+      x-roles:
+        - presidencia
+        - secretaria
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+        - name: motivo
+          required: false
+          in: query
+          schema:
+            type: string
+            maxLength: 300
+      responses:
+        '204':
+          description: Contenido eliminado lógicamente
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/contenidos/{contenidoId}/restaurar:
+    post:
+      operationId: restoreContenido
+      summary: Restaurar un contenido eliminado
+      tags:
+        - contenidos
+      x-permiso: contenido.restaurar
+      x-roles:
+        - presidencia
+        - secretaria
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+      responses:
+        '200':
+          description: Contenido restaurado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contenido'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o denegación uniforme según la operación
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO uniforme
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/estadisticas:
     get:
       operationId: getEstadisticas
+      x-implementado: true
       responses:
         '200':
           description: Operación exitosa
@@ -3112,6 +4625,7 @@ paths:
   /v1/auth/vincular-google:
     post:
       operationId: vincularCuentaGoogle
+      x-implementado: true
       requestBody:
         required: true
         content:
@@ -3167,6 +4681,7 @@ paths:
   /v1/profesionales/exportacion:
     get:
       operationId: exportProfesionalesCsv
+      x-implementado: true
       parameters:
         - name: formato
           required: false
@@ -3248,6 +4763,7 @@ paths:
   /v1/profesionales/yo/documentos:
     post:
       operationId: createMiDocumento
+      x-implementado: true
       requestBody:
         required: true
         content:
@@ -3310,6 +4826,7 @@ paths:
         - bearerAuth: []
     get:
       operationId: listMisDocumentos
+      x-implementado: true
       parameters:
         - name: limite
           required: false
@@ -3370,6 +4887,7 @@ paths:
   /v1/profesionales/yo/documentos/{documentoId}:
     patch:
       operationId: updateMiDocumento
+      x-implementado: true
       parameters:
         - name: documentoId
           required: true
@@ -3446,6 +4964,7 @@ paths:
   /v1/profesionales/yo/credencial:
     get:
       operationId: getMiCredencial
+      x-implementado: true
       responses:
         '200':
           description: Operación exitosa
@@ -3490,6 +5009,7 @@ paths:
       x-roles:
         - presidencia
         - secretaria
+        - administrador_institucion
         - profesional
       description:
         Datos mínimos para imprimir la credencial propia; el token opaco solo viaja como último segmento de
@@ -3499,6 +5019,7 @@ paths:
   /v1/profesionales/{profesionalId}/credencial/revocar:
     post:
       operationId: revokeCredencial
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -3550,6 +5071,7 @@ paths:
   /v1/profesionales/{profesionalId}/formacion/{formacionId}/validar:
     post:
       operationId: validarFormacion
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -3621,6 +5143,7 @@ paths:
   /v1/profesionales/{profesionalId}/formacion/{formacionId}/revocar-validacion:
     post:
       operationId: revocarValidacionFormacion
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -3690,6 +5213,7 @@ paths:
   /v1/profesionales/{profesionalId}/formacion/{formacionId}/restaurar:
     post:
       operationId: restoreFormacion
+      x-implementado: true
       parameters:
         - name: profesionalId
           required: true
@@ -3759,6 +5283,7 @@ paths:
   /v1/tipos-documento:
     get:
       operationId: listTiposDocumento
+      x-implementado: true
       parameters:
         - name: limite
           required: false
@@ -3814,6 +5339,7 @@ paths:
         - bearerAuth: []
     post:
       operationId: createTipoDocumento
+      x-implementado: true
       requestBody:
         required: true
         content:
@@ -3864,6 +5390,7 @@ paths:
   /v1/tipos-documento/{tipoDocumentoId}:
     patch:
       operationId: updateTipoDocumento
+      x-implementado: true
       parameters:
         - name: tipoDocumentoId
           required: true
@@ -3927,6 +5454,7 @@ paths:
   /v1/documentos/faltantes:
     get:
       operationId: listDocumentosFaltantes
+      x-implementado: true
       parameters:
         - name: tipoDocumentoId
           required: false
@@ -3989,7 +5517,6 @@ paths:
         - presidencia
         - secretaria
         - tesoreria
-        - profesional
       description:
         'Bandeja derivada de RN-1.18: un obligatorio falta si no existe documento aprobado de ese tipo, sin depender
         del año. Incluye situación por tipo.'
@@ -3998,6 +5525,7 @@ paths:
   /v1/documentos/{documentoId}:
     patch:
       operationId: updateDocumento
+      x-implementado: true
       parameters:
         - name: documentoId
           required: true
@@ -4068,6 +5596,7 @@ paths:
   /v1/documentos/{documentoId}/aprobar:
     post:
       operationId: aprobarDocumento
+      x-implementado: true
       parameters:
         - name: documentoId
           required: true
@@ -4133,6 +5662,7 @@ paths:
   /v1/documentos/{documentoId}/observar:
     post:
       operationId: observarDocumento
+      x-implementado: true
       parameters:
         - name: documentoId
           required: true
@@ -4202,6 +5732,7 @@ paths:
   /v1/documentos/{documentoId}/rechazar:
     post:
       operationId: rechazarDocumento
+      x-implementado: true
       parameters:
         - name: documentoId
           required: true
@@ -4271,6 +5802,7 @@ paths:
   /v1/panel/resumen:
     get:
       operationId: getPanelResumen
+      x-implementado: true
       responses:
         '200':
           description: Operación exitosa
@@ -4317,6 +5849,7 @@ paths:
   /v1/panel/documentacion-faltante:
     get:
       operationId: getPanelDocumentacionFaltante
+      x-implementado: true
       parameters:
         - name: estadoHabilitacion
           required: false
@@ -4384,6 +5917,7 @@ paths:
   /v1/publico/{tenantSlug}/solicitudes-matriculacion:
     post:
       operationId: createSolicitudMatriculacion
+      x-implementado: true
       parameters:
         - name: tenantSlug
           required: true
@@ -4445,6 +5979,7 @@ paths:
   /v1/solicitudes-matriculacion:
     get:
       operationId: listSolicitudesMatriculacion
+      x-implementado: true
       parameters:
         - name: estado
           required: false
@@ -4513,6 +6048,7 @@ paths:
   /v1/solicitudes-matriculacion/{solicitudId}:
     get:
       operationId: getSolicitudMatriculacion
+      x-implementado: true
       parameters:
         - name: solicitudId
           required: true
@@ -4570,6 +6106,7 @@ paths:
   /v1/solicitudes-matriculacion/{solicitudId}/resolver:
     post:
       operationId: resolverSolicitudMatriculacion
+      x-implementado: true
       parameters:
         - name: solicitudId
           required: true
@@ -4641,6 +6178,7 @@ paths:
   /v1/sugerencias:
     post:
       operationId: createSugerencia
+      x-implementado: true
       requestBody:
         required: true
         content:
@@ -4691,6 +6229,7 @@ paths:
         - bearerAuth: []
     get:
       operationId: listSugerencias
+      x-implementado: true
       parameters:
         - name: estado
           required: false
@@ -4771,6 +6310,7 @@ paths:
   /v1/sugerencias/{sugerenciaId}:
     get:
       operationId: getSugerencia
+      x-implementado: true
       parameters:
         - name: sugerenciaId
           required: true
@@ -4826,6 +6366,7 @@ paths:
         - bearerAuth: []
     patch:
       operationId: updateSugerencia
+      x-implementado: true
       parameters:
         - name: sugerenciaId
           required: true
@@ -4893,6 +6434,7 @@ paths:
         - bearerAuth: []
     delete:
       operationId: deleteSugerencia
+      x-implementado: true
       parameters:
         - name: sugerenciaId
           required: true
@@ -4951,6 +6493,7 @@ paths:
   /v1/sugerencias/{sugerenciaId}/restaurar:
     post:
       operationId: restoreSugerencia
+      x-implementado: true
       parameters:
         - name: sugerenciaId
           required: true
@@ -5014,6 +6557,7 @@ paths:
     get:
       tags: [historias]
       operationId: listHistorias
+      x-implementado: false
       summary: Historias del profesional autenticado
       security:
         - bearerAuth: []
@@ -5025,6 +6569,7 @@ paths:
     post:
       tags: [historias]
       operationId: createHistoria
+      x-implementado: false
       summary: Abre la historia de un paciente propio
       security:
         - bearerAuth: []
@@ -5037,6 +6582,7 @@ paths:
     post:
       tags: [historias]
       operationId: createFicha
+      x-implementado: false
       summary: Guarda una zona afectada en la historia
       security:
         - bearerAuth: []
@@ -5062,6 +6608,7 @@ paths:
     get:
       tags: [finanzas]
       operationId: listMovimientos
+      x-implementado: false
       summary: Ingresos y gastos
       security:
         - bearerAuth: []
@@ -5073,6 +6620,7 @@ paths:
     post:
       tags: [finanzas]
       operationId: createMovimiento
+      x-implementado: false
       summary: Registra un ingreso o un gasto
       security:
         - bearerAuth: []
@@ -5085,6 +6633,7 @@ paths:
     get:
       tags: [finanzas]
       operationId: getResumenFondos
+      x-implementado: false
       summary: Estado de fondos
       description: Suma de ingresos menos suma de gastos. No es un saldo guardado.
       security:
@@ -5098,6 +6647,7 @@ paths:
     get:
       tags: [finanzas]
       operationId: listCuotas
+      x-implementado: false
       summary: Estado de cuotas de los matriculados
       security:
         - bearerAuth: []
@@ -5189,19 +6739,10 @@ components:
     NotImplemented:
       description: El módulo todavía no está implementado
       content:
-        application/json:
+        application/problem+json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: '#/components/schemas/Problema'
   schemas:
-    Error:
-      type: object
-      properties:
-        statusCode:
-          type: integer
-        message:
-          type: string
-        error:
-          type: string
     ConexionCalendario:
       type: object
       required: [estado, cuentaEmail, conectadaEn, ultimoErrorCodigo]
@@ -5304,12 +6845,14 @@ components:
           type: string
     Sesion:
       type: object
+      required: [userId, tenant, roles, permisos, profesionalId, debeOfrecerCambio]
       properties:
         userId:
           type: string
           format: uuid
         tenant:
           type: object
+          required: [id, slug, nombre]
           properties:
             id:
               type: string
@@ -5328,6 +6871,7 @@ components:
           type: array
           items:
             type: object
+            required: [codigo, alcance]
             properties:
               codigo:
                 type: string
@@ -5358,6 +6902,7 @@ components:
           format: password
     SesionIngreso:
       type: object
+      required: [accessToken, expiraEn, debeOfrecerCambio]
       properties:
         accessToken:
           type: string
@@ -5536,8 +7081,63 @@ components:
         urlContenido:
           type: string
           description: Ruta autenticada de descarga de la imagen (/v1/archivos/{id}/contenido)
+    ContenidoAlta:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum: [autoridad, legislacion, curso, evento]
+        titulo:
+          type: string
+          minLength: 2
+          maxLength: 200
+        cuerpo:
+          type: string
+          maxLength: 20000
+          description: Markdown sin HTML crudo peligroso
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+        abiertoOtrasProvincias:
+          type: boolean
+          default: false
+          description: Solo puede ser true en curso o evento
+        publicado:
+          type: boolean
+          default: false
+      required: [tipo, titulo]
+    ContenidoCambios:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum: [autoridad, legislacion, curso, evento]
+        titulo:
+          type: string
+          minLength: 2
+          maxLength: 200
+        cuerpo:
+          type: string
+          maxLength: 20000
+          description: Markdown sin HTML crudo peligroso
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+        abiertoOtrasProvincias:
+          type: boolean
+        publicado:
+          type: boolean
+          description: Publicar o despublicar es un PATCH con este campo
+      description: Edición parcial; omitir una clave conserva el valor actual.
     ContenidoBase:
       type: object
+      required: [id, tipo, titulo, cuerpo, inicio, fin, abiertoOtrasProvincias]
       properties:
         id:
           type: string
@@ -5591,6 +7191,7 @@ components:
               format: date-time
     PaginaContenidos:
       type: object
+      required: [datos, siguienteCursor]
       properties:
         datos:
           type: array
@@ -5601,6 +7202,7 @@ components:
           nullable: true
     PaginaContenidosPublicos:
       type: object
+      required: [datos, siguienteCursor]
       properties:
         datos:
           type: array
@@ -5932,6 +7534,44 @@ components:
           enum: [nuevo, reservado, confirmado, cancelado]
         profesional:
           $ref: '#/components/schemas/ProfesionalAgenda'
+    CrearTurnoManual:
+      type: object
+      description: Alta manual de agenda del profesional autenticado; el profesional nunca viaja en el body
+      required: [documentoNumero, inicio, fin]
+      properties:
+        documentoTipo:
+          type: string
+          default: DNI
+          maxLength: 30
+          description: Se normaliza a mayúsculas; admite letras y `_`
+        documentoNumero:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: '30.123.456'
+          description: Para DNI se aceptan puntos/espacios y se normaliza a 7 u 8 dígitos (RN-2.5)
+        nombreCompleto:
+          type: string
+          minLength: 2
+          maxLength: 200
+          description: Obligatorio cuando el documento todavía no tiene turnos con este profesional; si el paciente ya existe, no pisa el dato guardado
+        telefono:
+          type: string
+          maxLength: 20
+          example: '+5493884000000'
+          description: E.164 con o sin espacios/guiones; se guarda como contacto de esta reserva y nunca se copia desde la ficha si se omite
+        inicio:
+          type: string
+          format: date-time
+          description: Instante futuro; tiene que ser anterior a fin. No exige coincidir con la grilla pública
+        fin:
+          type: string
+          format: date-time
+        estadoInicial:
+          type: string
+          enum: [nuevo, confirmado]
+          default: nuevo
+          description: '`confirmado` ejecuta la transición dentro de la misma transacción; `reservado` no se asigna por RN-2.9'
     ReprogramacionTurno:
       type: object
       required: [inicio, fin]
@@ -5958,6 +7598,59 @@ components:
           type: string
         documentoNumero:
           type: string
+    PacienteProfesionalResumen:
+      type: object
+      description: Resumen de un paciente que ya comparte agenda con el profesional autenticado
+      required:
+        [
+          id,
+          nombreCompleto,
+          documentoTipo,
+          documentoNumero,
+          telefonoContactoCargado,
+          totalTurnos,
+          ultimoTurnoEn,
+          proximoTurnoEn,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+          nullable: true
+        documentoTipo:
+          type: string
+        documentoNumero:
+          type: string
+        telefonoContactoCargado:
+          type: boolean
+          description: true si la ficha del paciente o algún turno con este profesional tiene teléfono cargado; el número nunca se expone
+        totalTurnos:
+          type: integer
+          minimum: 0
+          description: Turnos no eliminados con este profesional, incluidos cancelados como historial
+        ultimoTurnoEn:
+          type: string
+          format: date-time
+          nullable: true
+          description: Inicio del último turno pasado o en curso en estado nuevo, reservado o confirmado con este profesional
+        proximoTurnoEn:
+          type: string
+          format: date-time
+          nullable: true
+          description: Inicio del próximo turno futuro en estado nuevo, reservado o confirmado con este profesional
+    PaginaPacientesProfesional:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PacienteProfesionalResumen'
+        siguienteCursor:
+          type: string
+          nullable: true
     TurnoAgenda:
       type: object
       description: Turno en la agenda autenticada del profesional
@@ -6298,13 +7991,23 @@ components:
     PadronItem:
       type: object
       properties:
-        id:
-          type: string
-          format: uuid
         nombreCompleto:
           type: string
         matricula:
           type: string
+      required: [nombreCompleto, matricula]
+      description: Ítem del padrón público; jamás id ni datos de contacto.
+    PaginaPadron:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PadronItem'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required: [datos, siguienteCursor]
     Ficha:
       type: object
       required: [zona]
@@ -6959,6 +8662,58 @@ components:
       required:
         - mes
         - cantidad
+    CredencialResumenListado:
+      type: object
+      description: Ítem del listado interno de credenciales. El token opaco nunca viaja como
+        campo suelto; solo forma el último segmento de urlVerificacion.
+      properties:
+        profesionalId:
+          type: string
+          format: uuid
+        nombreCompleto:
+          type: string
+          example: Ana Ejemplo
+        matricula:
+          type: string
+          example: MP-0001
+        fotoUrl:
+          type: string
+          nullable: true
+        emitidaEn:
+          type: string
+          format: date-time
+          nullable: true
+        urlVerificacion:
+          type: string
+          nullable: true
+          example: https://portal-del-tenant.example/verificar/<token-opaco>
+        estadoHabilitacion:
+          type: string
+          enum:
+            - habilitado
+            - no_habilitado
+            - pendiente
+      required:
+        - profesionalId
+        - nombreCompleto
+        - matricula
+        - fotoUrl
+        - emitidaEn
+        - urlVerificacion
+        - estadoHabilitacion
+    PaginaCredenciales:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredencialResumenListado'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
     CredencialDetalle:
       type: object
       properties:
@@ -7704,6 +9459,245 @@ components:
         - codigo
         - nombre
         - situacion
+    AsignarRolUsuario:
+      type: object
+      properties:
+        rol:
+          type: string
+          pattern: ^[a-z_]+$
+          description: Código del rol de tenant a asignar
+      required:
+        - rol
+    AuditoriaItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ocurridoEn:
+          type: string
+          format: date-time
+          description: ISO 8601 con offset
+        origen:
+          type: string
+          enum:
+            - solicitud
+            - dominio
+        accion:
+          type: string
+        recursoTipo:
+          type: string
+        recursoId:
+          type: string
+          format: uuid
+          nullable: true
+        actorUserId:
+          type: string
+          format: uuid
+          nullable: true
+        actorRoles:
+          type: array
+          items:
+            type: string
+        requestId:
+          type: string
+          nullable: true
+        metodo:
+          type: string
+          nullable: true
+        ruta:
+          type: string
+          nullable: true
+        status:
+          type: integer
+          nullable: true
+        resultado:
+          type: string
+          enum:
+            - exito
+            - denegado
+            - fallido
+            - error
+          nullable: true
+        ip:
+          type: string
+          nullable: true
+        userAgent:
+          type: string
+          nullable: true
+        diff:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Solo campos auditables; el resto queda enmascarado
+      required:
+        - id
+        - ocurridoEn
+        - origen
+        - accion
+        - recursoTipo
+        - recursoId
+        - actorUserId
+        - actorRoles
+        - requestId
+        - metodo
+        - ruta
+        - status
+        - resultado
+        - ip
+        - userAgent
+        - diff
+    DesignarPersonal:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: Usuario designado como personal administrativo
+        rol:
+          type: string
+          enum:
+            - secretaria
+            - tesoreria
+      required:
+        - userId
+        - rol
+    IniciarSesionDev:
+      type: object
+      properties:
+        usuario:
+          type: string
+          maxLength: 100
+          example: secretaria
+          description: Clave del usuario ficticio de desarrollo
+        clave:
+          type: string
+          maxLength: 200
+          description: Clave compartida del entorno, obligatoria solo si DEV_LOGIN_CLAVE está configurada
+      required:
+        - usuario
+    PaginaAuditoria:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditoriaItem'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
+    PaginaUsuarios:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsuarioItem'
+        siguienteCursor:
+          type: string
+          nullable: true
+      required:
+        - datos
+        - siguienteCursor
+    QuitarRolUsuario:
+      type: object
+      properties:
+        motivo:
+          type: string
+          maxLength: 300
+          description: Motivo de la baja del rol
+    RegistroUsuario:
+      type: object
+      properties:
+        tenantSlug:
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          example: colegio-podologos-jujuy
+        nombreVisible:
+          type: string
+          maxLength: 200
+          example: Ana Ejemplo
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          example: ana@ejemplo.invalid
+      required:
+        - tenantSlug
+        - nombreVisible
+    RegistroUsuarioRespuesta:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        estadoValidacion:
+          type: string
+          enum:
+            - pendiente
+      required:
+        - userId
+        - estadoValidacion
+    SesionDev:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: Token HS256 de desarrollo para Authorization
+        expiraEn:
+          type: string
+          format: date-time
+          example: '2026-12-10T20:00:00.000Z'
+      required:
+        - accessToken
+        - expiraEn
+    UsuarioItem:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        nombreVisible:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        estado:
+          type: string
+        estadoValidacion:
+          type: string
+          enum:
+            - pendiente
+            - validado
+            - rechazado
+        roles:
+          type: array
+          items:
+            type: string
+      required:
+        - userId
+        - nombreVisible
+        - email
+        - estado
+        - estadoValidacion
+        - roles
+    ValidarUsuario:
+      type: object
+      properties:
+        resultado:
+          type: string
+          enum:
+            - validado
+            - rechazado
+        motivo:
+          type: string
+          maxLength: 300
+      required:
+        - resultado
     VinculacionGoogle:
       type: object
       properties:

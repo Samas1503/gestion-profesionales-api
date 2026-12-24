@@ -3,14 +3,19 @@ import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
 import { contextoRequest, Sesion } from '../../../common/contexto/contexto-request';
 import { ErrorDeDominio } from '../../../common/errors/error-de-dominio';
+import { CursorService } from '../../../common/pagination/cursor.service';
 import { Configuracion } from '../../../config/configuracion';
 import { ErrorTenantSinSchema } from '../../../database/db-driver';
 import { TransactionRunner } from '../../../database/transaction-runner';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import { PermisosService } from '../../permisos/permisos.service';
 import { CredencialDetalleDto } from '../dto/credencial-detalle.dto';
+import { PaginaCredencialesDto } from '../dto/credencial-listado.dto';
 import { VerificacionDto } from '../dto/verificacion.dto';
-import { mapearCredencialDetalle } from '../mappers/credencial.mapper';
+import {
+  mapearCredencialDetalle,
+  mapearCredencialResumenListado,
+} from '../mappers/credencial.mapper';
 import { CredencialesRepository } from '../repositories/credenciales.repository';
 
 /** RN-1.8: el token del QR cumple este formato antes de tocar la base. */
@@ -71,6 +76,7 @@ export class CredencialesService {
     private readonly auditoria: AuditoriaService,
     private readonly permisos: PermisosService,
     private readonly config: ConfigService,
+    private readonly cursor: CursorService,
   ) {}
 
   private nodeEnv(): string {
@@ -97,6 +103,67 @@ export class CredencialesService {
     if (alcance === 'propio' && sesion.profesionalId !== profesionalId) {
       throw new ErrorDeDominio('SIN_PERMISO');
     }
+  }
+
+  /**
+   * La colección interna es solo para alcance general (`si`). El alcance
+   * `propio` del profesional se ejerce en /v1/profesionales/yo/credencial,
+   * igual que el listado de profesionales lo resuelve con /v1/profesionales/yo.
+   */
+  private exigirAlcanceInterno(sesion: Sesion): void {
+    const permiso = sesion.permisos?.find((p) => p.codigo === 'credencial.leer');
+    if (permiso?.alcance !== 'si') throw new ErrorDeDominio('SIN_PERMISO');
+  }
+
+  /**
+   * Listado paginado de solo lectura para la galería de credenciales.
+   * No registra evento de dominio: al igual que GET /v1/profesionales, la
+   * lectura queda cubierta por la fila de solicitud de la auditoría global.
+   */
+  async listar(e: {
+    q?: string;
+    conCredencial?: boolean;
+    limite: number;
+    cursor?: string;
+  }): Promise<PaginaCredencialesDto> {
+    const sesion = contextoRequest.requerirSesion();
+    this.exigirAlcanceInterno(sesion);
+    if (e.cursor !== undefined && e.cursor.length === 0) {
+      throw new ErrorDeDominio('SOLICITUD_INVALIDA', 'Cursor inválido');
+    }
+    return this.runner.runEnTenant(async (trx) => {
+      const decodificado = e.cursor ? this.cursor.decodificar(e.cursor) : null;
+      const filas = await this.repo.listarResumen(trx, {
+        tenantId: sesion.tenant.id,
+        q: e.q,
+        conCredencial: e.conCredencial,
+        cursor: decodificado,
+        limite: e.limite,
+      });
+      const hayMas = filas.length > e.limite;
+      const datos = hayMas ? filas.slice(0, e.limite) : filas;
+      const ultimo = datos[datos.length - 1];
+
+      // La configuración solo se exige si la página realmente tiene una URL
+      // que construir. Una página vacía o solo de profesionales sin credencial
+      // sigue siendo útil aunque el tenant todavía no haya configurado la base.
+      let base: string | null = null;
+      if (datos.some((fila) => fila.tokenVerificacion !== null)) {
+        const configuracion = (await this.repo.configuracionTenant(
+          trx,
+          sesion.tenant.id,
+        )) as ConfiguracionTenant;
+        base = this.baseVerificacion(configuracion);
+      }
+
+      return {
+        datos: datos.map((fila) => mapearCredencialResumenListado(fila, base)),
+        siguienteCursor:
+          hayMas && ultimo
+            ? this.cursor.codificar(ultimo.nombreCompleto, ultimo.profesionalId)
+            : null,
+      };
+    });
   }
 
   /** HU-1.13: datos para imprimir la credencial vigente de un legajo. */

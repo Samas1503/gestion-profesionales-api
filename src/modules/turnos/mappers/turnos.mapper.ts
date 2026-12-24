@@ -1,11 +1,17 @@
 import {
   BloqueoEntidad,
   FranjaEntidad,
+  PacienteProfesionalResumenEntidad,
   ProfesionalAgendaEntidad,
   ReservaConfirmadaEntidad,
   TurnoAgendaEntidad,
 } from '../entities/agenda.entity';
-import { ProfesionalAgendaDto, ReservaConfirmadaDto, TurnoAgendaDto } from '../dto/turnos.dto';
+import {
+  PacienteProfesionalResumenDto,
+  ProfesionalAgendaDto,
+  ReservaConfirmadaDto,
+  TurnoAgendaDto,
+} from '../dto/turnos.dto';
 import { BloqueoDto, FranjaDto, HorarioSemanalDto } from '../dto/agenda.dto';
 
 function minAHora(minutos: number): string {
@@ -44,6 +50,21 @@ export function mapearTurnoAgenda(e: TurnoAgendaEntidad): TurnoAgendaDto {
     },
     telefonoContactoCargado: e.telefonoContactoCargado,
     fueraDeHorario: e.fueraDeHorario,
+  };
+}
+
+export function mapearPacienteProfesional(
+  e: PacienteProfesionalResumenEntidad,
+): PacienteProfesionalResumenDto {
+  return {
+    id: e.id,
+    nombreCompleto: e.nombreCompleto,
+    documentoTipo: e.documentoTipo,
+    documentoNumero: e.documentoNumero,
+    telefonoContactoCargado: e.telefonoContactoCargado,
+    totalTurnos: e.totalTurnos,
+    ultimoTurnoEn: e.ultimoTurnoEn,
+    proximoTurnoEn: e.proximoTurnoEn,
   };
 }
 

@@ -93,6 +93,15 @@ describe('contrato de documentación OpenAPI', () => {
     );
   });
 
+  it('POST /v1/turnos publica el alta manual autenticada sin marcarla como pública', () => {
+    const documento = generarDocumento(app);
+    const operacion = documento.paths?.['/v1/turnos']?.post as OperacionContrato | undefined;
+    expect(operacion?.operationId).toBe('createTurnoManual');
+    expect(operacion?.['x-permiso']).toBe('turno.crear');
+    expect(operacion?.['x-roles']).toEqual(expect.arrayContaining(['profesional']));
+    expect(operacion?.['x-roles']).not.toContain('publico');
+  });
+
   it('en desarrollo /docs/openapi.json y /reference responden 200', async () => {
     const servidor = app.getHttpServer() as never;
     const json = await request(servidor).get('/docs/openapi.json');
