@@ -1,6 +1,6 @@
 # Etapa 7 — Dictado por voz de la historia clínica con IA propia
 
-Estado: **planificada, no implementar hasta su aprobación. Etapa futura posterior a la etapa 6.**
+Estado al 2026-12-24: **planificada, no implementar hasta su aprobación. Etapa futura posterior a la etapa 6.**
 
 Decisión de la reunión del 2026-12-13: el dictado de la historia clínica se evalúa después de la etapa 6, con la IA propia de cada profesional. Cada profesional conecta y paga su propia suscripción del servicio soportado; el costo se documenta solo como «requiere un servicio pago, a definir por separado». Ver [ADR 0025](../adr/0025-dictado-por-voz-con-ia-propia-post-etapa-6.md).
 

@@ -1,6 +1,6 @@
 # Backlog — Etapa 7, dictado por voz de la historia clínica con IA propia (planificada)
 
-Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. La reunión del 2026-12-13 la ubicó después de la etapa 6. No hay endpoints, migraciones, workers, almacenamiento de audio ni integración real con servicios de IA.
+Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la aprobación de la etapa. La reunión del 2026-12-13 la ubicó después de la etapa 6. No hay endpoints implementados, migraciones, workers, almacenamiento de audio ni integración real con servicios de IA.
 
 ## Decisiones de diseño ya cerradas
 
@@ -21,6 +21,6 @@ Estado al 2026-12-24: **planificada, no iniciada**. No implementar hasta la apro
 - [ ] Definir ciclo de vida de borradores no confirmados o descartados con criterio de minimización.
 - [ ] Definir custodia de claves de producción, rotación y revocación antes de cualquier credencial real.
 - [ ] Esperar la implementación de la etapa 4 y revalidar el diseño contra su modelo final de encuentros/borradores.
-- [ ] Recién después escribir contrato, modelo de datos, migraciones, endpoints, worker si corresponde y tests RLS/privacidad.
+- [ ] Recién después escribir contrato final, modelo de datos, migraciones, endpoints implementados, worker si corresponde y tests RLS/privacidad.
 
 Criterios: [etapa 7](../roadmap/etapa-7-dictado-por-voz-con-ia-propia.md) y [spec](../specs/etapa-7-dictado-por-voz-con-ia-propia.md).

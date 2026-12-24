@@ -1,6 +1,6 @@
 # Etapa 8 — Simulador 3D ampliado: impacto en el resto del cuerpo
 
-Estado: **planificada, no implementar hasta su aprobación. Etapa futura posterior a la etapa 6.**
+Estado al 2026-12-24: **planificada, no implementar hasta su aprobación. Etapa futura posterior a la etapa 6.**
 
 La reunión del 2026-12-13 dejó como función futura ampliar el simulador 3D del pie de la etapa 4 hacia un modelo de cuerpo completo que muestre el posible impacto de afecciones del pie en otras zonas. El ejemplo mencionado fue mala pisada y columna, pendiente de validación clínica.
 

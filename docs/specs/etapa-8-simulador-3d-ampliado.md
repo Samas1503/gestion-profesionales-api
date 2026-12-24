@@ -2,7 +2,7 @@
 
 > **Planificada — no implementar hasta su aprobación. Etapa futura posterior a la etapa 6.**
 
-Estado: planificada, sin implementar. Fecha: 2026-12-14.
+Estado al 2026-12-24: planificada, sin implementar. Fecha de especificación inicial: 2026-12-14; cotejo documental 2026-12-24.
 
 Referencias: [reunión del 2026-12-13](../referencias/reunion-2026-12-13.md), [etapa 4 — historia clínica](etapa-4-historia-clinica.md), [anexo A — mapa corporal y afecciones](etapa-4-anexo-mapa-corporal-y-afecciones.md), [anexo C — código interno de afecciones](etapa-4-anexo-c-codigo-interno-afecciones.md), [ADR 0016](../adr/0016-codigo-interno-de-afecciones.md), [roles y permisos](../roles-y-permisos.md) y [plan de specs](plan-specs-etapas.md#tanda-2026-12-14-reunión-del-1312-con-el-colegio).
 
@@ -12,7 +12,26 @@ La reunión del 2026-12-13 dejó como función futura ampliar el simulador 3D de
 
 La etapa 8 es una herramienta **educativa y de apoyo clínico**. No diagnostica, no hace inferencias automáticas ni triage y no reemplaza el criterio profesional. Las correlaciones que se muestren deben ser contenido curado por profesionales expertos y acompañado de fuentes. PA-8.1 queda para definir esas fuentes clínicas y el proceso de validación, incluida la reunión prevista con podólogos matriculados expertos. Esa revisión se relaciona con PA-4.12 de la tanda 2026-12-14, que reúne las descripciones de afecciones aportadas por expertos para la etapa 4; no confundir con PA-4A.12 del anexo A, que trata la posible zona propia de tobillo.
 
-Este documento es solo un plan funcional. No hay código, endpoints, migraciones, modelos 3D, catálogos de zonas corporales ni correlaciones cargadas.
+### Decisiones ya cerradas
+
+- Etapa futura posterior a la etapa 6; no se implementa antes de aprobación explícita.
+- Extiende el mapa 3D del pie de la etapa 4 hacia un modelo de cuerpo completo.
+- Es apoyo educativo/clínico con correlaciones curadas, versionadas y con fuentes.
+- No es diagnóstico automatizado, no calcula probabilidades y no escribe por sí solo en la historia clínica.
+- La capa contextual se limita a historias propias del profesional y respeta la privacidad de la etapa 4.
+- No agrega permisos nuevos en la interfaz común: usa `historia.leer` y `ficha.escribir` de la etapa 4.
+- El código interno de afecciones nunca se expone a pacientes ni público.
+- Las correlaciones retiradas no se corrigen silenciosamente: conservan versión, estado y motivo editorial.
+
+### Pendientes antes de cualquier implementación
+
+- **PA-8.1:** fuentes clínicas, validadores, metodología, proceso editorial y versionado de correlaciones.
+- Catálogo de zonas de cuerpo completo y anatomía exacta, sin inventar durante el desarrollo.
+- Decisión editorial sobre contenido global de plataforma, por tenant o mixto.
+- Modelo 3D concreto, licencias/herramientas si correspondieran y diseño de accesibilidad textual.
+- Contrato, modelo físico y endpoints definitivos después de implementar la etapa 4 y el simulador del pie.
+
+Este documento es solo un plan funcional. No hay código, endpoints implementados, migraciones, modelos 3D, catálogos de zonas corporales ni correlaciones cargadas.
 
 ## 2. Objetivo previsto
 
@@ -251,7 +270,33 @@ Notas:
 - Las marcas del código interno no generan correlaciones automáticas. Si alguna vez se las usa como entrada visual, sigue siendo contenido solo para profesionales y requiere validación explícita.
 - El contenido curado puede ser global de plataforma, por tenant o mixto; la decisión se toma al aprobar la etapa junto con el proceso editorial.
 
-## 12. Requisitos no funcionales preliminares
+## 12. Endpoints y cambios al contrato conceptuales
+
+No se cambia `docs/openapi/v1.yaml` desde esta etapa planificada. Si la etapa se aprueba, primero hay que incorporar las operaciones elegidas con `x-implementado: false` y después sincronizarlas con la implementación real. Las rutas siguientes son **orientación conceptual** y dependen del modelo final de la etapa 4 y del catálogo de zonas de cuerpo completo.
+
+| Método | Ruta conceptual                                                            | Acceso conceptual                    | operationId conceptual                 |
+| ------ | -------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------- |
+| GET    | `/v1/historias-clinicas/{historiaId}/simulador-3d/correlaciones`           | `historia.leer` propio               | `getCorrelacionesSimuladorHistoria`    |
+| GET    | `/v1/catalogos/correlaciones-corporales`                                   | `historia.leer` propio               | `listCorrelacionesCorporales`          |
+| GET    | `/v1/catalogos/zonas-cuerpo`                                               | `historia.leer` propio               | `listZonasCuerpo`                      |
+
+Criterios de contrato:
+
+- La ruta contextual usa `Cache-Control: no-store`, responde 404 uniforme para historia ajena/inexistente y nunca expone datos de otro profesional.
+- La respuesta contextual puede combinar zonas ya registradas con correlaciones curadas aplicables, pero no debe incluir diagnóstico, probabilidad, recomendación ni texto automático del caso.
+- Los catálogos devuelven contenido editorial vigente, versión y fuentes; no contienen datos personales. No son públicos porque forman parte de una herramienta profesional, aunque no sean clínicos por sí mismos. Usar `historia.leer` como puerta de acceso es una propuesta de minimización que evita crear permisos nuevos; la decisión final se revisa al aprobar la etapa.
+- No se garantiza modificar `GET /v1/historias-clinicas/{historiaId}/mapa-3d/marcas` de la etapa 4: la compatibilidad se evalúa en la spec final para no romper ese contrato.
+- Si la curación se gestiona por API en vez de migración/seed operativo, la spec final tendrá que proponer endpoints editoriales y revisar explícitamente la matriz; no se fijan acá porque el proceso editorial depende de PA-8.1.
+
+DTOs conceptuales mínimos:
+
+- `CorrelacionCorporal`: `id`, `origenTipo`, `origenCodigo`, `destinoZonaCodigo`, `explicacion`, `fuentes`, `version`, `estado`; sin datos del paciente.
+- `ZonaCuerpo`: `codigo`, `nombre`, `lateralidadAplicable`, `activo`; la anatomía exacta queda pendiente.
+- `SimuladorCorporalContextual`: referencias a zonas/afecciones ya registradas por id y correlaciones aplicables; sin diagnóstico ni contenido clínico nuevo.
+
+Errores conceptuales: `NO_ENCONTRADO` uniforme para historia ajena/inexistente, `CATALOGO_ZONAS_INCOMPLETO` si la configuración aprobada no está cargada, `CORRELACION_NO_VIGENTE` solo en circuitos editoriales internos si existieran, y los 401/403 habituales. Nunca se informa la existencia de una historia ajena.
+
+## 13. Requisitos no funcionales preliminares
 
 | Requisito      | Objetivo preliminar                                                         |
 | -------------- | --------------------------------------------------------------------------- |
@@ -262,7 +307,7 @@ Notas:
 | Accesibilidad  | El modelo 3D debe tener alternativa textual de correlaciones y fuentes      |
 | Compatibilidad | No rompe el contrato del mapa del pie de la etapa 4                         |
 
-## 13. Fuera de alcance
+## 14. Fuera de alcance
 
 - Implementación del modelo 3D, catálogos, endpoints o frontend.
 - Diagnóstico automatizado, machine learning, puntajes de riesgo o recomendaciones clínicas.
@@ -272,7 +317,7 @@ Notas:
 - Escritura automática en historia clínica.
 - Compra o licenciamiento de modelos 3D o fuentes externas; cualquier necesidad se evalúa al aprobar.
 
-## 14. Condiciones para empezar
+## 15. Condiciones para empezar
 
 1. Aprobación explícita del responsable y del Colegio.
 2. Etapa 4 implementada, con mapa 3D del pie funcionando.
@@ -281,11 +326,11 @@ Notas:
 5. Diseño de interfaz que deje explícito que no hay diagnóstico automático.
 6. Spec final con contrato, modelo, errores, contenido inicial y criterios verificables.
 
-## 15. Preguntas abiertas
+## 16. Preguntas abiertas
 
 - **PA-8.1 — fuentes clínicas del impacto corporal.** Qué fuentes se aceptan, quiénes validan las correlaciones, cómo se documenta evidencia, cómo se versionan cambios y cómo se coordina la reunión con podólogos matriculados expertos prevista también para PA-4.12 de la tanda 2026-12-14. PA-4.12 no es PA-4A.12: esta última pertenece al anexo A y trata la zona de tobillo.
 
-## 16. Tareas preliminares
+## 17. Tareas preliminares
 
 | Tarea  | Trabajo                                      | Terminado cuando                                               |
 | ------ | -------------------------------------------- | -------------------------------------------------------------- |

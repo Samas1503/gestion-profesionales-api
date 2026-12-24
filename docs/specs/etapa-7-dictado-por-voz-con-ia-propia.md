@@ -2,7 +2,7 @@
 
 > **Planificada — no implementar hasta su aprobación. Etapa futura posterior a la etapa 6.**
 
-Estado: planificada, sin implementar. Fecha: 2026-12-14.
+Estado al 2026-12-24: planificada, sin implementar. Fecha de especificación inicial: 2026-12-14; cotejo documental 2026-12-24.
 
 Referencias: [reunión del 2026-12-13](../referencias/reunion-2026-12-13.md), [ADR 0025](../adr/0025-dictado-por-voz-con-ia-propia-post-etapa-6.md), [etapa 4 — historia clínica](etapa-4-historia-clinica.md), [anexo de Google Calendar](etapa-2-anexo-google-calendar.md), [ADR 0019](../adr/0019-google-calendar-por-profesional-y-cifrado-de-tokens.md), [roles y permisos](../roles-y-permisos.md) y [plan de specs](plan-specs-etapas.md#tanda-2026-12-14-reunión-del-1312-con-el-colegio).
 
@@ -14,7 +14,26 @@ La regla central es «trae tu propia IA»: cada profesional conecta y paga su pr
 
 La salida de la IA nunca entra sola a la historia clínica. La transcripción llega como **borrador** y el profesional la revisa, la edita si corresponde y la confirma o la descarta. La autoría clínica sigue siendo humana. Una vez incorporada y cerrada según las reglas de la etapa 4, la entrada queda append-only e inmutable como cualquier otra parte de la historia.
 
-Este documento es solo un plan funcional y de seguridad. No hay código, endpoints, migraciones, tablas, seeds ni integración con proveedores. Tampoco reemplaza la evaluación legal y de privacidad previa a la aprobación.
+### Decisiones ya cerradas
+
+- Etapa futura posterior a la etapa 6; no se implementa antes de aprobación explícita.
+- Modelo «trae tu propia IA»: cada profesional conecta y paga su propia suscripción entre los servicios soportados.
+- No se usa una suscripción institucional compartida ni una credencial única del Colegio.
+- La transcripción llega como borrador revisable; ninguna salida de IA entra directamente a la historia oficial.
+- La autoría clínica y la confirmación son humanas; el cierre respeta la inmutabilidad de la etapa 4.
+- No hay diagnóstico, codificación ni sugerencia clínica automatizada como objetivo de esta etapa.
+- Las credenciales se cifran en reposo y nunca se exponen por API, logs, auditoría ni frontend.
+- La auditoría registra operaciones y resultados, nunca audio, transcripción ni contenido clínico.
+- Los permisos conceptuales son `integracion_ia.conectar` y `dictado.usar`, ambos de alcance propio del profesional.
+
+### Pendientes antes de cualquier implementación
+
+- **PA-7.1:** servicio o servicios soportados, tipo de credencial, sincronía, retención, ubicación de datos, subprocessors, uso para entrenamiento, seguridad y evaluación contractual.
+- **PA-7.2:** consentimiento del paciente, texto, canal, evidencia, revocación y menores/responsables.
+- Diseño final de retención temporal de audio, vencimiento/eliminación de borradores y custodia de claves de producción.
+- Contrato, modelo físico, endpoints definitivos y criterios verificables después de implementar la etapa 4.
+
+Este documento es solo un plan funcional y de seguridad. No hay código, endpoints implementados, migraciones, tablas, seeds ni integración con proveedores. Tampoco reemplaza la evaluación legal y de privacidad previa a la aprobación.
 
 ## 2. Objetivo previsto
 
@@ -311,9 +330,40 @@ Notas:
 - `INTEGRACIONES_IA_SECRETOS` representa material cifrado, no un secreto legible.
 - `DICTADOS` no implica retener audio. Si hubiera copia temporal, tendría ubicación y ciclo de vida separados.
 - El texto de la transcripción podría no vivir en `DICTADOS` si se integra directamente como borrador de la etapa 4. Esto se decide en la spec final, después de PA-7.1 y de la implementación real de la etapa 4.
-- No se definen endpoints definitivos ni cambios de OpenAPI en esta etapa planificada.
+- No hay endpoints definitivos ni cambios de OpenAPI en esta etapa planificada; la orientación conceptual no vinculante está en la sección 12.
 
-## 12. Requisitos no funcionales preliminares
+## 12. Endpoints y cambios al contrato conceptuales
+
+No se cambia `docs/openapi/v1.yaml` desde esta etapa planificada. Si la etapa se aprueba, primero hay que incorporar las operaciones elegidas con `x-implementado: false` y después sincronizarlas con la implementación real. Las rutas siguientes son **orientación conceptual no vinculante** porque PA-7.1 todavía no define proveedor, modo de credencial ni sincronía de transcripción.
+
+| Método | Ruta conceptual                                           | Acceso conceptual                | operationId conceptual        |
+| ------ | --------------------------------------------------------- | -------------------------------- | ----------------------------- |
+| GET    | `/v1/integraciones/ia/conexion`                           | `integracion_ia.conectar` propio | `getConexionIa`               |
+| POST   | `/v1/integraciones/ia/conexion`                           | `integracion_ia.conectar` propio | `upsertConexionIa`            |
+| DELETE | `/v1/integraciones/ia/conexion`                           | `integracion_ia.conectar` propio | `deleteConexionIa`            |
+| POST   | `/v1/historias-clinicas/{historiaId}/dictados`            | `dictado.usar` propio            | `createDictado`               |
+| GET    | `/v1/dictados/{dictadoId}`                                | `dictado.usar` propio            | `getDictado`                  |
+| POST   | `/v1/dictados/{dictadoId}/confirmar`                      | `dictado.usar` propio            | `confirmarDictado`            |
+| POST   | `/v1/dictados/{dictadoId}/descartar`                      | `dictado.usar` propio            | `descartarDictado`            |
+
+Criterios de contrato que no dependen del proveedor:
+
+- `POST /v1/integraciones/ia/conexion` es solo una forma posible: según PA-7.1 puede convertirse en inicio/callback OAuth, carga de una credencial del profesional o ambas. Nunca devuelve la credencial ni la expone al navegador después de cargada.
+- `POST …/dictados` exige `Idempotency-Key`; si la carga de audio es directa, por multipart o por URL de subida del proveedor se decide al cerrar PA-7.1, pero nunca se expone una credencial reusable.
+- `GET /v1/dictados/{dictadoId}` usa `Cache-Control: no-store` y devuelve estado y, si la implementación lo decide, transcripción/borrador solo al profesional propio. Nunca devuelve audio ni credenciales.
+- `POST …/confirmar` recibe la revisión humana y escribe por el flujo normal de la etapa 4. No crea una inserción clínica paralela.
+- `DELETE` de conexión es idempotente y revoca/elimina el material operativo dentro de lo que permita el proveedor.
+- Respuestas de conexión limitadas a proveedor, estado, identificadores internos y error técnico sanitizado. Sin secretos, ciphertext ni payloads crudos.
+
+DTOs conceptuales mínimos:
+
+- `ConexionIa`: `proveedor`, `estado`, `conectadaEn`, `ultimoErrorCodigo`; nunca credenciales.
+- `Dictado`: `id`, `historiaId`, `encuentroId` nullable, `estado`, `iniciadoEn`, `transcritoEn`, `confirmadoEn`, `descartadoEn`, `ultimoErrorCodigo`; la transcripción en borrador se modela en la spec final.
+- `ConfirmacionDictado`: texto revisado y referencia al borrador/entrada de la etapa 4, sujeto al modelo final de esa etapa.
+
+Errores conceptuales: `INTEGRACION_IA_NO_CONECTADA`, `INTEGRACION_YA_CONECTADA` si aplica, `CONSENTIMIENTO_DICTADO_FALTANTE`, `PROVEEDOR_IA_NO_DISPONIBLE`, `DICTADO_NO_ENCONTRADO` como 404 uniforme y `TRANSICION_INVALIDA`. Los textos no incluyen contenido clínico ni datos del paciente.
+
+## 13. Requisitos no funcionales preliminares
 
 | Requisito              | Objetivo preliminar                                                           |
 | ---------------------- | ----------------------------------------------------------------------------- |
@@ -324,7 +374,7 @@ Notas:
 | Latencia               | No se fija hasta conocer el proveedor; la espera no bloquea otras historias   |
 | Resiliencia            | Reintentos idempotentes y sin duplicar borradores                             |
 
-## 13. Fuera de alcance
+## 14. Fuera de alcance
 
 - Implementación de endpoints, migraciones, workers, frontend o almacenamiento de audio.
 - Selección final del servicio de IA.
@@ -333,7 +383,7 @@ Notas:
 - Integración con dispositivos específicos de grabación.
 - Contratos, montos, suscripciones o condiciones comerciales.
 
-## 14. Condiciones para empezar
+## 15. Condiciones para empezar
 
 1. Aprobación explícita del responsable y del Colegio.
 2. Etapa 4 implementada y verificada.
@@ -343,12 +393,12 @@ Notas:
 6. Custodia de claves de producción definida.
 7. Spec completa actualizada con contrato, modelo final, errores y criterios verificables.
 
-## 15. Preguntas abiertas
+## 16. Preguntas abiertas
 
 - **PA-7.1 — servicio de IA para el dictado.** Qué servicio o servicios se soportan; tipo de credencial; si transcribe sincrónica o asincrónicamente; retención y ubicación de datos; si usa audio para entrenamiento; subprocessors; medidas de seguridad; límites técnicos; la existencia de costo se registra solo como «requiere un servicio pago, a definir por separado».
 - **PA-7.2 — consentimiento del paciente para el dictado.** Texto, alcance, canal, evidencia, revocación, menores/responsables y relación con los consentimientos de la etapa 4.
 
-## 16. Tareas preliminares
+## 17. Tareas preliminares
 
 | Tarea  | Trabajo                                  | Terminado cuando                                                         |
 | ------ | ---------------------------------------- | ------------------------------------------------------------------------ |

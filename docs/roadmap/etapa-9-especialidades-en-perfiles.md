@@ -1,6 +1,6 @@
 # Etapa 9 — Especialidades en los perfiles
 
-Estado: **planificada, no implementar hasta su aprobación. Etapa futura posterior a la etapa 6.**
+Estado al 2026-12-24: **planificada, no implementar hasta su aprobación. Etapa futura posterior a la etapa 6.**
 
 La reunión del 2026-12-13 decidió diferir las especialidades al inicio: todos ejercen podología general, pero ninguna respuesta ni vista expone especialidades hasta que esta etapa sea aprobada. Ver [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md).
 
