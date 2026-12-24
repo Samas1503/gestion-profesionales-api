@@ -138,7 +138,7 @@ La arquitectura de schema por institución de ADR 0020 ya está implementada y l
 ### 2026-12-24 — Definición y cotejo documental de etapas 0 a 10
 
 - Rama `docs/definir-cotejar-etapas`, solo documentación. Se actualizó el estado real al 2026-12-24, se completó la spec conceptual de la etapa 10, se cotejaron etapas pendientes contra implementación/ADR 0020, se centralizaron preguntas abiertas y se registró el cotejo de solo lectura con el frontend. No se implementó código ni se crearon ni ejecutaron migraciones.
-- Pendiente: revisión y merge de la PR por el responsable. Las etapas 4 a 10 requieren aprobación explícita; PA-10.1 y las preguntas abiertas centralizadas siguen pendientes.
+- Pendiente: revisión y merge de la PR #21 (`docs/definir-cotejar-etapas` → `dev`) por el responsable. Las etapas 4 a 10 requieren aprobación explícita; PA-10.1 y las preguntas abiertas centralizadas siguen pendientes.
 
 ### 2026-12-23 — Extensiones de agenda propia: pacientes y alta manual
 
