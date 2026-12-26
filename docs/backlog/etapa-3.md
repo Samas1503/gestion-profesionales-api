@@ -1,6 +1,6 @@
 # Backlog — Etapa 3, portal público
 
-Estado al 2026-12-26: implementada y desplegada en producción. Las convocatorias/inscripciones/disertantes de cursos siguen especificadas sin implementar. Algunos contenidos son responsabilidad del frontend y no requieren endpoints nuevos. Las decisiones del 2026-12-26 sobre localidad pública y declaración jurada de lugar de atención están especificadas pero no implementadas.
+Estado al 2026-12-26: implementada y desplegada en producción la base. Las convocatorias/inscripciones/disertantes, la localidad pública y la declaración jurada de atención quedaron implementadas en la rama `feat/etapa-3-portal-publico-fase-2` (PR pendiente contra `dev`; sin mergear, desplegar ni migrar). Algunos contenidos son responsabilidad del frontend y no requieren endpoints nuevos. La redacción legal definitiva del texto de la declaración jurada sigue pendiente en PA-3.18.
 
 ## Hecho
 
@@ -33,7 +33,9 @@ Estado al 2026-12-26: implementada y desplegada en producción. Las convocatoria
 - [ ] Contenido editorial final del ente regulador, llamado a recién egresados y aviso de verificación: implementación de frontend, sin endpoints nuevos.
 - [ ] Diseñar e implementar la declaración jurada de consultorio/s o tratamientos a domicilio una vez cerrada PA-3.18 (texto legal, modalidad de firma y primera regularización de legajos existentes). Sin endpoints, permisos ni texto legal implementados todavía.
 
-## Especificado, sin implementar
+## Implementado en rama (PR pendiente) o especificado sin implementar
+
+> Las convocatorias/inscripciones/disertantes, la localidad pública y la declaración jurada se implementaron en la rama `feat/etapa-3-portal-publico-fase-2`; el detalle abajo sigue siendo el requisito de referencia. Lo demás continúa solo especificado.
 
 Convocatorias e inscripciones a cursos:
 
