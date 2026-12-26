@@ -6,7 +6,7 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Bloqueo.** Intervalo en el que un profesional no atiende. Ocupa la agenda igual que un turno y por eso no se puede reservar encima.
 
-**Cancelado.** Estado de un turno que ya no ocupa el hueco. La fila del turno se conserva.
+**Cancelado.** Estado terminal de un turno que ya no ocupa el hueco. La fila del turno se conserva. Es parte del ciclo implementado y también del ciclo canónico objetivo del 2026-12-26; en interfaz puede mostrarse como «cancelada».
 
 **Chatbot.** Conversación por WhatsApp para pedir y gestionar turnos, implementada en backend con flujo guiado y proveedor simulado/Meta. Los textos finales y la verificación operativa de Meta siguen pendientes.
 
@@ -22,7 +22,7 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Casilla de rol.** Casilla institucional funcional, por ejemplo `secretaria@` o `presidencia@`, que pertenece a la institución y se reasigna cuando cambian las autoridades. No depende del nombre ni del username de una persona. Propuesta de la etapa 10, sin implementar.
 
-**Confirmado.** Estado de un turno aceptado por el paciente. En la implementación, Confirmo pasa `nuevo`/`reservado` a `confirmado` por los circuitos autorizados.
+**Confirmado.** Estado de un turno cuya asistencia fue confirmada por el paciente o por un circuito autorizado. En la implementación, Confirmo pasa `nuevo`/`reservado` a `confirmado`; en el ciclo objetivo del 2026-12-26 los orígenes propuestos son `reservado` y `modificado`. En interfaz puede mostrarse como «confirmada».
 
 **Convocatoria.** Condiciones de inscripción de un curso: ventana de apertura/cierre, destinatarios, cupo opcional y costo. Diseño especificado de la etapa 3, sin implementar. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
 
@@ -32,6 +32,8 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **DNI.** Documento con el que el paciente pide turnos y uno de los identificadores posibles de ingreso con contraseña propia. En pacientes la columna admite otro `documento_tipo`.
 
+**Declaración jurada de lugar de atención.** Declaración funcional de la etapa 3, decidida el 2026-12-26 y sin implementar: cada profesional declara consultorio/s donde atiende o si realiza tratamientos a domicilio. Es una constancia interna/legal para el Colegio, no un dato que se publique completo. Texto exacto y modalidad de firma quedan en PA-3.18.
+
 **Disertante.** Persona que dictaría un curso en el diseño de convocatorias. Puede ser externa al Colegio o una matriculada del tenant. Funcionalidad especificada, sin implementar. Ver [anexo de la etapa 3](specs/etapa-3-anexo-inscripciones-y-convocatorias.md).
 
 **Dictado por voz.** Etapa 7, planificada: el profesional dicta la entrada de la historia clínica y la IA que él mismo contrata la transcribe a un borrador que revisa antes de confirmar. Nada entra a la historia sin revisión humana. Ver [spec etapa 7](specs/etapa-7-dictado-por-voz-con-ia-propia.md).
@@ -39,6 +41,8 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 **Especialidad.** Área de práctica declarada y validada del profesional (pie diabético, heridas, ortopodología, biomecánica u otra). Al inicio no se muestran: todos ejercen podología general (ADR 0022). Se activan en la etapa 9. No confundir con la especialidad de una plantilla de historia clínica, que indica a qué disciplina aplica la plantilla.
 
 **Ficha gráfica.** Registro de la zona afectada en el pie, diseñado para la etapa 4. No está implementada ni existe catálogo de zonas en la base actual.
+
+**Geblix.** Sistema histórico de agenda/gestión del que se migra. Decisión 2026-12-26: no hay convivencia objetivo; se migra completamente a esta plataforma. Export, fecha de corte y verificación histórica son operativos pendientes. La cuestión de historias clínicas es separada y pertenece a la etapa 4.
 
 **Habilitado.** Matriculado que el Colegio considera en condiciones de ejercer. Valores: `habilitado`, `no_habilitado`, `pendiente`. Solo `habilitado` entra al padrón público y hace que la verificación del QR responda que sí.
 
@@ -56,7 +60,9 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Matriculado.** Profesional inscripto. Código de rol, cuando tiene cuenta: `profesional`. «Matriculado» es palabra de interfaz y de dominio, no un código de rol: en la base, la API y el frontend el código es `profesional`.
 
-**Nuevo.** Estado inicial efectivo de un turno recién reservado. Al reprogramar vuelve a `nuevo` hasta confirmarse.
+**Modificado.** Estado técnico propuesto del ciclo canónico de turno decidido el 2026-12-26, todavía sin implementar: el turno vigente fue reprogramado o modificado antes de su cierre. Si será un estado persistente o solo evento/historial queda en PA-2.14. En interfaz puede mostrarse como «modificada».
+
+**Nuevo.** Estado inicial de la implementación vigente de un turno recién reservado; al reprogramar vuelve a `nuevo` hasta confirmarse. Decisión 2026-12-26 pendiente de implementación: desaparece del modelo objetivo y los datos existentes deben migrar a `reservado`.
 
 **Ocupación.** Fila de `ocupaciones_agenda` que impide otro turno o bloqueo en el mismo intervalo.
 
@@ -72,7 +78,9 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Queja o sugerencia.** Manifestación que un profesional matriculado envía a la comisión directiva. Visible solo para presidencia y los roles que la comisión defina (ADR 0024); nunca pública. Ver [anexo de la etapa 3](specs/etapa-3-anexo-quejas-y-sugerencias.md).
 
-**Reservado.** Estado conservado en el CHECK por compatibilidad, pero la implementación actual no lo asigna en el flujo normal: reserva crea `nuevo`, Confirmo lo pasa a `confirmado` y cancelar lo pasa a `cancelado`.
+**Realizado.** Estado terminal objetivo de un turno cerrado por el profesional como atendido. No está implementado; forma parte del ciclo canónico decidido el 2026-12-26. En interfaz puede mostrarse como «realizada».
+
+**Reservado.** En la implementación vigente, estado conservado en el CHECK por compatibilidad que ningún flujo asigna. En el ciclo canónico objetivo del 2026-12-26 sí sobrevive como estado inicial de todo turno y reemplaza a `nuevo`; la migración está pendiente. En interfaz puede mostrarse como «reservada».
 
 **Secretaría.** Quien actualiza contenidos y opera el Colegio junto con las autoridades. Código: `secretaria`.
 
@@ -84,7 +92,11 @@ Términos del dominio y de esta base. Los códigos de la base van sin acento y e
 
 **Tipo de turno.** Clase de atención con duración propia, configurable por cada profesional (ADR 0026). Está especificado para la iteración de la etapa 2, **sin implementar**. Ver [spec etapa 2](specs/etapa-2-agenda-de-turnos.md).
 
+**Validación de paciente.** Marca organizativa prevista para la iteración de pacientes de la etapa 2, todavía sin implementar. Decisión 2026-12-26: la realiza manualmente el profesional propio; el OTP solo verifica posesión del canal/contacto para el portal. No confundir con validación de usuarios de institución ni con validación de formación.
+
 **Turno.** Reserva de un paciente con un profesional, con inicio y fin. No puede solaparse con otra ocupación activa de ese profesional.
+
+**Vencido.** Estado objetivo propuesto para un turno cuyo horario pasó sin cancelación ni cierre de atención. No está implementado; su regularización y relación exacta con inasistencia quedan en PA-2.13/PA-2.14. En interfaz puede mostrarse como «vencida».
 
 ## De la plataforma
 

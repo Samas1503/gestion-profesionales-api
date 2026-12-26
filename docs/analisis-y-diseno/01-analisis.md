@@ -214,6 +214,8 @@ políticas `RESTRICTIVE` por rol sobre cada tabla.
 
 ### Agenda y turnos (etapa 2) [implementado]
 
+> Nota 2026-12-26: esta subsección describe el runtime implementado y por eso usa `nuevo`. La decisión de la spec/ADR 0030 elimina `nuevo` del modelo objetivo y define el ciclo canónico `reservado`, `confirmado`, `realizado`, `vencido`, `modificado`, `cancelado`; la migración de código/datos sigue pendiente.
+
 - Agenda del profesional: franjas semanales (`dia_semana` 1-7, horas en
   minutos, duración de turno, vigencias opcionales) con exclusión de solape por
   constraint gist; el PUT reemplaza el conjunto completo y nunca toca turnos

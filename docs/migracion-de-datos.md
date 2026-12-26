@@ -37,15 +37,19 @@ Si la base de desarrollo todavía tiene la línea legacy anterior a ADR 0020, no
 
 ## Geblix
 
-La agenda de la etapa 2 ya está implementada en backend (reserva, recordatorios, chatbot, portal del paciente y reflejo opcional en Google Calendar). La sustitución organizativa de Geblix y la eventual migración histórica siguen siendo una decisión/operación pendiente: no hay export acordado ni carga automática de pacientes, turnos o historias. En el estado original Geblix y Google Calendar no se sincronizaban y por eso se superponían turnos.
+Decisión del responsable, 2026-12-26: **no se convive con Geblix como estado objetivo; se migra completamente a este sistema**. La agenda implementada pasa a ser la fuente de verdad después del corte y no se acepta una doble carga permanente. Cualquier superposición acotada durante la transición es solo eso: una transición operativa, no convivencia de producto.
 
-No hay un export acordado ni un mapeo de pacientes, turnos o historias. Hasta que exista:
+Lo que sigue abierto es estrictamente operativo:
 
-- no se promete traer el historial de turnos;
-- no se promete traer la historia clínica;
-- los turnos nuevos nacen en esta agenda para no seguir doble-cargando.
+- fecha de corte y comunicación a los profesionales;
+- existencia y formato real del export de Geblix;
+- mapeo conciliado de pacientes y turnos históricos;
+- verificación de conteos/muestras antes y después de cargar;
+- tratamiento de datos históricos que no puedan exportarse o conciliarse.
 
-En la reunión se mencionó una novedad de Geblix sobre historias clínicas a partir de enero. Hay que mirarla antes de diseñar la migración de la etapa 4, para no copiar un formato que el producto de origen ya cambió. Sigue abierta.
+Hasta que exista un export verificable no se promete traer automáticamente el historial de turnos ni la historia clínica. Sí queda fijado que los turnos nuevos nacen en esta agenda y que la operación objetivo no depende de seguir usando Geblix.
+
+En la reunión se mencionó una novedad de Geblix sobre historias clínicas a partir de enero. Es una pregunta separada de la etapa 4: hay que mirarla antes de diseñar la migración clínica, para no copiar un formato que el producto de origen ya cambió. No se mezcla con la decisión de agenda ni autoriza una migración clínica sin análisis propio.
 
 Google Calendar ya tiene integración backend implementada como copia unidireccional y mínima de esta agenda hacia el calendario secundario del profesional. No es la fuente que manda: si el calendario y la base difieren, la disponibilidad real la define `ocupaciones_agenda`.
 

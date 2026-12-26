@@ -5,6 +5,10 @@
 > el diseño de las specs. Todos son flujos **[implementados]**. Los nombres de
 > funciones SQL son los de las migraciones `db/migrations/global/` y
 > `db/migrations/tenant/`; los no calificados viven en el schema tenant.
+> Nota 2026-12-26: los estados de turno que aparecen en las secuencias (`nuevo`
+> incluido) son los del runtime. El ciclo objetivo de ADR 0030/spec de etapa 2
+> §17.3 todavía no está implementado y no reemplaza estas secuencias hasta la
+> migración correspondiente.
 
 ## Ingreso con identificador y contraseña
 

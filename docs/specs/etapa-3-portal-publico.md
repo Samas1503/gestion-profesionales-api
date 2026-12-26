@@ -1,12 +1,14 @@
 # Etapa 3 — Portal público, cursos y eventos
 
-**Estado al 2026-12-24:** implementada y desplegada en producción; etapa no cerrada por datos/UX pendientes y porque convocatorias/inscripciones/disertantes siguen especificados sin implementar.
+**Estado al 2026-12-26:** implementada y desplegada en producción; etapa no cerrada por datos/UX pendientes y porque convocatorias/inscripciones/disertantes siguen especificados sin implementar. Las decisiones del 2026-12-26 sobre localidad visible y declaración jurada de lugar de atención son objetivo documental pendiente de implementación: el backend, las funciones SQL públicas, los DTOs, `docs/openapi/v1.yaml` y el frontend actuales todavía omiten la localidad.
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 
 Referencias: [roadmap de la etapa](../roadmap/etapa-3-portal-publico.md), [backlog](../backlog/etapa-3.md), [etapa 0](etapa-0-fundacion-arquitectura.md), [etapa 1](etapa-1-legajos-y-credencial.md), [roles y permisos](../roles-y-permisos.md), [anexo de convocatorias e inscripciones](etapa-3-anexo-inscripciones-y-convocatorias.md), [anexo de quejas y sugerencias](etapa-3-anexo-quejas-y-sugerencias.md), [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md), [ADR 0024](../adr/0024-quejas-y-sugerencias-solo-directivos.md), [reunión del 2026-12-13](../referencias/reunion-2026-12-13.md).
 
-**2026-12-14 — Actualización por la reunión del 2026-12-13 con el Colegio.** Se agregan a esta spec: el llamado a la acción y la solicitud pública de matriculación para recién egresados con su circuito interno de resolución (RN-3.10 a RN-3.19, HU-3.8 a HU-3.13); el contenido editorial que aclara que el Colegio es el ente regulador provincial de la profesión y no una escuela (RN-3.20); el aviso de información pública con el número de ley del Colegio —Ley 5784/18, confirmada por el listado oficial y configurable— y los pasos para verificar una credencial antes de atenderse (RN-3.21); la omisión de especialidades en perfiles y legajo por [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md) (RN-3.22); y la regla de que la localidad del matriculado no se muestra en el padrón ni en los perfiles hasta resolver PA-3.14 (RN-3.23). Las quejas y sugerencias se especifican en su [anexo](etapa-3-anexo-quejas-y-sugerencias.md) con la visibilidad de [ADR 0024](../adr/0024-quejas-y-sugerencias-solo-directivos.md). Donde una sección anterior difiera, manda esta actualización.
+**2026-12-14 — Actualización por la reunión del 2026-12-13 con el Colegio.** Se agregan a esta spec: el llamado a la acción y la solicitud pública de matriculación para recién egresados con su circuito interno de resolución (RN-3.10 a RN-3.19, HU-3.8 a HU-3.13); el contenido editorial que aclara que el Colegio es el ente regulador provincial de la profesión y no una escuela (RN-3.20); el aviso de información pública con el número de ley del Colegio —Ley 5784/18, confirmada por el listado oficial y configurable— y los pasos para verificar una credencial antes de atenderse (RN-3.21); la omisión de especialidades en perfiles y legajo por [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md) (RN-3.22); y la regla histórica de omisión de localidad hasta resolver PA-3.14, luego reemplazada por la decisión del 2026-12-26 (RN-3.23). Las quejas y sugerencias se especifican en su [anexo](etapa-3-anexo-quejas-y-sugerencias.md) con la visibilidad de [ADR 0024](../adr/0024-quejas-y-sugerencias-solo-directivos.md). Donde una sección anterior difiera, manda esta actualización.
+
+**2026-12-26 — Decisiones del responsable.** PA-3.14 queda cerrada: la localidad del matriculado debe mostrarse en el padrón público y en el perfil público. Además, cada profesional debe firmar una declaración jurada indicando consultorio/s donde atiende o si realiza tratamientos a domicilio, para resguardar legalmente al Colegio. Ambas salidas se especifican como objetivo funcional en RN-3.23 a RN-3.30; no están implementadas y esta actualización no modifica el OpenAPI implementado.
 
 ## 1. Objetivo y alcance
 
@@ -23,21 +25,21 @@ Criterios de la propuesta:
 
 ## 2. Dentro / fuera de alcance
 
-| Dentro                                                               | Fuera                                                    | Lo cubre                                                                                         |
-| -------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Padrón público con búsqueda exacta por matrícula                     | Verificación por QR                                      | Etapa 1                                                                                          |
-| Contenidos públicos por tipo y vigencia                              | Páginas, diseño y SEO                                    | Frontend                                                                                         |
-| CRUD y publicación de contenidos                                     | Inscripción a cursos en esta spec base                   | [Anexo de inscripciones](etapa-3-anexo-inscripciones-y-convocatorias.md), especificado post-demo |
-| Filtro `abiertoOtrasProvincias`                                      | Agregación de capacitaciones de otros colegios           | Fuera del proyecto                                                                               |
-| RLS por rol de `contenidos`                                          | Decisión Google Sites vs portal propio                   | Pregunta existente                                                                               |
-| Solicitud pública de matriculación de recién egresados y su circuito | Subida pública de archivos de respaldo sin cuenta        | PA-3.17; el almacén anónimo exige mitigaciones propias                                           |
-| Contenido editorial institucional (ente regulador, aviso de ley)     | Textos finales, diseño y ubicación exacta en las páginas | Frontend; la Ley 5784/18 ya está confirmada y debe ser configurable                              |
-|                                                                      | Imágenes y adjuntos                                      | PA-3.4 y almacén de archivos                                                                     |
-|                                                                      | Orden estructurado de autoridades                        | PA-3.1                                                                                           |
-|                                                                      | Fuente de cada norma                                     | PA-3.2                                                                                           |
-|                                                                      | Localidad del matriculado en padrón o perfil             | PA-3.14; no se muestra hasta resolverla (RN-3.23)                                                |
-|                                                                      | Especialidades en perfiles o legajo                      | [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md) y etapa 9                        |
-|                                                                      | Quejas y sugerencias                                     | [Anexo de quejas y sugerencias](etapa-3-anexo-quejas-y-sugerencias.md)                           |
+| Dentro                                                               | Fuera                                                                  | Lo cubre                                                                                         |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Padrón público con búsqueda exacta por matrícula                     | Verificación por QR                                                    | Etapa 1                                                                                          |
+| Contenidos públicos por tipo y vigencia                              | Páginas, diseño y SEO                                                  | Frontend                                                                                         |
+| CRUD y publicación de contenidos                                     | Inscripción a cursos en esta spec base                                 | [Anexo de inscripciones](etapa-3-anexo-inscripciones-y-convocatorias.md), especificado post-demo |
+| Filtro `abiertoOtrasProvincias`                                      | Agregación de capacitaciones de otros colegios                         | Fuera del proyecto                                                                               |
+| RLS por rol de `contenidos`                                          | Decisión Google Sites vs portal propio                                 | Pregunta existente                                                                               |
+| Solicitud pública de matriculación de recién egresados y su circuito | Subida pública de archivos de respaldo sin cuenta                      | PA-3.17; el almacén anónimo exige mitigaciones propias                                           |
+| Contenido editorial institucional (ente regulador, aviso de ley)     | Textos finales, diseño y ubicación exacta en las páginas               | Frontend; la Ley 5784/18 ya está confirmada y debe ser configurable                              |
+|                                                                      | Imágenes y adjuntos                                                    | PA-3.4 y almacén de archivos                                                                     |
+|                                                                      | Orden estructurado de autoridades                                      | PA-3.1                                                                                           |
+|                                                                      | Fuente de cada norma                                                   | PA-3.2                                                                                           |
+| Localidad del matriculado en padrón/perfil                           | Lugar de atención exacto, domicilio o modalidad de atención publicados | PA-3.14 cerrada para la localidad; PA-1.10 sigue abierto para el dato exacto                     |
+|                                                                      | Especialidades en perfiles o legajo                                    | [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md) y etapa 9                        |
+|                                                                      | Quejas y sugerencias                                                   | [Anexo de quejas y sugerencias](etapa-3-anexo-quejas-y-sugerencias.md)                           |
 
 ## 3. Roles
 
@@ -54,13 +56,15 @@ Criterios de la propuesta:
 
 ## 4. Historias de usuario con criterios Dado/Cuando/Entonces
 
+> Nota de localidad (2026-12-26): las respuestas implementadas al cierre de esta actualización todavía no devuelven `localidad`. Las historias y reglas marcadas con la decisión del 2026-12-26 describen el contrato objetivo y dejan explícita esa deuda; no deben leerse como comportamiento ya desplegado.
+
 ### HU-3.1 — Padrón solo habilitados
 
 Traza a CA-3.1 y CA-3.4.
 
 **Dado** un profesional `habilitado` y otro `no_habilitado` en el tenant `dev`.  
 **Cuando** el público envía `GET /v1/publico/dev/padron`.  
-**Entonces** recibe `200 Pagina<PadronItem>` solo con el habilitado, con `nombreCompleto` y `matricula`, sin `id`, y el header `Cache-Control: public, max-age=60`.  
+**Entonces** recibe `200 Pagina<PadronItem>` solo con el habilitado, con `nombreCompleto`, `matricula` y —en el contrato objetivo del 2026-12-26— `localidad` cuando exista un dato confiable, sin `id`, y el header `Cache-Control: public, max-age=60`. La implementación vigente todavía responde solo `nombreCompleto` y `matricula`.  
 **Y cuando** el habilitado pasa a `no_habilitado` y se consulta de nuevo sin usar cache, **entonces** la respuesta `200` ya no lo incluye.
 
 ### HU-3.2 — Búsqueda exacta por matrícula
@@ -166,18 +170,38 @@ Agregada el 2026-12-14. Traza a CA-3.5.
 **Y dado** una solicitud ya `aprobada` o `rechazada`, **cuando** se intenta resolver de nuevo, **entonces** recibe `409 SOLICITUD_YA_RESUELTA` sin efectos.  
 **Y cuando** se intenta `{"resolucion":"aprobada"}` sin `matricula` o con una matrícula ya existente en el tenant, **entonces** recibe `400` o `409 MATRICULA_DUPLICADA` según corresponda y no se crea nada.
 
-### HU-3.13 — Perfil público sin especialidades ni localidad
+### HU-3.13 — Perfil público sin especialidades y con localidad
 
-Agregada el 2026-12-14 (reunión del 13/12, [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md)). Traza a CA-3.4.
+Agregada el 2026-12-14 (reunión del 13/12, [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md)) y corregida por la decisión del 2026-12-26. Traza a CA-3.4.
 
-**Dado** un profesional habilitado con el campo interno `especialidades` cargado en su fila y una localidad en los datos del legajo.  
+**Dado** un profesional habilitado con el campo interno `especialidades` cargado en su fila y una localidad confiable asociada a su lugar de atención.  
 **Cuando** el público envía `GET /v1/publico/dev/profesionales/{profesionalId}`.  
-**Entonces** la respuesta `200` no contiene la clave `especialidades` en ningún nivel ni la localidad del matriculado.  
-**Y cuando** un rol autorizado consulta el detalle del legajo o el propio profesional su `LegajoPropio`, **entonces** la respuesta tampoco contiene `especialidades`, porque la ficha no las muestra hasta la etapa 9.
+**Entonces** la respuesta objetivo `200` incluye `localidad`, pero no contiene la clave `especialidades` en ningún nivel ni el lugar de atención exacto, domicilio, dirección de consultorio ni modalidad de atención a domicilio.  
+**Y cuando** un rol autorizado consulta el detalle del legajo o el propio profesional su `LegajoPropio`, **entonces** la respuesta tampoco contiene `especialidades`, porque la ficha no las muestra hasta la etapa 9.  
+**Y** mientras la implementación de localidad esté pendiente, la respuesta implementada puede seguir omitiendo `localidad`; esa omisión es deuda conocida, no la decisión vigente.
+
+### HU-3.14 — Declaración jurada al declarar consultorios o tratamientos a domicilio
+
+Agregada el 2026-12-26. Traza al resguardo legal del Colegio y a RN-3.25 a RN-3.28.
+
+**Dado** un profesional matriculado que incorpora o actualiza consultorio/s donde atiende o declara que realiza tratamientos a domicilio.  
+**Cuando** completa el circuito de declaración implementado.  
+**Entonces** el sistema registra una declaración jurada con identidad del declarante, fecha/hora, resultado, versión del texto aceptado y evidencia del medio de firma/aceptación, sin reescribir versiones anteriores.  
+**Y cuando** cambia el texto legal o el dato declarado, **entonces** se exige una nueva versión de la declaración y se conserva la traza histórica.  
+**Y** el momento operativo de la primera regularización de legajos ya cargados queda pendiente en PA-3.18; no se inventa una fecha retroactiva.
+
+### HU-3.15 — La declaración jurada no se publica como dirección
+
+Agregada el 2026-12-26. Traza a RN-3.29.
+
+**Dado** una declaración jurada que contiene datos internos de consultorio/s o atención a domicilio.  
+**Cuando** el público consulta el padrón o el perfil público.  
+**Entonces** solo puede ver la localidad pública decidida en PA-3.14; nunca la declaración completa, la dirección exacta, el domicilio ni la modalidad de atención a domicilio.  
+**Y cuando** un rol interno sin permiso específico intenta leer la declaración, **entonces** el acceso se deniega y queda auditado según el contrato que se implemente.
 
 ## 5. Reglas de negocio
 
-- RN-3.1 Padrón = `app.padron_publico(tenant_id)` creada en etapa 1, solo `habilitado`, columnas `nombreCompleto` y `matricula`, orden por `nombreCompleto`.
+- RN-3.1 Padrón = función pública del schema tenant creada en etapa 1, solo `habilitado`, orden por `nombreCompleto`. **Implementación vigente:** columnas `nombreCompleto` y `matricula`. **Objetivo decidido el 2026-12-26:** agregar `localidad` como campo público minimizado, sin exponer `id` ni otros datos internos. La función SQL y el contrato se actualizan en la PR de implementación, no en esta documentación.
 - RN-3.2 Búsqueda `q` por prefijo de nombre o matrícula con mínimo 2 caracteres. Búsqueda `matricula` exacta y normalizada.
 - RN-3.3 Contenido público = `publicado = true`.
 - RN-3.4 Vigencia: por defecto se muestran cursos/eventos sin `fin` pasada. Con `vigentes=false` se incluyen terminados. Si hay ambas fechas, `inicio <= fin`.
@@ -205,10 +229,20 @@ Agregada el 2026-12-14 (reunión del 13/12, [ADR 0022](../adr/0022-especialidade
 - RN-3.20 **Ente regulador, no escuela.** El portal aclara que el Colegio es el ente regulador provincial de la profesión y no una institución educativa: no dicta la carrera ni otorga el título de grado. Aparece como contenido editorial estático de la home y de la sección institucional del frontend. No requiere endpoint nuevo ni tipo de contenido nuevo; si el Colegio luego quiere administrarlo sin deploy, se evalúa como contenido y se especifica aparte.
 - RN-3.21 **Aviso de información pública y verificación.** El portal incluye un aviso visible con el número de ley de creación del Colegio y la invitación a verificar la matrícula antes de atenderse, con estos pasos: 1) pedir al profesional su credencial del Colegio; 2) escanear el código QR de la credencial con el teléfono o abrir la dirección de verificación; 3) comprobar que la verificación confirme la habilitación y que el nombre y la matrícula coincidan con quien atiende; 4) ante cualquier duda, buscar la matrícula en el padrón público. El aviso aparece en la home y acompaña a la página de verificación y al padrón. El número de ley quedó confirmado como **Ley 5784/18** por el listado oficial citado en la orden de implementación; el contenido debe seguir siendo configurable por si cambia la fuente institucional o el texto editorial. La fecha de creación no es necesaria para este aviso salvo una decisión editorial posterior.
 
-### Perfiles sin especialidades ni localidad (2026-12-14, reunión del 13/12)
+### Perfiles sin especialidades, con localidad pública y declaración jurada (actualizado 2026-12-26)
 
-- RN-3.22 **Sin especialidades al inicio.** Por [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md): todos ejercen podología general y los perfiles públicos y la ficha del legajo no muestran especialidades. La clave `especialidades` no existe en `PerfilPublicoResumen`, `PerfilPublico`, `ProfesionalDetalle` ni `LegajoPropio`, y las funciones públicas de perfiles no la devuelven. El campo físico `profesionales.especialidades` se conserva sin uso operativo y la activación es obra de la [etapa 9](etapa-9-especialidades-en-perfiles.md). Es un cambio de contrato respecto de la adenda del legajo: la implementación vigente la expone y queda como deuda ajustarla (ver backlog). No confundir con `plantillas_hc.especialidad` de la etapa 4, que es la especialidad de la plantilla clínica y no cambia.
-- RN-3.23 **Localidad no visible.** Ni el padrón ni el detalle del perfil público muestran la localidad del matriculado hasta resolver PA-3.14. Si se decide mostrarla, se agrega a esta spec la fuente del dato, el formato y la lista blanca actualizada en el mismo cambio.
+- RN-3.22 **Sin especialidades al inicio.** Por [ADR 0022](../adr/0022-especialidades-diferidas-en-perfiles.md): todos ejercen podología general y los perfiles públicos y la ficha del legajo no muestran especialidades. La clave `especialidades` no existe en `PerfilPublicoResumen`, `PerfilPublico`, `ProfesionalDetalle` ni `LegajoPropio`, y las funciones públicas de perfiles no la devuelven. El campo físico `profesionales.especialidades` se conserva sin uso operativo y la activación es obra de la [etapa 9](etapa-9-especialidades-en-perfiles.md). No confundir con `plantillas_hc.especialidad` de la etapa 4, que es la especialidad de la plantilla clínica y no cambia.
+- RN-3.23 **Localidad visible y minimizada.** Decisión 2026-12-26 (PA-3.14 cerrada): el padrón público y el perfil público deben mostrar la localidad del matriculado. El contrato objetivo agrega `localidad: string | null` a `PadronItem`, `PerfilPublicoResumen` y `PerfilPublico`: `null` representa ausencia o dato todavía no confiable; no se inventan localidades ni se publica el fallback textual como si fuera un dato validado. La implementación actual de backend/frontend, las funciones SQL públicas, los DTOs y `docs/openapi/v1.yaml` todavía la omiten; esa diferencia queda registrada como implementación pendiente. Nunca se exponen DNI, contacto, `lugarAtencion` completo, domicilio, dirección exacta de consultorio ni modalidad de atención a domicilio por esta decisión.
+- RN-3.24 **Fuente conceptual y fuente implementada actual.** Conceptualmente la localidad pública es la localidad asociada al lugar de atención declarado por el profesional. En el modelo implementado no existe una columna estructurada `localidad`: la única fuente operativa actual es `profesionales.lugar_atencion`, texto libre de hasta 300 caracteres. El tablero de estadísticas ya deriva una localidad solo para agregados: normaliza mayúsculas/tildes, busca la coincidencia más larga dentro de la lista de localidades de Jujuy, si no encuentra usa el último segmento separado por coma y si no hay dato usable cae en `Sin dato`. Esa heurística es evidencia de la fuente disponible, no una garantía automática de calidad pública. La implementación debe elegir y verificar una normalización/estructuración antes de exponerla —por ejemplo, campo estructurado o derivación controlada—; la heurística agregada del tablero no debe copiarse acríticamente como verdad individual pública. La ausencia o el dato no confiable se representa con `localidad: null` en el contrato objetivo, sin inventar localidades. La decisión de publicar localidad no habilita a publicar el texto libre completo.
+
+#### Declaración jurada de lugar de atención y atención a domicilio
+
+- RN-3.25 **Obligatoriedad funcional y declarante.** Cada profesional matriculado debe firmar una declaración jurada sobre el/los consultorio/s donde atiende o sobre si realiza tratamientos a domicilio, para resguardar legalmente al Colegio. El declarante es el propio profesional; la modalidad material de firma o aceptación —digital dentro del sistema, documento firmado cargado como respaldo u otro circuito— queda pendiente en PA-3.18.
+- RN-3.26 **Momento.** Para altas o cambios futuros, la declaración acompaña la incorporación o actualización del lugar/modalidad de atención: no se da por actualizado ese dato sin una declaración vigente asociada. Para los legajos ya cargados, el momento operativo exacto de la primera regularización queda en PA-3.18 porque no fue definido; no se inventa una fecha retroactiva.
+- RN-3.27 **Contenido declarativo, no texto legal.** La declaración debe permitir identificar si el profesional atiende en consultorio/s y cuáles declara, o si realiza tratamientos a domicilio, junto con los datos que el texto legal requiera. Esta spec no redacta el texto jurídico definitivo ni agrega publicación de esos datos.
+- RN-3.28 **Constancia, versión y auditoría.** Cada firma/aceptación debe dejar constancia de profesional, identidad del declarante o usuario/evidencia según la modalidad, fecha/hora, versión del texto aceptado, resultado y auditoría. Las declaraciones son versiones append-only: no se editan una vez firmadas. Un cambio del texto legal o del dato declarado exige una nueva versión y conserva las anteriores.
+- RN-3.29 **Privacidad y relación con el perfil público.** La declaración jurada es interna/legal. No se publica completa ni expone direcciones exactas, domicilio, consultorio/s ni modalidad de atención a domicilio. Lo único decidido como visible es la localidad de RN-3.23; publicar cualquier otro dato requiere una decisión expresa separada. PA-1.10 sigue abierto únicamente para el lugar de atención exacto.
+- RN-3.30 **Implementación pendiente.** No existe modelo, endpoint, permiso ni pantalla implementados para esta declaración. La PR futura debe definir almacenamiento, permisos de lectura interna, relación con legajo/lugar de atención, auditoría y contrato sin usar esta decisión como vía para filtrar datos personales.
 
 ## 6. Cambios al modelo de datos
 
@@ -309,7 +343,7 @@ Throttler `publico` en rutas públicas de lectura y `global` en autenticadas. El
 
 DTOs:
 
-`PadronItem`: `nombreCompleto` string, `matricula` string. Sin `id`.
+`PadronItem` implementado hoy: `nombreCompleto` string, `matricula` string; sin `id`. Objetivo decidido el 2026-12-26: agregar `localidad: string | null` como campo público minimizado cuando exista un dato confiable, sin exponer lugar de atención exacto. El mismo criterio aplica a `PerfilPublicoResumen` y `PerfilPublico` cuando se implemente.
 
 `ContenidoPublico`:
 
@@ -356,7 +390,7 @@ La respuesta del envío público es un cuerpo mínimo `{ "recibida": true }` sin
 
 Fichas:
 
-- `GET /v1/publico/{tenantSlug}/padron`: query `q`, `matricula`, `limite`, `cursor`; 200 `Pagina<PadronItem>`; operationId existente `getPadronPublico` cambia schema. Se pide desde el servidor de Next, con caché de hasta 60 s (RN-0.37); no se llama desde el navegador.
+- `GET /v1/publico/{tenantSlug}/padron`: query `q`, `matricula`, `limite`, `cursor`; 200 `Pagina<PadronItem>`; operationId existente `getPadronPublico`. La implementación vigente no devuelve `localidad`; agregarla es un cambio pendiente del contrato objetivo. Se pide desde el servidor de Next, con caché de hasta 60 s (RN-0.37); no se llama desde el navegador.
 - `GET /v1/publico/{tenantSlug}/contenidos`: operationId `listContenidosPublicos`; query `tipo`, `abiertoOtrasProvincias`, `vigentes`, `limite`, `cursor`; 200 `Pagina<ContenidoPublico>`. Se pide desde el servidor de Next, con caché de hasta 300 s (RN-0.37); no se llama desde el navegador.
 - `GET /v1/publico/{tenantSlug}/contenidos/{contenidoId}`: 200 o 404 uniforme.
 - `GET /v1/contenidos`: filtros `tipo`, `publicado`, paginación.
@@ -376,6 +410,8 @@ Fichas agregadas el 2026-12-14:
 Cambiar `PadronItem`: quitar `id` y envolver en `Pagina`. Agregar `getContenidoPublico`, `listContenidos`, `getContenido`, `updateContenido`, `deleteContenido`. Completar schemas de `createContenido`. Agregar `ContenidoPublico`, `Contenido`, `ContenidoAlta`, `ContenidoCambios`, `Pagina` y errores `Problema`.
 
 Cambios del 2026-12-14 ya implementados y que deben permanecer sincronizados: quitar la clave `especialidades` de `PerfilPublicoResumen`, `PerfilPublico`, `ProfesionalDetalle` y `LegajoPropio` (RN-3.22, breaking change asumido antes del lanzamiento con datos reales); agregar `createSolicitudMatriculacion`, `listSolicitudesMatriculacion`, `getSolicitudMatriculacion` y `resolverSolicitudMatriculacion` con los schemas `SolicitudMatriculacionAlta`, `SolicitudMatriculacion` y `SolicitudMatriculacionResolucion`.
+
+Cambio objetivo pendiente del 2026-12-26, **no aplicado en esta documentación**: agregar `localidad: string | null` a `PadronItem`, `PerfilPublicoResumen` y `PerfilPublico` en la PR que implemente RN-3.23/RN-3.24, junto con funciones SQL, DTOs, tests y frontend. `docs/openapi/v1.yaml` no se modifica en esta actualización documental.
 
 ## 8. Validaciones y errores
 
@@ -460,7 +496,7 @@ Marco legal: Ley 25.326. El padrón publica datos mínimos con finalidad de prot
 - Integración/RLS: público solo publicado; tesorería no escribe.
 - E2E: cada HU.
 - Contrato: schemas y operationIds.
-- Seguridad: payloads XSS rechazados, borrador invisible y padrón sin `id`.
+- Seguridad: payloads XSS rechazados, borrador invisible, padrón sin `id` y ausencia de lugar de atención exacto/domicilio/modalidad en salidas públicas.
 - Propiedades si PA-0.7: para estados generados, el conjunto del padrón coincide con legajos `habilitado` del tenant.
 
 Agregadas el 2026-12-14:
@@ -469,7 +505,7 @@ Agregadas el 2026-12-14:
 - Integración: `registrar_solicitud_matriculacion` inserta solicitud y documentos en una transacción; la aprobación crea el legajo y el vínculo en la misma transacción, con rollback completo si la matrícula está duplicada.
 - RLS: lectura y resolución solo para presidencia/secretaría; tesorería, profesional y público sin acceso; aislamiento entre tenants A/B.
 - E2E: HU-3.8 a HU-3.13, incluido el throttler `formulario` con su 429 y la idempotencia del envío.
-- Contrato: ausencia de la clave `especialidades` en las respuestas de perfiles y legajo (RN-3.22), igual que se verifica la ausencia de DNI; schemas de los endpoints nuevos.
+- Contrato: ausencia de la clave `especialidades` en las respuestas de perfiles y legajo (RN-3.22), igual que se verifica la ausencia de DNI; schemas de los endpoints nuevos. Cuando se implemente la localidad, agregar presencia de `localidad` como campo minimizado y pruebas de que no se cuela `lugarAtencion` completo ni datos de la declaración jurada.
 
 ## 12. Dependencias
 
@@ -477,6 +513,7 @@ Agregadas el 2026-12-14:
 - El alta de legajo de la etapa 1 (RN-3.16 la reutiliza al aprobar una solicitud); la habilitación y la credencial siguen el circuito de la etapa 1.
 - Frontend `/padron`, `/verificar`, `/autoridades`, `/legislacion`, `/cursos`, `/eventos`, `/panel/cursos`.
 - Frontend nuevo del 2026-12-14: botón destacado de recién egresados en la home y formulario público de solicitud; contenido editorial del ente regulador (RN-3.20) y del aviso de información pública con los pasos de verificación (RN-3.21) en home, sección institucional y página de verificación; gestión interna de solicitudes para presidencia/secretaría. La pestaña de quejas y sugerencias se especifica en el [anexo](etapa-3-anexo-quejas-y-sugerencias.md).
+- Frontend pendiente del 2026-12-26: mostrar `localidad` en padrón/perfil cuando el contrato la implemente y crear la experiencia de declaración jurada solo cuando exista el contrato interno correspondiente.
 
 Inconsistencias con el frontend:
 
@@ -506,6 +543,8 @@ Riesgos agregados el 2026-12-14:
 | Confusión del público sobre el rol del Colegio (creer que es escuela) | contenido editorial de RN-3.20 en home y sección institucional                                            |
 | Aprobación sin respaldo suficiente                                    | la aprobación solo inicia el legajo `pendiente`; la habilitación exige la documentación de etapa 1        |
 | Filtrar especialidades antes de tiempo por el contrato heredado       | quitar la clave del contrato y test de ausencia (RN-3.22); deuda registrada en el backlog                 |
+| Localidad derivada incorrectamente desde texto libre                  | normalización/estructuración verificada antes de publicar y contrato explícito para dato no confiable     |
+| Exponer dirección o modalidad por confundirlas con la localidad       | lista blanca de campos públicos, tests de ausencia y declaración jurada interna no publicable             |
 
 ## 14. Preguntas abiertas
 
@@ -515,11 +554,12 @@ Riesgos agregados el 2026-12-14:
 - [PA-3.4](../preguntas-abiertas.md#sitio-y-portal): imágenes/adjuntos y almacén.
 - PA-3.5 a PA-3.12 del [anexo de inscripciones](etapa-3-anexo-inscripciones-y-convocatorias.md).
 - PA-3.13 quedó resuelta para el dato bloqueante el 2026-12-24: la ley de creación es la Ley 5784/18, confirmada por el listado oficial citado en la orden de implementación. La fecha de creación no bloquea RN-3.21; si se publica, exige validación editorial institucional.
-- [PA-3.14](../preguntas-abiertas.md#sitio-y-portal): si se muestra la localidad de cada matriculado en la provincia. Hasta resolverla, la localidad no aparece en padrón ni perfiles (RN-3.23).
-- PA-1.9 y PA-1.10, centralizadas en [legajos](../preguntas-abiertas.md#legajos) porque dependen del dato del legajo, también condicionan esta salida pública: si un perfil no habilitado/pendiente muestra algo o sigue indistinguible de inexistente, y si el lugar de atención se publica. Los defaults implementados son omitir no habilitados/pendientes y no publicar lugar de atención; no son decisiones institucionales finales.
+- PA-3.14 quedó resuelta el 2026-12-26: la localidad se muestra en padrón y perfil público según RN-3.23/RN-3.24. La implementación actual todavía la omite y esa deuda queda en T-3.20.
+- PA-1.9 y PA-1.10, centralizadas en [legajos](../preguntas-abiertas.md#legajos) porque dependen del dato del legajo, también condicionan esta salida pública: si un perfil no habilitado/pendiente muestra algo o sigue indistinguible de inexistente, y si el lugar de atención exacto se publica. Los defaults implementados son omitir no habilitados/pendientes y no publicar lugar de atención exacto; no son decisiones institucionales finales. La localidad ya no depende de PA-1.10 porque PA-3.14 la decidió como dato minimizado.
 - [PA-3.15](../preguntas-abiertas.md#sitio-y-portal): qué roles, además de presidencia, ven las quejas y sugerencias (lo define la comisión directiva). Ver [anexo](etapa-3-anexo-quejas-y-sugerencias.md).
 - [PA-3.16](../preguntas-abiertas.md#sitio-y-portal): quién puede enviar quejas y sugerencias y si se admite el anonimato en la visualización. Ver [anexo](etapa-3-anexo-quejas-y-sugerencias.md).
 - [PA-3.17](../preguntas-abiertas.md#sitio-y-portal): documentos exactos y circuito completo de la solicitud de matriculación de recién egresados: lista de respaldos, si el respaldo se sube por el portal o se entrega por otro canal, numeración de la matrícula al aprobar y retención/descarte de solicitudes.
+- [PA-3.18](../preguntas-abiertas.md#sitio-y-portal): texto legal exacto, modalidad de firma/aceptación y momento operativo de la primera regularización de la declaración jurada de lugar de atención. El requisito funcional ya está decidido en RN-3.25 a RN-3.30.
 - Existentes: [Google Sites](../preguntas-abiertas.md#sitio-y-portal). Inscripciones: resuelta el 2026-12-10, ver el anexo.
 
 ## 15. Desglose de tareas
@@ -550,4 +590,5 @@ Tareas agregadas el 2026-12-14 (reunión del 13/12):
 | T-3.17 | Contenido editorial del ente regulador y aviso de verificación (frontend, con la Ley 5784/18 configurable)  | Ya no está bloqueada por el número de ley; resta validación editorial/frontend |
 | T-3.18 | Botón destacado y formulario de recién egresados (frontend)                                                 | El envío crea la solicitud y la gestión interna la ve                          |
 | T-3.19 | Adjuntos digitales de respaldo en la solicitud                                                              | Bloqueada por PA-3.17 y por el análisis del almacén anónimo                    |
-| T-3.20 | Localidad en padrón o perfil                                                                                | Bloqueada por PA-3.14                                                          |
+| T-3.20 | Localidad en padrón y perfil                                                                                | Pendiente de implementación: contrato, funciones, DTOs, tests y frontend       |
+| T-3.21 | Declaración jurada de lugar de atención/atención a domicilio                                                | Pendiente de diseño implementable y PA-3.18; sin endpoints ni texto legal aún  |

@@ -24,3 +24,7 @@ Los bloqueos ocupan el mismo índice, así que un turno tampoco puede caer arrib
 - La garantía vale aunque dos instancias de la API reserven a la vez.
 - El horario semanal (`horarios`) no ocupa la agenda: solo dice qué huecos se ofrecen. Armar la grilla Libre es trabajo de la etapa 2 y tiene que usar la zona horaria del tenant.
 - La diferencia entre los estados `nuevo` y `reservado` sigue abierta. Los dos ocupan el hueco. `confirmado` también. `cancelado` no.
+
+## Nota posterior — 2026-12-26
+
+La diferencia `nuevo`/`reservado` quedó cerrada en la documentación de producto por [ADR 0030](0030-ciclo-de-estados-y-politica-de-cancelacion-de-turnos.md): `nuevo` se elimina del modelo objetivo y `reservado` pasa a ser el estado inicial canónico, junto con `confirmado`, `realizado`, `vencido`, `modificado` y `cancelado`. Esta ADR conserva el contexto histórico y la garantía anti-solape sigue vigente; la migración de CHECK/datos y la semántica fina de `modificado`/`vencido` son implementación pendiente, no un cambio ya desplegado.

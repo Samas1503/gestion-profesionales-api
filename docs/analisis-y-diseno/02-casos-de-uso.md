@@ -48,6 +48,8 @@
 
 ### Etapa 2 — Agenda y turnos [implementado]
 
+> Nota 2026-12-26: los casos de uso siguientes describen transiciones implementadas (`nuevo` incluido). El ciclo canónico objetivo decidido en ADR 0030/spec de etapa 2 §17.3 aún no está implementado: elimina `nuevo`, hace inicial `reservado` y agrega `realizado`, `vencido` y `modificado`.
+
 | Caso de uso                                            | Endpoint real                                                                            | Actor                                                   |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | CU-2.1 Listar profesionales con agenda                 | `GET /publico/:tenantSlug/turnos/profesionales`                                          | público                                                 |

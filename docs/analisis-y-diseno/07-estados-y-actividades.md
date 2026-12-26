@@ -182,7 +182,9 @@ Reglas reales:
 
 ## 9. Ciclo implementado: turno
 
-Estados persistidos: `nuevo`, `reservado`, `confirmado`, `cancelado`. Orígenes: `web`, `whatsapp`, `admin`.
+Estados persistidos en la implementación vigente: `nuevo`, `reservado`, `confirmado`, `cancelado`. Orígenes: `web`, `whatsapp`, `admin`.
+
+**Nota 2026-12-26:** esta sección describe el ciclo físico actual, no el objetivo. La decisión nueva elimina `nuevo` del modelo objetivo y define `reservado`, `confirmado`, `realizado`, `vencido`, `modificado` y `cancelado`; la migración está pendiente y la matriz propuesta está en la spec de etapa 2 §17.3. Por eso el diagrama siguiente sigue usando `nuevo` mientras documenta el runtime implementado.
 
 ```mermaid
 stateDiagram-v2
