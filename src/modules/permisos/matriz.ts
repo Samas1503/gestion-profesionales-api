@@ -451,38 +451,47 @@ export const MATRIZ: FilaMatriz[] = [
   }),
 
   // ── Etapa 4: historia clínica ─────────────────────────────────────────
-  fila('historia.leer', 4, 'Leer historias clínicas de los propios pacientes', {
+  // Interfaz común reconciliada 2026-12-26 (spec etapa 4 §3): historia.leer/escribir/exportar
+  // cubren todo el agregado clínico del profesional tratante; no existen acciones de
+  // edición/eliminación porque el registro es append-only. plantilla_hc.base queda
+  // conceptual: la administración de bases de plataforma está diferida (spec anexo B §10)
+  // y no habilita ningún endpoint, así que no se sincroniza todavía.
+  fila('historia.leer', 4, 'Leer historias clínicas propias, encuentros y respuestas', {
     profesional: 'propio',
   }),
-  fila('historia.crear', 4, 'Abrir historias clínicas', {
+  fila('historia.escribir', 4, 'Abrir historias, atender turnos, registrar encuentros y evoluciones', {
     profesional: 'propio',
   }),
-  fila('historia.actualizar', 4, 'Editar historias clínicas propias', {
+  fila('historia.exportar', 4, 'Exportar el documento clínico de un encuentro propio', {
     profesional: 'propio',
   }),
-  fila('historia.eliminar', 4, 'Eliminar historias clínicas', {}),
-  fila('entrada_historia.leer', 4, 'Leer entradas de historia clínica', {
+  fila('consentimiento.registrar', 4, 'Registrar consentimientos informados firmados', {
     profesional: 'propio',
   }),
-  fila('entrada_historia.crear', 4, 'Escribir entradas de historia clínica', {
+  fila('consentimiento.revocar', 4, 'Revocar consentimientos con motivo', {
     profesional: 'propio',
   }),
-  fila('entrada_historia.actualizar', 4, 'Editar entradas de historia clínica', {
-    profesional: 'propio',
-  }),
-  fila('entrada_historia.eliminar', 4, 'Eliminar entradas de historia clínica', {}),
   fila('afeccion.leer', 4, 'Leer afecciones registradas en la historia', {
     profesional: 'propio',
   }),
-  fila('afeccion.crear', 4, 'Registrar afecciones en el mapa corporal', {
+  fila('afeccion.escribir', 4, 'Registrar, actualizar, resolver o anular afecciones por eventos', {
     profesional: 'propio',
   }),
-  fila('afeccion.actualizar', 4, 'Corregir, resolver o anular afecciones', {
-    profesional: 'propio',
-  }),
-  fila('afeccion.eliminar', 4, 'Eliminar afecciones', {}),
-  fila('catalogo.leer', 4, 'Leer los catálogos de la historia clínica (zonas, afecciones)', {
+  fila('catalogo.leer', 4, 'Leer los catálogos de la historia clínica (CIE-10, zonas)', {
     profesional: 'si',
+  }),
+  fila('plantilla_hc.leer', 4, 'Leer definiciones de plantillas y catálogos de historia clínica', {
+    administrador_institucion: 'si',
+    profesional: 'si',
+  }),
+  fila('plantilla_hc.administrar', 4, 'Crear y editar plantillas de historia clínica del tenant', {
+    administrador_institucion: 'si',
+  }),
+  fila('plantilla_hc.publicar', 4, 'Publicar o retirar versiones de plantilla del tenant', {
+    administrador_institucion: 'si',
+  }),
+  fila('catalogo_hc.ajustar', 4, 'Ajustar catálogos de historia clínica del tenant', {
+    administrador_institucion: 'si',
   }),
 
   // ── Etapa 5: gestión económica ────────────────────────────────────────
