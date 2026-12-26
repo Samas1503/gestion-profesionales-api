@@ -305,11 +305,7 @@ export class ContenidosService {
       const contenido = await this.repo.buscarPublico(trx, tenantId, e.contenidoId);
       if (!contenido) throw new ErrorDeDominio('NO_ENCONTRADO');
       if (contenido.tipo === 'curso' || contenido.tipo === 'evento') {
-        contenido.disertantes = await this.repo.disertantesPublicos(
-          trx,
-          tenantId,
-          e.contenidoId,
-        );
+        contenido.disertantes = await this.repo.disertantesPublicos(trx, tenantId, e.contenidoId);
       }
       contenido.convocatoria =
         contenido.tipo === 'curso'

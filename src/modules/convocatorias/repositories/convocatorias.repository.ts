@@ -313,9 +313,7 @@ export class ConvocatoriasRepository {
       [tenantId, profesionalId],
     );
     const f = filas[0];
-    return f
-      ? { nombreCompleto: f.nombre_completo, email: f.email, telefono: f.telefono }
-      : null;
+    return f ? { nombreCompleto: f.nombre_completo, email: f.email, telefono: f.telefono } : null;
   }
 
   async reemplazarDisertantes(
@@ -324,10 +322,10 @@ export class ConvocatoriasRepository {
     contenidoId: string,
     disertanteIds: string[],
   ): Promise<void> {
-    await trx.query(
-      `delete from curso_disertantes where tenant_id = $1 and contenido_id = $2`,
-      [tenantId, contenidoId],
-    );
+    await trx.query(`delete from curso_disertantes where tenant_id = $1 and contenido_id = $2`, [
+      tenantId,
+      contenidoId,
+    ]);
     for (const [orden, disertanteId] of disertanteIds.entries()) {
       await trx.query(
         `insert into curso_disertantes(tenant_id, contenido_id, disertante_id, orden)

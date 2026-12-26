@@ -41,9 +41,9 @@ function crearServicio(repoParcial: Record<string, unknown> = {}) {
   const repo = {
     textoVigente: jest.fn().mockResolvedValue(textoVigente()),
     maximaVersionTexto: jest.fn().mockResolvedValue(1),
-    insertarTextoVigente: jest.fn().mockImplementation(async (_t, _id, e: { version: number }) =>
-      textoVigente(e.version),
-    ),
+    insertarTextoVigente: jest
+      .fn()
+      .mockImplementation(async (_t, _id, e: { version: number }) => textoVigente(e.version)),
     presentar: jest.fn().mockImplementation(async (_t, _id, e: Record<string, unknown>) => ({
       id: 'ddjj-id',
       profesionalId: e.profesionalId,

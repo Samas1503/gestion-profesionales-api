@@ -39,7 +39,7 @@ function profesionalVinculado(): ProfesionalEntity {
     fotoUrl: null,
     especialidades: [],
     lugarAtencion: null,
-  localidad: null,
+    localidad: null,
     creadoEn: '2020-01-01T00:00:00.000Z',
     actualizadoEn: '2020-01-01T00:00:00.000Z',
   };

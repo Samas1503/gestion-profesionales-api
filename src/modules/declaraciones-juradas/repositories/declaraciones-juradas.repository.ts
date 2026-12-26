@@ -39,9 +39,10 @@ function fechaHora(valor: unknown): string {
   return Number.isNaN(convertida.getTime()) ? texto : convertida.toISOString();
 }
 
-function evidenciaDe(
-  valor: FilaDeclaracion['evidencia'],
-): { ip: string | null; userAgent: string | null } {
+function evidenciaDe(valor: FilaDeclaracion['evidencia']): {
+  ip: string | null;
+  userAgent: string | null;
+} {
   const crudo = typeof valor === 'string' ? JSON.parse(valor) : valor;
   return {
     ip: typeof crudo?.ip === 'string' ? crudo.ip : null,
@@ -255,7 +256,8 @@ export class DeclaracionesJuradasRepository {
       return creada;
     } catch (error) {
       // Carrera de dos presentaciones simultáneas del mismo profesional.
-      if (esUnicidad(error)) throw new ErrorDeDominio('CONFLICTO', 'Ya existe una declaración vigente');
+      if (esUnicidad(error))
+        throw new ErrorDeDominio('CONFLICTO', 'Ya existe una declaración vigente');
       throw error;
     }
   }

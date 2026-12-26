@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Header,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiRespuestasProblema } from '../../../common/decorators/api-respuestas-problema.decorator';
 import { Idempotente } from '../../../common/decorators/idempotente.decorator';
@@ -48,7 +39,9 @@ export class DeclaracionesJuradasController {
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: PaginaDeclaracionJuradaTextosDto })
   @ApiRespuestasProblema(400, 401, 403)
-  async listarTextos(@Query() query: PaginacionQueryDto): Promise<PaginaDeclaracionJuradaTextosDto> {
+  async listarTextos(
+    @Query() query: PaginacionQueryDto,
+  ): Promise<PaginaDeclaracionJuradaTextosDto> {
     const pagina = await this.service.listarTextos({
       limite: query.limite ?? 50,
       cursor: query.cursor,
@@ -63,7 +56,9 @@ export class DeclaracionesJuradasController {
   @Header('Cache-Control', 'no-store')
   @ApiCreatedResponse({ type: DeclaracionJuradaTextoDto })
   @ApiRespuestasProblema(400, 401, 403, 428)
-  async crearTexto(@Body() body: DeclaracionJuradaTextoAltaDto): Promise<DeclaracionJuradaTextoDto> {
+  async crearTexto(
+    @Body() body: DeclaracionJuradaTextoAltaDto,
+  ): Promise<DeclaracionJuradaTextoDto> {
     return mapearTexto(await this.service.crearVersionTexto(body));
   }
 
@@ -98,7 +93,9 @@ export class DeclaracionesJuradasController {
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: PaginaDeclaracionesJuradasDto })
   @ApiRespuestasProblema(400, 401, 403)
-  async listar(@Query() query: DeclaracionesJuradasQueryDto): Promise<PaginaDeclaracionesJuradasDto> {
+  async listar(
+    @Query() query: DeclaracionesJuradasQueryDto,
+  ): Promise<PaginaDeclaracionesJuradasDto> {
     const pagina = await this.service.listar({
       profesionalId: query.profesionalId,
       estado: query.estado,

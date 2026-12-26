@@ -175,7 +175,10 @@ export class ConvocatoriaPublicaDto {
   @ApiProperty({ type: [String] })
   destinatarios!: string[];
 
-  @ApiProperty({ nullable: true, description: 'Decimal serializado como texto; null si es gratuita' })
+  @ApiProperty({
+    nullable: true,
+    description: 'Decimal serializado como texto; null si es gratuita',
+  })
   costo!: string | null;
 }
 

@@ -9,13 +9,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import {
-  ApiBody,
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBody, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiRespuestasProblema } from '../../../common/decorators/api-respuestas-problema.decorator';
 import { Idempotente } from '../../../common/decorators/idempotente.decorator';
 import { RequierePermiso } from '../../../common/decorators/requiere-permiso.decorator';

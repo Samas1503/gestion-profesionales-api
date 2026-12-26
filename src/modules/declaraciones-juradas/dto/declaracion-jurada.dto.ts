@@ -1,13 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  Equals,
-  IsBoolean,
-  IsIn,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-} from 'class-validator';
+import { Equals, IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { PaginacionQueryDto } from '../../../common/pagination/paginacion-query.dto';
 import { ESTADOS_DECLARACION, MODALIDADES_ATENCION } from '../entities/declaracion-jurada.entity';

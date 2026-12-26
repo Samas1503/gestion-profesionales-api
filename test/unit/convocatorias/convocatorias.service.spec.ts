@@ -153,7 +153,9 @@ describe('ConvocatoriasService: inscripción manual', () => {
       ),
     });
     await expect(
-      ejecutar(sesionSecretaria(), () => futura.service.inscribirManual(CONTENIDO_ID, entradaExterna)),
+      ejecutar(sesionSecretaria(), () =>
+        futura.service.inscribirManual(CONTENIDO_ID, entradaExterna),
+      ),
     ).rejects.toMatchObject({ codigo: 'CONVOCATORIA_CERRADA' });
 
     const vencida = crearServicio({
@@ -165,7 +167,9 @@ describe('ConvocatoriasService: inscripción manual', () => {
       ),
     });
     await expect(
-      ejecutar(sesionSecretaria(), () => vencida.service.inscribirManual(CONTENIDO_ID, entradaExterna)),
+      ejecutar(sesionSecretaria(), () =>
+        vencida.service.inscribirManual(CONTENIDO_ID, entradaExterna),
+      ),
     ).rejects.toMatchObject({ codigo: 'CONVOCATORIA_CERRADA' });
   });
 
@@ -256,7 +260,10 @@ describe('ConvocatoriasService: inscripción manual', () => {
     expect(creada).toBeTruthy();
     expect(repo.datosProfesional).toHaveBeenCalled();
     const args = repo.insertarInscripcion.mock.calls.at(-1);
-    expect(args?.[2]).toMatchObject({ profesionalId: PROFESIONAL_ID, email: 'prof.ficticio@example.invalid' });
+    expect(args?.[2]).toMatchObject({
+      profesionalId: PROFESIONAL_ID,
+      email: 'prof.ficticio@example.invalid',
+    });
   });
 
   it('los externos no admiten profesionalId', async () => {

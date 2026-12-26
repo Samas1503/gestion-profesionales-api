@@ -69,7 +69,10 @@ export class ConvocatoriaUpsertDto {
 }
 
 export class DisertanteAltaDto {
-  @ApiPropertyOptional({ nullable: true, description: 'Legajo vinculado; null o ausencia = externo' })
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Legajo vinculado; null o ausencia = externo',
+  })
   @ValidateIf((_, valor) => valor !== undefined && valor !== null)
   @IsUUID()
   profesionalId?: string | null;

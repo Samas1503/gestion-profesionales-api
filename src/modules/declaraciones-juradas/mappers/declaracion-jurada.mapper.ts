@@ -1,7 +1,4 @@
-import {
-  DeclaracionJuradaDto,
-  DeclaracionJuradaTextoDto,
-} from '../dto/declaracion-jurada.dto';
+import { DeclaracionJuradaDto, DeclaracionJuradaTextoDto } from '../dto/declaracion-jurada.dto';
 import {
   DeclaracionJuradaEntidad,
   DeclaracionJuradaTextoEntidad,
