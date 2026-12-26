@@ -1,11 +1,11 @@
-# Cotejo backend ↔ frontend — 2026-12-24
+# Cotejo backend ↔ frontend — 2026-12-24, actualizado 2026-12-26
 
-Cotejo documental de solo lectura contra `Samas1503/colegio-podologos-jujuy-web`. No copia el cerebro del frontend ni cambia estados propios de ese repositorio: separa hechos compartidos de contrato/operación, documentación frontend desactualizada y decisiones que siguen abiertas.
+Cotejo documental de solo lectura contra `Samas1503/colegio-podologos-jujuy-web`. No copia el cerebro del frontend ni cambia estados propios de ese repositorio: separa hechos compartidos de contrato/operación, documentación frontend desactualizada y decisiones que siguen abiertas. La actualización del 2026-12-26 incorpora las decisiones nuevas de Etapas 2 y 3 y reverifica el frontend después de su PR documental #24.
 
 Fuentes leídas:
 
-- frontend `origin/dev` en `7c4f7cee11744a7de9d6facf77e87a321aee4d90` y `origin/main` en `11b45b110454b7694ea69b8d97efd22e630c6491`;
-- documentación backend de esta rama al 2026-12-24;
+- frontend `origin/dev` en `7c4f7cee11744a7de9d6facf77e87a321aee4d90` y `origin/main` en `11b45b110454b7694ea69b8d97efd22e630c6491` para el cotejo original; reverificación posterior de frontend `origin/dev` en `73b2ab42c49a76322a06758ce9f4502c857185af`, que ya mergeó su PR #24;
+- documentación backend de esta rama al 2026-12-24, actualizada por el cierre documental de decisiones del 2026-12-26;
 - producción backend promovida en `ffad70681e12b0b290dec33fa9e1972047a4e643`.
 
 ## 1. Hechos compartidos que el frontend debe espejar
@@ -19,7 +19,9 @@ Fuentes leídas:
 
 ## 2. Etapa 2: documentación frontend desactualizada tras los merges
 
-El frontend ya mergeó la Oleada 1 (`#20` a `dev`, `#21` a `main`) y la normalización telefónica argentina (`#22` a `dev`, `#23` a `main`). Su documentación base quedó escrita antes de esos merges. Puntos exactos a actualizar:
+El frontend ya mergeó la Oleada 1 (`#20` a `dev`, `#21` a `main`) y la normalización telefónica argentina (`#22` a `dev`, `#23` a `main`). Su documentación base quedó escrita antes de esos merges. **Nota 2026-12-26:** la lista numerada siguiente fue el desfase detectado el 2026-12-24 y sirvió de base a la PR frontend #24; no debe repetirse como pendiente si ya quedó absorbida. El nuevo desfase vigente por las decisiones del 2026-12-26 está en la sección 7.
+
+Puntos exactos históricos que se pidieron actualizar:
 
 1. `docs/CEREBRO.md`: tabla de etapas, estado del código, lista de preguntas y próximos pasos todavía presentan la Oleada 1 como PR abierta/rama pendiente y la migración RLS como pendiente general.
 2. `docs/roadmap.md`: la fila de etapa 2 y la lectura del estado siguen diciendo que la Oleada 1 está en PR pendiente.
@@ -30,22 +32,23 @@ El frontend ya mergeó la Oleada 1 (`#20` a `dev`, `#21` a `main`) y la normaliz
 7. La tabla de roles y las historias/secciones de `/panel/agenda`: siguen detrás de P-4/PA-2.8 y afirman que el backend no acepta `profesionalId`; el estado vigente es lectura institucional para presidencia/secretaría, sin escritura, con tesorería fuera por permiso.
 8. Las secciones de tiempo real siguen presentando SSE como condicional de PA-2.4; el canal propio ya existe y el sondeo queda como respaldo/refresco.
 9. Las secciones de acciones del paciente siguen diciendo que solo existen tokens en el webhook de WhatsApp; ya existen portal OTP y enlaces firmados consumidos por `/mis-turnos` y `/turnos/acciones/[token]`.
-10. La lista de preguntas y tareas de esa spec debe mover a resueltas PA-2.4, PA-2.5, PA-2.7 en cuanto contrato/conexión implementada y PA-2.8; deben seguir abiertas PA-2.10, PA-2.11 y PA-2.12, más la pregunta menor `nuevo`/`reservado`.
+10. La lista de preguntas y tareas de esa spec debía mover a resueltas PA-2.4, PA-2.5, PA-2.7 en cuanto contrato/conexión implementada y PA-2.8. Al 2026-12-24 seguían abiertas PA-2.10, PA-2.11, PA-2.12 y la pregunta menor `nuevo`/`reservado`; el cierre posterior de PA-2.12 y `nuevo`/`reservado` se corrige en la sección 7.
 11. `docs/preguntas-abiertas.md`: P-28, P-29, P-30/PA-2.5 y PA-2.4 están desactualizadas. P-29 debe reflejar la normalización implementada de teléfonos argentinos con o sin `+549`; el backend sigue exigiendo E.164.
-12. P-12 no debe cerrarse por error: `reservado` existe en el CHECK por compatibilidad pero no se asigna; sigue abierta la decisión de si será un estado visible/operativo distinto de `nuevo`.
+12. P-12 no debía cerrarse por error en el cotejo original: `reservado` existía en el CHECK por compatibilidad pero no se asignaba. Ese estado se resolvió después, el 2026-12-26; ver sección 7.
 13. P-16 debe distinguir diseño de activación: Meta Cloud API es el proveedor diseñado/implementado en backend, pero la operación real sigue pendiente de credenciales, verificación del negocio, plantillas y decisión del Colegio. Lo mismo aplica a Google Calendar: implementado como integración opcional, no activado productivamente sin proyecto OAuth/Calendar y KMS/secret manager.
 14. Tras el merge, conviene registrar si la corrida e2e completa que quedó pendiente antes del merge se repitió o si el criterio de aceptación operativo la reemplazó; no asumir el resultado.
 
 ## 3. Decisiones y preguntas compartidas que hay que alinear
 
 1. **PA-3.13.** Backend y frontend ya pueden marcarla resuelta para el dato bloqueante: Ley 5784/18 confirmada por el listado oficial citado en la orden de implementación. En frontend quedan restos internos que aún la tratan como abierta en RN-3.21, H-3.20 y T-3.20 aunque otra sección ya la marca resuelta.
-2. **PA-3.14.** La localidad sigue abierta en backend: no mostrarla es el default seguro, no una decisión final negativa. La tabla de resueltas del frontend dice lo contrario y contradice su propia spec/backlog; debe corregirse o aportarse una decisión explícita nueva.
-3. **PA-1.12.** Cerrada como capacidad técnica de impresión individual/en lote. La logística de una tanda real es operación fuera de contrato.
-4. **PA-0.14/PA-0.15.** Cerradas como dominio activo y R2 productivo/configurado. Los pendientes operativos no reabren la decisión.
-5. **PA-0.18/PA-0.19.** El backend adopta estas preguntas compartidas: exposición del estado de configuración de verificación y de límites/tipos de archivos. Siguen abiertas.
-6. **Asimetría de administración institucional.** Sigue abierta como decisión de negocio: `administrador_institucion` tiene lectura general de credenciales pero no lectura general de legajos. La implementación actual es deliberada para la galería y no habilita escrituras ni legajos.
-7. **Recuperación de contraseña.** No hay circuito definido ni implementado en backend; no debe documentarse como pendiente solo de frontend.
-8. **Credencial vertical.** Sigue siendo una decisión institucional/visual fuera del contrato actual.
+2. **PA-3.14.** Cerrada el 2026-12-26: la localidad del matriculado debe mostrarse en padrón público y perfil público. La implementación actual backend/frontend todavía la omite; esa omisión es ahora deuda de implementación, no una decisión final negativa. La fuente real verificada es `profesionales.lugar_atencion` como texto libre, sin columna estructurada `localidad`; la implementación debe normalizar/estructurar y usar `localidad: string | null` sin inventar datos. El lugar exacto, domicilio y modalidad de atención a domicilio siguen sin publicarse.
+3. **PA-3.18.** Nueva pregunta mínima: texto legal exacto, modalidad de firma/aceptación y momento operativo de la primera regularización de la declaración jurada de lugar de atención. El requisito funcional ya está decidido: cada profesional declara consultorio/s o tratamientos a domicilio; la declaración es interna/legal, versionada y no se publica completa.
+4. **PA-1.12.** Cerrada como capacidad técnica de impresión individual/en lote. La logística de una tanda real es operación fuera de contrato.
+5. **PA-0.14/PA-0.15.** Cerradas como dominio activo y R2 productivo/configurado. Los pendientes operativos no reabren la decisión.
+6. **PA-0.18/PA-0.19.** El backend adopta estas preguntas compartidas: exposición del estado de configuración de verificación y de límites/tipos de archivos. Siguen abiertas.
+7. **Asimetría de administración institucional.** Sigue abierta como decisión de negocio: `administrador_institucion` tiene lectura general de credenciales pero no lectura general de legajos. La implementación actual es deliberada para la galería y no habilita escrituras ni legajos.
+8. **Recuperación de contraseña.** No hay circuito definido ni implementado en backend; no debe documentarse como pendiente solo de frontend.
+9. **Credencial vertical.** Sigue siendo una decisión institucional/visual fuera del contrato actual.
 
 ## 4. Etapa 4: anexos, numeración y contrato conceptual
 
@@ -110,7 +113,29 @@ El frontend ya mergeó la Oleada 1 (`#20` a `dev`, `#21` a `main`) y la normaliz
    - no copiar la spec backend como si ya fuera contrato ni implementar pantallas antes de aprobar la etapa y elegir proveedor (PA-10.1).
 5. **Estados repo-específicos.** No sobrescribir «implementado/desplegado» de un repo con el del otro. Backend puede tener Oleada 1 en producción mientras frontend documenta su propio merge/deploy; igualmente, frontend puede promover normalización telefónica sin que eso cambie el contrato E.164 del backend.
 
-## 6. Pendientes que no se resuelven copiando documentación
+## 6. Nuevo desfase vigente al 2026-12-26 por las decisiones de Etapas 2 y 3
+
+La PR frontend #24 absorbió gran parte del cotejo anterior, pero fue anterior a estas decisiones. La reverificación de `origin/dev` en `73b2ab42c49a76322a06758ce9f4502c857185af` encontró estos puntos exactos que el frontend debe espejar en su propio repo; no se edita desde esta orden. En backend quedaron registradas como [ADR 0030](../adr/0030-ciclo-de-estados-y-politica-de-cancelacion-de-turnos.md), [ADR 0031](../adr/0031-validacion-manual-de-pacientes-y-migracion-desde-geblix.md) y [ADR 0032](../adr/0032-localidad-publica-y-declaracion-jurada-de-atencion.md), además de las specs.
+
+### Etapa 2 — agenda de turnos
+
+1. **PA-2.12 cerrada.** `docs/preguntas-abiertas.md`, `docs/specs/etapa-2-agenda-de-turnos.md`, `docs/backlog.md`, `docs/ux-reserva-de-turnos.md`, `docs/etapas/02-agenda-de-turnos.md`, `docs/adr/0009-portal-del-paciente-sin-cuenta.md` y el cerebro frontend todavía describen validación automática por OTP o una validación manual hipotética. Deben actualizar: la validación organizativa la hace manualmente cada profesional sobre sus propios pacientes cuando el paciente ya sacó turno usando WhatsApp; el OTP solo verifica posesión del canal/contacto y habilita el portal.
+2. **Permiso conceptual `paciente.validar`.** La spec frontend lo muestra «A definir» para todos. Debe quedar como objetivo `profesional` alcance propio cuando backend lo incorpore a la matriz; el resto denegado/`a_definir` salvo expansión explícita. Hoy no existe permiso, endpoint ni pantalla: no implementar nada todavía. La posible validación por secretaría/administración queda como PA-2.15, sin efectos actuales.
+3. **Estado `nuevo`/`reservado` cerrado como objetivo.** `docs/preguntas-abiertas.md` y la spec de etapa 2 siguen tratándolo como abierto. Deben distinguir runtime actual (`nuevo`, `reservado` legacy, `confirmado`, `cancelado`; alta manual `nuevo|confirmado`) del ciclo objetivo (`reservado`, `confirmado`, `realizado`, `vencido`, `modificado`, `cancelado`). La migración backend/frontend está pendiente y no debe anticiparse en código.
+4. **Etiquetas visibles.** El texto «Turno reservado» de confirmación de UX no es en sí un problema: es lenguaje de interfaz. Lo que debe actualizarse es el filtro/estado técnico «Nuevo» y cualquier supuesto contractual cuando backend migre el enum. La convención backend documental propone enum masculino singular y permite etiquetas femeninas si UX las decide.
+5. **Migración total desde Geblix.** `P-6`, `docs/etapas/02-agenda-de-turnos.md` y el glosario frontend siguen preguntando si hay reemplazo o convivencia. Debe quedar cerrado en lo conceptual: no hay convivencia objetivo, se migra completamente. Solo quedan operativos fecha de corte, export real, mapeo/verificación de pacientes y turnos históricos. La cuestión de historias clínicas de Geblix sigue separada en etapa 4/P-9.
+6. **Política de cancelación/reprogramación.** Es objetivo nuevo pendiente de implementación: autogestión sujeta a ventana mínima parametrizable, comunicada antes de reservar y repetida/enlazada en recordatorios/portal. El frontend deberá preparar copy/UX, pero no inventar horas, bloqueos ni consecuencias: PA-2.13 sigue abierta para plazos, consecuencias y ámbito de parametrización. Sin importes ni penalidades.
+7. **Inasistencia/vencimiento.** No inventar badge ni flujo todavía. PA-2.13/PA-2.14 dejan abiertas consecuencias de cancelación tardía/inasistencia y semántica fina de `modificado`/`vencido`.
+
+### Etapa 3 — portal público
+
+1. **PA-3.14 cerrada.** `docs/preguntas-abiertas.md`, `docs/specs/etapa-3-portal-publico.md`, `docs/backlog.md`, `docs/GLOSARY.md`, `docs/etapas/03-portal-publico.md` y el cerebro frontend siguen diciendo que la localidad se omite por default o incluso que se decidió no mostrarla. Deben actualizar: la localidad se muestra en padrón y perfil público cuando se implemente; la omisión actual es deuda transitoria.
+2. **Contrato objetivo de localidad.** Backend documenta `localidad: string | null` en `PadronItem`, `PerfilPublicoResumen` y `PerfilPublico`. El frontend debe esperar el contrato implementado y no asumir que ya viene en producción. Si es `null`, no inventar ni derivar una localidad en cliente.
+3. **Fuente y minimización.** La fuente actual backend es `lugar_atencion` texto libre, sin columna estructurada; la implementación backend debe normalizar/estructurar. El frontend nunca debe mostrar `lugarAtencion` completo, domicilio, dirección exacta, contacto ni modalidad de atención a domicilio. Los adaptadores que hoy descartan localidad deberán invertir solo ese punto cuando el contrato la exponga, manteniendo el descarte del resto.
+4. **Declaración jurada.** Es objetivo funcional nuevo, sin endpoints ni pantalla implementados: cada profesional declara consultorio/s donde atiende o si realiza tratamientos a domicilio. La declaración es interna/legal, versionada y auditada; no se publica completa. No maquetar como pública ni como simple edición de perfil sin contrato. PA-3.18 deja solo texto legal, modalidad de firma/aceptación y primera regularización de legajos existentes.
+5. **Tareas de implementación futuras.** Cuando backend entregue contrato, frontend deberá actualizar `/padron`, `/profesionales/[profesionalId]`, adaptadores, API simulada, tests de ausencia/presencia y documentación viva. Hasta entonces no hay cambio de código pedido.
+
+## 7. Pendientes que no se resuelven copiando documentación
 
 1. Activación real de Meta/WhatsApp, OTP, chatbot, SSE productivo, workers y Google Calendar exige credenciales, verificación externa, KMS/secret manager, cron/`WORKER_TICK_CLAVE` y prueba operativa real.
 2. El trigger del workflow de despliegue del frontend debe verificarse en ese repo: declara deploy productivo en pushes a `dev` y puede contradecir la promoción gobernada `dev` → `main` si está activo.

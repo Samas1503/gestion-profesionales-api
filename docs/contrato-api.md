@@ -54,4 +54,6 @@ Las requests de la API de negocio quedan registradas en la auditoría del schema
 
 ## Qué no viaja
 
-La verificación y el padrón no incluyen documento, teléfono, mail, domicilio ni el JSON del legajo, ni `userId`. El padrón público ni siquiera expone el `id` interno del profesional. Los datos personales del legajo (DNI, fecha de nacimiento, contacto) solo salen para los roles con permiso en la administración o para el profesional sobre su propio legajo; cuando la respuesta los incluye, la lectura se audita.
+La verificación y el padrón no incluyen documento, teléfono, mail, domicilio, lugar de atención exacto ni el JSON del legajo, ni `userId`. El padrón público ni siquiera expone el `id` interno del profesional. Los datos personales del legajo (DNI, fecha de nacimiento, contacto) solo salen para los roles con permiso en la administración o para el profesional sobre su propio legajo; cuando la respuesta los incluye, la lectura se audita.
+
+Decisión objetivo 2026-12-26 todavía no implementada en el contrato: padrón y perfil público agregarán `localidad: string | null` como dato minimizado. Esa decisión no habilita a exponer `lugarAtencion` completo, dirección exacta, domicilio, modalidad de atención a domicilio ni la declaración jurada interna.

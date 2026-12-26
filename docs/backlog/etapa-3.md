@@ -1,6 +1,6 @@
 # Backlog — Etapa 3, portal público
 
-Estado al 2026-12-24: implementada y desplegada en producción. Las convocatorias/inscripciones/disertantes de cursos siguen especificadas sin implementar. Algunos contenidos son responsabilidad del frontend y no requieren endpoints nuevos.
+Estado al 2026-12-26: implementada y desplegada en producción. Las convocatorias/inscripciones/disertantes de cursos siguen especificadas sin implementar. Algunos contenidos son responsabilidad del frontend y no requieren endpoints nuevos. Las decisiones del 2026-12-26 sobre localidad pública y declaración jurada de lugar de atención están especificadas pero no implementadas.
 
 ## Hecho
 
@@ -11,7 +11,7 @@ Estado al 2026-12-24: implementada y desplegada en producción. Las convocatoria
 - [x] Lectura pública de contenidos publicados, filtro por tipo, vigencia y `abiertoOtrasProvincias`, con paginación por cursor.
 - [x] Portadas de contenidos usando archivos autorizados y descarga pública proxificada por la API.
 - [x] Borrado lógico y restauración de contenidos, con visibilidad de eliminados solo para roles autorizados.
-- [x] Omisión de especialidades en salidas públicas y contrato, según ADR 0022; la localidad tampoco se publica mientras PA-3.14 siga abierta.
+- [x] Omisión de especialidades en salidas públicas y contrato, según ADR 0022. La implementación actual también omite localidad, pero desde el 2026-12-26 esa omisión es deuda pendiente de implementación, no la decisión vigente.
 - [x] Solicitud pública de matriculación con `Idempotency-Key` obligatoria, throttler `formulario`, función `SECURITY DEFINER` y respuesta mínima sin id.
 - [x] Listado/detalle interno de solicitudes con lectura auditada y resolución aprobar/observar/rechazar.
 - [x] Alta transaccional del legajo al aprobar una solicitud.
@@ -26,10 +26,12 @@ Estado al 2026-12-24: implementada y desplegada en producción. Las convocatoria
 - [ ] Cerrar PA-3.3: si el padrón necesita un campo “título” que hoy no existe en el legajo.
 - [ ] Confirmar si el portal de este sistema reemplaza el sitio actual.
 - [x] Número de ley para el aviso de información pública: Ley 5784/18 confirmada por el listado oficial citado en la orden de implementación (PA-3.13 resuelta para el dato bloqueante; sigue la validación editorial del texto final).
-- [ ] Decidir si la localidad del matriculado se publica (PA-3.14); hasta entonces no se muestra.
+- [x] PA-3.14 cerrada el 2026-12-26: se decidió que la localidad del matriculado se publicará en padrón y perfil público.
+- [ ] Implementar la localidad pública en funciones SQL, DTOs, contrato, tests y frontend, con normalización/estructuración verificada desde la fuente real (`lugar_atencion` hoy) y `localidad: null` para ausencia/dato no confiable.
 - [ ] Definir qué roles además de presidencia ven/gestionan quejas (PA-3.15) y si se muestra el autor/emisor (PA-3.16).
 - [ ] Definir documentos exactos y circuito de respaldo de la solicitud de matriculación (PA-3.17); los adjuntos anónimos siguen bloqueados.
 - [ ] Contenido editorial final del ente regulador, llamado a recién egresados y aviso de verificación: implementación de frontend, sin endpoints nuevos.
+- [ ] Diseñar e implementar la declaración jurada de consultorio/s o tratamientos a domicilio una vez cerrada PA-3.18 (texto legal, modalidad de firma y primera regularización de legajos existentes). Sin endpoints, permisos ni texto legal implementados todavía.
 
 ## Especificado, sin implementar
 

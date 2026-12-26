@@ -4,7 +4,7 @@ Especificación para la etapa 2. Junta el criterio de la propuesta con la refere
 
 La UI es del frontend. Acá está el comportamiento que la API tiene que sostener.
 
-**Estado de implementación al 2026-12-23:** la agenda base de la etapa 2 está implementada en backend: horarios/bloqueos, disponibilidad, reserva pública idempotente anti-solape, cancelación/reprogramación, recordatorios 24 h/2 h, chatbot de WhatsApp, portal del paciente con OTP, enlaces firmados, SSE de disponibilidad, integración opcional con Google Calendar y workers con disparo serverless. También están implementadas las extensiones de agenda propia `GET /v1/pacientes` (listado paginado de pacientes que ya comparten agenda) y `POST /v1/turnos` (alta manual propia fuera de hueco exacto, con 409 por solape); el contrato exacto está en la [spec](../specs/etapa-2-agenda-de-turnos.md). Las secciones de tipos de turno configurables y validación/código único de pacientes describen la iteración especificada del 2026-12-14 y **todavía no están implementadas**.
+**Estado de implementación al 2026-12-23:** la agenda base de la etapa 2 está implementada en backend: horarios/bloqueos, disponibilidad, reserva pública idempotente anti-solape, cancelación/reprogramación, recordatorios 24 h/2 h, chatbot de WhatsApp, portal del paciente con OTP, enlaces firmados, SSE de disponibilidad, integración opcional con Google Calendar y workers con disparo serverless. También están implementadas las extensiones de agenda propia `GET /v1/pacientes` (listado paginado de pacientes que ya comparten agenda) y `POST /v1/turnos` (alta manual propia fuera de hueco exacto, con 409 por solape); el contrato exacto está en la [spec](../specs/etapa-2-agenda-de-turnos.md). Las secciones de tipos de turno configurables y validación/código único de pacientes describen la iteración especificada del 2026-12-14 y **todavía no están implementadas**. Las decisiones del 2026-12-26 sobre validación manual, migración total desde Geblix, ciclo canónico de estados y políticas de cancelación son objetivo documental pendiente de implementación; no cambian el runtime vigente.
 
 ## Flujo de quien reserva
 
@@ -20,6 +20,8 @@ La referencia muestra una confirmación al instante por el canal elegido. La pro
 
 ## Estados
 
+### Implementación vigente
+
 | En la agenda | En la base              | Ocupa el hueco            |
 | ------------ | ----------------------- | ------------------------- |
 | Libre        | No hay fila             | No                        |
@@ -28,7 +30,15 @@ La referencia muestra una confirmación al instante por el canal elegido. La pro
 | Confirmado   | `confirmado`            | Sí                        |
 | Cancelado    | `cancelado`             | No: se borra la ocupación |
 
-Implementación vigente: la reserva nace en `nuevo`; `reservado` existe en el CHECK solo por compatibilidad y ninguna transición actual lo asigna. Ambos valores ocuparían el hueco si existieran. Confirmar —por endpoint interno, enlace firmado o chatbot— pasa `nuevo`/`reservado` a `confirmado`. Cancelar libera el hueco borrando la ocupación y marca `cancelado`. Reprogramar valida el hueco destino y actualiza el mismo turno a `nuevo` con el nuevo intervalo.
+La reserva nace en `nuevo`; `reservado` existe en el CHECK solo por compatibilidad y ninguna transición actual lo asigna. Ambos valores ocuparían el hueco si existieran. Confirmar —por endpoint interno, enlace firmado o chatbot— pasa `nuevo`/`reservado` a `confirmado`. Cancelar libera el hueco borrando la ocupación y marca `cancelado`. Reprogramar valida el hueco destino y actualiza el mismo turno a `nuevo` con el nuevo intervalo. Hoy cancelar/reprogramar por autogestión solo exige que el inicio sea futuro: no hay ventana mínima parametrizable ni estados de realizado, vencido o modificado.
+
+### Ciclo canónico objetivo decidido el 2026-12-26
+
+El modelo objetivo elimina `nuevo` y adopta seis estados técnicos: `reservado`, `confirmado`, `realizado`, `vencido`, `modificado` y `cancelado`. El camino principal es `reservado → confirmado → realizado`; `reservado` deja de ser compatibilidad inerte y pasa a ser el estado inicial. La migración pendiente traduce los datos actuales `nuevo → reservado` sin inventar realizados/vencidos/modificados históricos. La matriz completa, la convención de etiquetas femeninas de interfaz y las dudas abiertas de `modificado`/`vencido` están en la [sección 17.3 de la spec](../specs/etapa-2-agenda-de-turnos.md).
+
+### Política de cancelación objetivo
+
+También quedó decidido que la autogestión del paciente tendrá una ventana mínima de anticipación para cancelar o reprogramar, comunicada antes de reservar y parametrizable por profesional o institución. Las horas exactas, las consecuencias de cancelación tardía/inasistencia y el ámbito fino de la parametrización siguen abiertos en PA-2.13. No se documentan importes ni penalidades. Hasta implementarlo, el comportamiento vigente sigue siendo el descripto arriba.
 
 La agenda en vivo lee la misma base. El paciente puede gestionar por portal OTP/enlaces y por el flujo guiado de WhatsApp («mis turnos», «cancelar N», «reprogramar N»); la reprogramación por chatbot sí continúa dentro de WhatsApp con elección numerada de día y hueco.
 
@@ -90,14 +100,15 @@ Lo que cambia en el comportamiento que la API sostiene:
 - Cambiar, desactivar o borrar un tipo nunca toca los turnos ya agendados, igual que el resto de la configuración de agenda.
 - El chatbot de WhatsApp agrega la elección de tipo numerada después del profesional.
 
-## Validación de pacientes y código de acceso único (2026-12-14)
+## Validación de pacientes y código de acceso único (2026-12-14, corregido 2026-12-26)
 
-Punto 8 de la misma reunión: los pacientes son «validados por el sistema» y reciben un código de acceso único. La mecánica quedó así, sin duplicar el portal ya implementado:
+Punto 8 de la misma reunión: los pacientes reciben un código de acceso único. PA-2.12 quedó cerrada el 2026-12-26: **la validación organizativa la hace manualmente cada profesional sobre sus propios pacientes**, con el flujo explícito de una reserva hecha por WhatsApp. La mecánica objetivo quedó así, sin duplicar el portal ya implementado:
 
-- La primera vez que el paciente verifica el código OTP de WhatsApp en el portal, el sistema lo marca como validado (actor sistema) y le emite un **código de acceso único**: 10 caracteres aleatorios sin ambiguos, opaco, que no es el DNI ni se deriva de él.
+- El OTP de WhatsApp sigue verificando la posesión del canal/contacto y habilitando el portal; por sí solo no marca la validación organizativa ni emite el código.
+- Cuando el profesional que atiende el turno valida manualmente al paciente, se registra actor/fecha y se emite o conserva un **código de acceso único**: 10 caracteres aleatorios sin ambiguos, opaco, que no es el DNI ni se deriva de él.
 - El código no es una contraseña ni crea una cuenta permanente: sirve para iniciar el mismo portal de siempre en lugar del DNI, y la prueba de identidad sigue siendo el OTP de un solo uso. Ingresar un código inexistente da exactamente la misma respuesta que uno existente.
 - El paciente ve su código en el portal y puede rotarlo; la rotación invalida el anterior al instante. Todo queda auditado sin guardar el valor del código en el diff.
-- Quién valida organizativamente (si alcanza con la validación automática o interviene el profesional o secretaría, y con qué efectos) es la pregunta abierta PA-2.12: `paciente.validar` es un permiso conceptual que todavía no existe en la matriz implementada; si se agrega, nace «A definir»/denegado para todos los roles hasta una decisión explícita.
+- `paciente.validar` es un permiso conceptual que todavía no existe en la matriz implementada. Al implementarse debe quedar `profesional` con alcance propio; secretaría, administración y los demás roles no quedan habilitados por esta decisión salvo una expansión futura explícita.
 
 ## Fuera de este módulo
 

@@ -88,7 +88,7 @@ Reglas aplicadas en todas las migraciones:
 - Las escrituras de dominio se auditan en la misma transacción; si la operación falla no queda evento huérfano.
 - El diff se rige por lista blanca de campos por recurso; lo no auditable queda enmascarado o fuera. No se registran valores clínicos, tokens, contraseñas ni cuerpos de mensajes.
 - La cadena de hash de auditoría está activa por defecto.
-- El filtrado final de campos sensibles va en mappers y funciones públicas minimizadas: los endpoints públicos devuelven exactamente lo necesario (el padrón no expone `id` ni contacto; los huecos no exponen profesional interno; el portal paciente solo ve sus propios turnos tras OTP).
+- El filtrado final de campos sensibles va en mappers y funciones públicas minimizadas: los endpoints públicos devuelven exactamente lo necesario (el padrón no expone `id` ni contacto; los huecos no exponen profesional interno; el portal paciente solo ve sus propios turnos tras OTP). La localidad pública decidida el 2026-12-26 será el único dato de ubicación permitido en padrón/perfil cuando se implemente; el lugar exacto, domicilio, modalidad a domicilio y la declaración jurada completa permanecen internos o no publicables salvo decisión expresa futura.
 
 ## 10. Transporte y cabeceras
 

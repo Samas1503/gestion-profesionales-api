@@ -53,7 +53,10 @@ La 0012 (drivers de base y de auth) la agrega `feat/fase-1`.
 
 ### Decisiones implementadas después del lanzamiento inicial
 
-| ADR                                                                 | Decisión                                                                                                             |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [0028](0028-autenticacion-propia-con-identificador-y-contrasena.md) | Autenticación productiva propia con username/DNI/correo y contraseña argon2id; reemplaza el camino operativo de 0003 |
-| [0029](0029-almacenamiento-privado-en-cloudflare-r2.md)             | Archivos detrás de driver interno, disco local solo fuera de producción y bucket privado Cloudflare R2               |
+| ADR                                                                     | Decisión                                                                                                             |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [0028](0028-autenticacion-propia-con-identificador-y-contrasena.md)     | Autenticación productiva propia con username/DNI/correo y contraseña argon2id; reemplaza el camino operativo de 0003 |
+| [0029](0029-almacenamiento-privado-en-cloudflare-r2.md)                 | Archivos detrás de driver interno, disco local solo fuera de producción y bucket privado Cloudflare R2               |
+| [0030](0030-ciclo-de-estados-y-politica-de-cancelacion-de-turnos.md)    | Ciclo canónico de seis estados de turno y marco parametrizable de cancelación; implementación pendiente              |
+| [0031](0031-validacion-manual-de-pacientes-y-migracion-desde-geblix.md) | Validación manual del profesional propio y migración completa desde Geblix; implementación/operación pendientes      |
+| [0032](0032-localidad-publica-y-declaracion-jurada-de-atencion.md)      | Localidad pública minimizada y declaración jurada interna de consultorio/s o tratamientos a domicilio                |

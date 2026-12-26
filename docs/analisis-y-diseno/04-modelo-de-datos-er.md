@@ -341,6 +341,7 @@ Reglas físicas importantes:
 
 - `profesionales.estado_habilitacion`: `habilitado`, `no_habilitado`, `pendiente`.
 - `profesionales.especialidades` persiste como columna histórica/importable, pero no forma parte del contrato público ni del perfil por ADR 0022/etapa 9.
+- `profesionales.lugar_atencion` es texto libre y no se publica completo. Objetivo pendiente 2026-12-26: derivar/estructurar una `localidad` minimizada para padrón/perfil y agregar el modelo de declaración jurada interna de consultorio/s o tratamientos a domicilio; ninguna de esas tablas/columnas existe todavía en este ER físico.
 - `documentos.estado`: `presentado`, `aprobado`, `observado`, `rechazado`. No existen filas `faltante`: el faltante se deriva por ausencia de documento aprobado.
 - Índice único parcial `documentos_activo_unico`: una sola fila vigente por tenant/profesional/tipo/año normalizado en estados `presentado`, `aprobado` u `observado`.
 - `formaciones.tipo`: `especializacion`, `diploma`, `curso`, `otro`; `estado_validacion`: `pendiente`, `validada`. El perfil público solo expone validadas.
@@ -463,7 +464,7 @@ erDiagram
 
 Reglas físicas importantes:
 
-- `turnos.estado`: `nuevo`, `reservado`, `confirmado`, `cancelado`. `reservado` queda por compatibilidad SQL, pero el camino implementado inserta `nuevo`.
+- `turnos.estado` implementado hoy: `nuevo`, `reservado`, `confirmado`, `cancelado`. `reservado` queda por compatibilidad SQL, pero el camino implementado inserta `nuevo`. Decisión objetivo 2026-12-26 todavía no migrada: eliminar `nuevo`, usar `reservado` como inicial y agregar `realizado`, `vencido`, `modificado`; ver spec de etapa 2 §17.3.
 - `turnos.origen`: `web`, `whatsapp`, `admin`.
 - `ocupaciones_agenda` es proyección: una exclusión `tstzrange(inicio, fin, '[)')` impide solapes por tenant/profesional. No tiene `vigente` ni borrado lógico; los triggers borran e insertan filas al cambiar turno/bloqueo.
 - `horarios` y `bloqueos` no tienen borrado lógico. Reemplazar horarios elimina físicamente la colección previa en la transacción; borrar un bloqueo también es físico. Es deuda frente a ADR 0014.

@@ -10,7 +10,7 @@ Referencias: [roadmap de la etapa](../roadmap/etapa-2-agenda-de-turnos.md), [mó
 - `GET /v1/pacientes` (`listMisPacientes`): solo profesional vinculado, con alcance propio. Devuelve pacientes del tenant que ya tienen al menos un turno no eliminado con el profesional de la sesión; no incluye teléfono ni datos clínicos. La respuesta es `Pagina<PacienteProfesionalResumen>` con `id`, `nombreCompleto`, `documentoTipo`, `documentoNumero`, `telefonoContactoCargado`, `totalTurnos`, `ultimoTurnoEn` y `proximoTurnoEn`; el orden es alfabético normalizado y estable, con búsqueda `q` y cursor opaco.
 - `POST /v1/turnos` (`createTurnoManual`): alta manual solo del profesional vinculado a la sesión; el `profesionalId` nunca se acepta del body. El intervalo debe ser futuro pero no necesita coincidir con un hueco exacto ni cumplir la ventana de 15 días ni el tope de autoservicio; un intervalo que no coincide con un hueco reservable queda marcado `fueraDeHorario`. Todo solape con turno vigente o bloqueo responde `409 TURNO_SUPERPUESTO`. Crea o reutiliza el paciente por documento sin abrir escritura directa de `pacientes`, usa el teléfono como contacto de la reserva; si crea la ficha nueva queda también como teléfono mínimo de la ficha, sin pisar el de una ficha existente. Usa `origen: "admin"` y admite `estadoInicial: "nuevo" | "confirmado"` (`nuevo` por defecto, respetando RN-2.9). `Idempotency-Key` es opcional y reutiliza el interceptor general de 24 h; siguiendo la convención existente para claves opcionales, un valor que no es UUID se trata como ausente.
 
-**2026-12-14 — Reunión del 13/12 con el Colegio.** Tipos y duraciones de turno configurables por profesional ([ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md)), que reemplaza en parte la resolución de PA-2.1 del 2026-12-11; confirmación de los recordatorios de WhatsApp ya especificados; validación de pacientes con código de acceso único (punto 8 de la reunión). Todo el detalle está en la sección 16. **Donde una sección anterior difiere, manda esta actualización.** Es especificación para la próxima iteración de una etapa ya implementada: nada de esto se implementa desde esta rama. Preguntas abiertas nuevas: PA-2.11 (lista completa de tipos y duraciones) y PA-2.12 (quién valida a los pacientes). Fuente: [reunión 2026-12-13](../referencias/reunion-2026-12-13.md).
+**2026-12-14 — Reunión del 13/12 con el Colegio.** Tipos y duraciones de turno configurables por profesional ([ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md)), que reemplaza en parte la resolución de PA-2.1 del 2026-12-11; confirmación de los recordatorios de WhatsApp ya especificados; validación de pacientes con código de acceso único (punto 8 de la reunión). Todo el detalle está en la sección 16. **Donde una sección anterior difiere, manda esta actualización.** Es especificación para la próxima iteración de una etapa ya implementada: nada de esto se implementa desde esta rama. Preguntas abiertas nuevas de esa tanda: PA-2.11 (lista completa de tipos y duraciones) y PA-2.12 (quién valida a los pacientes; cerrada el 2026-12-26 en la sección 17). Fuente: [reunión 2026-12-13](../referencias/reunion-2026-12-13.md).
 
 **2026-12-11 — Decisiones del responsable.** Se cerraron todas las preguntas abiertas de la etapa (PA-2.1 a PA-2.10) y esta spec quedó actualizada: duración por franja horaria sin catálogo de prestaciones; recordatorios a las 24 h y 2 h antes con botones Confirmo/Reprogramar; tope de 2 turnos activos por documento sin CAPTCHA; SSE propio para disponibilidad en vivo; autogestión del paciente por portal web con DNI + código OTP de WhatsApp y por enlaces firmados; presidencia y secretaría con lectura de agendas sin cambios; ventana de reserva de 15 días sin antelación mínima; cambios de disponibilidad que nunca afectan turnos agendados; proveedor Meta Cloud API directo; chatbot de WhatsApp dentro del alcance; 3 reintentos con espera creciente; KMS a decidir antes de producción. Donde una sección anterior difiere, manda esta actualización.
 
@@ -59,6 +59,8 @@ La fuente funcional adicional es [modulos/turnos.md](../modulos/turnos.md). Esta
 | tesoreria   | Sin acceso a agenda                                                                                                                                          | PA-2.8 resuelta el 2026-12-11                                    |
 
 ## 4. Historias de usuario con criterios Dado/Cuando/Entonces
+
+> Nota de estados (2026-12-26): los ejemplos de las secciones 1 a 15 usan `nuevo` porque describen la Oleada 1 implementada y el contrato vigente. El ciclo canónico decidido en la sección 17.3 elimina `nuevo`, adopta `reservado` como estado inicial y agrega `realizado`, `vencido` y `modificado`; esa alineación está pendiente de implementación y no debe leerse como ya desplegada.
 
 ### HU-2.1 — Profesionales con agenda
 
@@ -269,8 +271,8 @@ Traza a PA-2.4 (resuelta el 2026-12-11).
 - RN-2.6 El teléfono de contacto de la reserva se guarda en `turnos.telefono_contacto` y los recordatorios van ahí. `pacientes.telefono` solo lo edita profesional/administración en etapa 4. Formato E.164.
 - RN-2.7 La respuesta de reserva no revela si el documento existía ni muestra otros turnos del documento. Mostrar el próximo turno por DNI queda rechazado por enumeración.
 - RN-2.8 Tope de 2 turnos futuros no cancelados por documento y tenant, decidido el 2026-12-11 (PA-2.3, sin CAPTCHA). El valor vive en `<schema>.configuracion` del tenant como `agenda.maxTurnosActivosPorDocumento` con default 2. Superado: `422 TOPE_DE_TURNOS`.
-- RN-2.9 Reserva crea estado `nuevo`. Confirmo produce `confirmado`; cancelar produce `cancelado`. Cancelado es terminal. `reservado` no se asigna hasta cerrar la pregunta existente Nuevo/Reservado. Transición inválida: `422 TRANSICION_INVALIDA`.
-- RN-2.10 Reprogramar actualiza `inicio/fin` del mismo turno en una transacción. El trigger sincroniza la ocupación; conflicto produce 409. Estado vuelve a `nuevo`; recordatorios pendientes se recalculan.
+- RN-2.9 **Implementación vigente:** la reserva crea estado `nuevo`; Confirmo produce `confirmado`; cancelar produce `cancelado`; Cancelado es terminal; `reservado` existe solo por compatibilidad y ningún circuito lo asigna. Transición inválida: `422 TRANSICION_INVALIDA`. **Decisión 2026-12-26 pendiente de implementación:** el ciclo canónico de la sección 17.3 elimina `nuevo`, hace de `reservado` el estado inicial y agrega `realizado`, `vencido` y `modificado`. Mientras no se implemente, el contrato y el runtime siguen mostrando los estados implementados.
+- RN-2.10 **Implementación vigente:** reprogramar actualiza `inicio/fin` del mismo turno en una transacción; el trigger sincroniza la ocupación; conflicto produce 409; el estado vuelve a `nuevo` y los recordatorios pendientes se recalculan. **Decisión 2026-12-26 pendiente de implementación:** la interpretación propuesta del ciclo canónico lleva la reprogramación a `modificado`, no nuevamente al estado inicial, pero esa semántica fina queda registrada en PA-2.14 antes de codificarla (sección 17.3).
 - RN-2.11 Ningún cambio de disponibilidad cancela, mueve ni invalida turnos ya agendados: ni la edición de horarios, ni el acortamiento de la vigencia de una franja, ni la creación de un bloqueo. Las franjas llevan `vigencia_desde`/`vigencia_hasta` opcionales para que el profesional marque su disponibilidad por períodos. Franjas del mismo día de la semana con vigencias solapadas no se solapan entre sí, con validación y exclusión sobre rango de minutos desde medianoche. Un turno que queda fuera de la disponibilidad vigente se muestra al profesional con la marca «fuera de horario actual», sin cambiar su estado.
 - RN-2.12 Un bloqueo no puede crearse sobre una ocupación existente: la respuesta es `409 INTERVALO_OCUPADO` y el profesional decide si cancela esos turnos antes (cancelación explícita, nunca automática). Esto no contradice RN-2.11: el bloqueo simplemente no se crea.
 - RN-2.13 Al crear un turno con teléfono, el service programa dos notificaciones WhatsApp: `recordatorio_24h` para inicio − 24 h y `recordatorio_2h` para inicio − 2 h, calculadas en la zona del tenant. En la reserva pública pasan como parámetros a `app.reservar_turno`, que las inserta en la misma transacción. Un recordatorio cuyo instante ya pasó al crear el turno no se programa (ej. turno para dentro de 3 horas: solo va el de 2 h; turno para dentro de 1 hora: ninguno). Decidido el 2026-12-11 (PA-2.2). Sin teléfono no hay filas y la agenda lo indica.
@@ -452,7 +454,7 @@ Esta sección describe la Oleada 1 implementada al 2026-12-24. Los cambios de ti
 
 El contrato publicado ya refleja la Oleada 1 implementada: las rutas públicas `/v1/publico/{tenantSlug}/turnos/profesionales`, `/disponibilidad` y reserva reemplazaron a las rutas legacy `/v1/turnos*` públicas; existen la agenda autenticada, acciones de turno, horarios, bloqueos, notificaciones, portal del paciente, SSE, enlaces firmados, webhook de WhatsApp y Google Calendar, con sus schemas, errores e `operationId` documentados. Desde las extensiones del 2026-12-23 también están publicados `GET /v1/pacientes` (`listMisPacientes`) y `POST /v1/turnos` (`createTurnoManual`) como operaciones implementadas.
 
-Los cambios de Oleada 2 —tipos de turno, `tipoTurnoId`, validación automática y código de acceso de pacientes— todavía no están implementados ni publicados. Al implementarlos se agregarán al YAML con `x-implementado: false` en el primer PR contractual o junto con la implementación, según el flujo aprobado, y solo pasarán a implementados cuando el runtime los exponga.
+Los cambios de Oleada 2 —tipos de turno, `tipoTurnoId`, validación manual y código de acceso de pacientes— todavía no están implementados ni publicados. Al implementarlos se agregarán al YAML con `x-implementado: false` en el primer PR contractual o junto con la implementación, según el flujo aprobado, y solo pasarán a implementados cuando el runtime los exponga.
 
 ## 8. Validaciones y errores
 
@@ -574,14 +576,15 @@ Inconsistencias con el frontend (actualizadas el 2026-12-11):
 
 PA-2.1 a PA-2.9 están resueltas al 2026-12-11 y aplicadas en la Oleada 1: duración por franja sin catálogo (PA-2.1, luego reemplazada en parte por [ADR 0026](../adr/0026-tipos-de-turno-configurables-por-profesional.md) para la Oleada 2), recordatorios 24 h/2 h (PA-2.2), tope 2 sin CAPTCHA (PA-2.3), SSE propio (PA-2.4), autogestión completa del paciente (PA-2.5), Meta Cloud API con plantillas redactadas acá y aprobadas antes de producción (PA-2.6), conexión Calendar opcional por profesional (PA-2.7), lectura institucional sin escritura (PA-2.8) y ventana de 15 días sin antelación mínima e invariante de turnos agendados (PA-2.9).
 
-Siguen abiertas: PA-2.10 (KMS/secret manager antes de activar Google Calendar real), PA-2.11 (lista de tipos de turno) y PA-2.12 (validación manual de pacientes), además de la pregunta menor `nuevo`/`reservado`. Las resoluciones y el detalle vigente están centralizados en [preguntas abiertas](../preguntas-abiertas.md#turnos).
+Siguen abiertas: PA-2.10 (KMS/secret manager antes de activar Google Calendar real), PA-2.11 (lista de tipos de turno), PA-2.13 (plazos, consecuencias y ámbito de parametrización de la política de cancelación), PA-2.14 (semántica fina de `modificado`/`vencido`) y PA-2.15 (si secretaría/administración también podrán validar pacientes). PA-2.12 y la duda `nuevo`/`reservado` quedaron cerradas el 2026-12-26; las resoluciones y el detalle vigente están centralizados en [preguntas abiertas](../preguntas-abiertas.md#turnos).
 
 Pendientes que no bloquean el desarrollo ya implementado, pero sí la activación externa o la Oleada 2:
 
 - Aprobación del responsable de los textos guía del chatbot y las plantillas, y aprobación de Meta de las plantillas.
 - Proveedor de KMS/secret manager y verificación del negocio ante Meta/Google Cloud.
-- Insumos PA-2.11 y PA-2.12 para tipos de turno y validación manual/código de pacientes.
-- Decisión menor sobre estado `reservado` vs `nuevo` (hoy no se asigna `reservado`).
+- Insumo PA-2.11 para tipos de turno; PA-2.12 ya está cerrada y habilita el diseño de validación manual propia.
+- Insumos PA-2.13 y PA-2.14 para cerrar política de cancelación/inasistencia y semántica fina de estados antes de codificar esas partes; PA-2.15 solo si se evalúa una validación por secretaría/administración distinta de la validación propia ya decidida.
+- Alineación pendiente del estado implementado `nuevo` con el ciclo canónico decidido el 2026-12-26 (sección 17.3).
 
 ## 15. Desglose de tareas
 
@@ -767,58 +770,60 @@ Dato de contexto de uso registrado en la reunión: la anticipación habitual de 
 
 ### 16.3 Validación de pacientes y código de acceso único
 
-Punto 8 de la reunión: los pacientes son «validados por el sistema» y reciben «un código de acceso único». Esta sección especifica la mecánica técnica. La decisión organizativa de quién valida —el sistema automáticamente al verificar el OTP, el profesional, secretaría u otro rol— queda abierta como **PA-2.12**. Cotejo 2026-12-24: `paciente.validar` **no existe todavía** en la matriz implementada. Si la Oleada 2 habilita validación manual, debe incorporarse primero como permiso de etapa 2 con todos los roles en `a_definir` y después otorgarse solo por decisión explícita; mientras tanto, cualquier circuito manual nace denegado porque no hay permiso ni endpoint.
+Punto 8 de la reunión: los pacientes son «validados por el sistema» y reciben «un código de acceso único». Esta sección especifica la mecánica técnica, corregida por la decisión organizativa del 2026-12-26: **cada profesional valida manualmente a sus propios pacientes cuando el paciente ya sacó turno usando WhatsApp** (PA-2.12 cerrada; ver sección 17.1). El OTP sigue verificando la posesión del canal de contacto para el portal, pero no reemplaza la validación organizativa ni emite por sí solo el código. Cotejo 2026-12-26: `paciente.validar` **no existe todavía** en la matriz implementada. Al implementar la Oleada 2 debe incorporarse ese permiso conceptual ya especificado con `profesional` en alcance propio y el resto de los roles denegados/`a_definir` salvo una decisión expansiva futura; mientras tanto, cualquier circuito manual sigue denegado porque no hay permiso ni endpoint.
 
 #### Mecánica técnica especificada
 
-- **Validación automática del sistema**: la primera verificación OTP exitosa del portal del paciente (PA-2.5, RN-2.28, ya implementada) marca al paciente como validado: `validado_en` = instante de la verificación, `validado_medio` = `otp_whatsapp`, `validado_por` nulo (actor sistema). Verificar el OTP prueba la posesión del WhatsApp registrado en los turnos de ese documento: es la única validación que el sistema puede hacer sin intervención humana y no inventa un circuito nuevo.
-- **Código de acceso único**: al validarse, el paciente recibe un código de acceso opaco, único por tenant, que identifica su cuenta de paciente para la autogestión. Se integra al portal OTP existente **sin duplicar mecanismos**: no hay un segundo login ni una credencial persistente que autentique por sí sola. El código es el identificador de entrada del circuito: el paciente puede iniciar el portal ingresando su código de acceso en lugar del DNI, y la verificación sigue siendo el OTP de WhatsApp de un solo uso con el token de portal de 30 minutos, exactamente como hoy.
+- **Verificación técnica del canal por OTP**: la primera verificación OTP exitosa del portal del paciente (PA-2.5, RN-2.28, ya implementada) prueba la posesión del WhatsApp registrado en los turnos de ese documento y habilita el ingreso al portal. Desde el cierre de PA-2.12 no se la trata como validación organizativa completa ni como emisión automática del código.
+- **Validación manual decidida**: cuando el profesional que atiende un turno valida a su paciente, el sistema registra `validado_en` = instante de la acción, `validado_medio` = `manual` y `validado_por` = usuario profesional actor. El caso de uso concreto decidido es el paciente que ya reservó por WhatsApp; la pantalla/endpoint exactos son pendientes de implementación.
+- **Código de acceso único**: al validarse manualmente, el paciente recibe un código de acceso opaco, único por tenant, que identifica su cuenta de paciente para la autogestión. Se integra al portal OTP existente **sin duplicar mecanismos**: no hay un segundo login ni una credencial persistente que autentique por sí sola. El código es el identificador de entrada del circuito: el paciente puede iniciar el portal ingresando su código de acceso en lugar del DNI, y la verificación sigue siendo el OTP de WhatsApp de un solo uso con el token de portal de 30 minutos, exactamente como hoy.
 - **El código nunca es el DNI** ni se deriva de él. Se genera aleatorio al validar: 10 caracteres sobre un alfabeto de 32 sin caracteres ambiguos (`A–Z` sin `I/L/O` y `2–9`, ejemplo ficticio de formato `KX7TF4PQ2M`), unos 50 bits de entropía de un generador criptográfico. No es secuencial ni enumerable.
 - **El código por sí solo no autentica ni revela nada**: igual que el DNI hoy, solo inicia el pedido de OTP, con respuesta uniforme que no revela existencia. Quien ingrese un código inexistente recibe exactamente la misma respuesta y el mismo tiempo que con uno existente. La prueba de identidad sigue siendo la posesión del WhatsApp.
-- **Rotación**: el paciente puede rotar su código desde el portal autenticado; el sistema emite uno nuevo, invalida el anterior en el mismo instante y muestra el nuevo una vez. También puede rotarlo o revocarlo un rol interno con `paciente.validar` cuando PA-2.12 lo resuelva. La revocación deja al paciente sin código hasta una nueva validación, sin tocar sus turnos.
+- **Rotación**: el paciente puede rotar su código desde el portal autenticado; el sistema emite uno nuevo, invalida el anterior en el mismo instante y muestra el nuevo una vez. También puede rotarlo o revocarlo el profesional propio con `paciente.validar` cuando la iteración se implemente. La revocación deja al paciente sin código hasta una nueva validación, sin tocar sus turnos.
 - **Rate limit**: el pedido de OTP por código se cuenta dentro del mismo límite del endpoint por documento y por IP (RN-2.28); la clave de conteo es el documento o el código presentado, lo que venga, para que el código no abra una vía de fuerza bruta paralela. Los intentos de sesión OTP siguen limitados a 5 por código de un solo uso.
-- **Auditoría de validaciones**: quedan auditadas la validación automática (actor sistema), toda validación manual futura, las rotaciones (propias e institucionales) y las revocaciones, con actor, resultado e IP. El diff nunca contiene el valor del código ni del documento: lista blanca de campos (`validado`, `codigo_rotado`, `codigo_revocado`), como en el resto de la auditoría.
-- Qué efectos organizativos tiene ser «validado» más allá de recibir el código (por ejemplo, si la reserva pública algún día se limita a pacientes validados) es parte de PA-2.12: esta iteración no agrega restricciones a la reserva.
+- **Auditoría de validaciones**: quedan auditadas la validación manual cuando se implemente, las rotaciones (propias e institucionales) y las revocaciones, con actor, resultado e IP. La verificación OTP se audita como acceso/OTP del portal, no como validación organizativa. El diff nunca contiene el valor del código ni del documento: lista blanca de campos (`validado`, `codigo_rotado`, `codigo_revocado`), como en el resto de la auditoría.
+- Los efectos organizativos de ser «validado» más allá de recibir el código no se agregan por inferencia: esta iteración no restringe la reserva pública y cualquier efecto futuro requiere una decisión separada.
 
 #### Modelo de datos (misma migración de la iteración)
 
 En `pacientes`:
 
-| Columna                    | Regla                                                                                                                   |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `validado_en`              | timestamptz nullable                                                                                                    |
-| `validado_medio`           | text nullable, `CHECK (validado_medio IN ('otp_whatsapp','manual'))`                                                    |
-| `validado_por`             | uuid nullable, FK a `public.usuarios (id)`; nulo cuando valida el sistema por OTP                                       |
-| `codigo_acceso`            | text nullable, `CHECK (codigo_acceso ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$')`, `UNIQUE (tenant_id, codigo_acceso)` |
-| `codigo_acceso_emitido_en` | timestamptz nullable                                                                                                    |
+| Columna                    | Regla                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validado_en`              | timestamptz nullable                                                                                                                                          |
+| `validado_medio`           | text nullable; en el objetivo cerrado se usa `manual` para la validación organizativa. Otro medio futuro exige decisión y migración                           |
+| `validado_por`             | uuid nullable, FK a `public.usuarios (id)`; en la validación manual guarda el usuario profesional actor. Nullable solo para compatibilidad con medios futuros |
+| `codigo_acceso`            | text nullable, `CHECK (codigo_acceso ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$')`, `UNIQUE (tenant_id, codigo_acceso)`                                       |
+| `codigo_acceso_emitido_en` | timestamptz nullable                                                                                                                                          |
 
 La unicidad sobre nullable admite cualquier cantidad de pacientes sin código. El código se guarda en la fila del paciente dentro del schema tenant, protegido por la misma RLS: no aparece en ninguna respuesta de API salvo al propio paciente autenticado en su portal. No se indexa para búsqueda libre: la resolución es por coincidencia exacta dentro del tenant. `otp_paciente` no cambia: el pedido por código se resuelve al documento del paciente dentro del service y sigue el mismo circuito ya implementado.
 
 #### Endpoints y DTOs de validación y código
 
-| Método | Ruta                                                       | Acceso                                      | operationId                        |
-| ------ | ---------------------------------------------------------- | ------------------------------------------- | ---------------------------------- |
-| POST   | `/v1/publico/{tenantSlug}/turnos/paciente/otp`             | público (cambiado)                          | `solicitarOtpPaciente`             |
-| GET    | `/v1/publico/{tenantSlug}/turnos/mios/perfil`              | portal paciente                             | `getPerfilPacientePortal`          |
-| POST   | `/v1/publico/{tenantSlug}/turnos/mios/codigo-acceso/rotar` | portal paciente                             | `rotarCodigoAccesoPaciente`        |
-| POST   | `/v1/pacientes/{pacienteId}/validar`                       | `paciente.validar` — denegado hasta PA-2.12 | `validarPaciente`                  |
-| POST   | `/v1/pacientes/{pacienteId}/codigo-acceso/rotar`           | `paciente.validar` — denegado hasta PA-2.12 | `rotarCodigoAccesoPacienteInterno` |
-| POST   | `/v1/pacientes/{pacienteId}/codigo-acceso/revocar`         | `paciente.validar` — denegado hasta PA-2.12 | `revocarCodigoAccesoPaciente`      |
+| Método | Ruta                                                       | Acceso                                                   | operationId                        |
+| ------ | ---------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------- |
+| POST   | `/v1/publico/{tenantSlug}/turnos/paciente/otp`             | público (cambiado)                                       | `solicitarOtpPaciente`             |
+| GET    | `/v1/publico/{tenantSlug}/turnos/mios/perfil`              | portal paciente                                          | `getPerfilPacientePortal`          |
+| POST   | `/v1/publico/{tenantSlug}/turnos/mios/codigo-acceso/rotar` | portal paciente                                          | `rotarCodigoAccesoPaciente`        |
+| POST   | `/v1/pacientes/{pacienteId}/validar`                       | `paciente.validar` — profesional propio, sin implementar | `validarPaciente`                  |
+| POST   | `/v1/pacientes/{pacienteId}/codigo-acceso/rotar`           | `paciente.validar` — profesional propio, sin implementar | `rotarCodigoAccesoPacienteInterno` |
+| POST   | `/v1/pacientes/{pacienteId}/codigo-acceso/revocar`         | `paciente.validar` — profesional propio, sin implementar | `revocarCodigoAccesoPaciente`      |
 
 - `POST …/paciente/otp`: el body admite `{ documentoTipo?, documentoNumero }` (como hoy) **o** `{ codigoAcceso }`; exactamente una de las dos formas. Respuesta `202` uniforme en ambos casos, sin revelar existencia del documento ni del código.
 - `GET …/turnos/mios/perfil`: Bearer de portal; `200 PerfilPacientePortal` con `{ validado: boolean, validadoEn: date-time | null, codigoAcceso: string | null }`. Es la única vía por la que el paciente vuelve a ver su código.
 - `POST …/turnos/mios/codigo-acceso/rotar`: Bearer de portal; `200 { codigoAcceso }` con el código nuevo, mostrado una sola vez en la respuesta; el anterior queda invalidado en la misma transacción. Requiere paciente validado: si no tiene código, `422 TRANSICION_INVALIDA`.
-- Las tres rutas internas documentan el circuito manual para cuando se resuelva PA-2.12. Mientras tanto responden `403` a todo rol (el permiso está «A definir» en la matriz) y se implementan detrás del guard, que hoy deniega a todo rol.
+- Las tres rutas internas documentan el circuito manual objetivo. Mientras la Oleada 2 no se implemente no existen en el runtime y cualquier uso queda denegado porque `paciente.validar` no está incorporado a la matriz. La decisión cerrada habilita conceptualmente al profesional sobre sus propios pacientes; secretaría y administración no quedan habilitadas por defecto.
 
 #### Historias de usuario de validación
 
-##### HU-2.26 — Validación automática y emisión del código
+##### HU-2.26 — Validación manual y emisión del código
 
-**Dado** un documento con turnos y teléfono registrado, nunca validado.  
-**Cuando** completa el circuito OTP del portal con el código correcto por primera vez.  
-**Entonces** el paciente queda `validado_en` con medio `otp_whatsapp` y actor sistema, se genera su código de acceso único y la auditoría registra la validación sin el valor del código ni del documento.  
+**Dado** un paciente que ya reservó un turno por WhatsApp, con teléfono registrado y nunca validado.  
+**Cuando** el profesional que atiende ese turno envía la acción interna de validación de ese paciente.  
+**Entonces** el paciente queda `validado_en` con medio `manual` y `validado_por` del usuario profesional actor, se genera su código de acceso único y la auditoría registra la validación sin el valor del código ni del documento.  
 **Y cuando** entra a `GET …/turnos/mios/perfil` con su token de portal, **entonces** ve `validado: true` y su código.  
-**Y cuando** valida el OTP una segunda vez, **entonces** el código no cambia ni se regenera.
+**Y cuando** completa el OTP del portal sin esa validación manual, **entonces** accede al portal pero el OTP por sí solo no lo marca como validado ni genera/regenera el código.  
+**Y cuando** otro profesional que no comparte agenda con ese paciente intenta validarlo, **entonces** recibe `403` o `404` uniforme según el diseño de minimización que se implemente.
 
 ##### HU-2.27 — Ingreso al portal con código de acceso
 
@@ -849,9 +854,9 @@ La unicidad sobre nullable admite cualquier cantidad de pacientes sin código. E
 
 #### Contrato, tests y desglose de la iteración
 
-Contrato `docs/openapi/v1.yaml` (cuando se implemente): agregar operations `listTiposTurno`, `createTipoTurno`, `updateTipoTurno`, `deleteTipoTurno`, `getPerfilPacientePortal`, `rotarCodigoAccesoPaciente` y los schemas `TipoTurno`, `TipoTurnoAlta`, `TipoTurnoEdicion`, `PerfilPacientePortal`; modificar `ProfesionalAgenda` (suma `tiposTurno`), `Reserva` (suma `tipoTurnoId` requerido), `ReprogramacionTurno` (suma `tipoTurnoId` opcional), `TurnoAgenda` y `TurnoPaciente` (suman `tipoTurno` y `esPrimeraVisita`); parámetro `tipoTurnoId` requerido en `getDisponibilidadPublica`; body de `solicitarOtpPaciente` con la alternativa `codigoAcceso`. Las rutas internas de validación quedan documentadas marcadas como denegadas hasta PA-2.12.
+Contrato `docs/openapi/v1.yaml` (cuando se implemente): agregar operations `listTiposTurno`, `createTipoTurno`, `updateTipoTurno`, `deleteTipoTurno`, `getPerfilPacientePortal`, `rotarCodigoAccesoPaciente` y los schemas `TipoTurno`, `TipoTurnoAlta`, `TipoTurnoEdicion`, `PerfilPacientePortal`; modificar `ProfesionalAgenda` (suma `tiposTurno`), `Reserva` (suma `tipoTurnoId` requerido), `ReprogramacionTurno` (suma `tipoTurnoId` opcional), `TurnoAgenda` y `TurnoPaciente` (suman `tipoTurno` y `esPrimeraVisita`); parámetro `tipoTurnoId` requerido en `getDisponibilidadPublica`; body de `solicitarOtpPaciente` con la alternativa `codigoAcceso`. Las rutas internas de validación quedan documentadas como objetivo pendiente de implementación, con acceso conceptual del profesional propio.
 
-Tests: cálculo de disponibilidad por tipo con duraciones heterogéneas y tabla de casos de anclaje (dentro/fuera de franja, solapes parciales, unidades no múltiplas); reserva con tipo en cada circuito (web, chatbot, portal, reprogramación); concurrencia con tipos distintos sobre inicios solapados (exactamente un `201`); invariante de configuración (HU-2.24); RLS de `tipos_turno`; validación automática por OTP con actor sistema; uniformidad de respuesta por código inexistente; rotación con invalidación inmediata; rate limit compartido; auditoría sin valores de código ni documento.
+Tests: cálculo de disponibilidad por tipo con duraciones heterogéneas y tabla de casos de anclaje (dentro/fuera de franja, solapes parciales, unidades no múltiplas); reserva con tipo en cada circuito (web, chatbot, portal, reprogramación); concurrencia con tipos distintos sobre inicios solapados (exactamente un `201`); invariante de configuración (HU-2.24); RLS de `tipos_turno`; verificación OTP sin validación organizativa automática; validación manual con actor profesional propio; uniformidad de respuesta por código inexistente; rotación con invalidación inmediata; rate limit compartido; auditoría sin valores de código ni documento.
 
 | Tarea  | Trabajo                                                               | Terminado cuando                                                           |
 | ------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -860,14 +865,14 @@ Tests: cálculo de disponibilidad por tipo con duraciones heterogéneas y tabla 
 | T-2.23 | Disponibilidad y reserva por tipo                                     | HU-2.22 y HU-2.23 pasan, incluso concurrencia mixta                        |
 | T-2.24 | Invariante de configuración de tipos                                  | HU-2.24 pasa                                                               |
 | T-2.25 | Reprogramación con cambio de tipo                                     | HU-2.25 pasa en los tres circuitos                                         |
-| T-2.26 | Validación automática y código de acceso                              | HU-2.26 y HU-2.27 pasan                                                    |
+| T-2.26 | Validación manual y código de acceso                                  | HU-2.26 y HU-2.27 pasan                                                    |
 | T-2.27 | Rotación del código en el portal                                      | HU-2.28 pasa                                                               |
 | T-2.28 | Paso de tipo en el chatbot                                            | Flujo guiado ofrece tipos y reserva con el elegido, con proveedor simulado |
 | T-2.29 | Contrato YAML de la iteración                                         | `openapi:diff` sin diferencias contra lo implementado                      |
 
 ### 16.4 Alcance de la iteración respecto de la sección 2
 
-Se suma al «Dentro»: tipos de turno propios del profesional y su CRUD, elección de tipo en la reserva pública, validación de pacientes con código de acceso único. Siguen «Fuera»: catálogo de prestaciones (confirmado por ADR 0026), cuentas permanentes de paciente con contraseña (el código no es una contraseña ni crea una cuenta: el portal sigue siendo por OTP) y cualquier validación manual de pacientes hasta resolver PA-2.12.
+Se suma al «Dentro»: tipos de turno propios del profesional y su CRUD, elección de tipo en la reserva pública, validación de pacientes con código de acceso único. Siguen «Fuera»: catálogo de prestaciones (confirmado por ADR 0026), cuentas permanentes de paciente con contraseña (el código no es una contraseña ni crea una cuenta: el portal sigue siendo por OTP) y la implementación de la validación manual de pacientes hasta que se pida la Oleada 2.
 
 ### 16.5 Dependencias y riesgos de la iteración
 
@@ -876,7 +881,128 @@ Se suma al «Dentro»: tipos de turno propios del profesional y su CRUD, elecci�
 - Riesgo de payload de disponibilidad con unidades de grilla muy finas: registrado en «Cálculo de disponibilidad con duraciones heterogéneas»; se revisa con datos de uso reales antes de producción.
 - Riesgo de confusión del paciente al elegir tipo: mitigado con nombres claros configurados por el propio profesional y con la corrección por reclasificación (RN-2.38).
 
-### 16.6 Preguntas abiertas nuevas
+### 16.6 Preguntas y trazabilidad de la iteración
 
 - **PA-2.11** Lista completa de tipos de turno y duraciones. La define el Colegio con los profesionales; es insumo de configuración de cada profesional, no del sistema. Incluye revisar el circuito de elección por el paciente (RN-2.37) si la lista trae tipos que el paciente no puede autoidentificar.
-- **PA-2.12** Quién valida a los usuarios pacientes: si alcanza con la validación automática del sistema al verificar el OTP o si interviene el profesional, secretaría u otro rol, y con qué efectos. `paciente.validar` es un permiso conceptual que todavía no existe en la matriz implementada; si se incorpora, nace «A definir»/denegado para todos los roles y, hasta resolverla, todo circuito manual de validación queda denegado y rige solo la validación automática.
+- **PA-2.12** quedó cerrada el 2026-12-26: valida manualmente cada profesional a sus propios pacientes cuando el paciente ya sacó turno usando WhatsApp. El OTP verifica el canal/contacto y habilita el portal, pero no reemplaza la validación organizativa. `paciente.validar` es un permiso conceptual que todavía no existe en la matriz implementada; al incorporarse debe quedar `profesional: propio` y el resto denegado/`a_definir` salvo decisión expansiva futura. La implementación de permisos, endpoints y pantallas queda pendiente.
+
+## 17. Actualización 2026-12-26 — decisiones de validación, migración, estados y cancelación
+
+Las decisiones de esta sección vienen del responsable y mandan sobre las secciones anteriores cuando difieren. **No describen el runtime ya desplegado.** Al 2026-12-26 la implementación y `docs/openapi/v1.yaml` siguen usando `nuevo`, `reservado`, `confirmado` y `cancelado`; la reserva inserta `nuevo`, reprogramar vuelve a `nuevo`, no existen `realizado`, `vencido` ni `modificado`, no hay ventana parametrizable de cancelación y las rutas de validación manual no existen. Toda esta sección es objetivo documental para la PR de implementación correspondiente; no se edita el contrato implementado en esta actualización.
+
+### 17.1 Validación manual de pacientes (PA-2.12 cerrada)
+
+Decisión del responsable, 2026-12-26: **los pacientes los valida manualmente cada profesional cuando el paciente ya sacó turno usando WhatsApp**.
+
+Flujo decidido:
+
+1. el paciente reserva un turno por WhatsApp/chatbot;
+2. el turno queda asignado a un profesional;
+3. el profesional que atiende ese turno revisa al paciente dentro de su propia relación de agenda;
+4. la validación queda registrada con actor, fecha/hora y auditoría, y recién entonces se emite o se conserva el código de acceso único previsto para el portal.
+
+Consecuencias de diseño:
+
+- El OTP de WhatsApp sigue siendo la prueba técnica de posesión del canal/contacto y la puerta del portal de autogestión. No reemplaza la validación organizativa manual ni emite por sí solo el código de acceso.
+- `paciente.validar` ya existe como permiso conceptual de esta especificación, pero **no existe en la matriz implementada**. No se inventa otro permiso: al implementar la Oleada 2 se incorpora ese permiso con `profesional` en alcance propio. Secretaría, presidencia, tesorería y administración institucional no quedan habilitadas por esta decisión. Si algún día deben validar, hace falta una decisión expansiva explícita; esa extensión posible queda registrada como PA-2.15. Mientras no exista la implementación, las rutas internas de validación permanecen inexistentes o denegadas.
+- La decisión no agrega una restricción nueva a la reserva pública ni otros efectos organizativos no declarados. Cualquier efecto adicional de estar validado —por ejemplo, limitar alguna operación futura— requiere una decisión separada.
+- Pantalla, endpoint, alcance exacto de «propio» y experiencia de validación son pendientes de implementación. La interpretación documental mínima de «propio» es que el profesional solo puede validar pacientes con los que ya comparte agenda, coherente con el flujo decidido.
+
+### 17.2 Migración total desde Geblix, sin convivencia objetivo
+
+Decisión del responsable, 2026-12-26: la adopción **no es convivir con Geblix**, sino **migrar completamente a este sistema**. La coexistencia acotada que pueda existir durante la transición operativa no es un estado objetivo ni una doble carga permanente.
+
+Consecuencias documentales:
+
+- Los turnos nuevos nacen en esta agenda y esta base es la fuente de verdad después del corte.
+- La migración histórica depende de insumos operativos reales y no se promete sin export verificable. Quedan abiertos solo la fecha de corte, la existencia/formato del export de Geblix, el mapeo conciliado de pacientes/turnos y la verificación de la carga.
+- La novedad de Geblix sobre historias clínicas sigue siendo una pregunta separada de la etapa 4: no se mezcla con esta decisión de agenda ni autoriza a copiar historias clínicas sin análisis propio.
+
+### 17.3 Ciclo canónico objetivo de estados del turno
+
+Cotejo técnico previo: hoy no existe un proceso de cierre de turnos pasados. Las consultas del módulo usan los estados activos implementados (`nuevo`, `reservado`, `confirmado`) tanto para el último turno pasado/en curso como para el próximo futuro; por eso un turno que ya pasó puede seguir figurando operativamente como activo si no fue cancelado. Esta diferencia es parte del desajuste que la migración del enum y del ciclo deberá resolver.
+
+Decisión del responsable, 2026-12-26: el estado `nuevo` no hace falta. El ciclo debe respetar los estados reales del turno, con camino principal `reservada → confirmada → realizada`, más `vencida`, `modificada` y `cancelada`.
+
+**Convención técnica documental propuesta.** El enum técnico se escribe en masculino singular porque el sustantivo de dominio es «turno» y porque el código existente ya usa esa forma (`reservado`, `confirmado`, `cancelado`). Las etiquetas de interfaz pueden conservar la forma femenina usada por el responsable si se refieren a «la reserva» o si el diseño de UX así lo decide. Si el responsable prefiere otra convención antes de implementar, se ajusta; en esta spec no se mezclan ambas formas dentro del enum técnico.
+
+| Enum técnico propuesto | Etiqueta de interfaz | Significado operativo propuesto                                                              | Activo/ocupa el hueco |
+| ---------------------- | -------------------- | -------------------------------------------------------------------------------------------- | --------------------- |
+| `reservado`            | Reservada            | Estado inicial de todo turno creado; reemplaza a `nuevo`. Todavía no confirmado.             | Sí                    |
+| `confirmado`           | Confirmada           | El paciente o un circuito autorizado confirmó asistencia.                                    | Sí                    |
+| `modificado`           | Modificada           | Interpretación propuesta: el turno vigente fue reprogramado o modificado antes de su cierre. | Sí                    |
+| `realizado`            | Realizada            | El profesional cerró el turno como atendido.                                                 | No activo             |
+| `vencido`              | Vencida              | Interpretación propuesta: pasó el horario sin cancelación ni cierre de atención.             | No activo             |
+| `cancelado`            | Cancelada            | El turno fue cancelado según la política aplicable y libera el hueco.                        | No                    |
+
+«No activo» significa que ya no representa una reserva futura gestionable; la conservación histórica de la fila y de su ocupación física es un detalle de implementación/migración y no cambia el cálculo de huecos futuros.
+
+Camino principal y excepciones operativas propuestas:
+
+```mermaid
+stateDiagram-v2
+  [*] --> reservado: alta o reserva inicial
+  reservado --> confirmado: confirmación
+  modificado --> confirmado: confirmación posterior a modificación
+  reservado --> modificado: reprogramación o modificación válida
+  confirmado --> modificado: reprogramación o modificación válida
+  reservado --> cancelado: cancelación
+  confirmado --> cancelado: cancelación
+  modificado --> cancelado: cancelación
+  reservado --> realizado: atendido sin confirmación previa
+  confirmado --> realizado: atendido
+  modificado --> realizado: atendido
+  reservado --> vencido: pasó el horario sin cierre
+  confirmado --> vencido: pasó el horario sin cierre
+  modificado --> vencido: pasó el horario sin cierre
+  vencido --> realizado: regularización propuesta si se certifica atención
+  realizado --> [*]
+  cancelado --> [*]
+```
+
+Matriz de transiciones objetivo propuesta:
+
+| Evento                                             | Orígenes permitidos                     | Destino      | Efectos y límites                                                                                                                                                         |
+| -------------------------------------------------- | --------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alta/reserva inicial                               | —                                       | `reservado`  | Todo turno nace reservado; la ocupación se crea con las mismas garantías anti-solape.                                                                                     |
+| Confirmación                                       | `reservado`, `modificado`               | `confirmado` | No cambia el intervalo. La repetición técnica de un mismo webhook/enlace sigue cubierta por la deduplicación del canal; no se inventa aquí una reconfirmación de negocio. |
+| Reprogramación/modificación válida                 | `reservado`, `confirmado`, `modificado` | `modificado` | Interpretación propuesta, no cerrada: actualiza intervalo/tipo/datos permitidos, conserva identidad del turno, sincroniza ocupación y recalcula recordatorios.            |
+| Cancelación                                        | `reservado`, `confirmado`, `modificado` | `cancelado`  | Terminal. Libera el hueco y cancela recordatorios pendientes. Sujeta a la política de anticipación cuando la hace el paciente.                                            |
+| Cierre como atendido                               | `reservado`, `confirmado`, `modificado` | `realizado`  | El camino canónico es `reservado → confirmado → realizado`, pero el profesional también puede cerrar como atendido un turno que no llegó a confirmarse.                   |
+| Vencimiento                                        | `reservado`, `confirmado`, `modificado` | `vencido`    | Cuando pasó el horario sin cancelación ni cierre. El mecanismo exacto —job, transición derivada o cierre operativo— es parte de la implementación.                        |
+| Regularización de atención posterior               | `vencido`                               | `realizado`  | Solo como interpretación propuesta si el profesional certifica que el turno sí fue atendido; ventana, permisos finos y traza quedan en PA-2.14.                           |
+| Cualquier transición desde `realizado`/`cancelado` | `realizado`, `cancelado`                | —            | No permitida: ambos son terminales.                                                                                                                                       |
+
+Lo que sí quedó cerrado:
+
+- `nuevo` desaparece del modelo objetivo.
+- El valor legacy `reservado` **sí sobrevive** y deja de ser compatibilidad inerte: pasa a ser el estado inicial canónico.
+- La migración de datos existentes debe traducir `nuevo → reservado`; los valores `reservado`, `confirmado` y `cancelado` ya existentes conservan su significado. No se inventan valores históricos `realizado`, `vencido` o `modificado` sin una regla de backfill verificable.
+- La implementación pendiente incluye migración del CHECK y de datos, funciones SQL, services, DTOs, OpenAPI, portal del paciente, recordatorios, chatbot, integración Calendar, documentación y frontend. El `estadoInicial` actual del alta manual (`nuevo|confirmado`) también debe traducirse o rediseñarse en esa PR; no se presume acá una excepción contractual nueva.
+
+Lo que no se cierra por inferencia y queda en **PA-2.14**:
+
+- si `modificado` es realmente un estado persistente, como propone esta matriz, o debe ser solo evento/historial conservando `reservado`/`confirmado`;
+- si modificar un turno confirmado exige una nueva confirmación del paciente;
+- si un turno `vencido` puede regularizarse como `realizado` o tiene otro cierre administrativo, en qué ventana, por quién y con qué traza de inasistencia.
+
+### 17.4 Políticas de cancelación, reprogramación, vencimiento e inasistencia
+
+Decisión de alcance del responsable, 2026-12-26: la agenda debe tener políticas de cancelación para no perjudicar al profesional en sus horarios y su trabajo. Todavía no se fijó una cantidad de horas ni una penalidad; por eso la política se especifica como marco parametrizable y las consecuencias finas quedan en **PA-2.13**. No se documentan importes, multas ni condiciones económicas.
+
+- RN-2.41 **Comunicación previa y visible.** Antes de confirmar la reserva, el paciente debe ver la política de cancelación/reprogramación aplicable. Los recordatorios y el portal deben repetirla o enlazarla cuando corresponda. Ninguna consecuencia puede existir solo como regla oculta de backend.
+- RN-2.42 **Ventana mínima parametrizable.** La cancelación o reprogramación por autogestión del paciente exige una anticipación mínima configurable. La cantidad de horas no queda hardcodeada ni decidida en esta spec. El modelo objetivo debe admitir parametrización por profesional o por institución; el ámbito exacto —solo profesional, solo institución o institución con valor por defecto y excepción profesional— queda en PA-2.13. También queda ahí si cancelar y reprogramar comparten la misma ventana.
+- RN-2.43 **Cancelación/reprogramación dentro de la ventana permitida.** Si la acción del paciente se realiza con la anticipación configurada, cancelar libera el hueco y reprogramar mueve el turno al nuevo hueco válido, con recálculo de recordatorios como ya hace la implementación vigente.
+- RN-2.44 **Cancelación tardía.** Si la acción llega dentro de la ventana mínima, el sistema no la trata como una cancelación temprana libre: debe distinguirla y dejar traza del canal, actor e instante. Si se bloquea, si requiere intervención del profesional o si queda marcada como cancelación tardía/inasistencia es una consecuencia concreta todavía abierta en PA-2.13; no se inventa una penalidad ni una regla económica.
+- RN-2.45 **Turno vencido e inasistencia.** Un turno activo cuyo horario pasó sin cancelación ni cierre queda dentro de la semántica propuesta de `vencido` (17.3). La inasistencia no debe mezclarse silenciosamente con una cancelación anticipada. La clasificación fina, sus efectos visibles y cualquier consecuencia operativa quedan en PA-2.13/PA-2.14.
+- RN-2.46 **Control del profesional.** La ventana mínima se define para la autogestión del paciente. El profesional conserva el control operativo de su propia agenda; toda cancelación, reprogramación, cierre o regularización debe quedar auditada con actor y canal. El alcance exacto de acciones tardías del profesional se implementa junto con PA-2.13/PA-2.14.
+- RN-2.47 **Separación de ventanas.** La ventana de reserva de 15 días controla hasta cuándo se puede sacar un turno nuevo y no cambia. La ventana de cancelación/reprogramación de esta sección es independiente: controla con cuánta anticipación al inicio el paciente puede autogestionar un turno ya reservado.
+
+### 17.5 Pendientes de implementación desbloqueados
+
+Estas decisiones habilitan, pero no ejecutan, el trabajo posterior:
+
+1. incorporar `paciente.validar` a la matriz y al contrato cuando se implemente la Oleada 2, con pantalla/endpoint de validación manual propia;
+2. migrar el enum y los datos de turnos (`nuevo → reservado`), funciones SQL, servicios, DTOs, OpenAPI, portal del paciente, recordatorios, chatbot, Calendar y frontend;
+3. implementar la configuración, comunicación y enforcement de la política de cancelación/reprogramación cuando PA-2.13 cierre plazos, consecuencias y ámbito;
+4. preparar el plan operativo de migración total desde Geblix cuando exista fecha de corte y export verificable.

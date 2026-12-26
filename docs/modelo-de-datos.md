@@ -106,6 +106,8 @@ Columnas principales:
 
 `foto_url` es nullable y, cuando se edita por API, debe ser una URL válida HTTPS. No es una URL pública generada por R2. `datos` conserva claves de planillas no normalizadas para no perder información durante la conciliación.
 
+`lugar_atencion` es texto libre operativo; no existe todavía una columna estructurada `localidad`. Decisión objetivo 2026-12-26 pendiente de implementación: la salida pública debe exponer solo una localidad minimizada y confiable en padrón/perfil, nunca el texto completo ni el domicilio exacto. La declaración jurada de consultorio/s o tratamientos a domicilio es otra pieza objetivo interna/legal, sin tablas ni endpoints implementados.
+
 ### `profesionales_datos_personales`
 
 Una fila 1:1 por profesional con `dni`, `fecha_nacimiento`, `telefono`, `email`, `domicilio`, timestamps y borrado lógico. La separación permite políticas más restrictivas. La autoedición propia implementada solo escribe `fechaNacimiento`, `email`, `telefono` y `domicilio`; no escribe DNI.
@@ -148,7 +150,7 @@ El objeto binario no vive en Postgres. En desarrollo/test va a disco local; en p
 - `pacientes`: documento tipo/número, nombre y teléfono opcionales, timestamps y borrado lógico. No hay cuenta persistente de paciente implementada; el portal usa OTP.
 - `horarios`: profesional, día de semana, hora inicio/fin en minutos, duración base de grilla, vigencia. No es una ocupación.
 - `bloqueos`: profesional, intervalo y motivo.
-- `turnos`: profesional, paciente, `inicio`/`fin`, `estado` (`nuevo`, `reservado`, `confirmado`, `cancelado`), `origen` (`web`, `whatsapp`, `admin`), teléfono de contacto y `google_event_id`. `reservado` existe por compatibilidad pero ninguna transición actual lo asigna; las reservas nacen `nuevo`.
+- `turnos`: profesional, paciente, `inicio`/`fin`, `estado` implementado (`nuevo`, `reservado`, `confirmado`, `cancelado`), `origen` (`web`, `whatsapp`, `admin`), teléfono de contacto y `google_event_id`. En la implementación `reservado` existe por compatibilidad pero ninguna transición actual lo asigna; las reservas nacen `nuevo`. Decisión objetivo 2026-12-26 pendiente de migración: ciclo canónico `reservado`, `confirmado`, `realizado`, `vencido`, `modificado`, `cancelado`, con `nuevo → reservado` en datos existentes.
 - `ocupaciones_agenda`: proyección de turno vigente o bloqueo. La restricción de exclusión impide solapes por profesional/tenant. Se mantiene por triggers/funciones y no es una tabla de edición manual.
 
 ### Notificaciones y canal del paciente
