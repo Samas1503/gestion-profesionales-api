@@ -153,7 +153,7 @@ function verificarCaso(
     return;
   }
   if (op.esStub) {
-    // Módulo stub de etapa 2, 4 o 5: deny by default, 403 a todo actor autenticado.
+    // Módulo stub de etapa 5: deny by default, 403 a todo actor autenticado.
     expect(res.status).toBe(403);
     expect(res.body.codigo).toBe('SIN_PERMISO');
     return;
@@ -246,7 +246,7 @@ describe('matriz endpoint × rol e2e', () => {
     expect(OPERACIONES_DOC.length).toBe(operaciones.length);
   });
 
-  it('toda operación de /v1 publica x-roles, salvo los stubs de etapas 2, 4 y 5 y las rutas solo autenticadas', () => {
+  it('toda operación de /v1 publica x-roles, salvo los stubs de la etapa 5 y las rutas solo autenticadas', () => {
     const sinRoles = operaciones
       .filter((op) => !op.roles && !op.esStub && !op.esSoloAutenticado)
       .map((op) => `${op.metodo.toUpperCase()} ${op.ruta} (${op.operationId})`);

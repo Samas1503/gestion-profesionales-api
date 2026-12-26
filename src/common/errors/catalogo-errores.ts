@@ -31,6 +31,11 @@ export const CATALOGO_ERRORES = {
   PACIENTE_EXISTENTE: { status: 409, titulo: 'Paciente ya registrado' },
   HISTORIA_EXISTENTE: { status: 409, titulo: 'Historia clínica existente' },
   PLANTILLA_NO_VIGENTE: { status: 422, titulo: 'Plantilla no vigente' },
+
+  PLANTILLA_INMUTABLE: {
+    status: 422,
+    titulo: 'La versión publicada o retirada es inmutable',
+  },
   PLANTILLA_SIN_CIE10: { status: 422, titulo: 'Plantilla sin campo CIE-10' },
   VERSION_PUBLICADA_INMUTABLE: { status: 409, titulo: 'Versión publicada inmutable' },
   DEFINICION_INVALIDA: { status: 422, titulo: 'Definición de plantilla inválida' },
@@ -39,6 +44,11 @@ export const CATALOGO_ERRORES = {
   CATALOGO_CERRADO: { status: 422, titulo: 'Catálogo cerrado' },
   CATALOGO_DESCONOCIDO: { status: 404, titulo: 'Catálogo desconocido' },
   ENCUENTRO_CERRADO: { status: 409, titulo: 'Encuentro cerrado' },
+
+  ENCUENTRO_BORRADOR: {
+    status: 409,
+    titulo: 'El encuentro sigue en borrador',
+  },
   RESPUESTAS_INCOMPLETAS: { status: 422, titulo: 'Respuestas incompletas' },
   RESPUESTAS_INVALIDAS: { status: 400, titulo: 'Respuestas inválidas' },
   FIRMA_FALTANTE: { status: 422, titulo: 'Firma faltante' },

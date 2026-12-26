@@ -459,9 +459,14 @@ export const MATRIZ: FilaMatriz[] = [
   fila('historia.leer', 4, 'Leer historias clínicas propias, encuentros y respuestas', {
     profesional: 'propio',
   }),
-  fila('historia.escribir', 4, 'Abrir historias, atender turnos, registrar encuentros y evoluciones', {
-    profesional: 'propio',
-  }),
+  fila(
+    'historia.escribir',
+    4,
+    'Abrir historias, atender turnos, registrar encuentros y evoluciones',
+    {
+      profesional: 'propio',
+    },
+  ),
   fila('historia.exportar', 4, 'Exportar el documento clínico de un encuentro propio', {
     profesional: 'propio',
   }),

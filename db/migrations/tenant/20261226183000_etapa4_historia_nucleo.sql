@@ -723,14 +723,30 @@ DROP POLICY IF EXISTS encuentros_profesional ON {{schema}}.encuentros;
 CREATE POLICY encuentros_profesional ON {{schema}}.encuentros
   AS RESTRICTIVE FOR ALL TO app_user
   USING (profesional_id = (SELECT app.current_profesional_id()))
-  WITH CHECK (profesional_id = (SELECT app.current_profesional_id()));
+  WITH CHECK (
+    profesional_id = (SELECT app.current_profesional_id())
+    AND EXISTS (
+      SELECT 1 FROM {{schema}}.historias_clinicas h
+      WHERE h.tenant_id = encuentros.tenant_id
+        AND h.id = encuentros.historia_id
+        AND h.profesional_id = (SELECT app.current_profesional_id())
+    )
+  );
 
 -- entradas: profesional propio.
 DROP POLICY IF EXISTS entradas_profesional ON {{schema}}.entradas_historia;
 CREATE POLICY entradas_profesional ON {{schema}}.entradas_historia
   AS RESTRICTIVE FOR ALL TO app_user
   USING (profesional_id = (SELECT app.current_profesional_id()))
-  WITH CHECK (profesional_id = (SELECT app.current_profesional_id()));
+  WITH CHECK (
+    profesional_id = (SELECT app.current_profesional_id())
+    AND EXISTS (
+      SELECT 1 FROM {{schema}}.historias_clinicas h
+      WHERE h.tenant_id = entradas_historia.tenant_id
+        AND h.id = entradas_historia.historia_id
+        AND h.profesional_id = (SELECT app.current_profesional_id())
+    )
+  );
 
 -- Tablas hijas sin profesional_id directo: visibles solo si pertenecen a una
 -- historia/encuentro del profesional del contexto.
@@ -881,16 +897,42 @@ GRANT USAGE ON SEQUENCE {{schema}}.historias_numero_seq TO app_user;
 -- en la capa de servicio).
 -- ---------------------------------------------------------------------------
 
--- INSERT/UPDATE para app_user: el alta clínica y la edición de datos básicos
--- pasan por el repositorio transaccional. La política restrictiva limita al
--- profesional a pacientes vinculados por turno o historia; sin contexto de
--- profesional (otros roles internos de agenda) la lectura sigue como en la
--- etapa 2, cuya minimización vive en la capa de servicio.
-GRANT INSERT, UPDATE ON {{schema}}.pacientes TO app_user;
+-- Diseño de la spec 6.8: sin INSERT directo para app_user. El alta pasa por
+-- la función tenant-local SECURITY DEFINER registrar_paciente y la búsqueda
+-- exacta por buscar_paciente_por_documento, ambas auditadas en la capa de
+-- aplicación. La lectura directa queda limitada al vínculo por turno o por
+-- historia con el profesional del contexto.
+GRANT UPDATE ON {{schema}}.pacientes TO app_user;
 
-DROP POLICY IF EXISTS pacientes_vinculo_profesional ON {{schema}}.pacientes;
-CREATE POLICY pacientes_vinculo_profesional ON {{schema}}.pacientes
-  AS RESTRICTIVE FOR ALL TO app_user
+DROP POLICY IF EXISTS pacientes_roles_lectura ON {{schema}}.pacientes;
+CREATE POLICY pacientes_roles_lectura ON {{schema}}.pacientes
+AS RESTRICTIVE FOR SELECT TO app_user
+USING (
+  (SELECT app.tiene_rol('sistema'))
+  OR (SELECT app.tiene_rol('presidencia'))
+  OR (SELECT app.tiene_rol('secretaria'))
+  OR (
+    (SELECT app.tiene_rol('profesional'))
+    AND (
+      EXISTS (
+        SELECT 1 FROM {{schema}}.turnos t
+        WHERE t.tenant_id = pacientes.tenant_id
+          AND t.paciente_id = pacientes.id
+          AND t.profesional_id = (SELECT app.current_profesional_id())
+      )
+      OR EXISTS (
+        SELECT 1 FROM {{schema}}.historias_clinicas h
+        WHERE h.tenant_id = pacientes.tenant_id
+          AND h.paciente_id = pacientes.id
+          AND h.profesional_id = (SELECT app.current_profesional_id())
+      )
+    )
+  )
+);
+
+DROP POLICY IF EXISTS pacientes_update_vinculo ON {{schema}}.pacientes;
+CREATE POLICY pacientes_update_vinculo ON {{schema}}.pacientes
+  AS RESTRICTIVE FOR UPDATE TO app_user
   USING (
     (SELECT app.current_profesional_id()) IS NULL
     OR EXISTS (
@@ -922,3 +964,74 @@ CREATE POLICY pacientes_vinculo_profesional ON {{schema}}.pacientes
     )
   );
 
+-- ---------------------------------------------------------------------------
+-- Funciones tenant-local SECURITY DEFINER del alta y la búsqueda exacta
+-- (spec 6.8). search_path vacío y calificación completa; la política
+-- pacientes_definidor (etapa 2) habilita al rol owner sobre la tabla.
+-- ---------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION {{schema}}.registrar_paciente(
+  p_documento_tipo text,
+  p_documento_numero text,
+  p_nombre_completo text,
+  p_telefono text,
+  p_fecha_nacimiento date,
+  p_ocupacion text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_id uuid;
+BEGIN
+  -- ON CONFLICT DO NOTHING evita abortar la transacción del llamador: un
+  -- documento repetido devuelve NULL y la API responde 409 PACIENTE_EXISTENTE
+  -- resolviendo el pacienteId con la búsqueda exacta.
+  INSERT INTO {{schema}}.pacientes (
+    tenant_id, documento_tipo, documento_numero, nombre_completo, telefono,
+    fecha_nacimiento, ocupacion
+  )
+  VALUES (
+    '{{tenant_id}}'::uuid, p_documento_tipo, p_documento_numero, p_nombre_completo,
+    p_telefono, p_fecha_nacimiento, p_ocupacion
+  )
+  ON CONFLICT (tenant_id, documento_tipo, documento_numero) DO NOTHING
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION {{schema}}.registrar_paciente(text, text, text, text, date, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION {{schema}}.registrar_paciente(text, text, text, text, date, text) TO app_user;
+
+CREATE OR REPLACE FUNCTION {{schema}}.buscar_paciente_por_documento(
+  p_documento_tipo text,
+  p_documento_numero text
+)
+RETURNS TABLE (
+  id uuid,
+  documento_tipo text,
+  documento_numero text,
+  nombre_completo text,
+  telefono text
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  RETURN QUERY
+  SELECT p.id, p.documento_tipo, p.documento_numero, p.nombre_completo, p.telefono
+  FROM {{schema}}.pacientes p
+  WHERE p.tenant_id = '{{tenant_id}}'::uuid
+    AND p.documento_tipo = p_documento_tipo
+    AND p.documento_numero = p_documento_numero
+    AND p.eliminado_en IS NULL
+  LIMIT 1;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION {{schema}}.buscar_paciente_por_documento(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION {{schema}}.buscar_paciente_por_documento(text, text) TO app_user;

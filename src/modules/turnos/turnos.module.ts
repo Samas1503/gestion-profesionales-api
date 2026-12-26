@@ -8,6 +8,7 @@ import { AgendaRepository } from './repositories/agenda.repository';
 import { TurnosRepository } from './repositories/turnos.repository';
 import { AgendaService } from './services/agenda.service';
 import { TurnosService } from './services/turnos.service';
+import { HistoriaClinicaModule } from '../historia-clinica/historia-clinica.module';
 
 /**
  * Agenda de turnos (etapa 2): fichas públicas por :tenantSlug (lista de
@@ -17,6 +18,7 @@ import { TurnosService } from './services/turnos.service';
  * funciones tenant-local SECURITY DEFINER del pack agenda.
  */
 @Module({
+  imports: [HistoriaClinicaModule],
   controllers: [TurnosPublicosController, TurnosController, PacientesController, AgendaController],
   providers: [
     TurnosService,

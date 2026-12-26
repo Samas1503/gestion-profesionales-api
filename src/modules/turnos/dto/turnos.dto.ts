@@ -241,6 +241,25 @@ export class ListarPacientesQueryDto extends PaginacionQueryDto {
   @IsString()
   @MaxLength(100)
   q?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Búsqueda exacta clínica (etapa 4): junto con documentoNumero devuelve a lo sumo un paciente',
+    example: 'DNI',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  documentoTipo?: string;
+
+  @ApiPropertyOptional({
+    description: 'Búsqueda exacta clínica (etapa 4): número de documento exacto',
+    example: '00000000',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  documentoNumero?: string;
 }
 
 /** Turno en la agenda del profesional (HU-2.6, HU-2.9). */
