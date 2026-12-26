@@ -6,7 +6,7 @@
  * ni cuerpo.
  */
 export const CAMPOS_AUDITABLES: Record<string, readonly string[]> = {
-  profesional: ['estadoHabilitacion', 'fechaAltaMatricula', 'especialidades'],
+  profesional: ['estadoHabilitacion', 'fechaAltaMatricula', 'especialidades', 'localidad'],
   contenido: ['tipo', 'titulo', 'publicado', 'inicio', 'fin', 'abiertoOtrasProvincias'],
   convocatoria: ['apertura', 'cierre', 'cupo', 'destinatarios'],
   inscripcion: ['estado'],

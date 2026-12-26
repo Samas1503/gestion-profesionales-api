@@ -46,6 +46,7 @@ describe('listPerfilesPublicos', () => {
         'estadoHabilitacion',
         'fotoUrl',
         'id',
+        'localidad',
         'matricula',
         'nombreCompleto',
       ]);
@@ -125,6 +126,17 @@ describe('getPerfilPublico', () => {
     const res = await perfil(SLUG, PROF_ANA).expect(200);
     expect(clavesProhibidas(res.body)).toEqual([]);
     expect(res.body).not.toHaveProperty('lugarAtencion');
+  });
+
+  it('expone localidad declarada en el detalle y null en el listado sin dato', async () => {
+    const detalle = await perfil(SLUG, PROF_ANA).expect(200);
+    expect(detalle.body.localidad).toBe('San Salvador de Jujuy');
+    // RN-3.23: nunca se filtran domicilio, dirección exacta ni modalidad domiciliaria.
+    expect(JSON.stringify(detalle.body)).not.toContain('Consultorio Ejemplo');
+    expect(JSON.stringify(detalle.body)).not.toContain('Calle Ejemplo');
+
+    const listado = await perfiles(SLUG, '?q=Bruno').expect(200);
+    expect(listado.body.datos[0].localidad).toBeNull();
   });
 
   it('no habilitado, inexistente, de otro tenant y slug desconocido: mismo 404', async () => {

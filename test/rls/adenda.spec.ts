@@ -219,6 +219,7 @@ describe('RLS: adenda del legajo (datos personales y formaciones)', () => {
         'estado_habilitacion',
         'foto_url',
         'id',
+        'localidad',
         'matricula',
         'nombre_completo',
       ]);

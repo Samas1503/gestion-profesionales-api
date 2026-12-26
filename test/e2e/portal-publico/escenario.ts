@@ -56,6 +56,7 @@ async function insertarProfesional(
     apellido: string;
     matricula: string;
     estado: string;
+    localidad?: string | null;
   },
 ): Promise<void> {
   // El nombre del schema es determinístico y validado (tenant_<slug_seguro>_<uuid12>):
@@ -65,8 +66,8 @@ async function insertarProfesional(
     driver,
     `insert into "${schema}".profesionales(
        id, tenant_id, user_id, nombre_completo, matricula, estado_habilitacion, datos,
-       nombre, apellido, fecha_alta_matricula, foto_url, especialidades, lugar_atencion
-     ) values ($1,$2,null,$3,$4,$5,'{"cohorte":"ficticia"}'::jsonb,$6,$7,'2020-01-15',null,$8::text[],$9)`,
+       nombre, apellido, fecha_alta_matricula, foto_url, especialidades, lugar_atencion, localidad
+     ) values ($1,$2,null,$3,$4,$5,'{"cohorte":"ficticia"}'::jsonb,$6,$7,'2020-01-15',null,$8::text[],$9,$10)`,
     [
       e.id,
       e.tenantId,
@@ -77,6 +78,7 @@ async function insertarProfesional(
       e.apellido,
       ['Podología general'],
       'Consultorio Ejemplo 1',
+      e.localidad ?? null,
     ],
   );
   // Datos personales ficticios: jamás deben aparecer en ninguna respuesta pública.
@@ -148,6 +150,7 @@ export async function prepararEscenarioPortalPublico(driver: PgliteDriver): Prom
     apellido: 'Ejemplo',
     matricula: 'MP-0001',
     estado: 'habilitado',
+    localidad: 'San Salvador de Jujuy',
   });
   await insertarProfesional(driver, {
     id: PROF_BRUNO,

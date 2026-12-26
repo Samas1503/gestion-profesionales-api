@@ -70,6 +70,7 @@ describe('PATCH /v1/profesionales/yo', () => {
         'apellido',
         'fechaAltaMatricula',
         'fotoUrl',
+        'localidad',
         'lugarAtencion',
         'documentacionFaltante',
         'formacion',
