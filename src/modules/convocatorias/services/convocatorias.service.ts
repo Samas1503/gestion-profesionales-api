@@ -102,11 +102,7 @@ export class ConvocatoriasService {
     };
   }
 
-  private async contenidoCurso(
-    trx: Trx,
-    tenantId: string,
-    contenidoId: string,
-  ) {
+  private async contenidoCurso(trx: Trx, tenantId: string, contenidoId: string) {
     const contenido = await this.repo.buscarContenido(trx, tenantId, contenidoId);
     if (!contenido) throw new ErrorDeDominio('NO_ENCONTRADO');
     if (contenido.tipo !== 'curso') {
@@ -118,11 +114,7 @@ export class ConvocatoriasService {
     return contenido;
   }
 
-  private async contenidoCursoOEvento(
-    trx: Trx,
-    tenantId: string,
-    contenidoId: string,
-  ) {
+  private async contenidoCursoOEvento(trx: Trx, tenantId: string, contenidoId: string) {
     const contenido = await this.repo.buscarContenido(trx, tenantId, contenidoId);
     if (!contenido) throw new ErrorDeDominio('NO_ENCONTRADO');
     if (contenido.tipo !== 'curso' && contenido.tipo !== 'evento') {
@@ -157,11 +149,7 @@ export class ConvocatoriasService {
       throw new ErrorDeDominio('DESTINATARIO_NO_HABILITADO');
     }
     if (convocatoria.cupo !== null) {
-      const ocupadas = await this.repo.contarInscripcionesActivas(
-        trx,
-        tenantId,
-        convocatoria.id,
-      );
+      const ocupadas = await this.repo.contarInscripcionesActivas(trx, tenantId, convocatoria.id);
       if (ocupadas >= convocatoria.cupo) {
         throw new ErrorDeDominio('CONVOCATORIA_SIN_CUPO');
       }
@@ -294,17 +282,8 @@ export class ConvocatoriasService {
         if (!existe) throw new ErrorDeDominio('REFERENCIA_INVALIDA', 'Disertante inexistente');
       }
       const antes = await this.repo.disertantesDeContenido(trx, sesion.tenant.id, contenidoId);
-      await this.repo.reemplazarDisertantes(
-        trx,
-        sesion.tenant.id,
-        contenidoId,
-        dto.disertantes,
-      );
-      const despues = await this.repo.disertantesDeContenido(
-        trx,
-        sesion.tenant.id,
-        contenidoId,
-      );
+      await this.repo.reemplazarDisertantes(trx, sesion.tenant.id, contenidoId, dto.disertantes);
+      const despues = await this.repo.disertantesDeContenido(trx, sesion.tenant.id, contenidoId);
       await this.auditoria.registrar(trx, {
         accion: 'disertante.asignar',
         recursoTipo: 'contenido',
@@ -520,12 +499,22 @@ export class ConvocatoriasService {
     });
   }
 
+  /**
+   * Detalle con alcance general o propio (RN-3A): el profesional solo lee las
+   * inscripciones de su legajo; ajena o inexistente responden el mismo 404
+   * uniforme, como en turnos.
+   */
   async obtenerInscripcion(id: string): Promise<InscripcionEntidad> {
-    this.exigirAlcanceInstitucional('inscripcion.leer');
     const sesion = contextoRequest.requerirSesion();
+    const alcance = this.permisos.alcanceDe(sesion.roles, 'inscripcion.leer');
+    if (alcance !== 'si' && alcance !== 'propio') throw new ErrorDeDominio('SIN_PERMISO');
     return this.runner.runEnTenant(async (trx) => {
       const inscripcion = await this.repo.buscarInscripcion(trx, sesion.tenant.id, id);
-      if (!inscripcion) throw new ErrorDeDominio('NO_ENCONTRADO');
+      const propio = alcance !== 'si';
+      if (propio && !sesion.profesionalId) throw new ErrorDeDominio('PROFESIONAL_NO_VINCULADO');
+      if (!inscripcion || (propio && inscripcion.profesionalId !== sesion.profesionalId)) {
+        throw new ErrorDeDominio('NO_ENCONTRADO');
+      }
       return inscripcion;
     });
   }
@@ -537,11 +526,7 @@ export class ConvocatoriasService {
       await this.contenidoCurso(trx, sesion.tenant.id, contenidoId);
       const convocatoria = await this.repo.buscarConvocatoria(trx, sesion.tenant.id, contenidoId);
       if (!convocatoria) throw new ErrorDeDominio('NO_ENCONTRADO');
-      const conteos = await this.repo.resumenInscripciones(
-        trx,
-        sesion.tenant.id,
-        convocatoria.id,
-      );
+      const conteos = await this.repo.resumenInscripciones(trx, sesion.tenant.id, convocatoria.id);
       const ocupadas = conteos.registradas + conteos.confirmadas;
       return {
         convocatoriaId: convocatoria.id,
@@ -553,10 +538,7 @@ export class ConvocatoriasService {
     });
   }
 
-  async actualizarInscripcion(
-    id: string,
-    dto: InscripcionCambiosDto,
-  ): Promise<InscripcionEntidad> {
+  async actualizarInscripcion(id: string, dto: InscripcionCambiosDto): Promise<InscripcionEntidad> {
     const sesion = contextoRequest.requerirSesion();
     if (dto.estado === 'confirmada' && dto.motivoCancelacion) {
       throw new ErrorDeDominio(
@@ -592,10 +574,7 @@ export class ConvocatoriasService {
     });
   }
 
-  async registrarCobro(
-    id: string,
-    dto: CobroInscripcionDto,
-  ): Promise<ComprobanteInternoEntidad> {
+  async registrarCobro(id: string, dto: CobroInscripcionDto): Promise<ComprobanteInternoEntidad> {
     const sesion = contextoRequest.requerirSesion();
     return this.runner.runEnTenant(async (trx) => {
       const inscripcion = await this.repo.buscarInscripcion(trx, sesion.tenant.id, id, {
@@ -611,11 +590,11 @@ export class ConvocatoriasService {
       if (inscripcion.movimientoId || inscripcion.comprobante) {
         throw new ErrorDeDominio('COBRO_YA_REGISTRADO');
       }
-      const movimientoId = await this.repo.insertarMovimientoInscripcion(
-        trx,
-        sesion.tenant.id,
-        { inscripcionId: id, monto: inscripcion.costo, registradoPor: sesion.userId },
-      );
+      const movimientoId = await this.repo.insertarMovimientoInscripcion(trx, sesion.tenant.id, {
+        inscripcionId: id,
+        monto: inscripcion.costo,
+        registradoPor: sesion.userId,
+      });
       await this.repo.marcarCobroInscripcion(trx, sesion.tenant.id, id, movimientoId);
       await this.repo.insertarComprobante(trx, sesion.tenant.id, {
         inscripcionId: id,

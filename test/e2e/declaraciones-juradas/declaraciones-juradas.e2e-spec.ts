@@ -195,8 +195,11 @@ describe('declaración jurada de atención e2e', () => {
     ).toBe(true);
 
     const primera = porProfesional.body.datos[0];
-    const detalle = await como('secretaria', 'get', `/v1/declaraciones-juradas/${primera.id}`)
-      .expect(200);
+    const detalle = await como(
+      'secretaria',
+      'get',
+      `/v1/declaraciones-juradas/${primera.id}`,
+    ).expect(200);
     expect(detalle.body.id).toBe(primera.id);
 
     // Inexistente o de otro tenant: 404 uniforme.
@@ -220,10 +223,17 @@ describe('declaración jurada de atención e2e', () => {
       ),
     ).toBe(true);
 
-    // La ruta institucional de detalle exige alcance si: el profesional recibe 403
-    // aunque la declaración sea propia, porque la lectura institucional no es su canal.
+    // El detalle por id admite el alcance propio: la propia responde 200 y la
+    // ajena o inexistente el mismo 404 uniforme, sin revelar existencia.
     const alguna = propias.body.datos[0];
-    await como('profesional', 'get', `/v1/declaraciones-juradas/${alguna.id}`).expect(403);
+    const detallePropio = await como(
+      'profesional',
+      'get',
+      `/v1/declaraciones-juradas/${alguna.id}`,
+    ).expect(200);
+    expect(detallePropio.body.id).toBe(alguna.id);
+    expect(detallePropio.body.profesionalId).toBe(PROFESIONAL_ID);
+    await como('profesional', 'get', `/v1/declaraciones-juradas/${randomUUID()}`).expect(404);
 
     // Secretaria no puede presentar declaraciones: el permiso es propio del profesional.
     await como('secretaria', 'post', '/v1/declaraciones-juradas/yo')
@@ -233,9 +243,7 @@ describe('declaración jurada de atención e2e', () => {
   });
 
   it('los endpoints públicos jamás exponen la declaración ni su detalle', async () => {
-    const padron = await request(app.getHttpServer())
-      .get(`/v1/publico/${SLUG}/padron`)
-      .expect(200);
+    const padron = await request(app.getHttpServer()).get(`/v1/publico/${SLUG}/padron`).expect(200);
     expect(padron.text).not.toContain('declaracion');
     expect(padron.text).not.toContain('modalidad');
     expect(padron.text).not.toContain('Consultorio ficticio');

@@ -65,9 +65,10 @@ export class DeclaracionesJuradasService {
     });
   }
 
-  async listarTextos(e: { limite: number; cursor?: string }): Promise<
-    Pagina<DeclaracionJuradaTextoEntidad>
-  > {
+  async listarTextos(e: {
+    limite: number;
+    cursor?: string;
+  }): Promise<Pagina<DeclaracionJuradaTextoEntidad>> {
     this.exigirAlcanceInstitucional('declaracion_jurada_texto.gestionar');
     const sesion = contextoRequest.requerirSesion();
     return this.runner.runEnTenant(async (trx) => {
@@ -79,7 +80,9 @@ export class DeclaracionesJuradasService {
     });
   }
 
-  async crearVersionTexto(dto: DeclaracionJuradaTextoAltaDto): Promise<DeclaracionJuradaTextoEntidad> {
+  async crearVersionTexto(
+    dto: DeclaracionJuradaTextoAltaDto,
+  ): Promise<DeclaracionJuradaTextoEntidad> {
     this.exigirAlcanceInstitucional('declaracion_jurada_texto.gestionar');
     const sesion = contextoRequest.requerirSesion();
     return this.runner.runEnTenant(async (trx) => {
@@ -122,12 +125,22 @@ export class DeclaracionesJuradasService {
     });
   }
 
+  /**
+   * Detalle con alcance general o propio (RN-3.28): el profesional solo lee
+   * sus propias declaraciones; ajena o inexistente responden el mismo 404
+   * uniforme, como en turnos.
+   */
   async obtener(id: string): Promise<DeclaracionJuradaEntidad> {
-    this.exigirAlcanceInstitucional('declaracion_jurada.leer');
     const sesion = contextoRequest.requerirSesion();
+    const alcance = this.permisos.alcanceDe(sesion.roles, 'declaracion_jurada.leer');
+    if (alcance !== 'si' && alcance !== 'propio') throw new ErrorDeDominio('SIN_PERMISO');
     return this.runner.runEnTenant(async (trx) => {
       const fila = await this.repo.buscarPorId(trx, sesion.tenant.id, id);
-      if (!fila) throw new ErrorDeDominio('NO_ENCONTRADO');
+      const propio = alcance !== 'si';
+      if (propio && !sesion.profesionalId) throw new ErrorDeDominio('PROFESIONAL_NO_VINCULADO');
+      if (!fila || (propio && fila.profesionalId !== sesion.profesionalId)) {
+        throw new ErrorDeDominio('NO_ENCONTRADO');
+      }
       return fila;
     });
   }

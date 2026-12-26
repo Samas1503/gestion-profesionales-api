@@ -126,8 +126,11 @@ describe('convocatorias, disertantes e inscripciones e2e', () => {
     const contenidoId = await crearCurso(true);
     await configurarConvocatoria(contenidoId, { cupo: 3 });
 
-    const leida = await admin('presidencia', 'get', `/v1/contenidos/${contenidoId}/convocatoria`)
-      .expect(200);
+    const leida = await admin(
+      'presidencia',
+      'get',
+      `/v1/contenidos/${contenidoId}/convocatoria`,
+    ).expect(200);
     expect(leida.body.contenidoId).toBe(contenidoId);
     expect(leida.body.cupo).toBe(3);
     expect(leida.body.costo).toBe(COSTO_CERO_DE_PRUEBA);
@@ -180,9 +183,9 @@ describe('convocatorias, disertantes e inscripciones e2e', () => {
     const publico = await request(app.getHttpServer())
       .get(`/v1/publico/${SLUG}/contenidos/${contenidoId}`)
       .expect(200);
-    expect(publico.body.disertantes.map((d: { nombreCompleto: string }) => d.nombreCompleto)).toEqual(
-      ['Luis Ejemplo Ficticio', 'Elena Ejemplo Ficticia'],
-    );
+    expect(
+      publico.body.disertantes.map((d: { nombreCompleto: string }) => d.nombreCompleto),
+    ).toEqual(['Luis Ejemplo Ficticio', 'Elena Ejemplo Ficticia']);
     expect(publico.body.disertantes[0].profesionalId).toBeUndefined();
     expect(publico.body.disertantes[0].esExterno).toBeUndefined();
   });
@@ -200,7 +203,10 @@ describe('convocatorias, disertantes e inscripciones e2e', () => {
 
     await admin('secretaria', 'post', `/v1/contenidos/${contenidoId}/inscripciones`)
       .set('Idempotency-Key', randomUUID())
-      .send({ ...inscripcionExterna('Otra Marta Ficticia', '0001'), nombreCompleto: 'Otra Persona Ficticia' })
+      .send({
+        ...inscripcionExterna('Otra Marta Ficticia', '0001'),
+        nombreCompleto: 'Otra Persona Ficticia',
+      })
       .expect(409)
       .expect((r) => {
         if (r.body.codigo !== 'INSCRIPCION_EXISTENTE') throw new Error('codigo inesperado');
@@ -246,7 +252,11 @@ describe('convocatorias, disertantes e inscripciones e2e', () => {
       apertura: new Date(Date.now() - 48 * 60 * 60_000).toISOString(),
       cierre: new Date(Date.now() - 24 * 60 * 60_000).toISOString(),
     });
-    const fueraTermino = await admin('secretaria', 'post', `/v1/contenidos/${vencido}/inscripciones`)
+    const fueraTermino = await admin(
+      'secretaria',
+      'post',
+      `/v1/contenidos/${vencido}/inscripciones`,
+    )
       .set('Idempotency-Key', randomUUID())
       .send(inscripcionExterna('Paula Ejemplo Ficticia', '0011'))
       .expect(409);
@@ -289,14 +299,22 @@ describe('convocatorias, disertantes e inscripciones e2e', () => {
     await configurarConvocatoria(contenidoId, { cupo: 2 });
 
     const clave = randomUUID();
-    const creada = await admin('profesional', 'post', `/v1/contenidos/${contenidoId}/inscripciones/yo`)
+    const creada = await admin(
+      'profesional',
+      'post',
+      `/v1/contenidos/${contenidoId}/inscripciones/yo`,
+    )
       .set('Idempotency-Key', clave)
       .send({})
       .expect(201);
     expect(creada.body.tipoInscripto).toBe('matriculado');
     expect(creada.body.profesionalId).toBe(PROFESIONAL_ID);
 
-    const repetida = await admin('profesional', 'post', `/v1/contenidos/${contenidoId}/inscripciones/yo`)
+    const repetida = await admin(
+      'profesional',
+      'post',
+      `/v1/contenidos/${contenidoId}/inscripciones/yo`,
+    )
       .set('Idempotency-Key', clave)
       .send({})
       .expect(201);
@@ -305,7 +323,9 @@ describe('convocatorias, disertantes e inscripciones e2e', () => {
     const propias = await admin('profesional', 'get', '/v1/inscripciones/yo').expect(200);
     expect(propias.body.datos.some((i: { id: string }) => i.id === creada.body.id)).toBe(true);
     expect(
-      propias.body.datos.every((i: { profesionalId: string }) => i.profesionalId === PROFESIONAL_ID),
+      propias.body.datos.every(
+        (i: { profesionalId: string }) => i.profesionalId === PROFESIONAL_ID,
+      ),
     ).toBe(true);
 
     const duplicada = await admin(
@@ -317,12 +337,27 @@ describe('convocatorias, disertantes e inscripciones e2e', () => {
       .send({})
       .expect(409);
     expect(duplicada.body.codigo).toBe('INSCRIPCION_EXISTENTE');
+
+    // El detalle por id admite el alcance propio: la propia responde 200 y un
+    // id inexistente o ajeno el mismo 404 uniforme.
+    const detallePropio = await admin(
+      'profesional',
+      'get',
+      `/v1/inscripciones/${creada.body.id}`,
+    ).expect(200);
+    expect(detallePropio.body.id).toBe(creada.body.id);
+    expect(detallePropio.body.profesionalId).toBe(PROFESIONAL_ID);
+    await admin('profesional', 'get', `/v1/inscripciones/${randomUUID()}`).expect(404);
   });
 
   it('confirma y cancela inscripciones, liberando cupo', async () => {
     const contenidoId = await crearCurso(true);
     await configurarConvocatoria(contenidoId, { cupo: 1 });
-    const inscrita = await admin('secretaria', 'post', `/v1/contenidos/${contenidoId}/inscripciones`)
+    const inscrita = await admin(
+      'secretaria',
+      'post',
+      `/v1/contenidos/${contenidoId}/inscripciones`,
+    )
       .set('Idempotency-Key', randomUUID())
       .send(inscripcionExterna('Paula Ejemplo Ficticia', '0005'))
       .expect(201);
@@ -350,7 +385,11 @@ describe('convocatorias, disertantes e inscripciones e2e', () => {
   it('tesoreria registra cobro exactamente una vez y emite comprobante interno', async () => {
     const contenidoId = await crearCurso(true);
     await configurarConvocatoria(contenidoId, { cupo: 2 });
-    const inscrita = await admin('secretaria', 'post', `/v1/contenidos/${contenidoId}/inscripciones`)
+    const inscrita = await admin(
+      'secretaria',
+      'post',
+      `/v1/contenidos/${contenidoId}/inscripciones`,
+    )
       .set('Idempotency-Key', randomUUID())
       .send(inscripcionExterna('Rosa Ejemplo Ficticia', '0006'))
       .expect(201);
@@ -380,7 +419,11 @@ describe('convocatorias, disertantes e inscripciones e2e', () => {
   it('secretaria no cobra y público no accede a inscripciones', async () => {
     const contenidoId = await crearCurso(true);
     await configurarConvocatoria(contenidoId);
-    const inscrita = await admin('secretaria', 'post', `/v1/contenidos/${contenidoId}/inscripciones`)
+    const inscrita = await admin(
+      'secretaria',
+      'post',
+      `/v1/contenidos/${contenidoId}/inscripciones`,
+    )
       .set('Idempotency-Key', randomUUID())
       .send(inscripcionExterna('Sara Ejemplo Ficticia', '0007'))
       .expect(201);
