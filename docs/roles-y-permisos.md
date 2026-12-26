@@ -77,9 +77,9 @@ La publicación/despublicación es una actualización auditada del contenido, no
 
 ### Etapas 4, 5 y 6
 
-La matriz contiene permisos de diseño para historia clínica, economía y comisión por uso, pero esas etapas **no están implementadas**. Las rutas actuales de historia/finanzas son stubs denegados por defecto o no existen; los permisos no habilitan funcionalidad por sí solos. No implementar esas etapas sin orden explícita.
+La matriz contiene permisos de diseño para economía y comisión por uso, pero esas etapas **no están implementadas**. Las rutas de finanzas son stubs denegados por defecto o no existen; los permisos no habilitan funcionalidad por sí solos. No implementar esas etapas sin orden explícita. La etapa 4 (historia clínica) está implementada en la rama `feat/etapa-4-historia-clinica` (PR abierta, sin mergear): su matriz quedó reconciliada con la spec (`historia.leer/escribir/exportar`, `consentimiento.*`, `plantilla_hc.*`, `catalogo_hc.ajustar`).
 
-Cotejo 2026-12-24: los permisos preparatorios de historia clínica no coinciden completamente con la spec vigente. La implementación de la etapa 4 deberá reconciliarlos antes de exponer endpoints (`historia.escribir/exportar`, `consentimiento.*`, `plantilla_hc.*`, `catalogo_hc.ajustar` y `afeccion_interna.*` frente a las filas actuales `historia.crear/actualizar` y `entrada_historia.*`). En etapa 6 la matriz ya contiene `contrato_plataforma.*`, `factura_plataforma.*`, `solicitud_alta.*` y `reporte_uso.leer`; la spec vigente los reutiliza y solo marca la corrección de `solicitud_alta.leer` más la posible alta de `solicitud_alta.anular`.
+Cotejo 2026-12-26: la reconciliación anticipada en el cotejo 2026-12-24 quedó aplicada en la rama de la etapa 4 (`historia.escribir/exportar`, `consentimiento.*`, `plantilla_hc.*`, `catalogo_hc.ajustar` reemplazan a las filas preparatorias `historia.crear/actualizar` y `entrada_historia.*`; `afeccion_interna.*` queda para el anexo C, no implementado). En etapa 6 la matriz ya contiene `contrato_plataforma.*`, `factura_plataforma.*`, `solicitud_alta.*` y `reporte_uso.leer`; la spec vigente los reutiliza y solo marca la corrección de `solicitud_alta.leer` más la posible alta de `solicitud_alta.anular`.
 
 ### Etapas 7 a 10 — permisos conceptuales no incorporados
 

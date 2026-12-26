@@ -56,7 +56,7 @@ Estado al 2026-12-24: implementada y desplegada en producción. Incluye multi-te
 - [ ] `useBodyParser` de `app.setup` pierde `rawBody` y `bodyLimit`; hoy el webhook de WhatsApp firma con un fallback byte-idéntico documentado en código.
 - [ ] El runtime interno de permisos no distingue alcance al listar colecciones: varios endpoints internos deniegan al profesional en servicio aunque su sesión tenga el permiso con alcance propio. El OpenAPI documenta el comportamiento efectivo; la mejora de metadata queda pendiente.
 - [ ] `POST /v1/interno/worker-tick` está intencionalmente excluido del OpenAPI público por ser superficie operativa; documentarlo solo en runbook/contrato operativo si hace falta.
-- [ ] `GET /v1/historias-clinicas` y `GET /v1/finanzas/movimientos` existen como stubs denegados por defecto; no son implementación de etapas 4/5.
+- [x] ~~`GET /v1/historias-clinicas` y `GET /v1/finanzas/movimientos` existen como stubs denegados por defecto~~ Resuelto para historias en la rama de etapa 4 (2026-12-26): el núcleo clínico reemplaza al stub; `GET /v1/finanzas/movimientos` sigue como stub de la etapa 5.
 - [ ] La cobertura de `x-implementado` del contrato quedó mejorada, pero conviene una verificación automática más estricta en una iteración posterior.
 
 Criterios: [spec etapa 0](../specs/etapa-0-fundacion-arquitectura.md) y [CEREBRO](../CEREBRO.md).
