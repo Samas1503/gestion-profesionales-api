@@ -8,6 +8,9 @@
 export const CAMPOS_AUDITABLES: Record<string, readonly string[]> = {
   profesional: ['estadoHabilitacion', 'fechaAltaMatricula', 'especialidades'],
   contenido: ['tipo', 'titulo', 'publicado', 'inicio', 'fin', 'abiertoOtrasProvincias'],
+  convocatoria: ['apertura', 'cierre', 'cupo', 'destinatarios'],
+  inscripcion: ['estado'],
+  disertante: [],
   tipo_documento: ['codigo', 'nombre', 'obligatorio'],
   documento: ['estado', 'anio', 'tipoDocumentoId'],
   formacion: ['tipo', 'anio', 'horas', 'estadoValidacion'],

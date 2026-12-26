@@ -17,6 +17,7 @@ import { SugerenciasModule } from './modules/sugerencias/sugerencias.module';
 import { PortalPacienteModule } from './modules/portal-paciente/portal-paciente.module';
 import { InternoModule } from './modules/interno/interno.module';
 import { ContenidosModule } from './modules/contenidos/contenidos.module';
+import { ConvocatoriasModule } from './modules/convocatorias/convocatorias.module';
 import { HistoriaClinicaModule } from './modules/historia-clinica/historia-clinica.module';
 import { PermisosModule } from './modules/permisos/permisos.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
@@ -125,6 +126,7 @@ import { ContextoMiddleware } from './common/middleware/contexto.middleware';
     PortalPacienteModule,
     InternoModule,
     ContenidosModule,
+    ConvocatoriasModule,
     HistoriaClinicaModule,
     FinanzasModule,
     IntegracionCalendarioModule,

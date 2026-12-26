@@ -304,6 +304,17 @@ export class ContenidosService {
       // HU-3.7: no publicado, inexistente, eliminado o de otro tenant → mismo 404.
       const contenido = await this.repo.buscarPublico(trx, tenantId, e.contenidoId);
       if (!contenido) throw new ErrorDeDominio('NO_ENCONTRADO');
+      if (contenido.tipo === 'curso' || contenido.tipo === 'evento') {
+        contenido.disertantes = await this.repo.disertantesPublicos(
+          trx,
+          tenantId,
+          e.contenidoId,
+        );
+      }
+      contenido.convocatoria =
+        contenido.tipo === 'curso'
+          ? await this.repo.convocatoriaPublica(trx, tenantId, e.contenidoId)
+          : null;
       return contenido;
     });
   }

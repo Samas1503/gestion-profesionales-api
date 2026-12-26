@@ -98,6 +98,16 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `sugerencia.leer` | Leer quejas y sugerencias del tenant | Sí | A definir | A definir | A definir | No | No | No | No |
 | `sugerencia.gestionar` | Gestionar estado y respuesta de quejas y sugerencias | Sí | A definir | A definir | A definir | No | No | No | No |
 | `sugerencia.restaurar` | Restaurar quejas o sugerencias eliminadas | Sí | No | No | No | No | No | No | No |
+| `disertante.leer` | Listar y consultar el catálogo interno de disertantes | Sí | Sí | No | No | No | No | No | No |
+| `disertante.crear` | Crear disertantes internos o externos | Sí | Sí | No | No | No | No | No | No |
+| `disertante.actualizar` | Editar disertantes y asignarlos a cursos o eventos | Sí | Sí | No | No | No | No | No | No |
+| `disertante.eliminar` | Eliminar lógicamente disertantes | Sí | Sí | No | No | No | No | No | No |
+| `convocatoria.leer` | Consultar la convocatoria interna de un curso | Sí | Sí | No | No | No | No | No | No |
+| `convocatoria.actualizar` | Configurar o reemplazar la convocatoria de un curso | Sí | Sí | No | No | No | No | No | No |
+| `inscripcion.leer` | Listar y consultar inscripciones a cursos | Sí | Sí | Sí | No | Propio | No | No | No |
+| `inscripcion.crear` | Registrar inscripciones manuales o autoinscripciones | Sí | Sí | No | No | Propio | No | No | No |
+| `inscripcion.actualizar` | Confirmar o cancelar inscripciones | Sí | Sí | No | No | No | No | No | No |
+| `inscripcion.cobrar` | Registrar el cobro y comprobante interno de una inscripción | No | No | Sí | No | No | No | No | No |
 | `perfil_publico.leer` | Ver el perfil público de un profesional habilitado | Sí | Sí | Sí | Sí | Sí | Sí | No | Sí |
 
 ## Etapa 4 — Historia clínica

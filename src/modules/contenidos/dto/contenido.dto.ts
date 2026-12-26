@@ -148,6 +148,37 @@ export class PortadaDto {
   urlContenido!: string;
 }
 
+export class DisertantePublicoDto {
+  @ApiProperty()
+  nombreCompleto!: string;
+
+  @ApiProperty({ nullable: true })
+  tituloProfesional!: string | null;
+
+  @ApiProperty({ nullable: true })
+  presentacion!: string | null;
+
+  @ApiProperty()
+  orden!: number;
+}
+
+export class ConvocatoriaPublicaDto {
+  @ApiProperty({ format: 'date-time' })
+  apertura!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  cierre!: string;
+
+  @ApiProperty({ nullable: true })
+  cupo!: number | null;
+
+  @ApiProperty({ type: [String] })
+  destinatarios!: string[];
+
+  @ApiProperty({ nullable: true, description: 'Decimal serializado como texto; null si es gratuita' })
+  costo!: string | null;
+}
+
 export class ContenidoPublicoDto extends ContenidoBaseDto {
   @ApiProperty({
     nullable: true,
@@ -157,6 +188,19 @@ export class ContenidoPublicoDto extends ContenidoBaseDto {
       '/v1/publico/colegio-podologos-jujuy/contenidos/550e8400-e29b-41d4-a716-446655440000/portada',
   })
   portadaUrl!: string | null;
+
+  @ApiPropertyOptional({
+    type: [DisertantePublicoDto],
+    description: 'Solo en el detalle de cursos/eventos; nunca incluye inscriptos',
+  })
+  disertantes?: DisertantePublicoDto[];
+
+  @ApiPropertyOptional({
+    type: ConvocatoriaPublicaDto,
+    nullable: true,
+    description: 'Solo en el detalle de un curso con convocatoria configurada',
+  })
+  convocatoria?: ConvocatoriaPublicaDto | null;
 }
 
 export class ContenidoDto extends ContenidoBaseDto {
