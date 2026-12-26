@@ -108,6 +108,10 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 | `inscripcion.crear` | Registrar inscripciones manuales o autoinscripciones | Sí | Sí | No | No | Propio | No | No | No |
 | `inscripcion.actualizar` | Confirmar o cancelar inscripciones | Sí | Sí | No | No | No | No | No | No |
 | `inscripcion.cobrar` | Registrar el cobro y comprobante interno de una inscripción | No | No | Sí | No | No | No | No | No |
+| `declaracion_jurada.leer` | Consultar declaraciones juradas de atención del tenant | Sí | Sí | No | Sí | Propio | No | No | No |
+| `declaracion_jurada.presentar` | Presentar y firmar la declaración jurada propia | No | No | No | No | Propio | No | No | No |
+| `declaracion_jurada_texto.leer` | Leer el texto vigente de la declaración jurada de atención | Sí | Sí | No | Sí | Propio | No | No | No |
+| `declaracion_jurada_texto.gestionar` | Crear versiones del texto configurable de la declaración jurada | Sí | No | No | Sí | No | No | No | No |
 | `perfil_publico.leer` | Ver el perfil público de un profesional habilitado | Sí | Sí | Sí | Sí | Sí | Sí | No | Sí |
 
 ## Etapa 4 — Historia clínica

@@ -482,6 +482,35 @@ export const MATRIZ: FilaMatriz[] = [
   fila('inscripcion.cobrar', 3, 'Registrar el cobro y comprobante interno de una inscripción', {
     tesoreria: 'si',
   }),
+  fila('declaracion_jurada.leer', 3, 'Consultar declaraciones juradas de atención del tenant', {
+    presidencia: 'si',
+    secretaria: 'si',
+    administrador_institucion: 'si',
+    profesional: 'propio',
+  }),
+  fila('declaracion_jurada.presentar', 3, 'Presentar y firmar la declaración jurada propia', {
+    profesional: 'propio',
+  }),
+  fila(
+    'declaracion_jurada_texto.leer',
+    3,
+    'Leer el texto vigente de la declaración jurada de atención',
+    {
+      presidencia: 'si',
+      secretaria: 'si',
+      administrador_institucion: 'si',
+      profesional: 'propio',
+    },
+  ),
+  fila(
+    'declaracion_jurada_texto.gestionar',
+    3,
+    'Crear versiones del texto configurable de la declaración jurada',
+    {
+      presidencia: 'si',
+      administrador_institucion: 'si',
+    },
+  ),
   fila('perfil_publico.leer', 3, 'Ver el perfil público de un profesional habilitado', {
     presidencia: 'si',
     secretaria: 'si',

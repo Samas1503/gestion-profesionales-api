@@ -129,6 +129,7 @@ describe('renombre de schemas tenant (ADR 0021)', () => {
         '20261223171500_admin_lectura_credenciales.sql',
         '20261226120000_cursos_convocatorias.sql',
         '20261226121000_localidad_publica.sql',
+        '20261226122000_declaracion_jurada_atencion.sql',
       ]);
 
       const despues = await driver.consultarComoAdministrador<{ nombre_completo: string }>(

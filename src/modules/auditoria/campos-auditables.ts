@@ -10,6 +10,8 @@ export const CAMPOS_AUDITABLES: Record<string, readonly string[]> = {
   contenido: ['tipo', 'titulo', 'publicado', 'inicio', 'fin', 'abiertoOtrasProvincias'],
   convocatoria: ['apertura', 'cierre', 'cupo', 'destinatarios'],
   inscripcion: ['estado'],
+  declaracion_jurada: ['modalidad', 'estado', 'textoVersion'],
+  declaracion_jurada_texto: ['version', 'vigente'],
   disertante: [],
   tipo_documento: ['codigo', 'nombre', 'obligatorio'],
   documento: ['estado', 'anio', 'tipoDocumentoId'],
