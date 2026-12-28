@@ -96,6 +96,9 @@ export class ProfesionalDetalleDto extends ProfesionalDto {
   @ApiProperty({ nullable: true })
   lugarAtencion!: string | null;
 
+  @ApiProperty({ nullable: true })
+  localidad!: string | null;
+
   @ApiProperty({
     type: 'object',
     additionalProperties: {
@@ -153,6 +156,9 @@ export class LegajoPropioDto extends ProfesionalDto {
 
   @ApiProperty({ nullable: true })
   lugarAtencion!: string | null;
+
+  @ApiProperty({ nullable: true })
+  localidad!: string | null;
 
   @ApiProperty({ type: [TipoDocumentoFaltanteDto] })
   documentacionFaltante!: TipoDocumentoFaltanteDto[];

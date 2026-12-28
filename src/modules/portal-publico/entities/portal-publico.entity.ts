@@ -6,10 +6,11 @@
 
 export type EstadoHabilitacionPublica = 'habilitado' | 'no_habilitado' | 'pendiente';
 
-/** Ítem del padrón público (RN-3.1): sin `id` ni ningún otro campo. */
+/** Ítem del padrón público (RN-3.1 + RN-3.23): sin `id` ni ningún otro campo. */
 export type PadronItemEntidad = {
   nombreCompleto: string;
   matricula: string;
+  localidad: string | null;
 };
 
 export type PerfilPublicoResumenEntidad = {
@@ -18,6 +19,7 @@ export type PerfilPublicoResumenEntidad = {
   matricula: string;
   estadoHabilitacion: EstadoHabilitacionPublica;
   fotoUrl: string | null;
+  localidad: string | null;
 };
 
 export type TipoFormacion = 'especializacion' | 'diploma' | 'curso' | 'otro';

@@ -214,14 +214,14 @@ describe('RLS: roles de la etapa 1', () => {
     ).rejects.toMatchObject({ codigo: '23505' });
   });
 
-  it('padron_publico devuelve solo dos columnas y solo habilitados', async () => {
+  it('padron_publico devuelve solo su whitelist de columnas y solo habilitados', async () => {
     const filas = await driver.consultarComoAdministrador<Record<string, unknown>>(
       `select * from ${SCHEMA_A}.padron_publico($1)`,
       [TENANT_A],
     );
     expect(filas.length).toBeGreaterThan(0);
     for (const fila of filas) {
-      expect(Object.keys(fila).sort()).toEqual(['matricula', 'nombre_completo']);
+      expect(Object.keys(fila).sort()).toEqual(['localidad', 'matricula', 'nombre_completo']);
     }
     const matriculas = filas.map((f) => f['matricula']);
     expect(matriculas).toContain('MP-0001');

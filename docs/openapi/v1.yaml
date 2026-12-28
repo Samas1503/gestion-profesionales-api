@@ -52,6 +52,10 @@ tags:
   - name: sugerencias
   - name: solicitudes-matriculacion
   - name: panel
+  - name: disertantes
+  - name: convocatorias
+  - name: inscripciones
+  - name: declaraciones-juradas
   - name: historias-clinicas
   - name: encuentros
   - name: plantillas-hc
@@ -7271,6 +7275,1499 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+  /v1/disertantes:
+    get:
+      tags: [disertantes]
+      operationId: listDisertantes
+      x-implementado: true
+      x-permiso: disertante.leer
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Lista los disertantes del tenant con paginación por cursor
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de disertantes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaDisertantes'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    post:
+      tags: [disertantes]
+      operationId: createDisertante
+      x-implementado: true
+      x-permiso: disertante.crear
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Crea un disertante interno (vinculado a legajo) o externo
+      description: >
+        Con profesionalId el disertante queda vinculado al legajo; sin él es
+        externo. Exige `Idempotency-Key`: la misma clave con el mismo cuerpo
+        repite la respuesta original y con cuerpo distinto responde 409
+        IDEMPOTENCIA_CONFLICTO.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisertanteAlta'
+      responses:
+        '201':
+          description: Disertante creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Disertante'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — el legajo vinculado no existe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: IDEMPOTENCIA_CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCIA_REQUERIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/disertantes/{disertanteId}:
+    get:
+      tags: [disertantes]
+      operationId: getDisertante
+      x-implementado: true
+      x-permiso: disertante.leer
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Detalle de un disertante
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: disertanteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Disertante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Disertante'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — inexistente, eliminado o de otro tenant
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    patch:
+      tags: [disertantes]
+      operationId: updateDisertante
+      x-implementado: true
+      x-permiso: disertante.actualizar
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Edición parcial de un disertante
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: disertanteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisertanteCambios'
+      responses:
+        '200':
+          description: Disertante actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Disertante'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    delete:
+      tags: [disertantes]
+      operationId: deleteDisertante
+      x-implementado: true
+      x-permiso: disertante.eliminar
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Borrado lógico de un disertante
+      description: >
+        El borrado es lógico y auditado; las asignaciones a contenidos dejan
+        de exponerse en las lecturas públicas.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: disertanteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: motivo
+          required: false
+          in: query
+          schema:
+            type: string
+            maxLength: 300
+      responses:
+        '204':
+          description: Eliminado lógicamente
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/contenidos/{contenidoId}/disertantes:
+    put:
+      tags: [convocatorias]
+      operationId: putDisertantesContenido
+      x-implementado: true
+      x-permiso: disertante.actualizar
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Reemplaza la asignación ordenada de disertantes de un curso o evento
+      description: >
+        Reemplazo total e idempotente por naturaleza: la lista ordenada define
+        la asignación final y una lista vacía quita todas las asignaciones.
+        Solo aplica a contenidos tipo curso o evento.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AsignarDisertantes'
+      responses:
+        '200':
+          description: Asignación resultante
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DisertanteAsignado'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — contenido o disertante inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: REGLA_DE_NEGOCIO — el contenido no es curso ni evento
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/contenidos/{contenidoId}/convocatoria:
+    put:
+      tags: [convocatorias]
+      operationId: putConvocatoriaCurso
+      x-implementado: true
+      x-permiso: convocatoria.actualizar
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Crea o reemplaza la convocatoria de un curso
+      description: >
+        Upsert idempotente por naturaleza sobre la única convocatoria del
+        curso. Solo contenidos tipo curso; apertura estrictamente anterior a
+        cierre (RN-3A.1). El costo es un decimal de texto y null significa
+        convocatoria gratuita.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConvocatoriaUpsert'
+      responses:
+        '200':
+          description: Convocatoria resultante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Convocatoria'
+        '400':
+          description: SOLICITUD_INVALIDA — ventana inválida o costo con forma incorrecta
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — el contenido no existe
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: REGLA_DE_NEGOCIO — el contenido no es un curso
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    get:
+      tags: [convocatorias]
+      operationId: getConvocatoriaCurso
+      x-implementado: true
+      x-permiso: convocatoria.leer
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Convocatoria configurada de un curso
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+      responses:
+        '200':
+          description: Convocatoria
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Convocatoria'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — sin convocatoria configurada o contenido inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/contenidos/{contenidoId}/inscripciones:
+    post:
+      tags: [inscripciones]
+      operationId: createInscripcionManual
+      x-implementado: true
+      x-permiso: inscripcion.crear
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Inscribe manualmente a un matriculado, profesional externo o público general
+      description: >
+        Canal institucional (RN-3A.3): exige alcance general, el acceso propio
+        del profesional no habilita esta ruta. Exige `Idempotency-Key`. El
+        destinatario tiene que estar admitido por la convocatoria, la ventana
+        abierta y con cupo transaccional; el matriculado deriva nombre y
+        contacto del legajo. La repetición por la misma persona responde 409
+        INSCRIPCION_EXISTENTE.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InscripcionManual'
+      responses:
+        '201':
+          description: Inscripción registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inscripcion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — curso, convocatoria o legajo inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: INSCRIPCION_EXISTENTE o IDEMPOTENCIA_CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: >
+            REGLA_DE_NEGOCIO — convocatoria cerrada o fuera de ventana, cupo
+            completo (CUPO_COMPLETO), destinatario no admitido o datos
+            incoherentes con el tipo de inscripto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCIA_REQUERIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    get:
+      tags: [inscripciones]
+      operationId: listInscripcionesCurso
+      x-implementado: true
+      x-permiso: inscripcion.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+      summary: Lista las inscripciones de un curso con filtro por estado
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+        - name: estado
+          required: false
+          in: query
+          schema:
+            type: string
+            enum: [registrada, confirmada, cancelada]
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de inscripciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaInscripciones'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO — incluye al profesional con alcance propio en la ruta institucional
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/contenidos/{contenidoId}/inscripciones/yo:
+    post:
+      tags: [inscripciones]
+      operationId: createAutoinscripcionCurso
+      x-implementado: true
+      x-permiso: inscripcion.crear
+      x-roles:
+        - profesional
+      summary: Autoinscripción del profesional autenticado a un curso
+      description: >
+        Canal propio (RN-3A.3): exige profesional vinculado y la convocatoria
+        tiene que admitir matriculados. El nombre y contacto se derivan del
+        legajo. Exige `Idempotency-Key`; la repetición por el mismo legajo
+        responde 409 INSCRIPCION_EXISTENTE.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Inscripción registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inscripcion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — curso o convocatoria inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: INSCRIPCION_EXISTENTE o IDEMPOTENCIA_CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: REGLA_DE_NEGOCIO — ventana cerrada, CUPO_COMPLETO o destinatario no admitido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCIA_REQUERIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/contenidos/{contenidoId}/inscripciones/resumen:
+    get:
+      tags: [inscripciones]
+      operationId: getResumenInscripcionesCurso
+      x-implementado: true
+      x-permiso: inscripcion.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+      summary: Totales por estado y disponibilidad de cupo del curso
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ContenidoId'
+      responses:
+        '200':
+          description: Resumen agregado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenInscripciones'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/inscripciones/yo:
+    get:
+      tags: [inscripciones]
+      operationId: listMisInscripciones
+      x-implementado: true
+      x-permiso: inscripcion.leer
+      x-roles:
+        - profesional
+      summary: Inscripciones propias del profesional autenticado
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de inscripciones propias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaInscripciones'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/inscripciones/{inscripcionId}:
+    get:
+      tags: [inscripciones]
+      operationId: getInscripcion
+      x-implementado: true
+      x-permiso: inscripcion.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - tesoreria
+        - profesional
+      summary: Detalle de una inscripción
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: inscripcionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Inscripción
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inscripcion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    patch:
+      tags: [inscripciones]
+      operationId: updateInscripcion
+      x-implementado: true
+      x-permiso: inscripcion.actualizar
+      x-roles:
+        - presidencia
+        - secretaria
+      summary: Confirma o cancela una inscripción
+      description: >
+        La cancelación libera el cupo ocupado; confirmar o cancelar una ya
+        cancelada responde 422 INSCRIPCION_CANCELADA.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: inscripcionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InscripcionCambios'
+      responses:
+        '200':
+          description: Inscripción actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inscripcion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: INSCRIPCION_CANCELADA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/inscripciones/{inscripcionId}/cobro:
+    post:
+      tags: [inscripciones]
+      operationId: createCobroInscripcion
+      x-implementado: true
+      x-permiso: inscripcion.cobrar
+      x-roles:
+        - tesoreria
+      summary: Registra el cobro y emite el comprobante interno de una inscripción
+      description: >
+        Exactamente una vez por inscripción (RN-3A.6): cobra, vincula el
+        movimiento interno, pasa la inscripción a confirmada y emite el
+        comprobante interno no fiscal en la misma transacción. Un segundo
+        cobro responde 409 COBRO_YA_REGISTRADO. No cobra inscripciones
+        canceladas (422 INSCRIPCION_CANCELADA) ni convocatorias gratuitas
+        (422 COBRO_NO_REQUERIDO). Exige `Idempotency-Key`. El movimiento
+        interno queda en la tabla mínima de origen `inscripcion_curso`; no
+        implementa ni adelanta la API de finanzas de la etapa 5.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: inscripcionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CobroInscripcion'
+      responses:
+        '201':
+          description: Comprobante interno emitido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComprobanteInterno'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: COBRO_YA_REGISTRADO o IDEMPOTENCIA_CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: INSCRIPCION_CANCELADA o COBRO_NO_REQUERIDO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCIA_REQUERIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/declaraciones-juradas:
+    get:
+      tags: [declaraciones-juradas]
+      operationId: listDeclaracionesJuradas
+      x-implementado: true
+      x-permiso: declaracion_jurada.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - administrador_institucion
+      summary: Lista las declaraciones juradas del tenant con filtros
+      description: >
+        Consulta institucional (RN-3.28): exige alcance general; el acceso
+        propio del profesional usa /v1/declaraciones-juradas/yo. Estrictamente
+        interna/legal: este recurso jamás aparece en endpoints públicos
+        (RN-3.29).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: profesionalId
+          required: false
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: estado
+          required: false
+          in: query
+          schema:
+            type: string
+            enum: [vigente, reemplazada]
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de declaraciones juradas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaDeclaracionesJuradas'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO — incluye al profesional con alcance propio
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/declaraciones-juradas/yo:
+    get:
+      tags: [declaraciones-juradas]
+      operationId: listMisDeclaracionesJuradas
+      x-implementado: true
+      x-permiso: declaracion_jurada.leer
+      x-roles:
+        - profesional
+      summary: Declaración actual e historial propio del profesional
+      description: >
+        Historial completo append-only (RN-3.27): la vigente y todas las
+        reemplazadas, cada una con el snapshot inmutable del texto aceptado.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de declaraciones propias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaDeclaracionesJuradas'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    post:
+      tags: [declaraciones-juradas]
+      operationId: createMiDeclaracionJurada
+      x-implementado: true
+      x-permiso: declaracion_jurada.presentar
+      x-roles:
+        - profesional
+      summary: Presenta y firma electrónicamente la declaración jurada propia
+      description: >
+        RN-3.25 a RN-3.28: firma electrónica por aceptación expresa dentro de
+        sesión autenticada. Snapshottea el texto vigente, registra modalidad,
+        detalle interno/legal (obligatorio si la modalidad incluye
+        consultorio), método de aceptación y evidencia de la sesión
+        (ip/user-agent). La vigente anterior queda reemplazada en la misma
+        transacción sin perder el historial. Exige `Idempotency-Key` y
+        `aceptacion: true` literal; sin aceptación expresa responde 400 y con
+        datos incoherentes 422 REGLA_DE_NEGOCIO.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclaracionJuradaPresentacion'
+      responses:
+        '201':
+          description: Declaración jurada presentada en estado vigente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeclaracionJurada'
+        '400':
+          description: SOLICITUD_INVALIDA — incluye la ausencia de aceptación expresa
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: CONFLICTO — carrera de dos presentaciones simultáneas, o IDEMPOTENCIA_CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: >
+            REGLA_DE_NEGOCIO — modalidad con consultorio sin detalle, o
+            CONFIGURACION_INCOMPLETA si el tenant no tiene texto vigente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCIA_REQUERIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/declaraciones-juradas/texto:
+    get:
+      tags: [declaraciones-juradas]
+      operationId: getTextoVigenteDeclaracionJurada
+      x-implementado: true
+      x-permiso: declaracion_jurada_texto.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - administrador_institucion
+        - profesional
+      summary: Texto vigente de la declaración jurada de atención
+      description: >
+        Lo lee el profesional antes de firmar y la administración para
+        gestionarlo. El texto es configurable por la institución (RN-3.26);
+        la versión inicial sembrada es provisional y no constituye texto
+        legal definitivo.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Versión vigente del texto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeclaracionJuradaTexto'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: CONFIGURACION_INCOMPLETA — el tenant no tiene texto vigente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/declaraciones-juradas/textos:
+    get:
+      tags: [declaraciones-juradas]
+      operationId: listTextosDeclaracionJurada
+      x-implementado: true
+      x-permiso: declaracion_jurada_texto.gestionar
+      x-roles:
+        - presidencia
+        - administrador_institucion
+      summary: Historial de versiones del texto configurable
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de versiones del texto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaDeclaracionJuradaTextos'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    post:
+      tags: [declaraciones-juradas]
+      operationId: createTextoDeclaracionJurada
+      x-implementado: true
+      x-permiso: declaracion_jurada_texto.gestionar
+      x-roles:
+        - presidencia
+        - administrador_institucion
+      summary: Crea una nueva versión del texto y la deja vigente
+      description: >
+        La nueva versión conmuta la vigencia en la misma transacción: nunca
+        hay dos vigentes ni ninguna. Las versiones son inmutables y las
+        declaraciones ya firmadas conservan su snapshot del texto aceptado.
+        Exige `Idempotency-Key`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclaracionJuradaTextoAlta'
+      responses:
+        '201':
+          description: Versión creada y vigente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeclaracionJuradaTexto'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: IDEMPOTENCIA_CONFLICTO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCIA_REQUERIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/declaraciones-juradas/{declaracionId}:
+    get:
+      tags: [declaraciones-juradas]
+      operationId: getDeclaracionJurada
+      x-implementado: true
+      x-permiso: declaracion_jurada.leer
+      x-roles:
+        - presidencia
+        - secretaria
+        - administrador_institucion
+        - profesional
+      summary: Detalle de una declaración jurada
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: declaracionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Declaración jurada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeclaracionJurada'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO — incluye al profesional aunque la declaración sea propia
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — inexistente o de otro tenant
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          description: DEMASIADAS_SOLICITUDES
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/historias-clinicas:
     post:
       tags:
@@ -9487,6 +10984,20 @@ components:
               description: >
                 Ruta pública de la portada del contenido
                 (/v1/publico/{tenantSlug}/contenidos/{id}/portada); null si no tiene
+            disertantes:
+              type: array
+              description: >
+                Solo en el detalle de cursos/eventos. Lista blanca: nombre, título
+                profesional, presentación y orden; nunca inscriptos ni vínculos internos.
+              items:
+                $ref: '#/components/schemas/DisertantePublico'
+            convocatoria:
+              nullable: true
+              description: >
+                Solo en el detalle de un curso con convocatoria configurada. Lista
+                blanca de difusión: apertura, cierre, cupo, destinatarios y costo.
+              allOf:
+                - $ref: '#/components/schemas/ConvocatoriaPublica'
     Contenido:
       allOf:
         - $ref: '#/components/schemas/ContenidoBase'
@@ -10310,7 +11821,14 @@ components:
           type: string
         matricula:
           type: string
-      required: [nombreCompleto, matricula]
+        localidad:
+          type: string
+          nullable: true
+          description: >
+            Localidad estructurada cargada en el legajo (RN-3.23). Solo este
+            valor minimizado: jamás domicilio, dirección exacta ni lugar de
+            atención completo (RN-3.24).
+      required: [nombreCompleto, matricula, localidad]
       description: Ítem del padrón público; jamás id ni datos de contacto.
     PaginaPadron:
       type: object
@@ -10630,12 +12148,17 @@ components:
         fotoUrl:
           type: string
           nullable: true
+        localidad:
+          type: string
+          nullable: true
+          description: Localidad estructurada del legajo (RN-3.23); nunca dirección exacta.
       required:
         - id
         - nombreCompleto
         - matricula
         - estadoHabilitacion
         - fotoUrl
+        - localidad
     PerfilPublico:
       type: object
       properties:
@@ -10655,6 +12178,10 @@ components:
         fotoUrl:
           type: string
           nullable: true
+        localidad:
+          type: string
+          nullable: true
+          description: Localidad estructurada del legajo (RN-3.23); nunca dirección exacta.
         formacion:
           type: array
           items:
@@ -10665,6 +12192,7 @@ components:
         - matricula
         - estadoHabilitacion
         - fotoUrl
+        - localidad
         - formacion
     PaginaPerfilPublicoResumen:
       type: object
@@ -12513,3 +14041,537 @@ components:
           type: string
       required:
         - motivo
+
+    DisertantePublico:
+      type: object
+      properties:
+        nombreCompleto:
+          type: string
+        tituloProfesional:
+          type: string
+          nullable: true
+        presentacion:
+          type: string
+          nullable: true
+        orden:
+          type: integer
+      required: [nombreCompleto, tituloProfesional, presentacion, orden]
+      description: >
+        Lista blanca pública del disertante (RN-3.24): jamás profesionalId,
+        esExterno ni vínculos internos.
+    ConvocatoriaPublica:
+      type: object
+      properties:
+        apertura:
+          type: string
+          format: date-time
+        cierre:
+          type: string
+          format: date-time
+        cupo:
+          type: integer
+          nullable: true
+        destinatarios:
+          type: array
+          items:
+            type: string
+            enum: [matriculados, profesionales_externos, publico_general]
+        costo:
+          type: string
+          nullable: true
+          description: Decimal serializado como texto; null si la convocatoria es gratuita
+      required: [apertura, cierre, cupo, destinatarios, costo]
+      description: Datos de difusión de la convocatoria; jamás inscriptos.
+    Disertante:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        profesionalId:
+          type: string
+          format: uuid
+          nullable: true
+        nombreCompleto:
+          type: string
+        tituloProfesional:
+          type: string
+          nullable: true
+        presentacion:
+          type: string
+          nullable: true
+        esExterno:
+          type: boolean
+        creadoEn:
+          type: string
+          format: date-time
+        actualizadoEn:
+          type: string
+          format: date-time
+      required:
+        - id
+        - profesionalId
+        - nombreCompleto
+        - tituloProfesional
+        - presentacion
+        - esExterno
+        - creadoEn
+        - actualizadoEn
+    DisertanteAsignado:
+      allOf:
+        - $ref: '#/components/schemas/Disertante'
+        - type: object
+          required: [orden]
+          properties:
+            orden:
+              type: integer
+    PaginaDisertantes:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Disertante'
+        siguienteCursor:
+          type: string
+          nullable: true
+    DisertanteAlta:
+      type: object
+      required: [nombreCompleto]
+      properties:
+        profesionalId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Legajo vinculado; null o ausencia significa disertante externo
+        nombreCompleto:
+          type: string
+          minLength: 2
+          maxLength: 200
+        tituloProfesional:
+          type: string
+          nullable: true
+          maxLength: 200
+        presentacion:
+          type: string
+          nullable: true
+          maxLength: 2000
+    DisertanteCambios:
+      type: object
+      properties:
+        profesionalId:
+          type: string
+          format: uuid
+          nullable: true
+        nombreCompleto:
+          type: string
+          minLength: 2
+          maxLength: 200
+        tituloProfesional:
+          type: string
+          nullable: true
+          maxLength: 200
+        presentacion:
+          type: string
+          nullable: true
+          maxLength: 2000
+      description: Edición parcial; null borra los campos anulables y omitir conserva.
+    AsignarDisertantes:
+      type: object
+      required: [disertantes]
+      properties:
+        disertantes:
+          type: array
+          maxItems: 50
+          uniqueItems: true
+          description: Ids ordenados de disertantes; una lista vacía quita todas las asignaciones
+          items:
+            type: string
+            format: uuid
+    Convocatoria:
+      type: object
+      required:
+        - id
+        - contenidoId
+        - apertura
+        - cierre
+        - cupo
+        - destinatarios
+        - costo
+        - creadoEn
+        - actualizadoEn
+      properties:
+        id:
+          type: string
+          format: uuid
+        contenidoId:
+          type: string
+          format: uuid
+        apertura:
+          type: string
+          format: date-time
+        cierre:
+          type: string
+          format: date-time
+        cupo:
+          type: integer
+          nullable: true
+        destinatarios:
+          type: array
+          items:
+            type: string
+            enum: [matriculados, profesionales_externos, publico_general]
+        costo:
+          type: string
+          nullable: true
+          description: Decimal serializado como texto; null significa convocatoria gratuita
+        creadoEn:
+          type: string
+          format: date-time
+        actualizadoEn:
+          type: string
+          format: date-time
+    ConvocatoriaUpsert:
+      type: object
+      required: [apertura, cierre, destinatarios]
+      properties:
+        apertura:
+          type: string
+          format: date-time
+        cierre:
+          type: string
+          format: date-time
+        cupo:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 100000
+          description: Cupo máximo; null o ausencia significa sin cupo
+        destinatarios:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items:
+            type: string
+            enum: [matriculados, profesionales_externos, publico_general]
+        costo:
+          type: string
+          nullable: true
+          pattern: ^\d{1,10}(\.\d{1,2})?$
+          description: Costo como decimal de texto; null significa convocatoria gratuita
+    ComprobanteInterno:
+      type: object
+      required:
+        - id
+        - inscripcionId
+        - movimientoId
+        - numero
+        - emitidoEn
+        - nombreInscripto
+        - cursoTitulo
+        - monto
+        - medioPago
+        - tipo
+      properties:
+        id:
+          type: string
+          format: uuid
+        inscripcionId:
+          type: string
+          format: uuid
+        movimientoId:
+          type: string
+          format: uuid
+        numero:
+          type: string
+          description: Número entero serializado como texto por precisión JSON
+        emitidoEn:
+          type: string
+          format: date-time
+        nombreInscripto:
+          type: string
+        cursoTitulo:
+          type: string
+        monto:
+          type: string
+          description: Decimal serializado como texto
+        medioPago:
+          type: string
+        tipo:
+          type: string
+          example: interno_no_fiscal
+          description: Comprobante interno de gestión; nunca fiscal
+    Inscripcion:
+      type: object
+      required:
+        - id
+        - convocatoriaId
+        - contenidoId
+        - cursoTitulo
+        - tipoInscripto
+        - profesionalId
+        - nombreCompleto
+        - email
+        - telefono
+        - estado
+        - estadoCobro
+        - movimientoId
+        - registradaEn
+        - canceladaEn
+        - motivoCancelacion
+        - costo
+        - comprobante
+      properties:
+        id:
+          type: string
+          format: uuid
+        convocatoriaId:
+          type: string
+          format: uuid
+        contenidoId:
+          type: string
+          format: uuid
+        cursoTitulo:
+          type: string
+        tipoInscripto:
+          type: string
+          enum: [matriculado, profesional_externo, publico_general]
+        profesionalId:
+          type: string
+          format: uuid
+          nullable: true
+        nombreCompleto:
+          type: string
+        email:
+          type: string
+          nullable: true
+        telefono:
+          type: string
+          nullable: true
+        estado:
+          type: string
+          enum: [registrada, confirmada, cancelada]
+        estadoCobro:
+          type: string
+          enum: [no_requerido, pendiente, registrado]
+        movimientoId:
+          type: string
+          format: uuid
+          nullable: true
+        registradaEn:
+          type: string
+          format: date-time
+        canceladaEn:
+          type: string
+          format: date-time
+          nullable: true
+        motivoCancelacion:
+          type: string
+          nullable: true
+        costo:
+          type: string
+          nullable: true
+          description: Decimal serializado como texto
+        comprobante:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ComprobanteInterno'
+    PaginaInscripciones:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Inscripcion'
+        siguienteCursor:
+          type: string
+          nullable: true
+    InscripcionManual:
+      type: object
+      required: [tipoInscripto]
+      properties:
+        tipoInscripto:
+          type: string
+          enum: [matriculado, profesional_externo, publico_general]
+        profesionalId:
+          type: string
+          format: uuid
+          description: Requerido solo cuando tipoInscripto es matriculado
+        nombreCompleto:
+          type: string
+          minLength: 2
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        telefono:
+          type: string
+          maxLength: 30
+      description: >
+        El matriculado deriva nombre y contacto del legajo: no se aceptan esos
+        campos para ese tipo. Los no matriculados requieren nombre y al menos
+        email o teléfono.
+    InscripcionCambios:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [confirmada, cancelada]
+        motivoCancelacion:
+          type: string
+          maxLength: 500
+    CobroInscripcion:
+      type: object
+      required: [medioPago]
+      properties:
+        medioPago:
+          type: string
+          minLength: 2
+          maxLength: 80
+    ResumenInscripciones:
+      type: object
+      required: [convocatoriaId, cupo, ocupadas, disponibles, registradas, confirmadas, canceladas]
+      properties:
+        convocatoriaId:
+          type: string
+          format: uuid
+        cupo:
+          type: integer
+          nullable: true
+        ocupadas:
+          type: integer
+        disponibles:
+          type: integer
+          nullable: true
+        registradas:
+          type: integer
+        confirmadas:
+          type: integer
+        canceladas:
+          type: integer
+    EvidenciaAceptacion:
+      type: object
+      required: [ip, userAgent]
+      properties:
+        ip:
+          type: string
+          nullable: true
+        userAgent:
+          type: string
+          nullable: true
+    DeclaracionJurada:
+      type: object
+      required:
+        - id
+        - profesionalId
+        - textoVersion
+        - textoSnapshot
+        - modalidad
+        - detalle
+        - metodo
+        - evidencia
+        - aceptadaEn
+        - estado
+      properties:
+        id:
+          type: string
+          format: uuid
+        profesionalId:
+          type: string
+          format: uuid
+        textoVersion:
+          type: integer
+        textoSnapshot:
+          type: string
+          description: Snapshot inmutable del texto aceptado en el momento de firmar
+        modalidad:
+          type: string
+          enum: [consultorio, domicilio, ambos]
+        detalle:
+          type: string
+          nullable: true
+          description: Detalle interno/legal de consultorios o localidades; nunca público
+        metodo:
+          type: string
+        evidencia:
+          $ref: '#/components/schemas/EvidenciaAceptacion'
+        aceptadaEn:
+          type: string
+          format: date-time
+        estado:
+          type: string
+          enum: [vigente, reemplazada]
+    PaginaDeclaracionesJuradas:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeclaracionJurada'
+        siguienteCursor:
+          type: string
+          nullable: true
+    DeclaracionJuradaPresentacion:
+      type: object
+      required: [modalidad, aceptacion]
+      properties:
+        modalidad:
+          type: string
+          enum: [consultorio, domicilio, ambos]
+        detalle:
+          type: string
+          nullable: true
+          minLength: 2
+          maxLength: 2000
+          description: Obligatorio si la modalidad incluye consultorio
+        aceptacion:
+          type: boolean
+          description: Debe ser true literalmente; la declaración exige aceptación expresa
+    DeclaracionJuradaTexto:
+      type: object
+      required: [id, version, texto, vigente, creadoEn]
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        texto:
+          type: string
+          description: >
+            Texto configurable de la declaración jurada. La versión inicial es
+            provisional: la institución debe reemplazarla por la redacción legal
+            definitiva.
+        vigente:
+          type: boolean
+        creadoEn:
+          type: string
+          format: date-time
+    PaginaDeclaracionJuradaTextos:
+      type: object
+      required: [datos, siguienteCursor]
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeclaracionJuradaTexto'
+        siguienteCursor:
+          type: string
+          nullable: true
+    DeclaracionJuradaTextoAlta:
+      type: object
+      required: [texto]
+      properties:
+        texto:
+          type: string
+          minLength: 20
+          maxLength: 20000
+          description: >
+            Nueva versión del texto legal. Al crearla queda vigente y la anterior
+            pasa a histórica; las declaraciones ya firmadas conservan su snapshot.

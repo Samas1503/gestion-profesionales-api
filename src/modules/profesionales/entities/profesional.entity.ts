@@ -16,6 +16,7 @@ export type ProfesionalEntity = {
   fotoUrl: string | null;
   especialidades: string[];
   lugarAtencion: string | null;
+  localidad: string | null;
   creadoEn: string;
   actualizadoEn: string;
 };

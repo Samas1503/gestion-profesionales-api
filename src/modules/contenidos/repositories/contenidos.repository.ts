@@ -3,6 +3,8 @@ import { Trx } from '../../../database/db-driver';
 import {
   ContenidoEntidad,
   ContenidoPublicoEntidad,
+  ConvocatoriaPublicaEntidad,
+  DisertantePublicoEntidad,
   TipoContenido,
 } from '../entities/contenido.entity';
 
@@ -273,6 +275,49 @@ export class ContenidosRepository {
       mimeType: fila.mime_type,
       tamanoBytes: Number(fila.tamano_bytes),
       rutaRelativa: fila.ruta_relativa,
+    };
+  }
+  /** Disertantes visibles del detalle público, por la definer tenant-local. */
+  async disertantesPublicos(
+    trx: Trx,
+    tenantId: string,
+    contenidoId: string,
+  ): Promise<DisertantePublicoEntidad[]> {
+    const filas = await trx.query<{
+      nombre_completo: string;
+      titulo_profesional: string | null;
+      presentacion: string | null;
+      orden: number;
+    }>(`select * from contenido_disertantes_publicos($1,$2)`, [tenantId, contenidoId]);
+    return filas.map((f) => ({
+      nombreCompleto: f.nombre_completo,
+      tituloProfesional: f.titulo_profesional,
+      presentacion: f.presentacion,
+      orden: Number(f.orden),
+    }));
+  }
+
+  /** Convocatoria pública del curso, o null si no tiene una configurada. */
+  async convocatoriaPublica(
+    trx: Trx,
+    tenantId: string,
+    contenidoId: string,
+  ): Promise<ConvocatoriaPublicaEntidad | null> {
+    const filas = await trx.query<{
+      apertura: string | Date;
+      cierre: string | Date;
+      cupo: number | null;
+      destinatarios: string[];
+      costo: unknown;
+    }>(`select * from curso_convocatoria_publica($1,$2)`, [tenantId, contenidoId]);
+    const f = filas[0];
+    if (!f) return null;
+    return {
+      apertura: iso(f.apertura) as string,
+      cierre: iso(f.cierre) as string,
+      cupo: f.cupo === null ? null : Number(f.cupo),
+      destinatarios: f.destinatarios,
+      costo: f.costo === null || f.costo === undefined ? null : String(f.costo),
     };
   }
 }

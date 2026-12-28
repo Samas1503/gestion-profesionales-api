@@ -38,5 +38,28 @@ export function mapearContenidoPublico(
       c.tienePortada && (c.tipo === 'curso' || c.tipo === 'evento')
         ? `/v1/publico/${tenantSlug}/contenidos/${c.id}/portada`
         : null,
+    ...(c.disertantes !== undefined
+      ? {
+          disertantes: c.disertantes.map((d) => ({
+            nombreCompleto: d.nombreCompleto,
+            tituloProfesional: d.tituloProfesional,
+            presentacion: d.presentacion,
+            orden: d.orden,
+          })),
+        }
+      : {}),
+    ...(c.convocatoria !== undefined
+      ? {
+          convocatoria: c.convocatoria
+            ? {
+                apertura: c.convocatoria.apertura,
+                cierre: c.convocatoria.cierre,
+                cupo: c.convocatoria.cupo,
+                destinatarios: c.convocatoria.destinatarios,
+                costo: c.convocatoria.costo,
+              }
+            : null,
+        }
+      : {}),
   };
 }

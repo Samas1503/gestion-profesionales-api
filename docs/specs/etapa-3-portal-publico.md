@@ -1,6 +1,6 @@
 # Etapa 3 — Portal público, cursos y eventos
 
-**Estado al 2026-12-26:** implementada y desplegada en producción; etapa no cerrada por datos/UX pendientes y porque convocatorias/inscripciones/disertantes siguen especificados sin implementar. Las decisiones del 2026-12-26 sobre localidad visible y declaración jurada de lugar de atención son objetivo documental pendiente de implementación: el backend, las funciones SQL públicas, los DTOs, `docs/openapi/v1.yaml` y el frontend actuales todavía omiten la localidad.
+**Estado al 2026-12-26:** implementada y desplegada en producción la base (contenidos, padrón, perfiles, matriculación, quejas). En la rama `feat/etapa-3-portal-publico-fase-2` (PR pendiente contra `dev`; sin mergear, desplegar ni migrar) quedaron implementados: convocatorias/inscripciones/disertantes del anexo, la localidad visible en padrón/perfil (RN-3.23/RN-3.24) y la declaración jurada versionada (RN-3.25 a RN-3.30). El backend desplegado y el frontend actuales todavía omiten todo eso; la redacción legal definitiva del texto de la declaración jurada sigue pendiente en PA-3.18 y la versión sembrada es provisional.
 
 **Fecha de la especificación:** 2026-12-08. Estado actualizado: 2026-12-09; detalle en [../CEREBRO.md](../CEREBRO.md).
 

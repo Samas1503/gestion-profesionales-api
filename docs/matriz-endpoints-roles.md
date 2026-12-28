@@ -58,8 +58,27 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/contenidos/{contenidoId}` | `getContenido` | `contenido.leer` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `PATCH /v1/contenidos/{contenidoId}` | `updateContenido` | `contenido.actualizar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `DELETE /v1/contenidos/{contenidoId}` | `deleteContenido` | `contenido.eliminar` | Sí | Sí | A definir | No | No | No | No | No | 401 |
+| `GET /v1/contenidos/{contenidoId}/convocatoria` | `getConvocatoriaCurso` | `convocatoria.leer` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `PUT /v1/contenidos/{contenidoId}/convocatoria` | `putConvocatoriaCurso` | `convocatoria.actualizar` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `PUT /v1/contenidos/{contenidoId}/disertantes` | `putDisertantesContenido` | `disertante.actualizar` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `GET /v1/contenidos/{contenidoId}/inscripciones` | `listInscripcionesCurso` | `inscripcion.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
+| `POST /v1/contenidos/{contenidoId}/inscripciones` | `createInscripcionManual` | `inscripcion.crear` | Sí | Sí | No | No | Propio | No | No | No | 401 |
+| `GET /v1/contenidos/{contenidoId}/inscripciones/resumen` | `getResumenInscripcionesCurso` | `inscripcion.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
+| `POST /v1/contenidos/{contenidoId}/inscripciones/yo` | `createAutoinscripcionCurso` | `inscripcion.crear` | Sí | Sí | No | No | Propio | No | No | No | 401 |
 | `POST /v1/contenidos/{contenidoId}/restaurar` | `restoreContenido` | `contenido.restaurar` | Sí | Sí | No | No | No | No | No | No | 401 |
 | `GET /v1/credenciales` | `listCredenciales` | `credencial.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
+| `GET /v1/declaraciones-juradas` | `listDeclaracionesJuradas` | `declaracion_jurada.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
+| `GET /v1/declaraciones-juradas/{declaracionId}` | `getDeclaracionJurada` | `declaracion_jurada.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
+| `GET /v1/declaraciones-juradas/texto` | `getTextoVigenteDeclaracionJurada` | `declaracion_jurada_texto.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
+| `GET /v1/declaraciones-juradas/textos` | `listTextosDeclaracionJurada` | `declaracion_jurada_texto.gestionar` | Sí | No | No | Sí | No | No | No | No | 401 |
+| `POST /v1/declaraciones-juradas/textos` | `createTextoDeclaracionJurada` | `declaracion_jurada_texto.gestionar` | Sí | No | No | Sí | No | No | No | No | 401 |
+| `GET /v1/declaraciones-juradas/yo` | `listMisDeclaracionesJuradas` | `declaracion_jurada.leer` | Sí | Sí | No | Sí | Propio | No | No | No | 401 |
+| `POST /v1/declaraciones-juradas/yo` | `createMiDeclaracionJurada` | `declaracion_jurada.presentar` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/disertantes` | `listDisertantes` | `disertante.leer` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `POST /v1/disertantes` | `createDisertante` | `disertante.crear` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `GET /v1/disertantes/{disertanteId}` | `getDisertante` | `disertante.leer` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `PATCH /v1/disertantes/{disertanteId}` | `updateDisertante` | `disertante.actualizar` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `DELETE /v1/disertantes/{disertanteId}` | `deleteDisertante` | `disertante.eliminar` | Sí | Sí | No | No | No | No | No | No | 401 |
 | `GET /v1/documentos` | `listDocumentos` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `POST /v1/documentos` | `createDocumento` | `documento.crear` | Sí | Sí | Sí | No | No | No | No | No | 401 |
 | `PATCH /v1/documentos/{documentoId}` | `updateDocumento` | `documento.actualizar` | Sí | Sí | Sí | No | No | No | No | No | 401 |
@@ -84,6 +103,10 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/historias-clinicas/{historiaId}/encuentros` | `createEncuentro` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
 | `POST /v1/historias-clinicas/{historiaId}/entradas` | `createEntrada` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/historias-clinicas/{historiaId}/mapa-3d/marcas` | `listMarcasMapa3d` | `historia.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/inscripciones/{inscripcionId}` | `getInscripcion` | `inscripcion.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
+| `PATCH /v1/inscripciones/{inscripcionId}` | `updateInscripcion` | `inscripcion.actualizar` | Sí | Sí | No | No | No | No | No | No | 401 |
+| `POST /v1/inscripciones/{inscripcionId}/cobro` | `createCobroInscripcion` | `inscripcion.cobrar` | No | No | Sí | No | No | No | No | No | 401 |
+| `GET /v1/inscripciones/yo` | `listMisInscripciones` | `inscripcion.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `GET /v1/notificaciones` | `listNotificaciones` | `notificacion.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/pacientes` | `listMisPacientes` | `paciente.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `POST /v1/pacientes` | `createPaciente` | `paciente.crear` | No | No | No | No | Propio | No | No | No | 401 |

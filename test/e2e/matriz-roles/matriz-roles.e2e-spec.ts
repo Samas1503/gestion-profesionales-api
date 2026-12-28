@@ -70,6 +70,12 @@ const RUTAS_INTERNAS_SIN_ALCANCE_PROPIO = new Set([
   'get /v1/documentos/faltantes',
   'get /v1/profesionales',
   'get /v1/profesionales/{profesionalId}',
+  // Colecciones institucionales del pack de cursos y de la declaración
+  // jurada: el alcance propio se ejerce por /v1/inscripciones/yo y
+  // /v1/declaraciones-juradas/yo, no por la colección del tenant.
+  'get /v1/contenidos/{contenidoId}/inscripciones',
+  'get /v1/contenidos/{contenidoId}/inscripciones/resumen',
+  'get /v1/declaraciones-juradas',
 ]);
 
 function claveOperacion(op: OperacionDescubierta): string {

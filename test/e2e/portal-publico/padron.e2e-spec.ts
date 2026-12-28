@@ -43,9 +43,20 @@ describe('HU-3.1 — Padrón solo habilitados', () => {
     expect(matriculas).toContain('MP-0002');
     expect(matriculas).not.toContain('MP-0003'); // no habilitada
     for (const item of res.body.datos) {
-      expect(Object.keys(item).sort()).toEqual(['matricula', 'nombreCompleto']);
+      expect(Object.keys(item).sort()).toEqual(['localidad', 'matricula', 'nombreCompleto']);
       expect(item).not.toHaveProperty('id');
     }
+  });
+
+  it('expone localidad declarada o null, nunca lugarAtencion ni dirección exacta', async () => {
+    const res = await padron(SLUG).expect(200);
+    const ana = res.body.datos.find((d: { matricula: string }) => d.matricula === 'MP-0001');
+    const bruno = res.body.datos.find((d: { matricula: string }) => d.matricula === 'MP-0002');
+    // RN-3.23/RN-3.24: la localidad estructurada se expone; null si no está informada.
+    expect(ana.localidad).toBe('San Salvador de Jujuy');
+    expect(bruno.localidad).toBeNull();
+    // El texto libre de lugar_atencion jamás se filtra, ni siquiera como parte de otro campo.
+    expect(JSON.stringify(res.body)).not.toContain('Consultorio Ejemplo');
   });
 
   it('cuando el habilitado pasa a no_habilitado, la respuesta ya no lo incluye', async () => {

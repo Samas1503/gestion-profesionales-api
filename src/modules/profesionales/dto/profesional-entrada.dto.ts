@@ -59,6 +59,19 @@ class CamposLegajoDto {
   lugarAtencion?: string | null;
 
   @ApiPropertyOptional({
+    nullable: true,
+    minLength: 2,
+    maxLength: 120,
+    description:
+      'Localidad de atención declarada para exposición pública (ADR 0032). Dato estructurado; nunca se deriva de lugarAtencion.',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Length(2, 120)
+  localidad?: string | null;
+
+  @ApiPropertyOptional({
     type: 'object',
     additionalProperties: {
       nullable: true,
