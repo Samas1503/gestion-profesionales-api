@@ -118,19 +118,18 @@ Valores: **Sí** (acceso), **Propio** (solo lo suyo), **No** (denegado), **A def
 
 | Permiso | Descripción | Presidencia | Secretaría | Tesorería | Admin. institución | Profesional | Paciente | Admin. plataforma | Público |
 | ------- | ----------- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `historia.leer` | Leer historias clínicas de los propios pacientes | No | No | No | No | Propio | No | No | No |
-| `historia.crear` | Abrir historias clínicas | No | No | No | No | Propio | No | No | No |
-| `historia.actualizar` | Editar historias clínicas propias | No | No | No | No | Propio | No | No | No |
-| `historia.eliminar` | Eliminar historias clínicas | No | No | No | No | No | No | No | No |
-| `entrada_historia.leer` | Leer entradas de historia clínica | No | No | No | No | Propio | No | No | No |
-| `entrada_historia.crear` | Escribir entradas de historia clínica | No | No | No | No | Propio | No | No | No |
-| `entrada_historia.actualizar` | Editar entradas de historia clínica | No | No | No | No | Propio | No | No | No |
-| `entrada_historia.eliminar` | Eliminar entradas de historia clínica | No | No | No | No | No | No | No | No |
+| `historia.leer` | Leer historias clínicas propias, encuentros y respuestas | No | No | No | No | Propio | No | No | No |
+| `historia.escribir` | Abrir historias, atender turnos, registrar encuentros y evoluciones | No | No | No | No | Propio | No | No | No |
+| `historia.exportar` | Exportar el documento clínico de un encuentro propio | No | No | No | No | Propio | No | No | No |
+| `consentimiento.registrar` | Registrar consentimientos informados firmados | No | No | No | No | Propio | No | No | No |
+| `consentimiento.revocar` | Revocar consentimientos con motivo | No | No | No | No | Propio | No | No | No |
 | `afeccion.leer` | Leer afecciones registradas en la historia | No | No | No | No | Propio | No | No | No |
-| `afeccion.crear` | Registrar afecciones en el mapa corporal | No | No | No | No | Propio | No | No | No |
-| `afeccion.actualizar` | Corregir, resolver o anular afecciones | No | No | No | No | Propio | No | No | No |
-| `afeccion.eliminar` | Eliminar afecciones | No | No | No | No | No | No | No | No |
-| `catalogo.leer` | Leer los catálogos de la historia clínica (zonas, afecciones) | No | No | No | No | Sí | No | No | No |
+| `afeccion.escribir` | Registrar, actualizar, resolver o anular afecciones por eventos | No | No | No | No | Propio | No | No | No |
+| `catalogo.leer` | Leer los catálogos de la historia clínica (CIE-10, zonas) | No | No | No | No | Sí | No | No | No |
+| `plantilla_hc.leer` | Leer definiciones de plantillas y catálogos de historia clínica | No | No | No | Sí | Sí | No | No | No |
+| `plantilla_hc.administrar` | Crear y editar plantillas de historia clínica del tenant | No | No | No | Sí | No | No | No | No |
+| `plantilla_hc.publicar` | Publicar o retirar versiones de plantilla del tenant | No | No | No | Sí | No | No | No | No |
+| `catalogo_hc.ajustar` | Ajustar catálogos de historia clínica del tenant | No | No | No | Sí | No | No | No | No |
 
 ## Etapa 5 — Gestión económica
 

@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: >
     Contrato /v1 compartido con el frontend institucional. Las operaciones con
-    x-implementado: true describen comportamiento vigente; las de etapas 4 y 5
+    x-implementado: true describen comportamiento vigente; las de la etapa 5
     se conservan como objetivo con x-implementado: false y hoy responden 404 o
     501 según la ruta. Es una API interna versionada, no un contrato público
     estable para terceros.
@@ -17,10 +17,11 @@ info:
       de actoresConAcceso, incluido el alcance propio, pero el service exige
       alcance general y responde 403 a ese acceso.
     - >-
-      Los stubs GET de historias clínicas y finanzas existen en runtime con
-      operationIds transitorios autogenerados; este contrato conserva los
-      operationIds objetivo listHistorias y listMovimientos y los marca
-      x-implementado: false.
+      El stub GET de finanzas existe en runtime con operationId transitorio
+      autogenerado; este contrato conserva el operationId objetivo
+      listMovimientos y lo marca x-implementado: false. Las operaciones de
+      historia clínica son implementación vigente de la etapa 4
+      (x-implementado: true).
     - >-
       Algunas claves nullables de respuestas (por ejemplo campos de auditoría
       y email de usuarios) se declaran requeridas porque los mappers siempre
@@ -46,16 +47,20 @@ tags:
   - name: portal-paciente
   - name: notificaciones
   - name: contenidos
-  - name: disertantes
-  - name: convocatorias
-  - name: inscripciones
-  - name: declaraciones-juradas
   - name: estadisticas
   - name: verificacion
   - name: sugerencias
   - name: solicitudes-matriculacion
   - name: panel
-  - name: historias
+  - name: disertantes
+  - name: convocatorias
+  - name: inscripciones
+  - name: declaraciones-juradas
+  - name: historias-clinicas
+  - name: encuentros
+  - name: plantillas-hc
+  - name: catalogos
+  - name: consentimientos
   - name: finanzas
 paths:
   /health:
@@ -3329,6 +3334,107 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+    post:
+      tags:
+        - pacientes
+      operationId: createPaciente
+      x-roles:
+        - profesional
+      x-permiso: paciente.crear
+      summary: Alta clínica del paciente por documento exacto
+      description:
+        '> RN-4.9/spec 6.8: sin INSERT directo a nivel SQL — el alta pasa por la función tenant-local auditada.
+        Documento duplicado → 409 PACIENTE_EXISTENTE con el id del existente.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPacienteClinico'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: PACIENTE_EXISTENTE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/pacientes/{pacienteId}:
+    patch:
+      tags:
+        - pacientes
+      operationId: updatePaciente
+      x-roles:
+        - profesional
+      x-permiso: paciente.actualizar
+      summary: Actualización de datos básicos del paciente por el profesional vinculado
+      description:
+        '> Solo profesionales con vínculo de turno o historia actualizan datos administrativos básicos; la
+        RLS impide la escritura sobre pacientes ajenos a nivel SQL.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: pacienteId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarPacienteClinico'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — inexistente o sin vínculo (uniforme)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/pacientes/{pacienteId}/turnos:
     get:
       tags: [pacientes]
@@ -6557,6 +6663,618 @@ paths:
       description: Restauración auditada del borrado lógico.
       security:
         - bearerAuth: []
+  /v1/catalogos-hc/{catalogo}:
+    get:
+      tags:
+        - catalogos
+      operationId: getCatalogoHc
+      x-roles:
+        - administrador_institucion
+        - profesional
+      x-permiso: plantilla_hc.leer
+      summary: Catálogo clínico resuelto con los ajustes del tenant
+      description:
+        '> Devuelve el catálogo base de plataforma con el overlay del tenant aplicado: ítems ocultos, etiquetas
+        renombradas, orden e ítems propios. Los ítems ocultos no se devuelven pero las respuestas históricas que los
+        referencian siguen siendo válidas.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: catalogo
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — catálogo inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/catalogos-hc/{catalogo}/ajustes:
+    put:
+      tags:
+        - catalogos
+      operationId: putCatalogoHcAjustes
+      x-roles:
+        - administrador_institucion
+      x-permiso: catalogo_hc.ajustar
+      summary: Configura los ajustes del tenant sobre un catálogo clínico
+      description:
+        '> RN-4B.29: overlay por ítem (ocultar/renombrar/reordenar). El catálogo cerrado `clasificacion_diabetes`
+        no admite ajustes ni ítems propios: 422 CATALOGO_CERRADO.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: catalogo
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: CATALOGO_CERRADO o ajuste sobre ítem inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/catalogos-hc/{catalogo}/items:
+    post:
+      tags:
+        - catalogos
+      operationId: createCatalogoHcItem
+      x-roles:
+        - administrador_institucion
+      x-permiso: catalogo_hc.ajustar
+      summary: Agrega un ítem propio del tenant a un catálogo abierto
+      description:
+        '> Los ítems propios del tenant conviven con los de plataforma y solo los ve ese tenant. Nunca en
+        `clasificacion_diabetes` (CATALOGO_CERRADO).'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: catalogo
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de código duplicado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: CATALOGO_CERRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/catalogos/codigos:
+    get:
+      tags:
+        - catalogos
+      operationId: listCatalogoCodigos
+      x-roles:
+        - profesional
+      x-permiso: catalogo.leer
+      summary: Búsqueda de códigos CIE-10 con sinónimos
+      description:
+        '> Búsqueda insensible a mayúsculas sobre códigos y sinónimos de la edición indicada (o de todas).
+        No infiere anatomía ni agrupa por zona corporal.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: q
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: edicion
+          required: false
+          in: query
+          description: edición del catálogo
+          schema:
+            type: string
+        - name: sistema
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: grupo
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/catalogos/versiones:
+    get:
+      tags:
+        - catalogos
+      operationId: listCatalogoVersiones
+      x-roles:
+        - profesional
+      x-permiso: catalogo.leer
+      summary: Ediciones del catálogo CIE-10 cargadas en la plataforma
+      description:
+        '> Catálogo compartido de plataforma (anexo A §8). Las ediciones coexisten y los diagnósticos guardan
+        la edición exacta usada.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      responses:
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/catalogos/zonas:
+    get:
+      tags:
+        - catalogos
+      operationId: listCatalogoZonas
+      x-roles:
+        - profesional
+      x-permiso: catalogo.leer
+      summary: Zonas corporales del mapa, opcionalmente por región
+      description:
+        '> Zonas corporales de plataforma para marcas de afecciones y diagnósticos. La pareja zona/lateralidad
+        se valida junta o ausente (RN-4.26); `zona_inusual` admite cualquier par con advertencia no bloqueante (RN-4A.8).'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: region
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/consentimiento-plantillas/vigente:
+    get:
+      tags:
+        - consentimientos
+      operationId: getConsentimientoPlantillaVigente
+      x-roles:
+        - profesional
+      x-permiso: consentimiento.registrar
+      summary: Texto vigente de la plantilla de consentimiento del tenant
+      description: '> Una sola versión vigente por tenant; el texto firmado se copia como snapshot en cada consentimiento.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      responses:
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — el tenant no configuró ninguna
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/consentimientos/{consentimientoId}/revocar:
+    post:
+      tags:
+        - consentimientos
+      operationId: revocarConsentimiento
+      x-roles:
+        - profesional
+      x-permiso: consentimiento.revocar
+      summary: Revoca un consentimiento informado vigente
+      description: '> Marca la revocación con motivo obligatorio sin borrar ni editar el consentimiento original (append-only).'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: consentimientoId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevocarConsentimiento'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA — motivo vacío
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: ESTADO_INVALIDO — ya revocado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/encuentros/{encuentroId}:
+    get:
+      tags:
+        - encuentros
+      operationId: getEncuentro
+      x-roles:
+        - profesional
+      x-permiso: historia.leer
+      summary: Encuentro con sus respuestas, firma y datos de ciclo de vida
+      description:
+        '> Solo el profesional titular de la historia lo lee; otro profesional recibe el mismo 404 que un
+        recurso inexistente (RN-4.2).'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: encuentroId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — inexistente o de otro profesional (uniforme)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/encuentros/{encuentroId}/cerrar:
+    post:
+      tags:
+        - encuentros
+      operationId: cerrarEncuentro
+      x-roles:
+        - profesional
+      x-permiso: historia.escribir
+      summary: Cierre transaccional del encuentro con invariante CIE-10
+      description:
+        '> RN-4.13/4.15/4.21: cascada determinística en una sola transacción — 1) esquema completo y requeridos
+        efectivos (base OR tenant, menos invisibles por condición) → 422 RESPUESTAS_INCOMPLETAS con punteros JSON; 2)
+        firma del profesional → FIRMA_FALTANTE; 3) materialización por lista blanca `nucleo_destino` e invariante de
+        al menos un diagnóstico CIE-10 asignable → DIAGNOSTICO_CIE10_FALTANTE. Si cualquier paso falla no queda nada
+        a medias. El encuentro cerrado es inmutable por trigger.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: encuentroId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: ENCUENTRO_CERRADO — ya estaba cerrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: RESPUESTAS_INCOMPLETAS, FIRMA_FALTANTE o DIAGNOSTICO_CIE10_FALTANTE según la cascada
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/encuentros/{encuentroId}/evoluciones:
+    post:
+      tags:
+        - encuentros
+      operationId: createEvolucion
+      x-roles:
+        - profesional
+      x-permiso: historia.escribir
+      summary: Evolución posterior al cierre, como entrada append-only
+      description:
+        '> HU-4.12: la evolución es una entrada nueva vinculada al encuentro cerrado; nunca edita el encuentro
+        ni sus respuestas. Puede incluir fichas gráficas.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: encuentroId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearEvolucion'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: ENCUENTRO_BORRADOR — el encuentro aún no cerró
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Nota vacía o ficha inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/encuentros/{encuentroId}/respuestas:
+    put:
+      tags:
+        - encuentros
+      operationId: putRespuestas
+      x-roles:
+        - profesional
+      x-permiso: historia.escribir
+      summary: Guardado parcial de respuestas del encuentro en borrador
+      description:
+        '> HU-4.10: validación `parcial` del esquema efectivo (tipos, sin exigir requeridos). Encuentro cerrado
+        → 409 ENCUENTRO_CERRADO; nunca edita respuestas de un encuentro cerrado.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: encuentroId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuardarRespuestas'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: ENCUENTRO_CERRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: RESPUESTA_INVALIDA — tipo o valor fuera del esquema
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/disertantes:
     get:
       tags: [disertantes]
@@ -8051,42 +8769,467 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problema'
   /v1/historias-clinicas:
-    get:
-      tags: [historias]
-      operationId: listHistorias
-      x-implementado: false
-      summary: Historias del profesional autenticado
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          description: Historias propias
-        '501':
-          $ref: '#/components/responses/NotImplemented'
     post:
-      tags: [historias]
+      tags:
+        - historias-clinicas
       operationId: createHistoria
-      x-implementado: false
-      summary: Abre la historia de un paciente propio
-      security:
-        - bearerAuth: []
-      responses:
-        '201':
-          description: Creada
-        '501':
-          $ref: '#/components/responses/NotImplemented'
-  /v1/historias-clinicas/{historiaId}/fichas:
-    post:
-      tags: [historias]
-      operationId: createFicha
-      x-implementado: false
-      summary: Guarda una zona afectada en la historia
+      x-roles:
+        - profesional
+      x-permiso: historia.escribir
+      summary: Abre la historia clínica de un paciente con el profesional de la sesión
+      description:
+        '> HU-4.2/RN-4.1: una sola historia por par paciente/profesional con numeración correlativa por profesional.
+        El alta es concurrente-segura: la unicidad la garantiza la base y el perdedor relee la fila ganadora.'
+      x-implementado: true
       security:
         - bearerAuth: []
       parameters:
-        - in: path
-          name: historiaId
+        - $ref: '#/components/parameters/XTenantSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearHistoria'
+      responses:
+        '201':
+          description: Historia creada
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoriaClinica'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — paciente inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: PACIENTE_YA_TIENE_HISTORIA — devuelve el id de la existente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    get:
+      tags:
+        - historias-clinicas
+      operationId: listHistorias
+      x-roles:
+        - profesional
+      x-permiso: historia.leer
+      summary: Historias del profesional autenticado, paginadas por cursor
+      description: '> Solo las historias propias; ningún rol administrativo puede listar historias clínicas.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+          description: Tamaño de página (1–200, por defecto 50)
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            type: string
+          description: Cursor opaco devuelto como `siguienteCursor` por la página anterior
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA — paginación inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/historias-clinicas/{historiaId}:
+    get:
+      tags:
+        - historias-clinicas
+      operationId: getHistoria
+      x-roles:
+        - profesional
+      x-permiso: historia.leer
+      summary: Historia clínica con línea de tiempo consolidada
+      description:
+        '> RN-4.2: la historia pertenece al profesional tratante. Otro profesional recibe el mismo 404 que
+        un recurso inexistente; secretaría no alcanza el controlador (403). Incluye entradas, encuentros y la clasificación
+        de diabetes derivada del núcleo, sin auditar valores clínicos.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: historiaId
           required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — inexistente o ajena (uniforme)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/historias-clinicas/{historiaId}/afecciones:
+    post:
+      tags:
+        - historias-clinicas
+      operationId: createAfeccion
+      x-roles:
+        - profesional
+      x-permiso: historia.escribir
+      summary: Alta de una afección como linaje de eventos
+      description:
+        '> RN-4A.3/4A.12: registra el evento `registrada` con zona y lateralidad obligatorias, severidad
+        opcional y nota acotada. `Idempotency-Key` obligatoria. Las afecciones nunca se editan ni borran: evolucionan
+        por eventos.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: historiaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AltaAfeccion'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Zona, lateralidad o código inválido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCY_KEY_REQUERIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    get:
+      tags:
+        - historias-clinicas
+      operationId: listAfecciones
+      x-roles:
+        - profesional
+      x-permiso: historia.leer
+      summary: Afecciones de la historia con su estado derivado
+      description:
+        '> El estado (vigente/resuelta/anulada) se deriva del último evento del linaje; se puede filtrar
+        por estado.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: historiaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: estado
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - vigente
+              - resuelta
+              - anulada
+        - name: grupo
+          required: false
+          in: query
+          description: grupo clínico del catálogo (micotica, viral, ungueal, ...)
+          schema:
+            type: string
+        - name: codigo
+          required: false
+          in: query
+          description: código CIE-10 exacto
+          schema:
+            type: string
+        - name: zona
+          required: false
+          in: query
+          description: código de zona corporal
+          schema:
+            type: string
+        - name: lateralidad
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - izquierdo
+              - derecho
+        - name: desde
+          required: false
+          in: query
+          description: delta — solo afecciones cuyo último evento tiene seq mayor
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Afecciones filtradas con su estado derivado
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store en todas las respuestas clínicas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Afeccion'
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/historias-clinicas/{historiaId}/afecciones/resumen:
+    get:
+      tags:
+        - historias-clinicas
+      operationId: getAfeccionesResumen
+      x-roles:
+        - profesional
+      x-permiso: historia.leer
+      summary: Resumen de afecciones vigentes de la historia
+      description: '> Conteos por grupo clínico y por código/lateralidad, solo vigentes; `seqActual`
+        es la marca de frescura del linaje para relecturas delta. Lectura propia auditada.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: historiaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Resumen de vigentes con seq de frescura
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store en todas las respuestas clínicas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AfeccionesResumen'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO (historia ajena o inexistente, uniforme)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/historias-clinicas/{historiaId}/afecciones/{afeccionId}:
+    get:
+      tags:
+        - historias-clinicas
+      operationId: getAfeccion
+      x-roles:
+        - profesional
+      x-permiso: historia.leer
+      summary: Detalle de una afección con el historial de su linaje
+      description: '> Estado derivado actual más todos los eventos append-only del linaje en orden
+        de seq. Afección de otra historia o inexistente: 404 uniforme.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: historiaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: afeccionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detalle con eventos del linaje
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store en todas las respuestas clínicas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AfeccionDetalle'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/historias-clinicas/{historiaId}/afecciones/{afeccionId}/eventos:
+    post:
+      tags:
+        - historias-clinicas
+      operationId: createAfeccionEvento
+      x-roles:
+        - profesional
+      x-permiso: historia.escribir
+      summary: 'Evento posterior de una afección: actualizar, resolver o anular'
+      description:
+        '> RN-4A.3/4A.4: el linaje es append-only. `motivo` (1–300) es obligatorio para actualizar y anular,
+        opcional para resolver. Una afección anulada o resuelta no admite más eventos (409 AFECCION_NO_VIGENTE).'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: historiaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: afeccionId
+          required: true
+          in: path
           schema:
             type: string
             format: uuid
@@ -8095,12 +9238,1184 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Ficha'
+              $ref: '#/components/schemas/EventoAfeccion'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: MOTIVO_FALTANTE o datos inválidos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/historias-clinicas/{historiaId}/encuentros:
+    post:
+      tags:
+        - historias-clinicas
+      operationId: createEncuentro
+      x-roles:
+        - profesional
+      x-permiso: historia.escribir
+      summary: Crea un encuentro en borrador sobre la historia
+      description:
+        '> Camino sin turno (guardia/llamado). La plantilla debe estar publicada en el tenant; el tipo es
+        explícito en este camino.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: historiaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearEncuentro'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: PLANTILLA_NO_VIGENTE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/historias-clinicas/{historiaId}/entradas:
+    post:
+      tags:
+        - historias-clinicas
+      operationId: createEntrada
+      x-roles:
+        - profesional
+      x-permiso: historia.escribir
+      summary: Entrada append-only de la historia con corrección por referencia
+      description:
+        '> RN-4.6: las entradas nunca se editan ni borran; la corrección es otra entrada con `corrigeEntradaId`
+        que referencia a la corregida. Puede vincularse a un encuentro y llevar fichas gráficas de zonas.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: historiaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearEntrada'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Entrada corregida inexistente o ficha inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/historias-clinicas/{historiaId}/mapa-3d/marcas:
+    get:
+      tags:
+        - historias-clinicas
+      operationId: listMarcasMapa3d
+      x-roles:
+        - profesional
+      x-permiso: historia.leer
+      summary: Marcas del mapa corporal consolidadas de la historia
+      description:
+        '> RN-4A.17: solo afecciones vigentes y diagnósticos no anulados de encuentros cerrados. Nunca infiere
+        anatomía desde el CIE-10: la marca existe solo si la zona quedó registrada. Capa CIE-10 mínima separada de las
+        marcas internas del anexo C.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: historiaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: origen
+          required: false
+          in: query
+          description: RN-4A.20 — repetible o separada por comas; por defecto ambos orígenes
+          schema:
+            type: string
+            enum:
+              - afeccion
+              - diagnostico
+        - name: encuentroId
+          required: false
+          in: query
+          description: filtra por encuentro; uno ajeno a la historia es 422 REFERENCIA_INVALIDA
+          schema:
+            format: uuid
+            type: string
+        - name: limite
+          required: false
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 200
+        - name: cursor
+          required: false
+          in: query
+          description: cursor opaco keyset de la página anterior
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de marcas ordenadas registradoEn desc, origen, origenId
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store en todas las respuestas clínicas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaMarcasMapa3d'
+        '400':
+          description: SOLICITUD_INVALIDA (origen desconocido o cursor inválido)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: REFERENCIA_INVALIDA (encuentroId que no pertenece a la historia)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/pacientes/{pacienteId}/consentimientos:
+    post:
+      tags:
+        - consentimientos
+      operationId: createConsentimiento
+      x-roles:
+        - profesional
+      x-permiso: consentimiento.registrar
+      summary: Registra un consentimiento informado firmado
+      description:
+        '> Append-only: guarda el snapshot inmutable del texto de la plantilla vigente, la firma embebida
+        del paciente o responsable y los procedimientos autorizados. Nunca se edita; la revocación es otra fila de estado.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: pacienteId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearConsentimiento'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — paciente o plantilla inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Firma faltante o datos incompletos
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc:
+    get:
+      tags:
+        - plantillas-hc
+      operationId: listPlantillasHc
+      x-roles:
+        - administrador_institucion
+        - profesional
+      x-permiso: plantilla_hc.leer
+      summary: Plantillas clínicos de la plataforma y del tenant
+      description:
+        '> Inventario de plantillas con su especialidad y estado de versiones, visible para profesionales
+        y administración.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      responses:
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    post:
+      tags:
+        - plantillas-hc
+      operationId: createPlantillaHc
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.administrar
+      summary: Crea una plantilla clínica del tenant con su primera versión en borrador
+      description: '> La definición se edita solo en borrador; la publicación es transaccional y retira a la predecesora.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPlantillaHc'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Código de plantilla duplicado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/versiones/{versionId}:
+    put:
+      tags:
+        - plantillas-hc
+      operationId: putPlantillaHcVersion
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.administrar
+      summary: Reemplazo bulk de la definición de un borrador
+      description: '> Reemplaza secciones y campos en una transacción. Versión publicada o retirada → 409 VERSION_PUBLICADA_INMUTABLE.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: versionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReemplazarDefinicionPlantilla'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Definición inválida (tipo desconocido, catálogo inexistente, nucleo_destino no admitido)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    delete:
+      tags:
+        - plantillas-hc
+      operationId: deletePlantillaHcVersion
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.administrar
+      summary: Elimina un borrador nunca publicado
+      description: '> Las versiones publicadas o retiradas son inmutables y no se borran (409 VERSION_PUBLICADA_INMUTABLE).'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: versionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Operación inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/versiones/{versionId}/definicion:
+    get:
+      tags:
+        - plantillas-hc
+      operationId: getPlantillaHcVersionDefinicion
+      x-roles:
+        - administrador_institucion
+        - profesional
+      x-permiso: plantilla_hc.leer
+      summary: 'Definición completa de una versión: secciones, campos, layouts y esquema'
+      description: '> Incluye el JSON Schema efectivo compilado en la publicación para validación del lado del cliente.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: versionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/versiones/{versionId}/publicar:
+    post:
+      tags:
+        - plantillas-hc
+      operationId: publishPlantillaHcVersion
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.publicar
+      summary: Publicación transaccional de la versión
+      description:
+        '> RN-4B.30: compila el esquema efectivo, exige al menos un campo `cie10` con destino `hc_diagnosticos`
+        (422 PLANTILLA_SIN_CIE10) y retira a la predecesora en la misma transacción. A partir de la publicación la versión
+        es inmutable.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: versionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: PLANTILLA_SIN_CIE10 o definición incompleta
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/versiones/{versionId}/retirar:
+    post:
+      tags:
+        - plantillas-hc
+      operationId: retirePlantillaHcVersion
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.publicar
+      summary: Retira una versión publicada
+      description:
+        '> Solo versiones publicadas (409 ESTADO_INVALIDO en otro caso). Los encuentros ya creados con ella
+        conservan su esquema congelado.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: versionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Operación inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/versiones/{versionId}/secciones:
+    put:
+      tags:
+        - plantillas-hc
+      operationId: putPlantillaHcSeccion
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.administrar
+      summary: Alta o edición de una sección del borrador
+      description: '> Upsert por id; solo en borrador.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: versionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Definición inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/versiones/{versionId}/secciones/{seccionId}:
+    delete:
+      tags:
+        - plantillas-hc
+      operationId: deletePlantillaHcSeccion
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.administrar
+      summary: Elimina una sección del borrador con sus campos
+      description: '> Solo en borrador; la publicada es inmutable.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: versionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: seccionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Operación inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/versiones/{versionId}/secciones/{seccionId}/campos:
+    put:
+      tags:
+        - plantillas-hc
+      operationId: putPlantillaHcCampo
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.administrar
+      summary: Alta o edición de un campo de sección del borrador
+      description:
+        '> El tipo debe pertenecer a la lista blanca del anexo B y `nucleo_destino` a la lista de proyecciones
+        admitidas por tipo (RN-4B.16).'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: versionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: seccionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Tipo, catálogo o nucleo_destino inválido
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/versiones/{versionId}/secciones/{seccionId}/campos/{campoId}:
+    delete:
+      tags:
+        - plantillas-hc
+      operationId: deletePlantillaHcCampo
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.administrar
+      summary: Elimina un campo del borrador
+      description: '> Solo en borrador.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: versionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: seccionId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - name: campoId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: Operación inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/vigente:
+    get:
+      tags:
+        - plantillas-hc
+      operationId: getPlantillaHcVigentePorEspecialidad
+      x-roles:
+        - administrador_institucion
+        - profesional
+      x-permiso: plantilla_hc.leer
+      summary: Versión vigente por especialidad del profesional de la sesión
+      description:
+        '> RN-4B.27: ruta estática declarada antes que los patrones dinámicos. Resuelve solo cuando hay exactamente
+        una candidata vigente; si hay cero o varias → 422 PLANTILLA_NO_VIGENTE.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: especialidad
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: PLANTILLA_NO_VIGENTE — sin candidata unívoca
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/{plantillaId}/obligatoriedad:
+    put:
+      tags:
+        - plantillas-hc
+      operationId: putPlantillaHcObligatoriedad
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.administrar
+      summary: Overlay de obligatoriedad del tenant sobre un campo
+      description:
+        '> RN-4B.22: el tenant puede endurecer (nunca aflojar) la obligatoriedad base de un campo. Los requeridos
+        efectivos del cierre son base OR tenant menos los invisibles por condición no cumplida.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: plantillaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObligatoriedadCampo'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — plantilla o campo inexistente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: OBLIGATORIEDAD_INVALIDA — intento de aflojar el base
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/{plantillaId}/versiones:
+    post:
+      tags:
+        - plantillas-hc
+      operationId: createPlantillaHcVersion
+      x-roles:
+        - administrador_institucion
+      x-permiso: plantilla_hc.administrar
+      summary: Clona una versión publicada como nuevo borrador
+      description:
+        '> El versionado es inmutable: la evolución de una plantilla publicada es un borrador nuevo copiado
+        de la anterior.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: plantillaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClonarVersionPlantilla'
+      responses:
+        '400':
+          description: SOLICITUD_INVALIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Conflicto de versionado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/plantillas-hc/{plantillaId}/vigente:
+    get:
+      tags:
+        - plantillas-hc
+      operationId: getPlantillaHcVigente
+      x-roles:
+        - administrador_institucion
+        - profesional
+      x-permiso: plantilla_hc.leer
+      summary: Versión vigente de una plantilla en el tenant
+      description: '> Una sola versión publicada por plantilla y tenant; sin vigente → 422.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: plantillaId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description: PLANTILLA_NO_VIGENTE
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/turnos/{turnoId}/atencion:
+    post:
+      tags:
+        - turnos
+      operationId: createAtencionTurno
+      x-roles:
+        - profesional
+      x-permiso: historia.escribir
+      summary: Inicia la atención clínica de un turno
+      description:
+        '> RN-4.22/HU-4.18/4.19: en una sola transacción crea la historia del par paciente/profesional si
+        no existe y el encuentro en estado `borrador`. El `motivo` informado por el profesional es obligatorio y nunca
+        se inventa; el tipo se infiere (`evaluacion_inicial` si es el primer encuentro de la historia, `control` en
+        caso contrario) salvo urgencia explícita. Sin `plantillaVersionId` la plantilla se autoresuelve solo cuando
+        hay exactamente una candidata vigente por la especialidad del profesional; si no, 422. `Idempotency-Key` es
+        obligatoria: la repetición con la misma clave devuelve la respuesta almacenada, y la repetición sobre un turno
+        que ya tiene encuentro devuelve 200 con ese encuentro sin duplicar nada. Turno ajeno o inexistente → 404 uniforme.'
+      x-implementado: true
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantSlug'
+        - name: turnoId
+          required: true
+          in: path
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IniciarAtencion'
       responses:
         '201':
-          description: Guardada
-        '501':
-          $ref: '#/components/responses/NotImplemented'
+          description: 'Atención iniciada: historia y encuentro creados en una transacción'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+        '400':
+          description: SOLICITUD_INVALIDA — motivo vacío o cuerpo mal formado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '401':
+          description: NO_AUTENTICADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '403':
+          description: SIN_PERMISO o PROFESIONAL_NO_VINCULADO
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: NO_ENCONTRADO — turno inexistente o de otro profesional (uniforme)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: CONFLICTO_DE_IDEMPOTENCIA — misma clave con cuerpo distinto
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '422':
+          description:
+            TURNO_NO_ATENDIBLE (cancelado/completado sin encuentro) o PLANTILLA_NO_VIGENTE (sin candidata
+            unívoca o versión no publicada)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '428':
+          description: IDEMPOTENCY_KEY_REQUERIDA
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
   /v1/finanzas/movimientos:
     get:
       tags: [finanzas]
@@ -8683,7 +10998,6 @@ components:
                 blanca de difusión: apertura, cierre, cupo, destinatarios y costo.
               allOf:
                 - $ref: '#/components/schemas/ConvocatoriaPublica'
-
     Contenido:
       allOf:
         - $ref: '#/components/schemas/ContenidoBase'
@@ -11243,6 +13557,491 @@ components:
           example: true
       required:
         - vinculada
+    ActualizarPacienteClinico:
+      type: object
+      properties:
+        nombreCompleto:
+          type: object
+          nullable: true
+        telefono:
+          type: object
+          nullable: true
+        fechaNacimiento:
+          type: object
+          nullable: true
+          format: date
+        ocupacion:
+          type: object
+          nullable: true
+    Afeccion:
+      type: object
+      description: >-
+        Afección con su estado derivado del último evento del linaje y el enriquecimiento
+        mínimo de render del catálogo CIE-10 de plataforma. Nunca expone la nota clínica
+        en el mapa; el detalle sí la incluye porque es lectura propia auditada.
+      properties:
+        afeccionId:
+          type: string
+          format: uuid
+        seq:
+          type: integer
+          format: int64
+          description: seq del último evento del linaje; base de los deltas `desde`
+        estado:
+          type: string
+          enum: [vigente, resuelta, anulada]
+        zona:
+          type: string
+          nullable: true
+          description: código de zona corporal del catálogo de plataforma
+        codigo:
+          type: string
+          nullable: true
+          description: código CIE-10
+        grupo:
+          type: string
+          nullable: true
+          description: grupo clínico del catálogo (micotica, viral, ungueal, ...)
+        tituloOms:
+          type: string
+          nullable: true
+        tituloEs:
+          type: string
+          nullable: true
+        tituloEsVerificado:
+          type: boolean
+        versionCatalogo:
+          type: string
+          nullable: true
+          description: edición del catálogo de plataforma de donde sale el código
+        lateralidad:
+          type: string
+          nullable: true
+          enum: [izquierdo, derecho]
+        severidad:
+          type: string
+          nullable: true
+        nota:
+          type: string
+          nullable: true
+        fechaAtencion:
+          type: string
+          format: date
+        actualizadaEn:
+          type: string
+          format: date-time
+    AfeccionDetalle:
+      allOf:
+        - $ref: '#/components/schemas/Afeccion'
+        - type: object
+          properties:
+            eventos:
+              type: array
+              description: historial completo del linaje en orden de seq
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  seq:
+                    type: integer
+                    format: int64
+                  tipo:
+                    type: string
+                    enum: [registrada, actualizada, resuelta, anulada]
+                  motivo:
+                    type: string
+                    nullable: true
+                  severidad:
+                    type: string
+                    nullable: true
+                  nota:
+                    type: string
+                    nullable: true
+                  fechaAtencion:
+                    type: string
+                    format: date
+                  creadoEn:
+                    type: string
+                    format: date-time
+    AfeccionesResumen:
+      type: object
+      description: >-
+        Conteos de afecciones vigentes de la historia (nunca incluye resueltas ni
+        anuladas) con la seq de frescura del linaje para relecturas delta.
+      properties:
+        porGrupo:
+          type: array
+          items:
+            type: object
+            properties:
+              grupo:
+                type: string
+              vigentes:
+                type: integer
+        porCodigo:
+          type: array
+          items:
+            type: object
+            properties:
+              codigo:
+                type: string
+              lateralidad:
+                type: string
+              vigentes:
+                type: integer
+        seqActual:
+          type: integer
+          format: int64
+    MarcaMapa3d:
+      type: object
+      description: >-
+        RN-4A.18/4A.19: marca mínima de render del mapa corporal. Nunca incluye notas
+        ni texto clínico. La ubicación existe solo si quedó registrada: jamás se infiere
+        anatomía desde el código CIE-10. Capa exclusivamente CIE-10.
+      properties:
+        origen:
+          type: string
+          enum: [afeccion, diagnostico]
+        origenId:
+          type: string
+          format: uuid
+          description: afeccionId o id del diagnóstico materializado, según origen
+        sistema:
+          type: string
+          enum: [CIE-10]
+        codigo:
+          type: string
+        grupo:
+          type: string
+          nullable: true
+        tituloOms:
+          type: string
+          nullable: true
+        tituloEs:
+          type: string
+          nullable: true
+        tituloEsVerificado:
+          type: boolean
+        versionCatalogo:
+          type: string
+          nullable: true
+        zonaCodigo:
+          type: string
+          nullable: true
+        lateralidad:
+          type: string
+          nullable: true
+          enum: [izquierdo, derecho]
+        severidad:
+          type: string
+          nullable: true
+        encuentroId:
+          type: string
+          format: uuid
+          nullable: true
+        entradaId:
+          type: string
+          format: uuid
+          nullable: true
+        registradoEn:
+          type: string
+          format: date-time
+    PaginaMarcasMapa3d:
+      type: object
+      properties:
+        datos:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarcaMapa3d'
+        siguienteCursor:
+          type: string
+          nullable: true
+    AltaAfeccion:
+      type: object
+      properties:
+        codigo:
+          type: string
+          example: S94.1
+        versionCatalogo:
+          type: string
+          example: OMS 2019 (ClaML en)
+          description: edición del catálogo CIE-10
+        zona:
+          type: string
+          example: PIE-ARCO
+        lateralidad:
+          type: string
+          enum:
+            - izquierdo
+            - derecho
+        severidad:
+          type: string
+          enum:
+            - leve
+            - moderada
+            - severa
+            - no_especificada
+        nota:
+          type: string
+        entradaId:
+          type: string
+          format: uuid
+        fechaAtencion:
+          type: string
+          format: date
+      required:
+        - codigo
+        - versionCatalogo
+        - zona
+        - lateralidad
+        - fechaAtencion
+    ClonarVersionPlantilla:
+      type: object
+      properties:
+        copiarDeVersionId:
+          type: string
+          format: uuid
+    CrearConsentimiento:
+      type: object
+      properties:
+        plantillaVersionId:
+          type: string
+          format: uuid
+        procedimientos:
+          type: array
+          items:
+            type: string
+        autorizaFotos:
+          type: boolean
+        historiaId:
+          type: string
+          format: uuid
+        responsableId:
+          type: string
+          format: uuid
+        observaciones:
+          type: string
+        firma:
+          type: object
+          additionalProperties: true
+          description: 'firma embebida: { firmante, trazo | imagenRef }'
+      required:
+        - plantillaVersionId
+        - procedimientos
+        - autorizaFotos
+        - firma
+    CrearEncuentro:
+      type: object
+      properties:
+        plantillaVersionId:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum:
+            - evaluacion_inicial
+            - control
+            - urgencia
+        motivo:
+          type: string
+        tiempoEvolucion:
+          type: string
+        turnoId:
+          type: string
+          format: uuid
+      required:
+        - plantillaVersionId
+        - tipo
+        - motivo
+    CrearEntrada:
+      type: object
+      properties:
+        nota:
+          type: string
+        encuentroId:
+          type: string
+          format: uuid
+        corrigeEntradaId:
+          type: string
+          format: uuid
+          description: corrección por referencia (RN-4.6)
+        datos:
+          type: object
+          additionalProperties: true
+        fichas:
+          type: array
+          items:
+            $ref: '#/components/schemas/FichaEntrada'
+      required:
+        - nota
+    CrearEvolucion:
+      type: object
+      properties:
+        nota:
+          type: string
+        fichas:
+          type: array
+          items:
+            $ref: '#/components/schemas/FichaEntrada'
+      required:
+        - nota
+    CrearHistoria:
+      type: object
+      properties:
+        pacienteId:
+          type: string
+          format: uuid
+      required:
+        - pacienteId
+    CrearPacienteClinico:
+      type: object
+      properties:
+        documentoTipo:
+          type: string
+          example: DNI
+        documentoNumero:
+          type: string
+          example: '00000000'
+        nombreCompleto:
+          type: string
+        telefono:
+          type: string
+          description: E.164
+        fechaNacimiento:
+          type: string
+          format: date
+        ocupacion:
+          type: string
+      required:
+        - documentoNumero
+    CrearPlantillaHc:
+      type: object
+      properties:
+        codigo:
+          type: string
+          example: podologia-jujuy
+        nombre:
+          type: string
+        especialidad:
+          type: string
+      required:
+        - codigo
+        - nombre
+        - especialidad
+    EventoAfeccion:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum:
+            - actualizar
+            - resolver
+            - anular
+        motivo:
+          type: string
+          maxLength: 300
+        severidad:
+          type: string
+          enum:
+            - leve
+            - moderada
+            - severa
+            - no_especificada
+        nota:
+          type: string
+          maxLength: 1000
+        fechaAtencion:
+          type: string
+      required:
+        - tipo
+    FichaEntrada:
+      type: object
+      properties:
+        zona:
+          type: string
+        detalle:
+          type: string
+      required:
+        - zona
+    GuardarRespuestas:
+      type: object
+      properties:
+        respuestas:
+          type: object
+          additionalProperties: true
+      required:
+        - respuestas
+    HistoriaClinica:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        pacienteId:
+          type: string
+          format: uuid
+        profesionalId:
+          type: string
+          format: uuid
+        numeroHistoria:
+          type: number
+        creadoEn:
+          type: string
+          format: date-time
+      required:
+        - id
+        - pacienteId
+        - profesionalId
+        - numeroHistoria
+        - creadoEn
+    IniciarAtencion:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        tiempoEvolucion:
+          type: string
+          maxLength: 200
+        plantillaVersionId:
+          type: string
+          format: uuid
+      required:
+        - motivo
+    ObligatoriedadCampo:
+      type: object
+      properties:
+        campoCodigo:
+          type: string
+        obligatorio:
+          type: boolean
+      required:
+        - campoCodigo
+        - obligatorio
+    ReemplazarDefinicionPlantilla:
+      type: object
+      properties:
+        secciones:
+          type: array
+          items:
+            type: object
+        layouts:
+          type: array
+          items:
+            type: object
+      required:
+        - secciones
+    RevocarConsentimiento:
+      type: object
+      properties:
+        motivo:
+          type: string
+      required:
+        - motivo
+
     DisertantePublico:
       type: object
       properties:

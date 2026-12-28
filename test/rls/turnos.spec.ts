@@ -156,8 +156,9 @@ describe('RLS turnos: lectura por rol', () => {
 });
 
 describe('RLS turnos: escritura solo del profesional dueño o sistema', () => {
-  it('app_user no tiene escritura directa sobre pacientes ni siquiera como profesional', async () => {
+  it('pacientes: sin INSERT/DELETE directo; UPDATE solo con vínculo de turno o historia (spec 6.8)', async () => {
     const contexto = profesional(TENANT_A, PROF_A1);
+    // INSERT directo sigue prohibido: el alta es por la función SECURITY DEFINER.
     await expect(
       comoRol(driver, contexto, (trx) =>
         trx.query(
@@ -167,19 +168,45 @@ describe('RLS turnos: escritura solo del profesional dueño o sistema', () => {
         ),
       ),
     ).rejects.toThrow();
-    await expect(
-      comoRol(driver, contexto, (trx) =>
-        trx.query('update pacientes set nombre_completo = $1 where id = $2', [
-          'Cambio Directo',
-          PACIENTE_A,
-        ]),
-      ),
-    ).rejects.toThrow();
+    // DELETE no está concedido a app_user en absoluto.
     await expect(
       comoRol(driver, contexto, (trx) =>
         trx.query('delete from pacientes where id = $1', [PACIENTE_A]),
       ),
     ).rejects.toThrow();
+    // Etapa 4 (spec 6.8): UPDATE queda permitido al profesional vinculado por
+    // turno o historia — es el canal del PATCH clínico de datos básicos.
+    await comoRol(driver, contexto, (trx) =>
+      trx.query('update pacientes set ocupacion = $1 where id = $2', [
+        'Ocupación Ficticia',
+        PACIENTE_A,
+      ]),
+    );
+    const actualizado = await comoRol(driver, contexto, (trx) =>
+      trx.query('select ocupacion from pacientes where id = $1', [PACIENTE_A]),
+    );
+    expect((actualizado[0] as { ocupacion: string }).ocupacion).toBe('Ocupación Ficticia');
+    // Sin vínculo la política restrictiva filtra la fila: no se actualiza nada.
+    await comoRol(driver, contexto, (trx) =>
+      trx.query('update pacientes set ocupacion = $1 where id = $2', [
+        'No Debe Aplicar',
+        PACIENTE_SIN_TURNO,
+      ]),
+    );
+    await comoRol(driver, contexto, (trx) =>
+      trx.query('update pacientes set ocupacion = $1 where id = $2', [
+        'Tampoco Debe Aplicar',
+        PACIENTE_SOLO_A2,
+      ]),
+    );
+    const intactos = await driver.consultarComoAdministrador(
+      `select id, ocupacion from ${SCHEMA_A}.pacientes where id = any($1)`,
+      [[PACIENTE_SIN_TURNO, PACIENTE_SOLO_A2]],
+    );
+    for (const fila of intactos as { ocupacion: string | null }[]) {
+      expect(fila.ocupacion ?? null).not.toBe('No Debe Aplicar');
+      expect(fila.ocupacion ?? null).not.toBe('Tampoco Debe Aplicar');
+    }
   });
 
   it.each(['presidencia', 'secretaria'] as const)(

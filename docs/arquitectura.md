@@ -56,7 +56,7 @@ Inventario real de `src/modules/` al 2026-12-23:
 | `estadisticas`              | implementado | Estadísticas del tenant                                                        |
 | `interno`                   | implementado | `worker-tick` protegido por clave para el cron externo                         |
 | `auditoria`                 | implementado | Registro en la misma transacción y lectura auditada                            |
-| `historia-clinica`          | stub         | Sin tablas de negocio: deniega por defecto hasta que se implemente             |
+| `historia-clinica`          | implementado | Núcleo clínico de etapa 4 (en revisión en PR, sin mergear ni desplegar)        |
 | `finanzas`                  | stub         | Sin tablas de negocio: deniega por defecto hasta que se implemente             |
 
 Un módulo no importa la base de otro para «adelantar» una etapa. Si necesita un dato, lo pide por la interfaz pública de ese módulo o por una tabla que ya es suya. El contrato HTTP está en [openapi/v1.yaml](openapi/v1.yaml).
@@ -119,6 +119,6 @@ El alta todavía no tiene endpoint: `app_user` no puede insertar tenants ni crea
 
 ## Qué hay hoy en el proceso
 
-La API corre desplegada en Vercel como función serverless contra Neon cloud, con la arquitectura de schemas de ADR 0020 y autenticación propia. Están implementadas las rutas de fundación, legajos, portal institucional, agenda completa (turnos, notificaciones, portal paciente, integración Google Calendar) y archivos. Historia clínica y finanzas siguen como stubs que deniegan por defecto, sin tablas de negocio. Las migraciones activas son `db/migrations/global/` (control plane) y `db/migrations/tenant/` (templates por institución); `supabase/migrations/` quedó como referencia legacy histórica, no operativa. CI corre lint, tests, build y la matriz de migraciones contra Postgres 16 y 18 con `apply-migrations.sh` y `db-smoke.sh`.
+La API corre desplegada en Vercel como función serverless contra Neon cloud, con la arquitectura de schemas de ADR 0020 y autenticación propia. Están implementadas las rutas de fundación, legajos, portal institucional, agenda completa (turnos, notificaciones, portal paciente, integración Google Calendar) y archivos. La historia clínica de la etapa 4 está implementada en la rama `feat/etapa-4-historia-clinica` (PR abierta, sin mergear ni desplegar); finanzas sigue como stub que deniega por defecto, sin tablas de negocio. Las migraciones activas son `db/migrations/global/` (control plane) y `db/migrations/tenant/` (templates por institución); `supabase/migrations/` quedó como referencia legacy histórica, no operativa. CI corre lint, tests, build y la matriz de migraciones contra Postgres 16 y 18 con `apply-migrations.sh` y `db-smoke.sh`.
 
 Pendientes operativos relevantes: exportador lógico por tenant, runbooks de provisión/suspensión/restauración, monitoreo de drift entre schemas, alta operativa de tenants con endpoint o procedimiento gobernado. El detalle está en [CEREBRO.md](CEREBRO.md).

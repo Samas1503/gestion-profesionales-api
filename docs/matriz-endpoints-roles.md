@@ -45,6 +45,14 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/auth/mantener-contrasena-inicial` | `mantenerContrasenaInicial` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `GET /v1/auth/me` | `getMe` | `sesion.leer` | Sí | Sí | Sí | Sí | Sí | Sí | No | No | 401 |
 | `POST /v1/auth/vincular-google` | `vincularCuentaGoogle` | — | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | Sí (autenticado) | No | 401 |
+| `GET /v1/catalogos-hc/{catalogo}` | `getCatalogoHc` | `plantilla_hc.leer` | No | No | No | Sí | Sí | No | No | No | 401 |
+| `PUT /v1/catalogos-hc/{catalogo}/ajustes` | `putCatalogoHcAjustes` | `catalogo_hc.ajustar` | No | No | No | Sí | No | No | No | No | 401 |
+| `POST /v1/catalogos-hc/{catalogo}/items` | `createCatalogoHcItem` | `catalogo_hc.ajustar` | No | No | No | Sí | No | No | No | No | 401 |
+| `GET /v1/catalogos/codigos` | `listCatalogoCodigos` | `catalogo.leer` | No | No | No | No | Sí | No | No | No | 401 |
+| `GET /v1/catalogos/versiones` | `listCatalogoVersiones` | `catalogo.leer` | No | No | No | No | Sí | No | No | No | 401 |
+| `GET /v1/catalogos/zonas` | `listCatalogoZonas` | `catalogo.leer` | No | No | No | No | Sí | No | No | No | 401 |
+| `GET /v1/consentimiento-plantillas/vigente` | `getConsentimientoPlantillaVigente` | `consentimiento.registrar` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/consentimientos/{consentimientoId}/revocar` | `revocarConsentimiento` | `consentimiento.revocar` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/contenidos` | `listContenidos` | `contenido.leer` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `POST /v1/contenidos` | `createContenido` | `contenido.crear` | Sí | Sí | A definir | No | No | No | No | No | 401 |
 | `GET /v1/contenidos/{contenidoId}` | `getContenido` | `contenido.leer` | Sí | Sí | A definir | No | No | No | No | No | 401 |
@@ -78,19 +86,51 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `POST /v1/documentos/{documentoId}/observar` | `observarDocumento` | `documento.revisar` | Sí | Sí | No | A definir | No | No | No | No | 401 |
 | `POST /v1/documentos/{documentoId}/rechazar` | `rechazarDocumento` | `documento.revisar` | Sí | Sí | No | A definir | No | No | No | No | 401 |
 | `GET /v1/documentos/faltantes` | `listDocumentosFaltantes` | `documento.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
+| `GET /v1/encuentros/{encuentroId}` | `getEncuentro` | `historia.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/encuentros/{encuentroId}/cerrar` | `cerrarEncuentro` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/encuentros/{encuentroId}/evoluciones` | `createEvolucion` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
+| `PUT /v1/encuentros/{encuentroId}/respuestas` | `putRespuestas` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/estadisticas` | `getEstadisticas` | `estadistica.leer` | Sí | Sí | Sí | Sí | No | No | No | No | 401 |
 | `GET /v1/finanzas/movimientos` | `FinanzasController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
-| `GET /v1/historias-clinicas` | `HistoriaClinicaController_ejecutar_v1` | — | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | No (stub) | 401 |
+| `GET /v1/historias-clinicas` | `listHistorias` | `historia.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/historias-clinicas` | `createHistoria` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/historias-clinicas/{historiaId}` | `getHistoria` | `historia.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/historias-clinicas/{historiaId}/afecciones` | `listAfecciones` | `historia.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/historias-clinicas/{historiaId}/afecciones` | `createAfeccion` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/historias-clinicas/{historiaId}/afecciones/{afeccionId}` | `getAfeccion` | `historia.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/historias-clinicas/{historiaId}/afecciones/{afeccionId}/eventos` | `createAfeccionEvento` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/historias-clinicas/{historiaId}/afecciones/resumen` | `getAfeccionesResumen` | `historia.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/historias-clinicas/{historiaId}/encuentros` | `createEncuentro` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/historias-clinicas/{historiaId}/entradas` | `createEntrada` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
+| `GET /v1/historias-clinicas/{historiaId}/mapa-3d/marcas` | `listMarcasMapa3d` | `historia.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/inscripciones/{inscripcionId}` | `getInscripcion` | `inscripcion.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `PATCH /v1/inscripciones/{inscripcionId}` | `updateInscripcion` | `inscripcion.actualizar` | Sí | Sí | No | No | No | No | No | No | 401 |
 | `POST /v1/inscripciones/{inscripcionId}/cobro` | `createCobroInscripcion` | `inscripcion.cobrar` | No | No | Sí | No | No | No | No | No | 401 |
 | `GET /v1/inscripciones/yo` | `listMisInscripciones` | `inscripcion.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `GET /v1/notificaciones` | `listNotificaciones` | `notificacion.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/pacientes` | `listMisPacientes` | `paciente.leer` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/pacientes` | `createPaciente` | `paciente.crear` | No | No | No | No | Propio | No | No | No | 401 |
+| `PATCH /v1/pacientes/{pacienteId}` | `updatePaciente` | `paciente.actualizar` | No | No | No | No | Propio | No | No | No | 401 |
+| `POST /v1/pacientes/{pacienteId}/consentimientos` | `createConsentimiento` | `consentimiento.registrar` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/pacientes/{pacienteId}/turnos` | `listTurnosPaciente` | `paciente.leer` | No | No | No | No | Propio | No | No | No | 401 |
 | `GET /v1/panel/documentacion-faltante` | `getPanelDocumentacionFaltante` | `panel.leer` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
 | `GET /v1/panel/resumen` | `getPanelResumen` | `panel.leer` | Sí | Sí | A definir | A definir | No | No | No | No | 401 |
 | `POST /v1/personal` | `designarPersonal` | `personal.designar` | No | No | No | Sí | No | No | No | No | 401 |
+| `GET /v1/plantillas-hc` | `listPlantillasHc` | `plantilla_hc.leer` | No | No | No | Sí | Sí | No | No | No | 401 |
+| `POST /v1/plantillas-hc` | `createPlantillaHc` | `plantilla_hc.administrar` | No | No | No | Sí | No | No | No | No | 401 |
+| `PUT /v1/plantillas-hc/{plantillaId}/obligatoriedad` | `putPlantillaHcObligatoriedad` | `plantilla_hc.administrar` | No | No | No | Sí | No | No | No | No | 401 |
+| `POST /v1/plantillas-hc/{plantillaId}/versiones` | `createPlantillaHcVersion` | `plantilla_hc.administrar` | No | No | No | Sí | No | No | No | No | 401 |
+| `GET /v1/plantillas-hc/{plantillaId}/vigente` | `getPlantillaHcVigente` | `plantilla_hc.leer` | No | No | No | Sí | Sí | No | No | No | 401 |
+| `PUT /v1/plantillas-hc/versiones/{versionId}` | `putPlantillaHcVersion` | `plantilla_hc.administrar` | No | No | No | Sí | No | No | No | No | 401 |
+| `DELETE /v1/plantillas-hc/versiones/{versionId}` | `deletePlantillaHcVersion` | `plantilla_hc.administrar` | No | No | No | Sí | No | No | No | No | 401 |
+| `GET /v1/plantillas-hc/versiones/{versionId}/definicion` | `getPlantillaHcVersionDefinicion` | `plantilla_hc.leer` | No | No | No | Sí | Sí | No | No | No | 401 |
+| `POST /v1/plantillas-hc/versiones/{versionId}/publicar` | `publishPlantillaHcVersion` | `plantilla_hc.publicar` | No | No | No | Sí | No | No | No | No | 401 |
+| `POST /v1/plantillas-hc/versiones/{versionId}/retirar` | `retirePlantillaHcVersion` | `plantilla_hc.publicar` | No | No | No | Sí | No | No | No | No | 401 |
+| `PUT /v1/plantillas-hc/versiones/{versionId}/secciones` | `putPlantillaHcSeccion` | `plantilla_hc.administrar` | No | No | No | Sí | No | No | No | No | 401 |
+| `DELETE /v1/plantillas-hc/versiones/{versionId}/secciones/{seccionId}` | `deletePlantillaHcSeccion` | `plantilla_hc.administrar` | No | No | No | Sí | No | No | No | No | 401 |
+| `PUT /v1/plantillas-hc/versiones/{versionId}/secciones/{seccionId}/campos` | `putPlantillaHcCampo` | `plantilla_hc.administrar` | No | No | No | Sí | No | No | No | No | 401 |
+| `DELETE /v1/plantillas-hc/versiones/{versionId}/secciones/{seccionId}/campos/{campoId}` | `deletePlantillaHcCampo` | `plantilla_hc.administrar` | No | No | No | Sí | No | No | No | No | 401 |
+| `GET /v1/plantillas-hc/vigente` | `getPlantillaHcVigentePorEspecialidad` | `plantilla_hc.leer` | No | No | No | Sí | Sí | No | No | No | 401 |
 | `GET /v1/profesionales` | `listProfesionales` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
 | `POST /v1/profesionales` | `createProfesional` | `profesional.crear` | Sí | Sí | No | No | No | No | No | No | 401 |
 | `GET /v1/profesionales/{profesionalId}` | `getProfesional` | `profesional.leer` | Sí | Sí | Sí | No | Propio | No | No | No | 401 |
@@ -144,6 +184,7 @@ fila en la matriz: deny by default), **401** (sin token o token inválido).
 | `GET /v1/turnos` | `listTurnos` | `turno.leer` | Sí | Sí | No | No | Propio | Propio | No | No | 401 |
 | `POST /v1/turnos` | `createTurnoManual` | `turno.crear` | No | No | No | No | Propio | Sí | No | No | 401 |
 | `GET /v1/turnos/{turnoId}` | `getTurno` | `turno.leer` | Sí | Sí | No | No | Propio | Propio | No | No | 401 |
+| `POST /v1/turnos/{turnoId}/atencion` | `createAtencionTurno` | `historia.escribir` | No | No | No | No | Propio | No | No | No | 401 |
 | `POST /v1/turnos/{turnoId}/cancelar` | `cancelTurno` | `turno.actualizar` | No | No | No | No | Propio | Propio | No | No | 401 |
 | `POST /v1/turnos/{turnoId}/confirmar` | `confirmTurno` | `turno.actualizar` | No | No | No | No | Propio | Propio | No | No | 401 |
 | `POST /v1/turnos/{turnoId}/reprogramar` | `rescheduleTurno` | `turno.actualizar` | No | No | No | No | Propio | Propio | No | No | 401 |

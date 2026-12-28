@@ -25,7 +25,7 @@ const METODOS = ['get', 'post', 'patch', 'put', 'delete'] as const;
  * real: turnos, agenda, pacientes/…/turnos, notificaciones, webhooks de Meta
  * (públicos) y el portal del paciente salieron del stub.
  */
-export const PREFIJOS_STUB = ['/v1/historias-clinicas', '/v1/finanzas'];
+export const PREFIJOS_STUB = ['/v1/finanzas'];
 
 export function esRutaStub(ruta: string): boolean {
   return PREFIJOS_STUB.some((p) => ruta === p || ruta.startsWith(`${p}/`));

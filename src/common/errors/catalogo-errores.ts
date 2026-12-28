@@ -34,5 +34,37 @@ export const CATALOGO_ERRORES = {
   EXPORTACION_EXCEDIDA: { status: 422, titulo: 'Exportación excedida' },
   CONFIGURACION_INCOMPLETA: { status: 422, titulo: 'Configuración incompleta' },
   PROFESIONAL_NO_VINCULADO: { status: 403, titulo: 'Profesional no vinculado' },
+  PACIENTE_EXISTENTE: { status: 409, titulo: 'Paciente ya registrado' },
+  HISTORIA_EXISTENTE: { status: 409, titulo: 'Historia clínica existente' },
+  PLANTILLA_NO_VIGENTE: { status: 422, titulo: 'Plantilla no vigente' },
+
+  PLANTILLA_INMUTABLE: {
+    status: 422,
+    titulo: 'La versión publicada o retirada es inmutable',
+  },
+  PLANTILLA_SIN_CIE10: { status: 422, titulo: 'Plantilla sin campo CIE-10' },
+  VERSION_PUBLICADA_INMUTABLE: { status: 409, titulo: 'Versión publicada inmutable' },
+  DEFINICION_INVALIDA: { status: 422, titulo: 'Definición de plantilla inválida' },
+  OBLIGATORIEDAD_NO_RELAJABLE: { status: 422, titulo: 'Obligatoriedad no relajable' },
+  ITEM_EN_USO: { status: 409, titulo: 'Ítem en uso' },
+  CATALOGO_CERRADO: { status: 422, titulo: 'Catálogo cerrado' },
+  CATALOGO_DESCONOCIDO: { status: 404, titulo: 'Catálogo desconocido' },
+  ENCUENTRO_CERRADO: { status: 409, titulo: 'Encuentro cerrado' },
+
+  ENCUENTRO_BORRADOR: {
+    status: 409,
+    titulo: 'El encuentro sigue en borrador',
+  },
+  RESPUESTAS_INCOMPLETAS: { status: 422, titulo: 'Respuestas incompletas' },
+  RESPUESTAS_INVALIDAS: { status: 400, titulo: 'Respuestas inválidas' },
+  FIRMA_FALTANTE: { status: 422, titulo: 'Firma faltante' },
+  DIAGNOSTICO_CIE10_FALTANTE: { status: 422, titulo: 'Diagnóstico CIE-10 faltante' },
+  TURNO_NO_ATENDIBLE: { status: 422, titulo: 'Turno no atendible' },
+  CONSENTIMIENTO_FOTOS_FALTANTE: { status: 422, titulo: 'Consentimiento de fotografías faltante' },
+  CONSENTIMIENTO_YA_REVOCADO: { status: 409, titulo: 'Consentimiento ya revocado' },
+  CODIGO_NO_CATALOGADO: { status: 422, titulo: 'Código no catalogado' },
+  CODIGO_NO_ASIGNABLE: { status: 422, titulo: 'Código no asignable' },
+  ZONA_NO_CATALOGADA: { status: 422, titulo: 'Zona no catalogada' },
+  AFECCION_NO_VIGENTE: { status: 409, titulo: 'Afección no vigente' },
 } as const;
 export type CodigoError = keyof typeof CATALOGO_ERRORES;
