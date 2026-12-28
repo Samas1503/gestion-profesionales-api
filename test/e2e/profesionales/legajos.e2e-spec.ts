@@ -170,6 +170,51 @@ describe('HU-1.3: cambio de habilitación y edición', () => {
       .expect(409);
     expect(res.body.codigo).toBe('MATRICULA_DUPLICADA');
   });
+
+  it('carga y actualiza la localidad estructurada del legajo (ADR 0032)', async () => {
+    // Alta con localidad declarada: queda en el legajo interno.
+    const alta = await request(app.getHttpServer())
+      .post('/v1/profesionales')
+      .set(como('secretaria'))
+      .send({
+        nombreCompleto: 'Gimena Prueba Ficticia',
+        matricula: 'MP-FIC-LOC-1',
+        localidad: 'Ciudad Ficticia Norte',
+      })
+      .expect(201);
+    expect(alta.body.localidad).toBe('Ciudad Ficticia Norte');
+
+    // Edición: reemplazo y luego borrado del dato con null explícito.
+    const editada = await request(app.getHttpServer())
+      .patch(`/v1/profesionales/${alta.body.id}`)
+      .set(como('presidencia'))
+      .send({ localidad: 'Ciudad Ficticia Sur' })
+      .expect(200);
+    expect(editada.body.localidad).toBe('Ciudad Ficticia Sur');
+
+    const sinDato = await request(app.getHttpServer())
+      .patch(`/v1/profesionales/${alta.body.id}`)
+      .set(como('presidencia'))
+      .send({ localidad: null })
+      .expect(200);
+    expect(sinDato.body.localidad).toBeNull();
+
+    // La localidad no se deriva de lugarAtencion: editar uno no mueve el otro.
+    const conLugar = await request(app.getHttpServer())
+      .patch(`/v1/profesionales/${alta.body.id}`)
+      .set(como('presidencia'))
+      .send({ lugarAtencion: 'Consultorio Ficticio 99, Ciudad Ficticia Norte' })
+      .expect(200);
+    expect(conLugar.body.localidad).toBeNull();
+    expect(conLugar.body.lugarAtencion).toBe('Consultorio Ficticio 99, Ciudad Ficticia Norte');
+
+    // Validación de formato: vacío o de un carácter responde 400.
+    await request(app.getHttpServer())
+      .patch(`/v1/profesionales/${alta.body.id}`)
+      .set(como('presidencia'))
+      .send({ localidad: 'x' })
+      .expect(400);
+  });
 });
 
 describe('detalle interno completo', () => {

@@ -89,6 +89,7 @@ export function mapearProfesionalDetalle(e: {
     fechaAltaMatricula: p.fechaAltaMatricula,
     fotoUrl: p.fotoUrl,
     lugarAtencion: p.lugarAtencion,
+    localidad: p.localidad,
     datos: p.datos,
     userId: p.userId,
     creadoEn: p.creadoEn,
@@ -117,6 +118,7 @@ export function mapearLegajoPropio(e: {
     fechaAltaMatricula: p.fechaAltaMatricula,
     fotoUrl: p.fotoUrl,
     lugarAtencion: p.lugarAtencion,
+    localidad: p.localidad,
     documentacionFaltante: e.documentacionFaltante.map((t) => ({
       codigo: t.codigo,
       nombre: t.nombre,

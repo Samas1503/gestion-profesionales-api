@@ -7,7 +7,7 @@ import {
   TipoFormacion,
 } from '../entities/portal-publico.entity';
 
-type FilaPadron = { nombre_completo: string; matricula: string };
+type FilaPadron = { nombre_completo: string; matricula: string; localidad: string | null };
 
 type FilaPerfil = {
   id: string;
@@ -15,6 +15,7 @@ type FilaPerfil = {
   matricula: string;
   estado_habilitacion: PerfilPublicoResumenEntidad['estadoHabilitacion'];
   foto_url: string | null;
+  localidad: string | null;
 };
 
 type FilaFormacion = {
@@ -41,6 +42,7 @@ function mapearPerfil(f: FilaPerfil): PerfilPublicoResumenEntidad {
     matricula: f.matricula,
     estadoHabilitacion: f.estado_habilitacion,
     fotoUrl: f.foto_url,
+    localidad: f.localidad,
   };
 }
 
@@ -99,7 +101,11 @@ export class PortalPublicoRepository {
     },
   ): Promise<PadronItemEntidad[]> {
     const filas = await trx.query<FilaPadron>('select * from padron_publico($1)', [tenantId]);
-    let items = filas.map((f) => ({ nombreCompleto: f.nombre_completo, matricula: f.matricula }));
+    let items = filas.map((f) => ({
+      nombreCompleto: f.nombre_completo,
+      matricula: f.matricula,
+      localidad: f.localidad,
+    }));
     if (filtro.matricula) {
       const buscada = normalizarMatricula(filtro.matricula);
       items = items.filter((i) => normalizarMatricula(i.matricula) === buscada);

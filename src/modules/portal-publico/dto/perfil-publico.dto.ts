@@ -22,6 +22,9 @@ export class PerfilPublicoResumenDto {
 
   @ApiProperty({ nullable: true })
   fotoUrl!: string | null;
+
+  @ApiProperty({ nullable: true })
+  localidad!: string | null;
 }
 
 export class FormacionPublicaDto {

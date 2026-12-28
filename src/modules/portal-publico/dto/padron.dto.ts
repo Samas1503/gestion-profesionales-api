@@ -2,13 +2,19 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, Length, Matches } from 'class-validator';
 import { PaginacionQueryDto } from '../../../common/pagination/paginacion-query.dto';
 
-/** Ítem del padrón público: solo nombre y matrícula, jamás `id` (RN-3.1). */
+/**
+ * Ítem del padrón público: nombre, matrícula y localidad minimizada (RN-3.1,
+ * RN-3.23), jamás `id`, contacto, domicilio ni lugar de atención exacto.
+ */
 export class PadronItemDto {
   @ApiProperty()
   nombreCompleto!: string;
 
   @ApiProperty()
   matricula!: string;
+
+  @ApiProperty({ nullable: true })
+  localidad!: string | null;
 }
 
 export class PaginaPadronDto {

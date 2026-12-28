@@ -28,6 +28,7 @@ type FilaProfesional = {
   foto_url: string | null;
   especialidades: string[] | null;
   lugar_atencion: string | null;
+  localidad: string | null;
   created_at: unknown;
   updated_at: unknown;
 };
@@ -73,6 +74,7 @@ function entidad(f: FilaProfesional): ProfesionalEntity {
     fotoUrl: f.foto_url,
     especialidades: f.especialidades ?? [],
     lugarAtencion: f.lugar_atencion,
+    localidad: f.localidad,
     creadoEn: fechaHora(f.created_at),
     actualizadoEn: fechaHora(f.updated_at),
   };
@@ -88,6 +90,7 @@ export type ProfesionalInsert = {
   fechaAltaMatricula: string | null;
   fotoUrl: string | null;
   lugarAtencion: string | null;
+  localidad: string | null;
 };
 
 export type ProfesionalUpdate = Partial<ProfesionalInsert>;
@@ -120,7 +123,7 @@ function traducirViolacionProfesional(error: unknown): never {
 
 const COLUMNAS = `id, tenant_id, user_id, nombre_completo, matricula, estado_habilitacion, datos,
   nombre, apellido, fecha_alta_matricula, foto_url, especialidades, lugar_atencion,
-  created_at, updated_at`;
+  localidad, created_at, updated_at`;
 
 @Injectable()
 export class ProfesionalesRepository {
@@ -179,8 +182,8 @@ export class ProfesionalesRepository {
       const filas = await trx.query<FilaProfesional>(
         `insert into profesionales (
            tenant_id, nombre_completo, matricula, estado_habilitacion, datos,
-           nombre, apellido, fecha_alta_matricula, foto_url, lugar_atencion
-         ) values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10)
+           nombre, apellido, fecha_alta_matricula, foto_url, lugar_atencion, localidad
+         ) values ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11)
          returning ${COLUMNAS}`,
         [
           tenantId,
@@ -193,6 +196,7 @@ export class ProfesionalesRepository {
           e.fechaAltaMatricula,
           e.fotoUrl,
           e.lugarAtencion,
+          e.localidad,
         ],
       );
       return entidad(filas[0]);
@@ -227,6 +231,7 @@ export class ProfesionalesRepository {
       fechaAltaMatricula: 'fecha_alta_matricula',
       fotoUrl: 'foto_url',
       lugarAtencion: 'lugar_atencion',
+      localidad: 'localidad',
     };
     const partes: string[] = [];
     const params: unknown[] = [tenantId, id];

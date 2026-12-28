@@ -224,6 +224,7 @@ function snapshotProfesional(p: ProfesionalEntity): Record<string, unknown> {
     fechaAltaMatricula: p.fechaAltaMatricula,
     fotoUrl: p.fotoUrl,
     lugarAtencion: p.lugarAtencion,
+    localidad: p.localidad,
     datos: p.datos,
     userId: p.userId,
   };
@@ -344,6 +345,7 @@ export class ProfesionalesService {
       fechaAltaMatricula: null,
       fotoUrl: null,
       lugarAtencion: null,
+      localidad: null,
     });
     await this.repo.upsertDatosPersonales(trx, tenantId, profesional.id, {
       email: e.email,
@@ -392,6 +394,7 @@ export class ProfesionalesService {
         fechaAltaMatricula: entrada.fechaAltaMatricula ?? null,
         fotoUrl: entrada.fotoUrl ?? null,
         lugarAtencion: entrada.lugarAtencion ?? null,
+        localidad: entrada.localidad ?? null,
       });
       if (entrada.datosPersonales !== undefined) {
         await this.repo.upsertDatosPersonales(
@@ -537,6 +540,7 @@ export class ProfesionalesService {
           : {}),
         ...(entrada.fotoUrl !== undefined ? { fotoUrl: entrada.fotoUrl } : {}),
         ...(entrada.lugarAtencion !== undefined ? { lugarAtencion: entrada.lugarAtencion } : {}),
+        ...(entrada.localidad !== undefined ? { localidad: entrada.localidad } : {}),
       });
       if (entrada.datosPersonales !== undefined) {
         await this.repo.upsertDatosPersonales(

@@ -19,6 +19,7 @@ export function mapearPadronItem(f: PadronItemEntidad): PadronItemDto {
   return {
     nombreCompleto: f.nombreCompleto,
     matricula: f.matricula,
+    localidad: f.localidad,
   };
 }
 
@@ -31,6 +32,7 @@ export function mapearPerfilPublicoResumen(
     matricula: f.matricula,
     estadoHabilitacion: f.estadoHabilitacion,
     fotoUrl: f.fotoUrl,
+    localidad: f.localidad,
   };
 }
 

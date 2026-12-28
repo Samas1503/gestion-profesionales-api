@@ -440,6 +440,77 @@ export const MATRIZ: FilaMatriz[] = [
   fila('sugerencia.restaurar', 3, 'Restaurar quejas o sugerencias eliminadas', {
     presidencia: 'si',
   }),
+  fila('disertante.leer', 3, 'Listar y consultar el catálogo interno de disertantes', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('disertante.crear', 3, 'Crear disertantes internos o externos', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('disertante.actualizar', 3, 'Editar disertantes y asignarlos a cursos o eventos', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('disertante.eliminar', 3, 'Eliminar lógicamente disertantes', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('convocatoria.leer', 3, 'Consultar la convocatoria interna de un curso', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('convocatoria.actualizar', 3, 'Configurar o reemplazar la convocatoria de un curso', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('inscripcion.leer', 3, 'Listar y consultar inscripciones a cursos', {
+    presidencia: 'si',
+    secretaria: 'si',
+    tesoreria: 'si',
+    profesional: 'propio',
+  }),
+  fila('inscripcion.crear', 3, 'Registrar inscripciones manuales o autoinscripciones', {
+    presidencia: 'si',
+    secretaria: 'si',
+    profesional: 'propio',
+  }),
+  fila('inscripcion.actualizar', 3, 'Confirmar o cancelar inscripciones', {
+    presidencia: 'si',
+    secretaria: 'si',
+  }),
+  fila('inscripcion.cobrar', 3, 'Registrar el cobro y comprobante interno de una inscripción', {
+    tesoreria: 'si',
+  }),
+  fila('declaracion_jurada.leer', 3, 'Consultar declaraciones juradas de atención del tenant', {
+    presidencia: 'si',
+    secretaria: 'si',
+    administrador_institucion: 'si',
+    profesional: 'propio',
+  }),
+  fila('declaracion_jurada.presentar', 3, 'Presentar y firmar la declaración jurada propia', {
+    profesional: 'propio',
+  }),
+  fila(
+    'declaracion_jurada_texto.leer',
+    3,
+    'Leer el texto vigente de la declaración jurada de atención',
+    {
+      presidencia: 'si',
+      secretaria: 'si',
+      administrador_institucion: 'si',
+      profesional: 'propio',
+    },
+  ),
+  fila(
+    'declaracion_jurada_texto.gestionar',
+    3,
+    'Crear versiones del texto configurable de la declaración jurada',
+    {
+      presidencia: 'si',
+      administrador_institucion: 'si',
+    },
+  ),
   fila('perfil_publico.leer', 3, 'Ver el perfil público de un profesional habilitado', {
     presidencia: 'si',
     secretaria: 'si',

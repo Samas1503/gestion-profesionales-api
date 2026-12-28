@@ -23,6 +23,21 @@ export type ContenidoEntidad = {
   actualizadoEn: string;
 };
 
+export type DisertantePublicoEntidad = {
+  nombreCompleto: string;
+  tituloProfesional: string | null;
+  presentacion: string | null;
+  orden: number;
+};
+
+export type ConvocatoriaPublicaEntidad = {
+  apertura: string;
+  cierre: string;
+  cupo: number | null;
+  destinatarios: string[];
+  costo: string | null;
+};
+
 /** Contenido tal como lo ve el público (solo publicados, sin borrado lógico). */
 export type ContenidoPublicoEntidad = {
   id: string;
@@ -34,4 +49,8 @@ export type ContenidoPublicoEntidad = {
   abiertoOtrasProvincias: boolean;
   /** Si tiene una imagen de portada servible en la ruta pública. */
   tienePortada: boolean;
+  /** Solo en el detalle público de cursos/eventos. */
+  disertantes?: DisertantePublicoEntidad[];
+  /** Solo en el detalle público de cursos con convocatoria configurada. */
+  convocatoria?: ConvocatoriaPublicaEntidad | null;
 };

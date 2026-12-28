@@ -1,6 +1,6 @@
 # Etapa 3 — Anexo: convocatorias, inscripciones y disertantes de cursos
 
-**Estado al 2026-12-24:** especificado, sin implementar. No forma parte del alcance implementado actual.
+**Estado al 2026-12-26:** implementado en la rama `feat/etapa-3-portal-publico-fase-2` (PR pendiente contra `dev`; sin mergear, desplegar ni migrar en Neon). El detalle de esta spec sigue siendo el requisito; cualquier diferencia fina con lo implementado manda sobre el código y los tests.
 
 **Fecha de la especificación:** 2026-12-10, por decisión del responsable en esa misma fecha.
 
