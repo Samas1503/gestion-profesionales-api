@@ -223,6 +223,80 @@ describe('validarConfiguracion', () => {
     expect(operacion.databaseUrlUnpooled).toContain('owner');
   });
 
+  describe('URLs del pooler de Supabase', () => {
+    const POOLER =
+      'postgresql://app_user.proyecto@aws-0-sa-east-1.pooler.supabase.com:6543/postgres';
+
+    it('acepta el pooler con solo sslmode=verify-full y sin channel_binding en producción', () => {
+      const config = validarConfiguracion({
+        ...baseProduccion(),
+        DATABASE_URL: `${POOLER}?sslmode=verify-full`,
+      });
+      expect(config.databaseUrl).toContain('pooler.supabase.com');
+    });
+
+    it('acepta el pooler también para DATABASE_URL_UNPOOLED operativa', () => {
+      const operacion = validarConfiguracionOperacion({
+        ...baseProduccion(),
+        DATABASE_URL: `${POOLER}?sslmode=verify-full`,
+        DATABASE_URL_UNPOOLED:
+          'postgresql://owner.proyecto@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',
+      });
+      expect(operacion.databaseUrlUnpooled).toContain('pooler.supabase.com');
+    });
+
+    it.each([
+      ['sslmode=require', `${POOLER}?sslmode=require`],
+      ['sslmode=verify-ca', `${POOLER}?sslmode=verify-ca`],
+      ['sin sslmode', POOLER],
+      ['sslrootcert arbitrario', `${POOLER}?sslmode=verify-full&sslrootcert=/etc/ssl/cert.pem`],
+      ['hostaddr que desvía', `${POOLER}?sslmode=verify-full&hostaddr=203.0.113.9`],
+      ['host que desvía', `${POOLER}?sslmode=verify-full&host=otro.ejemplo.invalid`],
+      ['ssl=no-verify', `${POOLER}?sslmode=verify-full&ssl=no-verify`],
+      ['uselibpqcompat', `${POOLER}?sslmode=verify-full&uselibpqcompat=true`],
+      ['channel_binding', `${POOLER}?sslmode=verify-full&channel_binding=require`],
+      ['sslmode duplicado', `${POOLER}?sslmode=verify-full&sslmode=verify-full`],
+      ['parámetro benigno ajeno', `${POOLER}?sslmode=verify-full&application_name=api`],
+    ])('rechaza en el pooler: %s', (_nombre, databaseUrl) => {
+      expect(() =>
+        validarConfiguracion({ ...baseProduccion(), DATABASE_URL: databaseUrl }),
+      ).toThrow(/Configuración inválida/);
+    });
+
+    it.each([
+      ['subdominio adicional', 'evil.aws-0-sa-east-1.pooler.supabase.com'],
+      ['sufijo ajeno', 'aws-0-sa-east-1.pooler.supabase.com.evil.invalid'],
+      ['sin prefijo aws', 'xaws-0-sa-east-1.pooler.supabase.com'],
+      ['directo de supabase', 'db.proyecto.supabase.co'],
+      ['mayúsculas en el literal pooler', 'aws-0-sa-east-1.POOLER.supabase.com'],
+    ])('host parecido que no califica sigue exigiendo channel_binding: %s', (_n, host) => {
+      expect(() =>
+        validarConfiguracion({
+          ...baseProduccion(),
+          DATABASE_URL: `postgresql://u@${host}/postgres?sslmode=verify-full`,
+        }),
+      ).toThrow(/channel_binding/);
+    });
+
+    it('Neon y otros hosts siguen pudiendo usar channel_binding=require', () => {
+      const config = validarConfiguracion({
+        ...baseProduccion(),
+        DATABASE_URL:
+          'postgresql://u@ep-algo.us-east-2.aws.neon.tech/db?sslmode=verify-full&channel_binding=require',
+      });
+      expect(config.databaseUrl).toContain('channel_binding=require');
+    });
+
+    it('el error del pooler no muestra valores de la URL', () => {
+      const mensaje = esperarError({
+        ...baseProduccion(),
+        DATABASE_URL: `${POOLER}?sslmode=verify-full&sslrootcert=/ruta-secreta-distintiva.pem`,
+      });
+      expect(mensaje).not.toContain('/ruta-secreta-distintiva.pem');
+      expect(mensaje).not.toContain('app_user.proyecto');
+    });
+  });
+
   it('DB_DRIVER=supabase ya no es un valor válido de base de datos', () => {
     expect(() =>
       validarConfiguracion({
