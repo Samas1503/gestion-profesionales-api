@@ -3,6 +3,7 @@ import { NeonDriver } from '../../src/database/drivers/neon.driver';
 import { verificarRolSeguro } from '../../src/database/verificacion-rol';
 import { DbDriver, SettingsTransaccion, Trx } from '../../src/database/db-driver';
 import { nombreSchemaTenant } from '../../src/database/provisionamiento/schema-nombre';
+import { CA_POOLER_SUPABASE, resolverTlsPoolerSupabase } from '../../src/config/supabase-pooler';
 
 jest.mock('pg', () => ({ Pool: jest.fn() }));
 
@@ -110,6 +111,102 @@ describe('NeonDriver', () => {
     expect(client.query.mock.calls[5][0]).toBe('select 1');
     expect(client.query.mock.calls[6][0]).toBe('COMMIT');
     expect(client.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('con host del pooler de Supabase entrega la cadena sin query y la CA pineada en ssl', async () => {
+    const { pool } = armarPool();
+    const driver = new NeonDriver(
+      'postgresql://app_user.proy@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=verify-full',
+      undefined,
+      3,
+    );
+    await driver.iniciar();
+    expect(pool).toBeDefined();
+    expect(PoolMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        connectionString:
+          'postgresql://app_user.proy@aws-0-sa-east-1.pooler.supabase.com:6543/postgres',
+        enableChannelBinding: true,
+      }),
+    );
+    const ssl = PoolMock.mock.calls[0][0].ssl;
+    expect(ssl).toBeDefined();
+    expect(ssl.rejectUnauthorized).toBe(true);
+    expect(ssl.ca).toBe(CA_POOLER_SUPABASE);
+    expect(ssl.ca).toContain('BEGIN CERTIFICATE');
+    // la validación de hostname es la estándar de TLS: jamás se deshabilita
+    expect(ssl.checkServerIdentity).toBeUndefined();
+    // la contraseña viaja en la cadena, no en el objeto ssl
+    expect(JSON.stringify(ssl)).not.toContain('sslmode');
+  });
+
+  it('con host de Neon la cadena pasa intacta y no hay objeto ssl pineado', async () => {
+    armarPool();
+    const driver = new NeonDriver(
+      'postgresql://app_user@ep-x.us-east-2.aws.neon.tech/db?sslmode=verify-full&channel_binding=require',
+      undefined,
+      3,
+    );
+    await driver.iniciar();
+    expect(PoolMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        connectionString:
+          'postgresql://app_user@ep-x.us-east-2.aws.neon.tech/db?sslmode=verify-full&channel_binding=require',
+      }),
+    );
+    expect(PoolMock.mock.calls[0][0].ssl).toBeUndefined();
+  });
+
+  it('el pool administrador aplica la misma normalización para el pooler', async () => {
+    armarPool();
+    armarPool();
+    const driver = new NeonDriver(
+      'postgresql://app_user.proy@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=verify-full',
+      'postgresql://owner.proy@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',
+      3,
+    );
+    await driver.iniciar();
+    await driver.ejecutarMigracion('001_prueba.sql', 'create table ejemplo(id int)');
+
+    expect(PoolMock).toHaveBeenCalledTimes(2);
+    const configuracionAdmin = PoolMock.mock.calls[1][0];
+    expect(configuracionAdmin.connectionString).toBe(
+      'postgresql://owner.proy@aws-0-sa-east-1.pooler.supabase.com:5432/postgres',
+    );
+    expect(configuracionAdmin.connectionString).not.toContain('sslmode');
+    expect(configuracionAdmin.ssl.ca).toBe(CA_POOLER_SUPABASE);
+    expect(configuracionAdmin.ssl.rejectUnauthorized).toBe(true);
+  });
+
+  describe('resolverTlsPoolerSupabase', () => {
+    it('devuelve null para hosts ajenos al pooler', () => {
+      expect(
+        resolverTlsPoolerSupabase('postgresql://u@ep-x.aws.neon.tech/db?sslmode=verify-full'),
+      ).toBeNull();
+      expect(
+        resolverTlsPoolerSupabase(
+          'postgresql://u@evil.aws-0-x.pooler.supabase.com/db?sslmode=verify-full',
+        ),
+      ).toBeNull();
+      expect(
+        resolverTlsPoolerSupabase(
+          'postgresql://u@aws-0-x.pooler.supabase.com.evil.invalid/db?sslmode=verify-full',
+        ),
+      ).toBeNull();
+      expect(resolverTlsPoolerSupabase('no-es-url')).toBeNull();
+    });
+
+    it('quita todos los parámetros de query y preserva credenciales con caracteres especiales', () => {
+      const tls = resolverTlsPoolerSupabase(
+        'postgresql://u:p%40ss%2Fword@aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full&application_name=x',
+      );
+      expect(tls).not.toBeNull();
+      expect(tls!.connectionString).toBe(
+        'postgresql://u:p%40ss%2Fword@aws-1-us-east-1.pooler.supabase.com:5432/postgres',
+      );
+      expect(tls!.connectionString).not.toContain('application_name');
+      expect(tls!.ssl.ca).toBe(CA_POOLER_SUPABASE);
+    });
   });
 
   it('sin tenant fija search_path app,public sin consultar el schema', async () => {

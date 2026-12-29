@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Configuracion, ConfiguracionOperacion } from './configuracion';
+import { esHostPoolerSupabase } from './supabase-pooler';
 
 function error(mensaje: string): never {
   // Los mensajes nombran la variable pero nunca muestran el valor recibido.
@@ -53,6 +54,31 @@ function validarUrlR2Endpoint(valor: string, produccion: boolean): void {
   }
 }
 
+/**
+ * En los hosts del pooler de Supabase channel_binding=require no existe (Supavisor
+ * no ofrece SCRAM-SHA-256-PLUS): la excepción se permite únicamente con
+ * sslmode=verify-full, porque el driver aplica ahí la CA pública de Supabase
+ * pineada con verificación de hostname (ver supabase-pooler.ts). Para no abrir
+ * desvíos, la URL no admite ningún otro parámetro en esos hosts — ni host/hostaddr
+ * que redirijan la conexión, ni ssl/uselibpqcompat/sslrootcert que debiliten o
+ * reemplinen la validación, ni parámetros duplicados o sin efecto.
+ */
+function validarUrlPoolerSupabase(clave: string, url: URL): void {
+  const sslmode = (url.searchParams.get('sslmode') ?? '').toLowerCase();
+  if (sslmode !== 'verify-full') {
+    error(`${clave} debe usar sslmode=verify-full en el pooler de Supabase`);
+  }
+  const parametros = [...url.searchParams.keys()];
+  if (new Set(parametros).size !== parametros.length) {
+    error(`${clave} no admite parámetros duplicados`);
+  }
+  if (parametros.some((parametro) => parametro !== 'sslmode')) {
+    error(
+      `${clave} no admite otros parámetros que sslmode en el pooler de Supabase: la CA la aplica el driver`,
+    );
+  }
+}
+
 function validarUrlPostgres(clave: string, valor: string, produccion: boolean): void {
   let url: URL;
   try {
@@ -66,6 +92,10 @@ function validarUrlPostgres(clave: string, valor: string, produccion: boolean): 
   const sslmode = (url.searchParams.get('sslmode') ?? '').toLowerCase();
   if (!['require', 'verify-full'].includes(sslmode)) {
     error(`${clave} debe usar sslmode=require o sslmode=verify-full`);
+  }
+  if (esHostPoolerSupabase(url.hostname)) {
+    validarUrlPoolerSupabase(clave, url);
+    return;
   }
   if (produccion && url.searchParams.get('channel_binding') !== 'require') {
     error(`${clave} debe usar channel_binding=require en producción`);

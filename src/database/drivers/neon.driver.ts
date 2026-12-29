@@ -9,6 +9,7 @@ import {
 import { ErrorDeBaseDeDatos } from '../errores-base-de-datos';
 import { RolDeConexion } from '../verificacion-rol';
 import { validarNombreSchemaTenant, validarUuid } from '../provisionamiento/schema-nombre';
+import { resolverTlsPoolerSupabase } from '../../config/supabase-pooler';
 
 type ErrorPg = Error & { code?: string; constraint?: string };
 
@@ -39,12 +40,18 @@ export class NeonDriver implements DbDriverAdministrador {
   }
 
   private crearPool(connectionString: string): Pool {
+    // Pooler de Supabase: la cadena se entrega sin parámetros de query y la CA
+    // pública pineada va en el objeto ssl — los parámetros de connectionString
+    // pisarían ese objeto dentro de node-pg. Para cualquier otro host (Neon
+    // incluido) la cadena y la configuración quedan exactamente como antes.
+    const tlsPooler = resolverTlsPoolerSupabase(connectionString);
     const pool = new Pool({
-      connectionString,
+      connectionString: tlsPooler ? tlsPooler.connectionString : connectionString,
       max: this.poolMax,
       connectionTimeoutMillis: 5000,
       idleTimeoutMillis: 10000,
       enableChannelBinding: true,
+      ...(tlsPooler ? { ssl: tlsPooler.ssl } : {}),
     });
     pool.on('error', () => {
       console.error(
