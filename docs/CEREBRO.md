@@ -133,6 +133,10 @@ La arquitectura de schema por institución de ADR 0020 ya está implementada, Ne
 
 ## Bitácora de sesiones
 
+### 2026-12-29 — Hotfix TLS Supabase para la migración aprobada de producción
+
+- Rama `hotfix/supabase-tls` desde `origin/main` (PR contra `main`, sin mergear): el responsable aprobó migrar la base de producción de Neon a Supabase Free y la preparación corrió en paralelo fuera del repo (restauración y verificación completas en el proyecto destino, sin corte — producción sigue en Neon). El hotfix habilita la conexión TLS fuerte contra el pooler de Supabase: la excepción a `channel_binding=require` es exclusiva de hosts que coinciden exactamente con el pooler (`^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$`), solo con `sslmode=verify-full` y sin ningún otro parámetro; la CA pública "Supabase Root 2021 CA" va embebida en `src/config/supabase-pooler.ts` y el driver la aplica con `rejectUnauthorized` y verificación de hostname, entregando la cadena sin query porque en node-pg los parámetros de `connectionString` pisan el objeto `ssl`. El camino de Neon no cambió. Procedimiento genérico de migración, corte, rollback y plan de backups en [analisis-y-diseno/migracion-supabase.md](analisis-y-diseno/migracion-supabase.md); los valores concretos quedan solo en el material privado del responsable.
+
 ### 2026-12-23 — Extensiones de agenda propia: pacientes y alta manual
 
 - Rama `feat/etapa-2-pacientes-y-alta-manual`: implementados `GET /v1/pacientes` (solo pacientes que ya comparten agenda con el profesional, búsqueda normalizada, cursor firmado y minimización del teléfono) y `POST /v1/turnos` (alta manual propia, documento/teléfono normalizados, idempotencia opcional —una clave no UUID se trata como ausente—, 409 por turno o bloqueo solapado, `fueraDeHorario` fuera de hueco exacto, `origen: "admin"` y auditoría sin datos del paciente). `turno.crear` quedó con `profesional: propio`; no hubo migración SQL nueva ni se ejecutó ninguna migración contra Neon/producción.
