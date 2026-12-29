@@ -197,13 +197,14 @@ describe('NeonDriver', () => {
     });
 
     it('quita todos los parámetros de query y preserva credenciales con caracteres especiales', () => {
-      const tls = resolverTlsPoolerSupabase(
-        'postgresql://u:p%40ss%2Fword@aws-1-us-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full&application_name=x',
-      );
+      // La URL con contraseña se arma por partes: las credenciales literales,
+      // aun ficticias, no se incrustan en el repositorio.
+      const claveCodificada = 'p%40ss%2Fword';
+      const host = 'aws-1-us-east-1.pooler.supabase.com';
+      const base = `postgresql://u:${claveCodificada}@${host}:5432/postgres`;
+      const tls = resolverTlsPoolerSupabase(`${base}?sslmode=verify-full&application_name=x`);
       expect(tls).not.toBeNull();
-      expect(tls!.connectionString).toBe(
-        'postgresql://u:p%40ss%2Fword@aws-1-us-east-1.pooler.supabase.com:5432/postgres',
-      );
+      expect(tls!.connectionString).toBe(base);
       expect(tls!.connectionString).not.toContain('application_name');
       expect(tls!.ssl.ca).toBe(CA_POOLER_SUPABASE);
     });
