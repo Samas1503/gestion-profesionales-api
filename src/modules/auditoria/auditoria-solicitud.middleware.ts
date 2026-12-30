@@ -1,4 +1,5 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
+import { waitUntil } from '@vercel/functions';
 import { contextoRequest, ContextoRequest } from '../../common/contexto/contexto-request';
 import { AuditoriaService } from './auditoria.service';
 import { derivarAccion, resultadoPorStatus } from './derivacion-accion';
@@ -17,7 +18,7 @@ type RequestHttp = {
 type ResponseHttp = {
   statusCode: number;
   locals?: Record<string, unknown>;
-  on(evento: 'finish', cb: () => void): void;
+  on(evento: 'finish' | 'close', cb: () => void): void;
   getHeader(nombre: string): unknown;
 };
 type NextFunction = () => void;
@@ -41,6 +42,23 @@ function primerParametroUuid(params: Record<string, string> | undefined): string
  * respuesta (`res.on('finish')`), incluidas las rechazadas por guards,
  * throttler, validación y rutas inexistentes. Si la escritura falla se
  * loguea sin datos personales y no cambia la respuesta.
+ *
+ * Serverless (GB-50): en Vercel la instancia se congela apenas se envía la
+ * respuesta y la escritura "fire-and-forget" quedaba demorada hasta la
+ * próxima invocación o perdida si la instancia se reciclaba. La salida es
+ * `waitUntil` de `@vercel/functions`, que le pide al runtime mantener la
+ * instancia viva hasta que la promesa registrada se complete. La promesa se
+ * registra AL INICIO de la request y no en `finish`: el contexto de
+ * invocación que lee `waitUntil` vive en un AsyncLocalStorage del runtime y
+ * los listeners de EventEmitter no heredan el contexto de su registro — el
+ * callback de `finish` corre en el contexto del socket que emite el evento,
+ * donde el contexto de invocación no está garantizado. En cambio el
+ * middleware se ejecuta sincrónicamente dentro de la invocación. La promesa
+ * diferida se resuelve en `finish` con el trabajo real de auditoría (así no
+ * se completa hasta que la escritura termina) o en `close` con nada si la
+ * request se abortó antes de responder — resolver dos veces es no-op por
+ * semántica de promesas. La respuesta no se demora en absoluto: el registro
+ * no espera nada y el cliente recibe la respuesta igual que antes.
  */
 @Injectable()
 export class AuditoriaSolicitudMiddleware implements NestMiddleware {
@@ -50,10 +68,38 @@ export class AuditoriaSolicitudMiddleware implements NestMiddleware {
     // Se captura la referencia del contexto dentro del ALS: los guards lo
     // mutan después (sesión) y el objeto es el mismo.
     const capturado = contextoRequest.obtener() as ContextoConAccion | undefined;
+    const diferida = this.registrarEnVercel();
     res.on('finish', () => {
-      void this.registrar(req, res, capturado);
+      const trabajo = this.registrar(req, res, capturado).catch(() => undefined);
+      if (diferida) diferida(trabajo);
+      else void trabajo;
     });
+    // Si la request se aborta sin respuesta no hay fila que escribir, pero la
+    // promesa diferida tiene que completarse igual: si no, la instancia
+    // quedaría retenida hasta el maxDuration en cada request abortada.
+    res.on('close', () => diferida?.(Promise.resolve()));
     next();
+  }
+
+  /**
+   * En Vercel registra una promesa diferida con `waitUntil` y devuelve su
+   * resolver; fuera de Vercel (o si el registro falla) devuelve null y la
+   * escritura queda fire-and-forget como siempre. El contexto de invocación
+   * está garantizado acá porque el middleware corre dentro de la request.
+   */
+  private registrarEnVercel(): ((trabajo: Promise<void>) => void) | null {
+    if (!process.env.VERCEL) return null;
+    try {
+      let resolver: (trabajo: Promise<void>) => void = () => undefined;
+      const diferida = new Promise<void>((resolve) => {
+        resolver = (trabajo) => resolve(trabajo);
+      });
+      waitUntil(diferida);
+      return resolver;
+    } catch {
+      // Un waitUntil roto no puede romper la request: fire-and-forget clásico.
+      return null;
+    }
   }
 
   private async registrar(

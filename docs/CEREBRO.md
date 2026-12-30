@@ -144,6 +144,13 @@ La arquitectura de schema por institución de ADR 0020 ya está implementada y l
 
 ## Bitácora de sesiones
 
+### 2026-12-29 — GB-50: filas de auditoría de solicitud retenidas con `waitUntil` en Vercel
+
+- Problema verificado en producción: la fila de auditoría de capa 1 se escribía fire-and-forget en `res.on('finish')`; en Vercel la instancia se congela al enviarse la respuesta y la escritura quedaba demorada hasta la próxima invocación (o perdida si la instancia se reciclaba). También pasaba con Neon: es del modelo serverless, no de la base.
+- Diseño: en Vercel (`process.env.VERCEL`) el middleware registra una promesa diferida con `waitUntil` de `@vercel/functions` (dependencia nueva, pin exacto 4.0.7) **al inicio de la request**, porque el contexto de invocación vive en un AsyncLocalStorage del runtime y los listeners de EventEmitter no heredan el contexto de su registro — en `finish` no está garantizado. El diferido se resuelve en `finish` con el trabajo real (no se completa hasta que la escritura termina) o en `close` con nada si la request se abortó; si `waitUntil` o la auditoría fallan nada cambia para la respuesta. Fuera de Vercel el comportamiento es exactamente el de antes. La respuesta no se demora en absoluto.
+- Barrido de otras escrituras post-respuesta: ninguna con el mismo problema — las de dominio van awaited en la transacción de negocio, el interceptor solo copia metadata, los workers en serverless los dispara `worker-tick` awaited (los intervalos son transacciones atómicas, no escrituras post-respuesta), notificaciones es outbox y el sondeo SSE solo lee.
+- Cobertura: `test/auditoria/auditoria-solicitud.middleware.spec.ts` (7 tests: retención hasta completar la escritura, fallo de auditoría/waitUntil sin propagación, abortada sin retener, orden finish/close, fuera de Vercel sin waitUntil). Pendiente: deploy manual a producción a cargo del responsable (producción sale de `main`, esta rama va contra `dev`).
+
 ### 2026-12-29 — Prueba de compatibilidad Supabase Free (rama `chore/prueba-supabase`)
 
 - Orden `ORDEN-PRUEBA-SUPABASE-BACK`: prueba completa contra el proyecto desechable `colegio-podologos-prueba` (Postgres 17.12, Free) con datos ficticios, sin tocar Neon, producción ni el proyecto `portfolio`. Veredicto: **compatible con matices documentados y sin cambios de código**. Las 14 migraciones globales y 27 tenant aplicaron desde cero en su forma original; seed ficticio de dos tenants completo; backend operativo por ambos poolers (sesión y transacción) con login, lecturas, escrituras y 403 cross-tenant correctos.
